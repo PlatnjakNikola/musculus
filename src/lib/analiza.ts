@@ -1,0 +1,145 @@
+import type { Profil, RangKategorija, Serija, Standard, Vjezba } from '../types';
+import { bodoviZaStandard, dots, potrebnoZaBodove, procjena1RM, rangIzBodova, RELATIVNI, type RangInfo } from './rang';
+import { dob } from './vrijeme';
+
+export const RANG_KATEGORIJE: RangKategorija[] = ['noge', 'kuk', 'potisak', 'iznad', 'vuca', 'trup'];
+export const PROZOR_DANA = 84; // 12 weeks
+
+/** The comparable value of one set: estimated 1RM, reps or seconds. */
+export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'zagrijavanje'>): number | null {
+  if (s.zagrijavanje) return null;
+  if (v.tip === 'kg') return s.kg && s.ponavljanja ? procjena1RM(s.kg, s.ponavljanja) : null;
+  if (v.tip === 'ponavljanja') return s.ponavljanja && s.ponavljanja > 0 ? s.ponavljanja : null;
+  return s.sekunde && s.sekunde > 0 ? s.sekunde : null;
+}
+
+export interface Najbolje {
+  vrijednost: number;
+  serija: Serija;
+}
+
+export function najboljePoVjezbi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date, doDatuma?: Date): Map<string, Najbolje> {
+  const r = new Map<string, Najbolje>();
+  for (const s of serije) {
+    const d = new Date(s.datum);
+    if (od && d < od) continue;
+    if (doDatuma && d >= doDatuma) continue;
+    const v = vjezbe.get(s.vjezbaId);
+    if (!v) continue;
+    const val = vrijednostSerije(v, s);
+    if (val === null) continue;
+    const stara = r.get(s.vjezbaId);
+    if (!stara || val > stara.vrijednost) r.set(s.vjezbaId, { vrijednost: val, serija: s });
+  }
+  return r;
+}
+
+export interface RangKategorije {
+  kategorija: RangKategorija;
+  info: RangInfo;
+  vjezbaId: string;
+  vrijednost: number;
+}
+
+/** Each category takes the best score of any of its exercises in the last 12 weeks. */
+export function rangoviKategorija(
+  serije: Serija[],
+  vjezbe: Map<string, Vjezba>,
+  profil: Pick<Profil, 'spol' | 'godinaRodjenja'>,
+  kilaza: number | null,
+  sada = new Date()
+): Partial<Record<RangKategorija, RangKategorije>> {
+  const od = new Date(sada.getTime() - PROZOR_DANA * 864e5);
+  const najbolje = najboljePoVjezbi(serije, vjezbe, od);
+  const godine = dob(profil.godinaRodjenja, sada);
+  const r: Partial<Record<RangKategorija, RangKategorije>> = {};
+  for (const [id, n] of najbolje) {
+    const v = vjezbe.get(id)!;
+    if (!v.standard || v.kategorija === 'ostalo') continue;
+    const b = bodoviZaStandard(v.standard, n.vrijednost * v.faktor, profil.spol, kilaza, godine);
+    if (b === null) continue;
+    const kat = v.kategorija as RangKategorija;
+    if (!r[kat] || b > r[kat]!.info.bodovi) r[kat] = { kategorija: kat, info: rangIzBodova(b), vjezbaId: id, vrijednost: n.vrijednost };
+  }
+  return r;
+}
+
+export function ukupniRang(kategorije: Partial<Record<RangKategorija, RangKategorije>>): RangInfo | null {
+  const vrijednosti = Object.values(kategorije).filter(Boolean) as RangKategorije[];
+  if (vrijednosti.length === 0) return null;
+  const prosjek = vrijednosti.reduce((a, k) => a + k.info.bodovi, 0) / vrijednosti.length;
+  return rangIzBodova(prosjek);
+}
+
+export function najslabija(kategorije: Partial<Record<RangKategorija, RangKategorije>>): RangKategorije | null {
+  const v = Object.values(kategorije).filter(Boolean) as RangKategorije[];
+  if (v.length < 2) return null;
+  return v.reduce((a, b) => (b.info.bodovi < a.info.bodovi ? b : a));
+}
+
+const fmt = (n: number) => (Math.round(n * 2) / 2).toString().replace('.', ',');
+
+/** What it takes to reach the next step in a category, in the terms of its best exercise. */
+export function kolikoFali(
+  rk: RangKategorije,
+  v: Vjezba,
+  profil: Pick<Profil, 'spol' | 'godinaRodjenja'>,
+  kilaza: number | null
+): { cilj: string; tekst: string } | null {
+  if (!v.standard) return null;
+  const ciljBodovi = Math.floor(rk.info.bodovi) + 1;
+  if (ciljBodovi >= 21) return null;
+  const cilj = rangIzBodova(ciljBodovi).naziv;
+  const potrebno = potrebnoZaBodove(v.standard, ciljBodovi, profil.spol, kilaza, dob(profil.godinaRodjenja));
+  if (potrebno === null) return null;
+  const zaVjezbu = potrebno / v.faktor;
+  if (v.tip === 'vrijeme') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Sad ${Math.round(rk.vrijednost)} s.` };
+  if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} ponavljanja. Sad ${Math.round(rk.vrijednost)}.` };
+  const zaPet = zaVjezbu / (1 + 5 / 30);
+  const poRuci = v.poRuci ? ' po bučici' : '';
+  return { cilj, tekst: `${v.naziv}: 1RM ${fmt(zaVjezbu)} kg${poRuci}, na primjer ${fmt(zaPet)} kg × 5. Sad ${fmt(rk.vrijednost)} kg.` };
+}
+
+/** Best equivalent 1RM per standard lift (for DOTS and trophies). */
+export function najboljiStandardi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date): Partial<Record<Standard, number>> {
+  const r: Partial<Record<Standard, number>> = {};
+  for (const [id, n] of najboljePoVjezbi(serije, vjezbe, od)) {
+    const v = vjezbe.get(id)!;
+    if (!v.standard) continue;
+    const ekv = n.vrijednost * v.faktor;
+    if ((r[v.standard] ?? 0) < ekv) r[v.standard] = ekv;
+  }
+  return r;
+}
+
+export function dotsBodovi(st: Partial<Record<Standard, number>>, kilaza: number | null, spol: Profil['spol']): number | null {
+  if (!kilaza || !st.bench || !st.squat || !st.deadlift) return null;
+  return dots(st.bench + st.squat + st.deadlift, kilaza, spol);
+}
+
+export interface Rekord {
+  vjezbaId: string;
+  staro: number | null;
+  novo: number;
+  serija: Serija;
+}
+
+/** Personal records set in one workout, compared with everything before it. */
+export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe: Map<string, Vjezba>): Rekord[] {
+  const ove = sveSerije.filter((s) => s.treningId === treningId);
+  if (ove.length === 0) return [];
+  const pocetak = new Date(Math.min(...ove.map((s) => new Date(s.datum).getTime())));
+  const prije = najboljePoVjezbi(sveSerije.filter((s) => s.treningId !== treningId), vjezbe, undefined, pocetak);
+  const sad = najboljePoVjezbi(ove, vjezbe);
+  const r: Rekord[] = [];
+  for (const [id, n] of sad) {
+    const staro = prije.get(id)?.vrijednost ?? null;
+    // The first time an exercise is done is not a record, there is nothing to beat yet.
+    if (staro !== null && n.vrijednost > staro + 1e-9) r.push({ vjezbaId: id, staro, novo: n.vrijednost, serija: n.serija });
+  }
+  return r.sort((a, b) => b.novo / (b.staro || 1) - a.novo / (a.staro || 1));
+}
+
+export function jeRelativni(st: Standard): boolean {
+  return RELATIVNI.includes(st);
+}

@@ -1,0 +1,48 @@
+const PUTEVI = {
+  danas: 'M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z',
+  napredak: 'M3.5 20.5h17M6.5 20.5v-6M11.5 20.5v-13M16.5 20.5v-9',
+  povijest: 'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4',
+  liga: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20.5h6',
+  profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0',
+  natrag: 'M15 5l-7 7 7 7',
+  zatvori: 'M6 6l12 12M18 6 6 18',
+  kvacica: 'M5 12.5l4.5 4.5L19 7.5',
+  plus: 'M12 5v14M5 12h14',
+  strelica: 'M9 6l6 6-6 6',
+  stoperica: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l2.5 2M9.5 2.5h5',
+  plamen: 'M12 3c2.5 3 4 5.2 4 8a4 4 0 0 1-8 0c0-1.3.5-2.5 1.3-3.5.3 1.3 1 2 1.7 2.3C11 7 11.3 5 12 3zM6 15a6 6 0 0 0 12 0',
+  zastava: 'M6 21V4M6 4h11l-2.5 4L17 12H6',
+  sipka: 'M2.5 12h19M5.5 8.5v7M8.5 6.5v11M15.5 6.5v11M18.5 8.5v7',
+  metar: 'M3 17 17 3l4 4L7 21zM7.5 12.5l2 2M10.5 9.5l2 2M13.5 6.5l2 2',
+  termometar: 'M10 14.5V4.5a2 2 0 0 1 4 0v10a4 4 0 1 1-4 0zM12 9v8',
+  trcanje: 'M13.5 5.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM8 21l3-6 3 2v4M6 12l3-4 4 1 3 3 3 1M11 15l2-6',
+  zgib: 'M3 4h18M7 4v4M17 4v4M12 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM7 8l3 3M17 8l-3 3M12 13v8',
+  hibrid: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  podijeli: 'M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6',
+  kanta: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
+  bol: 'M12 9v4M12 17h.01M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  postavke: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z',
+  uvoz: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+  gore: 'M12 19V5M6 11l6-6 6 6'
+} as const;
+
+export type ImeIkone = keyof typeof PUTEVI | 'igraj' | 'zvijezda';
+
+export function Ikona({ ime, velicina = 22, debljina = 1.8, oznaka }: { ime: ImeIkone; velicina?: number; debljina?: number; oznaka?: string }) {
+  const a11y = oznaka ? { role: 'img', 'aria-label': oznaka } : { 'aria-hidden': true };
+  if (ime === 'igraj') {
+    return (
+      <svg width={velicina} height={velicina} viewBox="0 0 24 24" {...a11y}><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
+    );
+  }
+  if (ime === 'zvijezda') {
+    return (
+      <svg width={velicina} height={velicina} viewBox="0 0 24 24" {...a11y}><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" /></svg>
+    );
+  }
+  return (
+    <svg width={velicina} height={velicina} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={debljina} strokeLinecap="round" strokeLinejoin="round" {...a11y}>
+      <path d={PUTEVI[ime]} />
+    </svg>
+  );
+}

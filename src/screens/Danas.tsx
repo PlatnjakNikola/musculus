@@ -1,0 +1,127 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { zapocniTrening } from '../akcije';
+import { Ikona } from '../components/Ikona';
+import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
+import { useStanje } from '../kontekst';
+import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
+
+export function Danas() {
+  const { p, pr } = useStanje();
+  const navigate = useNavigate();
+  const [dan, setDan] = useState(pr.sljedeciDan);
+  const [biraDan, setBiraDan] = useState(false);
+  const planDan = p.plan?.dani[dan];
+  const danasIdx = (new Date().getDay() + 6) % 7;
+
+  async function kreni(idx: number | null) {
+    await zapocniTrening(p, idx);
+    navigate('/trening');
+  }
+
+  const glavne = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija !== 'trup') ?? [];
+  const trup = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija === 'trup') ?? [];
+  const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  const procjena = glavne.length * 8 + trup.length * 3 + 14;
+
+  return (
+    <main className="ekran">
+      <header className="red razmak" style={{ alignItems: 'flex-end' }}>
+        <div className="stup" style={{ gap: 2 }}>
+          <span className="sporedno">{formatDatum(new Date(), true)}</span>
+          <h1>{p.profil.ime ? `Bok, ${p.profil.ime}` : 'Bok'}</h1>
+        </div>
+        <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Rang snage: ${pr.ukupno.naziv}` : 'Rang snage'}
+          style={{ minHeight: 44, padding: '6px 14px 6px 8px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 6 }}>
+          {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="liga" />}
+          <span style={{ fontWeight: 600, fontSize: 14 }}>{pr.ukupno?.naziv ?? 'Bez ranga'}</span>
+        </Link>
+      </header>
+
+      {p.aktivni ? (
+        <section className="kartica">
+          <span className="oznaka plava">Trening u tijeku</span>
+          <h2>{p.aktivni.danNaziv}</h2>
+          <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Nastavi</Link>
+        </section>
+      ) : planDan ? (
+        <section className="kartica" style={{ gap: 14 }}>
+          <div className="stup" style={{ gap: 4 }}>
+            <div className="red razmak">
+              <span className="oznaka plava">Današnji trening</span>
+              <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Drugi dan</button>
+            </div>
+            <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
+            <span className="sporedno" style={{ fontSize: 14 }}>oko {procjena} min · {glavne.length} vježbi · trup na kraju</span>
+          </div>
+          {biraDan && (
+            <div className="cipovi">
+              {p.plan!.dani.map((d, i) => (
+                <button key={d.naziv} type="button" className="cip" aria-pressed={i === dan} onClick={() => { setDan(i); setBiraDan(false); }}>{d.naziv}</button>
+              ))}
+              <button type="button" className="cip" onClick={() => kreni(null)}>Slobodni trening</button>
+            </div>
+          )}
+          <ol className="popis" style={{ fontSize: 14 }}>
+            {[
+              ['Zagrijavanje', '5 min', true],
+              ['Razgibavanje zglobova', '4 min', true],
+              [`Glavni dio · ${glavne.slice(0, 3).map((v) => ime(v.vjezbaId)).join(', ')}${glavne.length > 3 ? '…' : ''}`, `${glavne.length * 8} min`, false],
+              [`Trup · ${trup.map((v) => ime(v.vjezbaId)).join(', ')}`, `${trup.length * 3} min`, false],
+              ['Istezanje', '5 min', false]
+            ].map(([n, t, prvi]) => (
+              <li key={String(n)} className="red razmak" style={{ minHeight: 34, borderTop: 0 }}>
+                <span className="red" style={{ gap: 10, minWidth: 0 }}>
+                  <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: prvi ? 'var(--primary)' : 'transparent', border: prvi ? 0 : '1.5px solid var(--muted)' }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n}</span>
+                </span>
+                <span className="sporedno" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{t}</span>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="gumb glavni" onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Kreni</button>
+        </section>
+      ) : null}
+
+      <section className="kartica">
+        <div className="red razmak">
+          <h3>Ovaj tjedan</h3>
+          <span className="sporedno">{pr.ovajTjedan} od {p.profil.daniTjedno} · niz <strong style={{ color: 'var(--reward)' }}>{pr.niz} {pr.niz === 1 ? 'tjedan' : 'tjedana'}</strong></span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 11, color: 'var(--text2)' }}>
+          {DANI_KRATKO.map((d, i) => {
+            const gotov = pr.daniOvajTjedan.includes(i);
+            return (
+              <div key={d} className="stup" style={{ alignItems: 'center', gap: 6, color: i === danasIdx ? 'var(--text)' : undefined, fontWeight: i === danasIdx ? 600 : 400 }}>
+                <span className={`dan-kruzic${gotov ? ' gotov' : i === danasIdx ? ' danas' : ''}`}>{gotov && <Ikona ime="kvacica" velicina={16} debljina={2.4} />}</span>
+                {d}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="mreza2">
+        <Link to="/napredak" className="kartica uska" style={{ gap: 8 }}>
+          <span className="sporedno mali">Rang snage</span>
+          {pr.ukupno ? (
+            <>
+              <span className="red broj" style={{ fontSize: 20, color: BOJA_RANGA[pr.ukupno.rang], gap: 6 }}><RankIcon rang={pr.ukupno.rang} size={26} />{pr.ukupno.naziv}</span>
+              <div className="traka"><span style={{ width: `${pr.ukupno.napredak * 100}%`, background: ISPUNA_RANGA[pr.ukupno.rang] }} /></div>
+              <span className="sporedno mali">{pr.najslabija ? `Najslabije: ${KATEGORIJE_NAZIVI[pr.najslabija.kategorija].toLowerCase()}` : 'Treniraj više kategorija'}</span>
+            </>
+          ) : (
+            <span className="sporedno">Rang se pojavi nakon prvog treninga.</span>
+          )}
+        </Link>
+        <Link to="/liga" className="kartica uska" style={{ gap: 8 }}>
+          <span className="sporedno mali">Bodovi ovaj tjedan</span>
+          <span className="broj" style={{ fontSize: 20, color: 'var(--reward)' }}>{pr.xpOvajTjedan} XP</span>
+          <div className="traka"><span style={{ width: `${Math.min(100, (pr.xpOvajTjedan / (p.profil.daniTjedno * 140 + 150)) * 100)}%`, background: 'var(--reward)' }} /></div>
+          <span className="sporedno mali">Liga stiže s računima</span>
+        </Link>
+      </div>
+    </main>
+  );
+}

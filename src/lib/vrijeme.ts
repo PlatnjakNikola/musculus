@@ -1,0 +1,76 @@
+/** Monday 00:00 local time of the week a date falls in. */
+export function pocetakTjedna(d: Date): Date {
+  const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dan = (r.getDay() + 6) % 7; // Monday = 0
+  r.setDate(r.getDate() - dan);
+  return r;
+}
+
+export function kljucTjedna(d: Date): string {
+  const p = pocetakTjedna(d);
+  return `${p.getFullYear()}-${String(p.getMonth() + 1).padStart(2, '0')}-${String(p.getDate()).padStart(2, '0')}`;
+}
+
+export function dodajDane(d: Date, dani: number): Date {
+  const r = new Date(d);
+  r.setDate(r.getDate() + dani);
+  return r;
+}
+
+export function istiDan(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/**
+ * Weekly streak: a week counts if it holds at least one workout.
+ * The current week never breaks the streak while it is still running.
+ * One missed week per calendar month is forgiven (the "joker").
+ */
+export function nizTjedana(datumiTreninga: Date[], sada: Date): { tjedana: number; jokeriIskoristeni: number } {
+  const tjedni = new Set(datumiTreninga.map(kljucTjedna));
+  let tjedan = pocetakTjedna(sada);
+  let niz = 0;
+  let jokeri = 0;
+  const jokerPoMjesecu = new Set<string>();
+  if (tjedni.has(kljucTjedna(tjedan))) niz++;
+  tjedan = dodajDane(tjedan, -7);
+  const najstariji = datumiTreninga.length
+    ? pocetakTjedna(new Date(Math.min(...datumiTreninga.map((d) => d.getTime()))))
+    : tjedan;
+  while (tjedan >= najstariji) {
+    if (tjedni.has(kljucTjedna(tjedan))) {
+      niz++;
+    } else {
+      // A joker bridges a single empty week, once per calendar month.
+      const mjesec = `${tjedan.getFullYear()}-${tjedan.getMonth()}`;
+      const prethodniImaTrening = tjedni.has(kljucTjedna(dodajDane(tjedan, -7)));
+      if (prethodniImaTrening && !jokerPoMjesecu.has(mjesec)) {
+        jokerPoMjesecu.add(mjesec);
+        jokeri++;
+      } else {
+        break;
+      }
+    }
+    tjedan = dodajDane(tjedan, -7);
+  }
+  return { tjedana: niz, jokeriIskoristeni: jokeri };
+}
+
+/** Training age in months: weeks with at least one workout, plus months trained before the app. */
+export function stazMjeseci(datumiTreninga: Date[], prijeMjeseci: number): number {
+  const aktivni = new Set(datumiTreninga.map(kljucTjedna)).size;
+  return prijeMjeseci + aktivni / 4.345;
+}
+
+export function dob(godinaRodjenja: number, sada = new Date()): number {
+  return sada.getFullYear() - godinaRodjenja;
+}
+
+const MJESECI = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca'];
+const DANI = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
+export const DANI_KRATKO = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
+
+export function formatDatum(d: Date, sDanom = false): string {
+  const osnova = `${d.getDate()}. ${MJESECI[d.getMonth()]}`;
+  return sDanom ? `${DANI[d.getDay()]}, ${osnova}` : osnova;
+}

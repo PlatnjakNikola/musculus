@@ -1,0 +1,276 @@
+import { describe, expect, it } from 'vitest';
+import { VJEZBE } from '../data/vjezbe';
+import type { Serija, Vjezba } from '../types';
+import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from './analiza';
+import { parseCsv, prepoznajVjezbu, uveziCsv } from './csv';
+import { bodoviTesta, formatVrijeme, parseVrijeme } from './kondicija';
+import { napraviPlan, zamjene } from './plan';
+import { prijedlog } from './progresija';
+import { bodovi, dots, PRAGOVI, procjena1RM, rangIzBodova, vrijednostZaBodove } from './rang';
+import { mastNavy, prosjekKilaze } from './tijelo';
+import { trofej } from './trofej';
+import { nizTjedana, stazMjeseci } from './vrijeme';
+import { xpZaTrening, zbroj } from './xp';
+
+const mapa = new Map<string, Vjezba>(VJEZBE.map((v) => [v.id, v]));
+const v = (id: string) => mapa.get(id)!;
+
+describe('1RM i rang', () => {
+  it('procjenjuje 1RM po Epleyju i odbacuje serije iznad 10 ponavljanja', () => {
+    expect(procjena1RM(80, 6)).toBeCloseTo(96);
+    expect(procjena1RM(100, 1)).toBe(100);
+    expect(procjena1RM(60, 11)).toBeNull();
+    expect(procjena1RM(0, 5)).toBeNull();
+  });
+
+  it('bench 1,2x kilaže je Gold III', () => {
+    const b = bodovi(1.2, PRAGOVI.m.bench);
+    expect(b).toBeCloseTo(8.4);
+    expect(rangIzBodova(b).naziv).toBe('Gold III');
+  });
+
+  it('pragovi su točno početak ranga', () => {
+    expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Platinum I');
+    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Champion I');
+    expect(rangIzBodova(0).naziv).toBe('Bronze I');
+    expect(rangIzBodova(99).naziv).toBe('Champion III');
+  });
+
+  it('vrijednostZaBodove je inverz od bodovi', () => {
+    for (const b of [1.5, 3, 7.7, 12, 18.2]) {
+      expect(bodovi(vrijednostZaBodove(b, PRAGOVI.m.squat), PRAGOVI.m.squat)).toBeCloseTo(b);
+    }
+  });
+
+  it('DOTS za 500 kg pri 80 kg je oko 345', () => {
+    expect(dots(500, 80, 'm')).toBeGreaterThan(343);
+    expect(dots(500, 80, 'm')).toBeLessThan(347);
+  });
+});
+
+describe('rang po kategorijama', () => {
+  const profil = { spol: 'm' as const, godinaRodjenja: new Date().getFullYear() - 30 };
+  const danas = new Date().toISOString();
+  const serije: Serija[] = [
+    { treningId: 1, vjezbaId: 'bench', redni: 1, kg: 80, ponavljanja: 6, zagrijavanje: false, datum: danas },
+    { treningId: 1, vjezbaId: 'bench', redni: 0, kg: 120, ponavljanja: 5, zagrijavanje: true, datum: danas },
+    { treningId: 1, vjezbaId: 'plank', redni: 1, sekunde: 45, zagrijavanje: false, datum: danas },
+    { treningId: 1, vjezbaId: 'biceps', redni: 1, kg: 20, ponavljanja: 10, zagrijavanje: false, datum: danas }
+  ];
+
+  it('zagrijavajuće serije i vježbe bez standarda ne ulaze u rang', () => {
+    const r = rangoviKategorija(serije, mapa, profil, 80);
+    expect(r.potisak?.info.naziv).toBe('Gold III');
+    expect(r.trup?.info.rang).toBe('silver');
+    expect(Object.keys(r).sort()).toEqual(['potisak', 'trup']);
+    expect(ukupniRang(r)).not.toBeNull();
+  });
+
+  it('bez kilaže nema ranga za relativne vježbe', () => {
+    const r = rangoviKategorija(serije, mapa, profil, null);
+    expect(r.potisak).toBeUndefined();
+    expect(r.trup).toBeDefined();
+  });
+
+  it('koliko fali daje kilažu za sljedeći stupanj', () => {
+    const r = rangoviKategorija(serije, mapa, profil, 80);
+    const f = kolikoFali(r.potisak!, v('bench'), profil, 80);
+    expect(f?.cilj).toBe('Platinum I');
+    expect(f?.tekst).toContain('1RM 100 kg');
+  });
+
+  it('rekord je samo kad je prethodni rezultat nadmašen', () => {
+    const stare: Serija[] = [{ treningId: 1, vjezbaId: 'bench', redni: 1, kg: 75, ponavljanja: 6, zagrijavanje: false, datum: '2026-01-01T10:00:00' }];
+    const nove: Serija[] = [
+      { treningId: 2, vjezbaId: 'bench', redni: 1, kg: 77.5, ponavljanja: 6, zagrijavanje: false, datum: '2026-01-05T10:00:00' },
+      { treningId: 2, vjezbaId: 'cucanj', redni: 1, kg: 100, ponavljanja: 5, zagrijavanje: false, datum: '2026-01-05T10:10:00' }
+    ];
+    const r = rekordiUTreningu(2, [...stare, ...nove], mapa);
+    expect(r.map((x) => x.vjezbaId)).toEqual(['bench']);
+  });
+});
+
+describe('kondicija', () => {
+  it('5 km za 22:31 s 25 godina je Platinum I', () => {
+    expect(rangIzBodova(bodoviTesta('5km', 1351, 'm', 25)).naziv).toBe('Platinum I');
+  });
+  it('sporije je niži rang, brže viši', () => {
+    expect(bodoviTesta('5km', 1600, 'm', 25)).toBeLessThan(bodoviTesta('5km', 1351, 'm', 25));
+    expect(bodoviTesta('milja', 300, 'm', 25)).toBeGreaterThan(15);
+  });
+  it('vrijeme se čita i ispisuje', () => {
+    expect(parseVrijeme('25:40')).toBe(1540);
+    expect(parseVrijeme('1:02:10')).toBe(3730);
+    expect(formatVrijeme(1540)).toBe('25:40');
+  });
+});
+
+describe('XP', () => {
+  const osnova = { izPlana: true, trajanjeMin: 50, zagrijavanjeIZglobovi: true, imaTrup: true, brojRekorda: 4, vecDanas: 0, ispunjavaTjedniCilj: false };
+  it('boduje trud, rekorde najviše tri', () => {
+    expect(zbroj(xpZaTrening(osnova))).toBe(100 + 20 + 20 + 150);
+  });
+  it('poštuje dnevni maksimum, ali tjedni bonus ide preko', () => {
+    expect(zbroj(xpZaTrening({ ...osnova, vecDanas: 250 }))).toBe(50);
+    expect(zbroj(xpZaTrening({ ...osnova, vecDanas: 300, ispunjavaTjedniCilj: true }))).toBe(150);
+  });
+  it('trening kraći od 15 minuta ne donosi bodove', () => {
+    expect(xpZaTrening({ ...osnova, trajanjeMin: 10 })).toEqual([]);
+  });
+});
+
+describe('niz i staž', () => {
+  const sada = new Date(2026, 11, 3); // srijeda
+  it('džoker premošćuje jedan prazan tjedan', () => {
+    const d = [new Date(2026, 11, 1), new Date(2026, 10, 25), new Date(2026, 10, 11)];
+    expect(nizTjedana(d, sada)).toEqual({ tjedana: 3, jokeriIskoristeni: 1 });
+  });
+  it('tekući tjedan bez treninga ne prekida niz', () => {
+    expect(nizTjedana([new Date(2026, 10, 25), new Date(2026, 10, 18)], sada).tjedana).toBe(2);
+  });
+  it('dva prazna tjedna prekidaju niz', () => {
+    expect(nizTjedana([new Date(2026, 10, 11)], sada).tjedana).toBe(0);
+  });
+  it('staž broji aktivne tjedne i prijašnje mjesece', () => {
+    expect(stazMjeseci([new Date(2026, 10, 25), new Date(2026, 10, 26)], 6)).toBeCloseTo(6 + 1 / 4.345);
+  });
+});
+
+describe('progresija', () => {
+  const pv = { vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 12 };
+  it('sve serije do vrha: +2,5 kg', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 12 }, { kg: 75, ponavljanja: 12 }, { kg: 75, ponavljanja: 12 }]);
+    expect(p).toMatchObject({ kg: 77.5, ponavljanja: 8 });
+  });
+  it('inače ista kilaža i jedno ponavljanje više', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 10 }, { kg: 75, ponavljanja: 9 }, { kg: 75, ponavljanja: 8 }]);
+    expect(p).toMatchObject({ kg: 75, ponavljanja: 11 });
+  });
+  it('dvije lake serije podižu kilažu i prije vrha', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 9, ocjena: 'lako' }, { kg: 75, ponavljanja: 9, ocjena: 'lako' }, { kg: 75, ponavljanja: 8 }]);
+    expect(p.kg).toBe(77.5);
+  });
+  it('teško i premalo ponavljanja: ista kilaža', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 80, ponavljanja: 6, ocjena: 'tesko' }]);
+    expect(p).toMatchObject({ kg: 80, ponavljanja: 8 });
+  });
+  it('noge idu po 5 kg, bučice po 2 kg', () => {
+    const top = [{ kg: 100, ponavljanja: 12 }, { kg: 100, ponavljanja: 12 }, { kg: 100, ponavljanja: 12 }];
+    expect(prijedlog(v('cucanj'), { ...pv, vjezbaId: 'cucanj' }, top).kg).toBe(105);
+    expect(prijedlog(v('bucice_ravna'), { ...pv, vjezbaId: 'bucice_ravna' }, top).kg).toBe(102);
+  });
+});
+
+describe('plan', () => {
+  const osnova = { daniTjedno: 3, trajanje: 45, cilj: 'misici' as const, oprema: 'teretana' as const, problemi: [], iskljuceneVjezbe: [] };
+  it('slaže 3 dana cijelog tijela s postojećim vježbama', () => {
+    const p = napraviPlan(osnova);
+    expect(p.splitId).toBe('fb3');
+    expect(p.dani).toHaveLength(3);
+    for (const d of p.dani) {
+      for (const pv of d.vjezbe) expect(mapa.has(pv.vjezbaId)).toBe(true);
+      expect(d.vjezbe.filter((x) => v(x.vjezbaId).kategorija === 'trup').length).toBeGreaterThan(0);
+    }
+    expect(p.dani[0].vjezbe[0].vjezbaId).toBe('cucanj');
+  });
+  it('slaba koljena biraju čučanj na klupu umjesto običnog', () => {
+    const p = napraviPlan({ ...osnova, problemi: ['koljeno'] });
+    expect(p.dani[0].vjezbe[0].vjezbaId).toBe('cucanj_klupa');
+  });
+  it('isključena vježba se nikad ne pojavi', () => {
+    const p = napraviPlan({ ...osnova, iskljuceneVjezbe: ['cucanj', 'cucanj_klupa'] });
+    expect(p.dani.flatMap((d) => d.vjezbe.map((x) => x.vjezbaId))).not.toContain('cucanj');
+  });
+  it('doma i bez opreme koriste samo dostupne vježbe', () => {
+    const doma = napraviPlan({ ...osnova, oprema: 'doma' });
+    expect(doma.dani.flatMap((d) => d.vjezbe).every((x) => ['bucice', 'bez', 'kettlebell'].includes(v(x.vjezbaId).oprema))).toBe(true);
+    const bez = napraviPlan({ ...osnova, oprema: 'bez' });
+    expect(bez.dani.flatMap((d) => d.vjezbe).every((x) => v(x.vjezbaId).oprema === 'bez')).toBe(true);
+  });
+  it('6 dana daje push, pull, noge dvaput', () => {
+    expect(napraviPlan({ ...osnova, daniTjedno: 6 }).dani.map((d) => d.naziv)).toEqual(['Push', 'Pull', 'Noge', 'Push B', 'Pull B', 'Noge B']);
+  });
+  it('zamjena za bolno koljeno ne opterećuje koljeno', () => {
+    const z = zamjene('cucanj', 'koljeno', { oprema: 'teretana', problemi: [], iskljucene: [], vlastite: [] }, ['cucanj']);
+    expect(z.length).toBeGreaterThan(0);
+    expect(z.every((x) => !x.opterecuje.includes('koljeno') && x.kategorija === 'noge')).toBe(true);
+  });
+});
+
+describe('tijelo i trofej', () => {
+  it('Navy procjena masti za 180 cm, struk 88, vrat 38', () => {
+    expect(mastNavy('m', 180, 88, 38)).toBeCloseTo(18.4, 0);
+  });
+  it('prosjek kilaže gleda zadnjih 7 dana', () => {
+    const m = [
+      { datum: '2026-11-01T08:00:00', kg: 90 },
+      { datum: '2026-11-20T08:00:00', kg: 82 },
+      { datum: '2026-11-22T08:00:00', kg: 83 }
+    ];
+    expect(prosjekKilaze(m)).toBeCloseTo(82.5);
+  });
+  it('brutalno u svemu nakon prve godine su tri zvjezdice', () => {
+    const t = trofej(1, { bench: 100, squat: 140, deadlift: 170, ohp: 65, pullups: 12 }, 80, 'm');
+    expect(t.zvjezdice).toBe(3);
+  });
+  it('solidno u svih pet su dvije zvjezdice', () => {
+    const t = trofej(1, { bench: 75, squat: 95, deadlift: 125, ohp: 50, pullups: 6 }, 80, 'm');
+    expect(t.zvjezdice).toBe(2);
+  });
+});
+
+describe('uvoz CSV-a', () => {
+  it('prepoznaje nazive vježbi iz Hevyja i Stronga', () => {
+    expect(prepoznajVjezbu('Bench Press (Barbell)')).toBe('bench');
+    expect(prepoznajVjezbu('Incline Bench Press (Dumbbell)')).toBe('bucice_kosa');
+    expect(prepoznajVjezbu('Squat (Barbell)')).toBe('cucanj');
+    expect(prepoznajVjezbu('Romanian Deadlift (Barbell)')).toBe('rumunjsko');
+    expect(prepoznajVjezbu('Pull Up')).toBe('zgibovi');
+    expect(prepoznajVjezbu('Seated Cable Row - V Grip (Cable)')).toBe('veslanje_kabel');
+    expect(prepoznajVjezbu('Bulgarian Split Squat')).toBe('iskorak_bucice');
+    expect(prepoznajVjezbu('Something Weird')).toBeNull();
+  });
+
+  it('čita Hevy izvoz', () => {
+    const csv = [
+      '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes","set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"',
+      '"Push","29 Nov 2024, 18:05","29 Nov 2024, 19:00","","Bench Press (Barbell)","","","0","warmup","40","10","","",""',
+      '"Push","29 Nov 2024, 18:05","29 Nov 2024, 19:00","","Bench Press (Barbell)","","","1","normal","80","8","","",""',
+      '"Push","29 Nov 2024, 18:05","29 Nov 2024, 19:00","","Plank","","","0","normal","","","","60",""'
+    ].join('\n');
+    const r = uveziCsv(csv)!;
+    expect(r.izvor).toBe('Hevy');
+    expect(r.treninzi).toHaveLength(1);
+    expect(r.treninzi[0].trajanjeMin).toBe(55);
+    expect(r.treninzi[0].serije[0].zagrijavanje).toBe(true);
+    expect(r.treninzi[0].serije[1]).toMatchObject({ kg: 80, ponavljanja: 8 });
+    expect(r.treninzi[0].serije[2].sekunde).toBe(60);
+  });
+
+  it('čita Strong izvoz i preskače odmore', () => {
+    const csv = [
+      'Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE',
+      '2024-11-29 18:05:00,Legs,1h 5m,Squat (Barbell),W,60,5,0,0,,,',
+      '2024-11-29 18:05:00,Legs,1h 5m,Squat (Barbell),1,100,5,0,0,,,',
+      '2024-11-29 18:05:00,Legs,1h 5m,Squat (Barbell),Rest Timer,0,0,0,90,,,'
+    ].join('\n');
+    const r = uveziCsv(csv)!;
+    expect(r.izvor).toBe('Strong');
+    expect(r.treninzi[0].trajanjeMin).toBe(65);
+    expect(r.treninzi[0].serije).toHaveLength(2);
+    expect(r.treninzi[0].serije[0].zagrijavanje).toBe(true);
+  });
+
+  it('parser podnosi navodnike i zareze u poljima', () => {
+    expect(parseCsv('a,"b, c","d ""e"""\n1,2,3')).toEqual([['a', 'b, c', 'd "e"'], ['1', '2', '3']]);
+  });
+});
+
+describe('format', () => {
+  it('Croatian plurals', async () => {
+    const { mn } = await import('./format');
+    expect([1, 2, 4, 5, 11, 12, 21, 22, 25].map((n) => mn(n, 'serija', 'serije', 'serija'))).toEqual(
+      ['1 serija', '2 serije', '4 serije', '5 serija', '11 serija', '12 serija', '21 serija', '22 serije', '25 serija']);
+    expect(mn(11, 'trening', 'treninga', 'treninga')).toBe('11 treninga');
+  });
+});

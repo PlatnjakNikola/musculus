@@ -1,0 +1,78 @@
+import type { Standard } from '../types';
+
+export type IkonaZnacke = 'zastava' | 'plamen' | 'broj' | 'sipka' | 'metar' | 'termometar' | 'stoperica' | 'trcanje' | 'zgib' | 'hibrid';
+
+export interface ZnackaKontekst {
+  brojTreninga: number;
+  treninziSaZagrijavanjem: number;
+  nizTjedana: number;
+  tjedniCiljIspunjen: boolean;
+  imaMjerenjeStruka: boolean;
+  /** Waist lost since the first measurement, in cm. */
+  strukPad: number | null;
+  omjerStrukVisina: number | null;
+  najbolje: Partial<Record<Standard, number>>;
+  kilaza: number | null;
+  najboljiTest: { milja?: number; '5km'?: number; sklekovi?: number };
+  bodoviSnage: number | null;
+  bodoviKondicije: number | null;
+}
+
+export interface Napredak {
+  trenutno: number;
+  cilj: number;
+  jedinica: string;
+}
+
+export interface Znacka {
+  id: string;
+  naziv: string;
+  opis: string;
+  ikona: IkonaZnacke;
+  tekstIkone?: string;
+  osvojena: (k: ZnackaKontekst) => boolean;
+  napredak?: (k: ZnackaKontekst) => Napredak | null;
+}
+
+const ukupno = (k: ZnackaKontekst) => (k.najbolje.bench ?? 0) + (k.najbolje.squat ?? 0) + (k.najbolje.deadlift ?? 0);
+const kg = (n: number) => Math.round(n * 2) / 2;
+
+function niz(t: number): Znacka {
+  return { id: `niz_${t}`, naziv: `Niz ${t} tjedana`, opis: `${t} tjedana zaredom barem jedan trening`, ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: 'tj.' }) };
+}
+function treninga(t: number): Znacka {
+  return { id: `treninga_${t}`, naziv: `${t} treninga`, opis: `Odrađeno ${t} treninga`, ikona: 'broj', tekstIkone: String(t), osvojena: (k) => k.brojTreninga >= t, napredak: (k) => ({ trenutno: k.brojTreninga, cilj: t, jedinica: '' }) };
+}
+function klub(id: string, naziv: string, st: Standard, cilj: number): Znacka {
+  return { id, naziv, opis: `Procijenjeni 1RM ${cilj} kg`, ikona: 'sipka', osvojena: (k) => (k.najbolje[st] ?? 0) >= cilj, napredak: (k) => ({ trenutno: kg(k.najbolje[st] ?? 0), cilj, jedinica: 'kg' }) };
+}
+function zbroj(cilj: number): Znacka {
+  return { id: `zbroj_${cilj}`, naziv: `Klub ${cilj}`, opis: `Bench, čučanj i mrtvo zajedno ${cilj} kg`, ikona: 'broj', tekstIkone: String(cilj), osvojena: (k) => ukupno(k) >= cilj, napredak: (k) => ({ trenutno: kg(ukupno(k)), cilj, jedinica: 'kg' }) };
+}
+
+export const ZNACKE: Znacka[] = [
+  { id: 'prvi_trening', naziv: 'Prvi trening', opis: 'Prvi odrađeni trening', ikona: 'zastava', osvojena: (k) => k.brojTreninga >= 1 },
+  { id: 'prvi_tjedan', naziv: 'Prvi puni tjedan', opis: 'Ispunjen tjedni cilj', ikona: 'zastava', osvojena: (k) => k.tjedniCiljIspunjen },
+  { id: 'prvo_mjerenje', naziv: 'Prvo mjerenje struka', opis: 'Upisan struk', ikona: 'metar', osvojena: (k) => k.imaMjerenjeStruka },
+  niz(4), niz(12), niz(26), niz(52),
+  treninga(10), treninga(50), treninga(100), treninga(250),
+  { id: 'uvijek_zagrijan', naziv: 'Uvijek zagrijan', opis: '20 treninga sa zagrijavanjem i zglobovima', ikona: 'termometar', osvojena: (k) => k.treninziSaZagrijavanjem >= 20, napredak: (k) => ({ trenutno: k.treninziSaZagrijavanjem, cilj: 20, jedinica: '' }) },
+  { id: 'kilaza_na_klupi', naziv: 'Kilaža na klupi', opis: 'Bench jednak tvojoj kilaži', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.bench ?? 0) >= k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: kg(k.najbolje.bench ?? 0), cilj: kg(k.kilaza), jedinica: 'kg' } : null) },
+  { id: 'dvostruko_mrtvo', naziv: 'Dvostruko mrtvo', opis: 'Mrtvo dvostruko od tvoje kilaže', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.deadlift ?? 0) >= 2 * k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: kg(k.najbolje.deadlift ?? 0), cilj: kg(2 * k.kilaza), jedinica: 'kg' } : null) },
+  { id: 'prvi_zgib', naziv: 'Prvi zgib', opis: 'Jedan čisti zgib', ikona: 'zgib', osvojena: (k) => (k.najbolje.pullups ?? 0) >= 1 },
+  { id: 'zgibovi_10', naziv: '10 zgibova', opis: 'Deset zgibova u seriji', ikona: 'zgib', osvojena: (k) => (k.najbolje.pullups ?? 0) >= 10, napredak: (k) => ({ trenutno: Math.floor(k.najbolje.pullups ?? 0), cilj: 10, jedinica: '' }) },
+  { id: 'plank_60', naziv: 'Plank 1 min', opis: 'Plank 60 sekundi', ikona: 'stoperica', osvojena: (k) => (k.najbolje.plank ?? 0) >= 60, napredak: (k) => ({ trenutno: Math.round(k.najbolje.plank ?? 0), cilj: 60, jedinica: 's' }) },
+  { id: 'plank_120', naziv: 'Plank 2 min', opis: 'Plank 120 sekundi', ikona: 'stoperica', osvojena: (k) => (k.najbolje.plank ?? 0) >= 120, napredak: (k) => ({ trenutno: Math.round(k.najbolje.plank ?? 0), cilj: 120, jedinica: 's' }) },
+  { id: 'struk_3', naziv: 'Struk −3 cm', opis: 'Tri centimetra manje od prvog mjerenja', ikona: 'metar', osvojena: (k) => (k.strukPad ?? 0) >= 3, napredak: (k) => (k.strukPad === null ? null : { trenutno: Math.max(0, k.strukPad), cilj: 3, jedinica: 'cm' }) },
+  { id: 'struk_5', naziv: 'Struk −5 cm', opis: 'Pet centimetara manje od prvog mjerenja', ikona: 'metar', osvojena: (k) => (k.strukPad ?? 0) >= 5, napredak: (k) => (k.strukPad === null ? null : { trenutno: Math.max(0, k.strukPad), cilj: 5, jedinica: 'cm' }) },
+  { id: 'struk_pola', naziv: 'Struk ispod pola visine', opis: 'Omjer struka i visine ispod 0,50', ikona: 'metar', osvojena: (k) => k.omjerStrukVisina !== null && k.omjerStrukVisina < 0.5 },
+  klub('bench_100', 'Bench 100 kg', 'bench', 100),
+  klub('cucanj_140', 'Čučanj 140 kg', 'squat', 140),
+  klub('mrtvo_180', 'Mrtvo 180 kg', 'deadlift', 180),
+  zbroj(300), zbroj(400), zbroj(500),
+  { id: '5km_25', naziv: '5 km ispod 25 min', opis: 'Test 5 km brži od 25:00', ikona: 'trcanje', osvojena: (k) => (k.najboljiTest['5km'] ?? Infinity) < 1500 },
+  { id: '5km_20', naziv: '5 km ispod 20 min', opis: 'Test 5 km brži od 20:00', ikona: 'trcanje', osvojena: (k) => (k.najboljiTest['5km'] ?? Infinity) < 1200 },
+  { id: 'milja_6', naziv: 'Milja ispod 6 min', opis: 'Test milje brži od 6:00', ikona: 'trcanje', osvojena: (k) => (k.najboljiTest.milja ?? Infinity) < 360 },
+  { id: 'sklekovi_50', naziv: '50 sklekova', opis: 'Pedeset sklekova bez pauze', ikona: 'broj', tekstIkone: '50', osvojena: (k) => (k.najboljiTest.sklekovi ?? 0) >= 50, napredak: (k) => ({ trenutno: k.najboljiTest.sklekovi ?? 0, cilj: 50, jedinica: '' }) },
+  { id: 'hibrid', naziv: 'Hibrid', opis: 'Platinum i u snazi i u kondiciji', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
+];
