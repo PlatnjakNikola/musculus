@@ -4,9 +4,9 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { ZnackaIkona } from '../components/ZnackaIkona';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
-import { useStanje } from '../kontekst';
+import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
-import { br, mn, trajanje } from '../lib/format';
+import { br, mn, opisSerije, trajanje } from '../lib/format';
 import type { PodaciKartice } from '../lib/kartica';
 import type { RangInfo } from '../lib/rang';
 import { ZNACKE } from '../lib/znacke';
@@ -14,20 +14,19 @@ import type { RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
   trening: 'Trening iz plana', dodatni: 'Dodatni trening', zagrijavanje: 'Zagrijavanje i zglobovi', trup: 'Trup blok',
-  rekord: 'Novi rekord', tjedni_cilj: 'Tjedni cilj ispunjen', mjerenje: 'Mjerenje', test: 'Test kondicije'
+  rekord: 'Novi rekord', tjedni_cilj: 'Tjedni cilj ispunjen'
 };
-
-// The share card pulls in react-dom/server, so it loads only when someone taps Podijeli.
-const podijeli = (k: PodaciKartice) => import('../lib/kartica').then((m) => m.podijeli(k));
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
 
 export function Kraj() {
   const { id } = useParams();
   const { p, pr } = useStanje();
+  const josUcitava = useJosUcitava();
   const t = p.treninzi.find((x) => x.id === Number(id));
   const kljuc = `rang-prikazan-${id}`;
   const [overlay, setOverlay] = useState(() => sessionStorage.getItem(kljuc) !== '1');
+  const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
 
   const izracun = useMemo(() => {
     if (!t) return null;
@@ -58,7 +57,7 @@ export function Kraj() {
     };
   }, [t, p, pr.kilaza]);
 
-  if (!t || !izracun) return <Navigate to="/" replace />;
+  if (!t || !izracun) return josUcitava ? null : <Navigate to="/" replace />;
   const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, minuta, kPoslije } = izracun;
   const ukupnoXp = xp.reduce((a, x) => a + x.xp, 0);
   const glavniPomak = ukupniPomak ?? [...pomaci].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
@@ -66,10 +65,20 @@ export function Kraj() {
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
 
   const kartica: PodaciKartice | null = glavniPomak
-    ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${br(prviRekord.serija.kg)} kg × ${prviRekord.serija.ponavljanja}` : t.danNaziv }
+    ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${opisSerije(prviRekord.serija, vRekorda)}` : t.danNaziv }
     : prviRekord && vRekorda
-      ? { naslov: vRekorda.tip === 'kg' ? `${br(prviRekord.novo)} kg` : `${Math.round(prviRekord.novo)}`, podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `procijenjeni 1RM, ${br(prviRekord.serija.kg)} kg × ${prviRekord.serija.ponavljanja}` : vRekorda.tip === 'vrijeme' ? 'sekundi' : 'ponavljanja' }
+      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `procijenjeni 1RM ${br(prviRekord.novo)} kg` : 'novi osobni rekord' }
       : null;
+
+  async function podijeli(k: PodaciKartice) {
+    setGreskaDijeljenja(false);
+    try {
+      // The share card pulls in react-dom/server, so it loads only when someone taps Podijeli.
+      await (await import('../lib/kartica')).podijeli(k);
+    } catch {
+      setGreskaDijeljenja(true);
+    }
+  }
 
   function zatvoriOverlay() {
     sessionStorage.setItem(kljuc, '1');
@@ -109,6 +118,7 @@ export function Kraj() {
         <div className="dno">
           <button type="button" className="gumb glavni" onClick={zatvoriOverlay}>Nastavi</button>
           {kartica && <button type="button" className="tekst-gumb" onClick={() => podijeli(kartica)}>Podijeli</button>}
+          {greskaDijeljenja && <span role="alert" className="sporedno" style={{ textAlign: 'center' }}>Dijeljenje nije uspjelo. Pokušaj ponovo.</span>}
         </div>
       </main>
     );
@@ -125,9 +135,9 @@ export function Kraj() {
         <span className="broj" style={{ fontSize: 44, lineHeight: 1, color: 'var(--reward)' }}>+{ukupnoXp} XP</span>
         {xp.length ? (
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
-            {xp.map((x) => <li key={x.id} className="red razmak"><span className="sporedno" style={{ fontSize: 14 }}>{OPIS_XP[x.tip] ?? x.tip}</span><span className="tablicni">+{x.xp}</span></li>)}
+            {xp.map((x) => <li key={x.id} className="red razmak"><span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `Novi rekordi (${Math.min(3, rekordi.length)})` : OPIS_XP[x.tip] ?? x.tip}</span><span className="tablicni">+{x.xp}</span></li>)}
           </ul>
-        ) : <p className="sporedno">Bez bodova: trening je kraći od 15 minuta ili je dnevni maksimum već dosegnut.</p>}
+        ) : <p className="sporedno">{serije === 0 ? 'Bez bodova: nema nijedne radne serije.' : 'Bez bodova: trening je kraći od 15 minuta ili je dnevni maksimum već dosegnut.'}</p>}
         <Link to="/liga" className="red" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, minHeight: 44, fontSize: 14 }}>
           <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>
           Ovaj tjedan {pr.xpOvajTjedan} XP · {pr.ovajTjedan} od {p.profil.daniTjedno} treninga
@@ -141,7 +151,7 @@ export function Kraj() {
             const v = p.vjezbe.get(r.vjezbaId)!;
             return (
               <div key={r.vjezbaId} className="stup" style={{ gap: 0 }}>
-                <span style={{ fontWeight: 600, fontSize: 16 }}>{v.naziv} {v.tip === 'kg' ? `${br(r.serija.kg)} kg × ${r.serija.ponavljanja}` : v.tip === 'vrijeme' ? `${r.serija.sekunde} s` : `${r.serija.ponavljanja} ponavljanja`}</span>
+                <span style={{ fontWeight: 600, fontSize: 16 }}>{v.naziv} {opisSerije(r.serija, v)}</span>
                 {v.tip === 'kg' && <span className="sporedno">Procjena 1RM {br(r.novo)} kg, prije {br(r.staro)} kg</span>}
               </div>
             );
@@ -153,11 +163,13 @@ export function Kraj() {
         <section className="kartica">
           <span className="oznaka">Rang</span>
           {[...(ukupniPomak ? [ukupniPomak] : []), ...pomaci].map((m) => (
-            <div key={m.naziv} className="red" style={{ gap: 10, flexWrap: 'wrap' }}>
-              <span style={{ minWidth: 90, fontWeight: 500 }}>{m.naziv}</span>
-              {m.prije && <span className="red sporedno" style={{ gap: 4 }}><span style={{ opacity: 0.55, display: 'flex' }}><RankIcon rang={m.prije.rang} size={22} /></span>{m.prije.naziv}</span>}
-              {m.prije && <span style={{ color: 'var(--muted)' }}><Ikona ime="strelica" velicina={16} /></span>}
-              <span className="red broj" style={{ gap: 6, color: BOJA_RANGA[m.poslije.rang] }}><span className="pop" style={{ display: 'flex' }}><RankIcon rang={m.poslije.rang} size={30} /></span>{m.poslije.naziv}</span>
+            <div key={m.naziv} className="stup" style={{ gap: 2 }}>
+              <span className="sporedno mali">{m.naziv}</span>
+              <div className="red" style={{ gap: 8 }}>
+                {m.prije && <span className="red sporedno" style={{ gap: 4 }}><span style={{ opacity: 0.55, display: 'flex' }}><RankIcon rang={m.prije.rang} size={22} /></span>{m.prije.naziv}</span>}
+                {m.prije && <span style={{ color: 'var(--muted)' }}><Ikona ime="strelica" velicina={16} /></span>}
+                <span className="red broj" style={{ gap: 6, color: BOJA_RANGA[m.poslije.rang] }}><span className="pop" style={{ display: 'flex' }}><RankIcon rang={m.poslije.rang} size={30} /></span>{m.poslije.naziv}</span>
+              </div>
             </div>
           ))}
         </section>
@@ -178,6 +190,7 @@ export function Kraj() {
         );
       })}
 
+      {greskaDijeljenja && <p role="alert" className="sporedno">Dijeljenje nije uspjelo. Pokušaj ponovo.</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>
         {kartica && <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => podijeli(kartica)}><Ikona ime="podijeli" velicina={18} />Podijeli</button>}
         <Link to="/" className="gumb glavni" style={{ flex: 2 }}>Gotovo</Link>

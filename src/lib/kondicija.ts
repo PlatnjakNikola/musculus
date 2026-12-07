@@ -48,21 +48,20 @@ export function bodoviTesta(tip: TipTesta, vrijednost: number, spol: Spol, dob: 
   return bodovi(1 / vrijednost, pragovi);
 }
 
-export function formatVrijeme(sekunde: number): string {
-  const s = Math.round(sekunde);
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
-  return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
-}
 
-/** Accepts "25:40", "1:02:10" or plain seconds. */
+/** Reads a run time: "25:40", "1:02:10", or whole minutes like "25". Returns seconds. */
 export function parseVrijeme(tekst: string): number | null {
   const t = tekst.trim();
-  if (!t) return null;
-  if (/^\d+$/.test(t)) return Number(t);
-  const dijelovi = t.split(':').map((d) => Number(d));
-  if (dijelovi.some((d) => !Number.isFinite(d))) return null;
-  return dijelovi.reduce((acc, d) => acc * 60 + d, 0);
+  if (/^\d{1,3}$/.test(t)) return Number(t) * 60;
+  const m = /^(?:(\d{1,2}):)?(\d{1,3}):(\d{2})$/.exec(t);
+  if (!m || Number(m[3]) >= 60 || (m[1] !== undefined && Number(m[2]) >= 60)) return null;
+  return Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+}
+
+/** Catches typos before they turn into a rank: nobody runs faster than the world record. */
+export function provjeriTest(tip: TipTesta, vrijednost: number | null | undefined): string | null {
+  if (!vrijednost || !(vrijednost > 0)) return tip === 'sklekovi' ? 'Upiši broj sklekova.' : 'Upiši vrijeme kao minute:sekunde, npr. 25:40.';
+  if (tip === 'sklekovi') return vrijednost <= 200 && Number.isInteger(vrijednost) ? null : 'Provjeri broj sklekova.';
+  const [min, max] = tip === 'milja' ? [220, 1800] : [750, 5400];
+  return vrijednost >= min && vrijednost <= max ? null : 'To vrijeme nije moguće, provjeri ga.';
 }

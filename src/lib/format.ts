@@ -1,12 +1,10 @@
+import type { Serija, Vjezba } from '../types';
+
 /** Croatian number formatting: decimal comma, at most one decimal. */
 export function br(n: number | undefined | null, decimala = 1): string {
   if (n === undefined || n === null || !Number.isFinite(n)) return '';
   const f = 10 ** decimala;
   return String(Math.round(n * f) / f).replace('.', ',');
-}
-
-export function kg(n: number | undefined | null): string {
-  return `${br(n)} kg`;
 }
 
 export function parseBroj(t: string): number | undefined {
@@ -15,14 +13,18 @@ export function parseBroj(t: string): number | undefined {
 }
 
 export function trajanje(min: number): string {
-  if (min < 60) return `${Math.round(min)} min`;
-  const h = Math.floor(min / 60);
-  return `${h} h ${Math.round(min % 60)} min`;
+  const m = Math.round(min);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 
-export function sekundeUMinute(s: number): string {
-  const m = Math.floor(s / 60);
-  return `${m}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+/** Seconds as a clock: "25:40" or "1:02:10". */
+export function formatVrijeme(sekunde: number): string {
+  const s = Math.round(sekunde);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+  return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
 
 export const OCJENA_NAZIV = { lako: 'lako', taman: 'taman', tesko: 'teško' } as const;
@@ -40,4 +42,18 @@ export function lokalnoVrijeme(iso: string): string {
   const d = new Date(iso);
   const dv = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${dv(d.getMonth() + 1)}-${dv(d.getDate())} ${dv(d.getHours())}:${dv(d.getMinutes())}`;
+}
+
+/** One set as text: "62,5 kg × 8", "12 pon." or "45 s". Short form drops the units, for the workout table. */
+export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde'>, v: Vjezba, kratko = false): string {
+  if (v.tip === 'vrijeme') return `${s.sekunde ?? 0} s`;
+  if (v.tip === 'ponavljanja') return kratko ? `${s.ponavljanja ?? 0}` : `${s.ponavljanja ?? 0} pon.`;
+  return kratko ? `${br(s.kg, 2)} × ${s.ponavljanja ?? 0}` : `${br(s.kg, 2)} kg × ${s.ponavljanja ?? 0}`;
+}
+
+/** A best result as text: estimated 1RM, reps or seconds. */
+export function najboljeTekst(vrijednost: number, v: Vjezba): string {
+  if (v.tip === 'vrijeme') return `${Math.round(vrijednost)} s`;
+  if (v.tip === 'ponavljanja') return `${Math.round(vrijednost)} pon.`;
+  return `1RM ${br(vrijednost)} kg`;
 }

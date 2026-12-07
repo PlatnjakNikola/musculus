@@ -1,15 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo } from 'react';
 import { VJEZBE } from './data/vjezbe';
 import { db } from './db';
-import {
-  najboljiStandardi,
-  najslabija,
-  rangoviKategorija,
-  ukupniRang,
-  PROZOR_DANA,
-  type RangKategorije
-} from './lib/analiza';
+import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, ukupniRang, type RangKategorije } from './lib/analiza';
 import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
 import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } from './lib/tijelo';
@@ -35,39 +27,31 @@ export function mapaVjezbi(vlastite: Vjezba[]): Map<string, Vjezba> {
   return new Map([...VJEZBE, ...vlastite].map((v) => [v.id, v]));
 }
 
-/** Loads everything; null while loading, undefined profil means onboarding is needed. */
+/** Reads every table. Null when there is no profile yet. */
+export async function ucitajPodatke(): Promise<Podaci | null> {
+  const [profil, plan, vlastite, treninzi, serije, mjerenja, testovi, xp, znacke] = await Promise.all([
+    db.profil.get('ja'),
+    db.plan.get('aktivni'),
+    db.vlastiteVjezbe.toArray(),
+    db.treninzi.orderBy('datum').toArray(),
+    db.serije.toArray(),
+    db.mjerenja.orderBy('datum').toArray(),
+    db.testovi.orderBy('datum').toArray(),
+    db.xp.toArray(),
+    db.znacke.toArray()
+  ]);
+  if (!profil) return null;
+  return {
+    profil, plan, vlastite, vjezbe: mapaVjezbi(vlastite),
+    treninzi: treninzi.filter((t) => t.zavrseno),
+    aktivni: treninzi.find((t) => !t.zavrseno),
+    serije, mjerenja, testovi, xp, znacke
+  };
+}
+
+/** Live copy of everything: null while loading, 'nema-profila' when onboarding is needed. */
 export function usePodaci(): Podaci | null | 'nema-profila' {
-  const r = useLiveQuery(async () => {
-    const [profil, plan, vlastite, treninzi, serije, mjerenja, testovi, xp, znacke] = await Promise.all([
-      db.profil.get('ja'),
-      db.plan.get('aktivni'),
-      db.vlastiteVjezbe.toArray(),
-      db.treninzi.orderBy('datum').toArray(),
-      db.serije.toArray(),
-      db.mjerenja.orderBy('datum').toArray(),
-      db.testovi.orderBy('datum').toArray(),
-      db.xp.toArray(),
-      db.znacke.toArray()
-    ]);
-    return { profil, plan, vlastite, treninzi, serije, mjerenja, testovi, xp, znacke };
-  });
-  return useMemo(() => {
-    if (!r) return null;
-    if (!r.profil) return 'nema-profila';
-    return {
-      profil: r.profil,
-      plan: r.plan,
-      vjezbe: mapaVjezbi(r.vlastite),
-      vlastite: r.vlastite,
-      treninzi: r.treninzi.filter((t) => t.zavrseno),
-      aktivni: r.treninzi.find((t) => !t.zavrseno),
-      serije: r.serije,
-      mjerenja: r.mjerenja,
-      testovi: r.testovi,
-      xp: r.xp,
-      znacke: r.znacke
-    };
-  }, [r]);
+  return useLiveQuery(async () => (await ucitajPodatke()) ?? 'nema-profila') ?? null;
 }
 
 export interface Pregled {
@@ -76,6 +60,8 @@ export interface Pregled {
   kategorije: Partial<Record<RangKategorija, RangKategorije>>;
   ukupno: RangInfo | null;
   najslabija: RangKategorije | null;
+  /** DOTS from the best bench, squat and deadlift (or variants) in the rank window; null until all three exist. */
+  dots: number | null;
   kondicija: { ukupno: RangInfo | null; testovi: Partial<Record<TipTesta, { vrijednost: number; info: RangInfo }>> };
   niz: number;
   staz: number;
@@ -109,8 +95,10 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const daniOvajTjedan = [...new Set(ovaj.map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const xpOvajTjedan = p.xp.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).reduce((a, x) => a + x.xp, 0);
 
-  const izPlana = p.treninzi.filter((t) => t.izPlana).length;
-  const sljedeciDan = p.plan ? izPlana % p.plan.dani.length : 0;
+  // The day after the last plan day done, so picking another day or changing the split keeps the order sensible.
+  const naziviDana = p.plan?.dani.map((d) => d.naziv) ?? [];
+  const zadnjiDan = p.treninzi.filter((t) => t.izPlana && naziviDana.includes(t.danNaziv)).at(-1);
+  const sljedeciDan = zadnjiDan ? (naziviDana.indexOf(zadnjiDan.danNaziv) + 1) % naziviDana.length : 0;
 
   const struk = zadnjaVrijednost(p.mjerenja, 'struk');
   const prviStruk = prvaVrijednost(p.mjerenja, 'struk');
@@ -119,22 +107,18 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     if (t.tip === 'sklekovi') najboljiTest.sklekovi = Math.max(najboljiTest.sklekovi ?? 0, t.vrijednost);
     else najboljiTest[t.tip] = Math.min(najboljiTest[t.tip] ?? Infinity, t.vrijednost);
   }
-  const tjedniCiljIspunjen = (() => {
-    const poTjednu = new Map<string, number>();
-    for (const t of p.treninzi) poTjednu.set(kljucTjedna(new Date(t.datum)), (poTjednu.get(kljucTjedna(new Date(t.datum))) ?? 0) + 1);
-    return [...poTjednu.values()].some((n) => n >= p.profil.daniTjedno);
-  })();
   const niz = nizTjedana(datumi, sada).tjedana;
 
   const kontekstZnacki: ZnackaKontekst = {
     brojTreninga: p.treninzi.length,
     treninziSaZagrijavanjem: p.treninzi.filter((t) => t.zagrijavanje && t.zglobovi).length,
     nizTjedana: niz,
-    tjedniCiljIspunjen,
+    tjedniCiljIspunjen: p.xp.some((x) => x.tip === 'tjedni_cilj'),
     imaMjerenjeStruka: struk !== null,
     strukPad: struk !== null && prviStruk !== null ? prviStruk - struk : null,
     omjerStrukVisina: struk !== null ? omjerStrukVisina(struk, p.profil.visina) : null,
-    najbolje: najboljiStandardi(serijeZavrsenih, p.vjezbe),
+    // Badges and the trophy name a lift, so only the lift itself counts here, not converted variants.
+    najbolje: najboljiStandardi(serijeZavrsenih, new Map([...p.vjezbe].filter(([, v]) => v.faktor === 1))),
     kilaza,
     najboljiTest,
     bodoviSnage: ukupno?.bodovi ?? null,
@@ -147,6 +131,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     kategorije,
     ukupno,
     najslabija: najslabija(kategorije),
+    dots: dotsBodovi(najboljiStandardi(serijeZavrsenih, p.vjezbe, od), kilaza, p.profil.spol),
     kondicija,
     niz,
     staz: stazMjeseci(datumi, p.profil.stazPrijeMjeseci),

@@ -2,38 +2,38 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { obrisiTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
+import { Natrag } from '../components/Natrag';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
-import { najboljePoVjezbi } from '../lib/analiza';
-import { br, mn, OCJENA_NAZIV, trajanje } from '../lib/format';
+import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
+import { mn, najboljeTekst, OCJENA_NAZIV, opisSerije, trajanje } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
-import type { Serija, Vjezba } from '../types';
-
-export function opisSerije(s: Serija, v: Vjezba | undefined): string {
-  if (!v) return '';
-  if (v.tip === 'vrijeme') return `${s.sekunde ?? 0} s`;
-  if (v.tip === 'ponavljanja') return `${s.ponavljanja ?? 0} pon.`;
-  return `${br(s.kg)} kg × ${s.ponavljanja ?? 0}`;
-}
-
-export function najboljeTekst(vrijednost: number, v: Vjezba): string {
-  if (v.tip === 'vrijeme') return `${Math.round(vrijednost)} s`;
-  if (v.tip === 'ponavljanja') return `${Math.round(vrijednost)} pon.`;
-  return `1RM ${br(vrijednost)} kg`;
-}
+import { serijeGotovih } from '../stanje';
+import type { Serija } from '../types';
 
 export function Povijest() {
   const { p } = useStanje();
   const [kartica, setKartica] = useState<'treninzi' | 'vjezbe'>('treninzi');
   const treninzi = [...p.treninzi].reverse();
-  const najbolje = useMemo(() => najboljePoVjezbi(p.serije, p.vjezbe), [p.serije, p.vjezbe]);
+  /** Every exercise with finished working sets and its best result in words. */
+  const vjezbe = useMemo(() => {
+    const radne = serijeGotovih(p).filter((s) => !s.zagrijavanje);
+    const najbolje = najboljePoVjezbi(radne, p.vjezbe);
+    const poVjezbi = new Map<string, Serija[]>();
+    for (const s of radne) poVjezbi.set(s.vjezbaId, [...(poVjezbi.get(s.vjezbaId) ?? []), s]);
+    return [...poVjezbi].flatMap(([id, serije]) => {
+      const v = p.vjezbe.get(id);
+      const n = najbolje.get(id);
+      // Sets above 10 reps have no 1RM estimate, so those show their heaviest set instead.
+      return v ? [{ v, tekst: n ? najboljeTekst(n.vrijednost, v) : opisSerije(najtezaSerija(serije), v) }] : [];
+    }).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'hr'));
+  }, [p]);
   const poMjesecu = new Map<string, typeof treninzi>();
   for (const t of treninzi) {
     const d = new Date(t.datum);
     const k = d.toLocaleDateString('hr-HR', { month: 'long', year: 'numeric' });
     poMjesecu.set(k, [...(poMjesecu.get(k) ?? []), t]);
   }
-  const vjezbe = [...najbolje.entries()].map(([id, n]) => ({ v: p.vjezbe.get(id)!, n })).filter((x) => x.v).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'hr'));
 
   return (
     <main className="ekran">
@@ -77,11 +77,11 @@ export function Povijest() {
         <p className="prazno">Ovdje će biti svaka vježba koju odradiš, s grafom i rekordima.</p>
       ) : (
         <ul className="popis kartica" style={{ padding: '4px 16px' }}>
-          {vjezbe.map(({ v, n }) => (
+          {vjezbe.map(({ v, tekst }) => (
             <li key={v.id}>
               <Link to={`/vjezba/${v.id}`} className="popis-red" style={{ minHeight: 56 }}>
                 <span className="stup" style={{ gap: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{KATEGORIJE_NAZIVI[v.kategorija]}</span></span>
-                <span className="red" style={{ gap: 4 }}><span className="sporedno">{najboljeTekst(n.vrijednost, v)}</span><Ikona ime="strelica" velicina={18} /></span>
+                <span className="red" style={{ gap: 4 }}><span className="sporedno">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
               </Link>
             </li>
           ))}
@@ -104,9 +104,7 @@ export function TreningDetalj() {
 
   return (
     <main className="ekran">
-      <div className="red">
-        <button type="button" className="ikona-gumb" aria-label="Natrag" onClick={() => navigate(-1)}><Ikona ime="natrag" velicina={20} /></button>
-      </div>
+      <div className="red"><Natrag /></div>
       <div className="stup" style={{ gap: 4 }}>
         <h1>{t.danNaziv}</h1>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
@@ -114,14 +112,16 @@ export function TreningDetalj() {
       </div>
       {redoslijed.map((vid) => {
         const v = p.vjezbe.get(vid);
+        const ove = serije.filter((s) => s.vjezbaId === vid);
+        const radne = ove.filter((s) => !s.zagrijavanje);
         return (
           <section key={vid} className="kartica">
             <Link to={`/vjezba/${vid}`} className="red razmak"><h3>{v?.naziv ?? vid}</h3><Ikona ime="strelica" velicina={18} /></Link>
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
-              {serije.filter((s) => s.vjezbaId === vid).map((s, i) => (
+              {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">
-                  <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">Z</span> : i + 1}</span>
-                  <span>{opisSerije(s, v)}{s.ocjena && <span className="sporedno"> · {OCJENA_NAZIV[s.ocjena]}</span>}</span>
+                  <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">Z</span> : radne.indexOf(s) + 1}</span>
+                  <span>{v && opisSerije(s, v)}{s.ocjena && <span className="sporedno"> · {OCJENA_NAZIV[s.ocjena]}</span>}</span>
                 </li>
               ))}
             </ol>

@@ -17,10 +17,6 @@ export function dodajDane(d: Date, dani: number): Date {
   return r;
 }
 
-export function istiDan(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-}
-
 /**
  * Weekly streak: a week counts if it holds at least one workout.
  * The current week never breaks the streak while it is still running.

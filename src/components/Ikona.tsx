@@ -28,20 +28,20 @@ const PUTEVI = {
 
 export type ImeIkone = keyof typeof PUTEVI | 'igraj' | 'zvijezda';
 
-export function Ikona({ ime, velicina = 22, debljina = 1.8, oznaka }: { ime: ImeIkone; velicina?: number; debljina?: number; oznaka?: string }) {
-  const a11y = oznaka ? { role: 'img', 'aria-label': oznaka } : { 'aria-hidden': true };
+/** Decorative icon; the button or text next to it carries the meaning. */
+export function Ikona({ ime, velicina = 22, debljina = 1.8 }: { ime: ImeIkone; velicina?: number; debljina?: number }) {
   if (ime === 'igraj') {
     return (
-      <svg width={velicina} height={velicina} viewBox="0 0 24 24" {...a11y}><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
+      <svg width={velicina} height={velicina} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
     );
   }
   if (ime === 'zvijezda') {
     return (
-      <svg width={velicina} height={velicina} viewBox="0 0 24 24" {...a11y}><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" /></svg>
+      <svg width={velicina} height={velicina} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill="currentColor" /></svg>
     );
   }
   return (
-    <svg width={velicina} height={velicina} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={debljina} strokeLinecap="round" strokeLinejoin="round" {...a11y}>
+    <svg width={velicina} height={velicina} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={debljina} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={PUTEVI[ime]} />
     </svg>
   );

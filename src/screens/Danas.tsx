@@ -5,6 +5,7 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { mn } from '../lib/format';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
 export function Danas() {
@@ -12,11 +13,13 @@ export function Danas() {
   const navigate = useNavigate();
   const [dan, setDan] = useState(pr.sljedeciDan);
   const [biraDan, setBiraDan] = useState(false);
+  const [krece, setKrece] = useState(false);
   const planDan = p.plan?.dani[dan];
   const danasIdx = (new Date().getDay() + 6) % 7;
 
   async function kreni(idx: number | null) {
-    await zapocniTrening(p, idx);
+    setKrece(true);
+    await zapocniTrening(idx);
     navigate('/trening');
   }
 
@@ -53,14 +56,14 @@ export function Danas() {
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Drugi dan</button>
             </div>
             <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
-            <span className="sporedno" style={{ fontSize: 14 }}>oko {procjena} min · {glavne.length} vježbi · trup na kraju</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>oko {procjena} min · {mn(glavne.length, 'vježba', 'vježbe', 'vježbi')} · trup na kraju</span>
           </div>
           {biraDan && (
             <div className="cipovi">
               {p.plan!.dani.map((d, i) => (
                 <button key={d.naziv} type="button" className="cip" aria-pressed={i === dan} onClick={() => { setDan(i); setBiraDan(false); }}>{d.naziv}</button>
               ))}
-              <button type="button" className="cip" onClick={() => kreni(null)}>Slobodni trening</button>
+              <button type="button" className="cip" disabled={krece} onClick={() => kreni(null)}>Slobodni trening</button>
             </div>
           )}
           <ol className="popis" style={{ fontSize: 14 }}>
@@ -80,14 +83,14 @@ export function Danas() {
               </li>
             ))}
           </ol>
-          <button type="button" className="gumb glavni" onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Kreni</button>
+          <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Kreni</button>
         </section>
       ) : null}
 
       <section className="kartica">
         <div className="red razmak">
           <h3>Ovaj tjedan</h3>
-          <span className="sporedno">{pr.ovajTjedan} od {p.profil.daniTjedno} · niz <strong style={{ color: 'var(--reward)' }}>{pr.niz} {pr.niz === 1 ? 'tjedan' : 'tjedana'}</strong></span>
+          <span className="sporedno">{pr.ovajTjedan} od {p.profil.daniTjedno} · niz <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'tjedan', 'tjedna', 'tjedana')}</strong></span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 11, color: 'var(--text2)' }}>
           {DANI_KRATKO.map((d, i) => {
@@ -112,7 +115,7 @@ export function Danas() {
               <span className="sporedno mali">{pr.najslabija ? `Najslabije: ${KATEGORIJE_NAZIVI[pr.najslabija.kategorija].toLowerCase()}` : 'Treniraj više kategorija'}</span>
             </>
           ) : (
-            <span className="sporedno">Rang se pojavi nakon prvog treninga.</span>
+            <span className="sporedno">{pr.kilaza ? 'Pojavi se kad imaš rezultat u barem tri skupine.' : 'Upiši kilažu u Napretku.'}</span>
           )}
         </Link>
         <Link to="/liga" className="kartica uska" style={{ gap: 8 }}>

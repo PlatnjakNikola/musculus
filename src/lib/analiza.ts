@@ -1,5 +1,5 @@
 import type { Profil, RangKategorija, Serija, Standard, Vjezba } from '../types';
-import { bodoviZaStandard, dots, potrebnoZaBodove, procjena1RM, rangIzBodova, RELATIVNI, type RangInfo } from './rang';
+import { bodoviZaStandard, dots, potrebnoZaBodove, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { dob } from './vrijeme';
 
 export const RANG_KATEGORIJE: RangKategorija[] = ['noge', 'kuk', 'potisak', 'iznad', 'vuca', 'trup'];
@@ -16,6 +16,15 @@ export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja'
 export interface Najbolje {
   vrijednost: number;
   serija: Serija;
+}
+
+/** The heaviest set (then most reps, then longest hold), for exercises whose sets have no 1RM estimate. */
+export function najtezaSerija(serije: Serija[]): Serija {
+  const tezina = (s: Serija) => [s.kg ?? 0, s.ponavljanja ?? 0, s.sekunde ?? 0];
+  return serije.reduce((a, s) => {
+    const [x, y] = [tezina(a), tezina(s)];
+    return y[0] > x[0] || (y[0] === x[0] && (y[1] > x[1] || (y[1] === x[1] && y[2] > x[2]))) ? s : a;
+  });
 }
 
 export function najboljePoVjezbi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date, doDatuma?: Date): Map<string, Najbolje> {
@@ -64,9 +73,10 @@ export function rangoviKategorija(
   return r;
 }
 
+/** Average of the groups that have a result. Needs at least three, so one strong plank can't make you Champion. */
 export function ukupniRang(kategorije: Partial<Record<RangKategorija, RangKategorije>>): RangInfo | null {
   const vrijednosti = Object.values(kategorije).filter(Boolean) as RangKategorije[];
-  if (vrijednosti.length === 0) return null;
+  if (vrijednosti.length < 3) return null;
   const prosjek = vrijednosti.reduce((a, k) => a + k.info.bodovi, 0) / vrijednosti.length;
   return rangIzBodova(prosjek);
 }
@@ -78,6 +88,8 @@ export function najslabija(kategorije: Partial<Record<RangKategorija, RangKatego
 }
 
 const fmt = (n: number) => (Math.round(n * 2) / 2).toString().replace('.', ',');
+/** Targets round up to the next half kilo, so doing exactly that is always enough. */
+const fmtGore = (n: number) => (Math.ceil(n * 2 - 1e-9) / 2).toString().replace('.', ',');
 
 /** What it takes to reach the next step in a category, in the terms of its best exercise. */
 export function kolikoFali(
@@ -97,7 +109,7 @@ export function kolikoFali(
   if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} ponavljanja. Sad ${Math.round(rk.vrijednost)}.` };
   const zaPet = zaVjezbu / (1 + 5 / 30);
   const poRuci = v.poRuci ? ' po bučici' : '';
-  return { cilj, tekst: `${v.naziv}: 1RM ${fmt(zaVjezbu)} kg${poRuci}, na primjer ${fmt(zaPet)} kg × 5. Sad ${fmt(rk.vrijednost)} kg.` };
+  return { cilj, tekst: `${v.naziv}: 1RM ${fmtGore(zaVjezbu)} kg${poRuci}, na primjer ${fmtGore(zaPet)} kg × 5. Sad ${fmt(rk.vrijednost)} kg.` };
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */
@@ -138,8 +150,4 @@ export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe:
     if (staro !== null && n.vrijednost > staro + 1e-9) r.push({ vjezbaId: id, staro, novo: n.vrijednost, serija: n.serija });
   }
   return r.sort((a, b) => b.novo / (b.staro || 1) - a.novo / (a.staro || 1));
-}
-
-export function jeRelativni(st: Standard): boolean {
-  return RELATIVNI.includes(st);
 }

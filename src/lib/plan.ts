@@ -77,11 +77,14 @@ export function splitZaDane(dani: number): Split {
   return SPLITOVI[4];
 }
 
-function rasponPonavljanja(cilj: Cilj, uloga: Uloga): [number, number] {
+function rasponPonavljanja(cilj: Cilj, uloga: Uloga, v: Vjezba): [number, number] {
   if (uloga === 'trup') return [8, 15];
-  if (cilj === 'snaga') return uloga === 'glavna' ? [4, 6] : [8, 10];
-  if (cilj === 'misici') return uloga === 'glavna' ? [6, 10] : [10, 12];
-  return uloga === 'glavna' ? [8, 12] : [10, 15];
+  const [od, doo]: [number, number] =
+    cilj === 'snaga' ? (uloga === 'glavna' ? [4, 6] : [8, 10])
+      : cilj === 'misici' ? (uloga === 'glavna' ? [6, 10] : [10, 12])
+        : uloga === 'glavna' ? [8, 12] : [10, 15];
+  // Sets above 10 reps do not count for rank, so lifts that carry a rank stay at 10 or fewer.
+  return v.standard && v.tip === 'kg' && doo > 10 ? [Math.min(od, 8), 10] : [od, doo];
 }
 
 function brojVjezbi(trajanje: number): number {
@@ -102,14 +105,18 @@ export function sveVjezbe(vlastite: Vjezba[]): Vjezba[] {
   return [...VJEZBE, ...vlastite];
 }
 
-/** First exercise from the list that the equipment allows, is not excluded and spares sore joints. */
+/** Whether an exercise loads a joint that already hurts. */
+const opterecuje = (v: Vjezba, zglobovi: Zglob[]) => v.opterecuje.some((z) => zglobovi.includes(z));
+
+/**
+ * First exercise from the list that the equipment allows, is not excluded and spares sore joints.
+ * None when nothing fits: an empty slot is better than a sore knee.
+ */
 export function odaberi(izbor: string[], k: Kontekst, iskoristene: Set<string>): Vjezba | null {
   const sve = sveVjezbe(k.vlastite);
-  const kandidati = izbor
+  return izbor
     .map((id) => sve.find((v) => v.id === id))
-    .filter((v): v is Vjezba => !!v && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.has(v.id));
-  const postedi = kandidati.find((v) => !v.opterecuje.some((z) => k.problemi.includes(z)));
-  return postedi ?? kandidati[0] ?? null;
+    .find((v): v is Vjezba => !!v && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.has(v.id) && !opterecuje(v, k.problemi)) ?? null;
 }
 
 export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe'>, vlastite: Vjezba[] = [], splitId?: string): Plan {
@@ -124,7 +131,7 @@ export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' |
       const v = odaberi(slot.izbor, k, iskoristene);
       if (!v) continue;
       iskoristene.add(v.id);
-      const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga);
+      const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga, v);
       vjezbe.push({ vjezbaId: v.id, serije: 3, repMin, repMax });
     }
     const trupSlotova = p.trajanje <= 30 ? 1 : d.trup.length;
@@ -132,7 +139,7 @@ export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' |
       const v = odaberi(slot.izbor, k, iskoristene);
       if (!v) continue;
       iskoristene.add(v.id);
-      const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup');
+      const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v);
       vjezbe.push({ vjezbaId: v.id, serije: v.tip === 'vrijeme' ? 3 : 2, repMin, repMax });
     }
     return { naziv: d.naziv, vjezbe };
@@ -140,7 +147,7 @@ export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' |
   return { id: 'aktivni', splitId: split.id, splitNaziv: split.naziv, dani };
 }
 
-/** Alternatives for "Nešto boli?": same category, spares the sore joint, fits the equipment. */
+/** Alternatives for "Nešto boli?": same category, spares the sore joint and the ones in the profile, fits the equipment. */
 export function zamjene(vjezbaId: string, zglob: Zglob, k: Kontekst, uTreningu: string[]): Vjezba[] {
   const sve = sveVjezbe(k.vlastite);
   const izvorna = sve.find((v) => v.id === vjezbaId);
@@ -148,7 +155,7 @@ export function zamjene(vjezbaId: string, zglob: Zglob, k: Kontekst, uTreningu: 
   return sve
     .filter((v) => v.id !== vjezbaId && v.kategorija === izvorna.kategorija)
     .filter((v) => dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !uTreningu.includes(v.id))
-    .filter((v) => !v.opterecuje.includes(zglob))
+    .filter((v) => !opterecuje(v, [zglob, ...k.problemi]))
     .sort((a, b) => Number(b.standard !== null) - Number(a.standard !== null))
     .slice(0, 4);
 }

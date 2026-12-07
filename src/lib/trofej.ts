@@ -53,8 +53,9 @@ export function trofej(godina: 1 | 2 | 3, najbolje: Partial<Record<Standard, num
   return { godina, zvjezdice, solidno, brutalno, ciljevi };
 }
 
+/** The year of training you are in: the first 12 months aim at the year-1 trophy, and so on. */
 export function godinaTrofeja(stazMjeseci: number): 1 | 2 | 3 {
-  if (stazMjeseci < 24) return 1;
-  if (stazMjeseci < 36) return 2;
+  if (stazMjeseci < 12) return 1;
+  if (stazMjeseci < 24) return 2;
   return 3;
 }

@@ -1,5 +1,11 @@
-/** Small line chart: one series over time, labelled at the first, last and best point. */
-export function Graf({ tocke, jedinica, oznaka }: { tocke: { datum: Date; vrijednost: number }[]; jedinica: string; oznaka: string }) {
+/** Small line chart: one series over time, one point per day (its highest value), labelled at the best and the last point. */
+export function Graf({ tocke: sve, jedinica, oznaka }: { tocke: { datum: Date; vrijednost: number }[]; jedinica: string; oznaka: string }) {
+  const poDanu = new Map<string, { datum: Date; vrijednost: number }>();
+  for (const t of [...sve].sort((a, b) => a.datum.getTime() - b.datum.getTime())) {
+    const dan = t.datum.toDateString();
+    if (!poDanu.has(dan) || t.vrijednost > poDanu.get(dan)!.vrijednost) poDanu.set(dan, t);
+  }
+  const tocke = [...poDanu.values()];
   if (tocke.length === 0) return null;
   const W = 320, H = 140, P = 12;
   const min = Math.min(...tocke.map((t) => t.vrijednost));

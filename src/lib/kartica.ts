@@ -1,6 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RankIcon } from '../components/RankIcon';
+import { preuzmi } from './preuzmi';
 import type { Rang } from './rang';
 
 export interface PodaciKartice {
@@ -14,7 +15,7 @@ function slika(svg: string): Promise<HTMLImageElement> {
   return new Promise((ok, greska) => {
     const img = new Image();
     img.onload = () => ok(img);
-    img.onerror = greska;
+    img.onerror = () => greska(new Error('Ikona ranga se nije učitala'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
@@ -50,7 +51,13 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.font = '700 44px Inter, sans-serif';
   g.fillText(k.rang ? 'NOVI RANG' : 'NOVI REKORD', 540, 1320);
   g.fillStyle = '#FFFFFF';
-  g.font = '700 128px "Space Grotesk", sans-serif';
+  // Long titles ("102,5 kg × 10") shrink until they fit the card.
+  let velicina = 128;
+  g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
+  while (g.measureText(k.naslov).width > 960 && velicina > 64) {
+    velicina -= 8;
+    g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
+  }
   g.fillText(k.naslov, 540, 1460);
   g.font = '600 56px Inter, sans-serif';
   g.fillText(k.podnaslov, 540, 1550);
@@ -61,7 +68,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.font = '700 52px "Space Grotesk", sans-serif';
   g.fillText('Rangiraj', 540, 1800);
 
-  return new Promise((ok) => c.toBlob((b) => ok(b!), 'image/png'));
+  return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('Slika se nije napravila'))), 'image/png'));
 }
 
 /** Share through the phone's share sheet; download when sharing files is not supported. */
@@ -76,10 +83,5 @@ export async function podijeli(k: PodaciKartice): Promise<void> {
       if ((e as Error).name === 'AbortError') return;
     }
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'rangiraj.png';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  preuzmi(blob, 'rangiraj.png');
 }

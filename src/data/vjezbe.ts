@@ -1,4 +1,4 @@
-import type { Oprema, OpremaVjezbe, Vjezba } from '../types';
+import type { Oprema, OpremaVjezbe, Vjezba, Zglob } from '../types';
 
 /**
  * Built-in exercises.
@@ -109,3 +109,9 @@ export const OPREMA_NAZIVI: Record<OpremaVjezbe, string> = {
   sipka_zgibovi: 'Šipka za zgibove',
   kettlebell: 'Kettlebell'
 };
+
+/** Joints the plan can spare, as the user picks them. */
+export const ZGLOBOVI: [Zglob, string][] = [['koljeno', 'Koljena'], ['ledja', 'Leđa'], ['rame', 'Ramena'], ['lakat', 'Laktovi']];
+
+/** Where the user trains. */
+export const MJESTA: [Oprema, string][] = [['teretana', 'Teretana'], ['doma', 'Doma s bučicama'], ['bez', 'Bez opreme']];

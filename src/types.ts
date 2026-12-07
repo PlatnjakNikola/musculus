@@ -1,7 +1,6 @@
 export type Spol = 'm' | 'z';
 export type Cilj = 'snaga' | 'misici' | 'mrsavljenje' | 'zdravlje';
 export type Oprema = 'teretana' | 'doma' | 'bez';
-export type Iskustvo = 'pocetnik' | 'srednji' | 'iskusan';
 export type Zglob = 'koljeno' | 'ledja' | 'rame' | 'lakat';
 export type Tema = 'auto' | 'svijetla' | 'tamna';
 
@@ -46,7 +45,6 @@ export interface Profil {
   daniTjedno: number;
   trajanje: number;
   oprema: Oprema;
-  iskustvo: Iskustvo;
   problemi: Zglob[];
   iskljuceneVjezbe: string[];
   /** Months of training before the app, so trophies and staž start from the right place. */

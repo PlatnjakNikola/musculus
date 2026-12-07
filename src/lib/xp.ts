@@ -29,7 +29,6 @@ export interface UlazXp {
 export interface StavkaXp {
   tip: TipXp;
   xp: number;
-  opis: string;
 }
 
 /**
@@ -39,15 +38,11 @@ export interface StavkaXp {
 export function xpZaTrening(u: UlazXp): StavkaXp[] {
   if (u.trajanjeMin < XP.minMinuta) return [];
   const stavke: StavkaXp[] = [];
-  stavke.push(
-    u.izPlana
-      ? { tip: 'trening', xp: XP.trening, opis: 'Trening iz plana' }
-      : { tip: 'dodatni', xp: XP.dodatni, opis: 'Dodatni trening' }
-  );
-  if (u.zagrijavanjeIZglobovi) stavke.push({ tip: 'zagrijavanje', xp: XP.zagrijavanje, opis: 'Zagrijavanje i zglobovi' });
-  if (u.imaTrup) stavke.push({ tip: 'trup', xp: XP.trup, opis: 'Trup blok' });
+  stavke.push(u.izPlana ? { tip: 'trening', xp: XP.trening } : { tip: 'dodatni', xp: XP.dodatni });
+  if (u.zagrijavanjeIZglobovi) stavke.push({ tip: 'zagrijavanje', xp: XP.zagrijavanje });
+  if (u.imaTrup) stavke.push({ tip: 'trup', xp: XP.trup });
   const rekordi = Math.min(XP.maxRekorda, u.brojRekorda);
-  if (rekordi > 0) stavke.push({ tip: 'rekord', xp: rekordi * XP.rekord, opis: rekordi === 1 ? 'Novi rekord' : `Novi rekordi (${rekordi})` });
+  if (rekordi > 0) stavke.push({ tip: 'rekord', xp: rekordi * XP.rekord });
 
   // Daily cap applies to everything except the weekly bonus.
   let preostalo = Math.max(0, XP.dnevniMax - u.vecDanas);
@@ -57,10 +52,6 @@ export function xpZaTrening(u: UlazXp): StavkaXp[] {
     return { ...s, xp };
   }).filter((s) => s.xp > 0);
 
-  if (u.ispunjavaTjedniCilj) ograniceno.push({ tip: 'tjedni_cilj', xp: XP.tjedniCilj, opis: 'Tjedni cilj ispunjen' });
+  if (u.ispunjavaTjedniCilj) ograniceno.push({ tip: 'tjedni_cilj', xp: XP.tjedniCilj });
   return ograniceno;
-}
-
-export function zbroj(stavke: { xp: number }[]): number {
-  return stavke.reduce((a, s) => a + s.xp, 0);
 }

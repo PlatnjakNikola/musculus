@@ -5,9 +5,9 @@ const STIT_SVJETLO = 'M24 6.6 11 11.4V22c0 8.8 5.4 15.6 13 19.2z';
 const ZVIJEZDA = 'M24 14l2.6 5.6 6 .6-4.6 4 1.4 6L24 27l-5.4 3.2 1.4-6-4.6-4 6-.6z';
 
 /** Each rank has its own shape as well as colour, so they differ without colour too. Same in both themes. */
-export function RankIcon({ rang, size = 48, className }: { rang: Rang; size?: number; className?: string }) {
+export function RankIcon({ rang, size = 48 }: { rang: Rang; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" className={className} style={{ flex: 'none', display: 'block' }}>
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true" style={{ flex: 'none', display: 'block' }}>
       {rang === 'bronze' && (
         <>
           <path d={STIT} fill="#CD8550" stroke="#7A4523" strokeWidth="2" strokeLinejoin="round" />

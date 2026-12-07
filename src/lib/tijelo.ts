@@ -1,10 +1,8 @@
 import type { Mjerenje, Spol } from '../types';
 
 /** Average of weigh-ins in the 7 days up to the latest one; falls back to the latest. */
-export function prosjekKilaze(mjerenja: Mjerenje[], doDatuma?: Date): number | null {
-  const sKilazom = mjerenja
-    .filter((m) => m.kg && m.kg > 0 && (!doDatuma || new Date(m.datum) <= doDatuma))
-    .sort((a, b) => a.datum.localeCompare(b.datum));
+export function prosjekKilaze(mjerenja: Mjerenje[]): number | null {
+  const sKilazom = mjerenja.filter((m) => m.kg && m.kg > 0).sort((a, b) => a.datum.localeCompare(b.datum));
   if (sKilazom.length === 0) return null;
   const zadnji = new Date(sKilazom[sKilazom.length - 1].datum);
   const od = zadnji.getTime() - 7 * 864e5;
@@ -40,10 +38,14 @@ export function opisOmjera(omjer: number): string {
  */
 export function mastNavy(spol: Spol, visina: number, struk: number, vrat: number, bokovi?: number): number | null {
   const inc = (cm: number) => cm / 2.54;
+  let r: number;
   if (spol === 'm') {
     if (struk <= vrat) return null;
-    return 86.01 * Math.log10(inc(struk - vrat)) - 70.041 * Math.log10(inc(visina)) + 36.76;
+    r = 86.01 * Math.log10(inc(struk - vrat)) - 70.041 * Math.log10(inc(visina)) + 36.76;
+  } else {
+    if (!bokovi || struk + bokovi <= vrat) return null;
+    r = 163.205 * Math.log10(inc(struk + bokovi - vrat)) - 97.684 * Math.log10(inc(visina)) - 78.387;
   }
-  if (!bokovi || struk + bokovi <= vrat) return null;
-  return 163.205 * Math.log10(inc(struk + bokovi - vrat)) - 97.684 * Math.log10(inc(visina)) - 78.387;
+  // Outside this range the tape numbers are almost certainly a typo, so show nothing rather than nonsense.
+  return r >= 3 && r <= 60 ? r : null;
 }

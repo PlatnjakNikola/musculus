@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
-import { dotsBodovi, najboljiStandardi, PROZOR_DANA } from '../lib/analiza';
 import { dodajDane, kljucTjedna, pocetakTjedna } from '../lib/vrijeme';
 
 const LIGE = [
@@ -24,7 +23,7 @@ export function Liga() {
   const max = Math.max(150, ...tjedni.map((t) => t.xp));
   const preostaloDana = 7 - Math.floor((sada.getTime() - pocetak.getTime()) / 864e5);
   const najbolji = Math.max(...tjedni.slice(0, 7).map((t) => t.xp));
-  const dots = dotsBodovi(najboljiStandardi(p.serije, p.vjezbe, new Date(Date.now() - PROZOR_DANA * 864e5)), pr.kilaza, p.profil.spol);
+  const dots = pr.dots;
 
   return (
     <main className="ekran">
@@ -83,7 +82,7 @@ export function Liga() {
           <p className="sporedno" style={{ fontSize: 14 }}>
             DOTS je zbroj procijenjenog 1RM u benchu, čučnju i mrtvom, izjednačen za tjelesnu kilažu. Tako se lakši i teži ljudi mogu pošteno usporediti. Muškarci i žene se rangiraju odvojeno, a tvoja kilaža se nikome ne prikazuje.
           </p>
-          {!dots && <p className="sporedno" style={{ fontSize: 14 }}>Za DOTS trebaš kilažu i barem jednu od tri vježbe (ili varijantu) u zadnjih 12 tjedana.</p>}
+          {!dots && <p className="sporedno" style={{ fontSize: 14 }}>Za DOTS trebaš kilažu i rezultat u sve tri vježbe (bench, čučanj i mrtvo, ili njihove varijante) u zadnjih 12 tjedana.</p>}
           {dots && (
             <section className="kartica">
               <span className="sporedno mali">Grubo, gdje si</span>

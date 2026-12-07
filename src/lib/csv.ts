@@ -113,8 +113,9 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
     const mapa = new Map<string, UvezeniTrening>();
     for (const r of redovi.slice(1)) {
       const red = (r[h['set order']] ?? '').trim();
+      // A number is a working set, F a failure set, D a drop set, W a warm-up; anything else is a rest timer or a note.
       const zagrijavanje = red.toUpperCase() === 'W';
-      if (!zagrijavanje && !/^\d+$/.test(red)) continue; // rest timers and notes
+      if (!zagrijavanje && !/^(\d+|F|D)$/i.test(red)) continue;
       const datumTekst = r[h['date']] ?? '';
       const datum = parseDatum(datumTekst);
       if (!datum) continue;
@@ -142,47 +143,32 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
   return null;
 }
 
-/** English names used by Hevy and Strong, most specific first. */
+/**
+ * English names used by Hevy and Strong, first match wins. An empty id keeps the exercise as a custom one:
+ * assisted, Smith, decline, band and other machine versions of the free-weight lifts are not comparable
+ * with the standard lifts and would inflate the rank.
+ */
 const MAPA: [RegExp, string][] = [
-  [/incline .*press.*dumbbell|incline dumbbell/, 'bucice_kosa'],
-  [/incline .*bench/, 'bench_kosi'],
+  [/assisted|smith|decline|band/, ''],
+  // Machines and accessories the app knows by name (machine versions are fine here).
+  [/incline.*press.*dumbbell|incline dumbbell (bench )?press/, 'bucice_kosa'],
+  [/incline (bench )?press/, 'bench_kosi'],
   [/bench press.*dumbbell|dumbbell bench/, 'bucice_ravna'],
   [/chest press/, 'sprava_prsa'],
-  [/bench press/, 'bench'],
-  [/front squat/, 'prednji_cucanj'],
-  [/box squat/, 'cucanj_klupa'],
-  [/goblet squat/, 'goblet_cucanj'],
   [/hack squat/, 'hack_cucanj'],
   [/leg press/, 'leg_press'],
-  [/split squat|bulgarian/, 'iskorak_bucice'],
-  [/squat.*dumbbell|dumbbell squat/, 'goblet_cucanj'],
-  [/squat/, 'cucanj'],
-  [/lunge/, 'iskorak_bucice'],
-  [/step up/, 'step_up'],
   [/leg extension/, 'ekstenzija_nogu'],
   [/leg curl/, 'pregib_nogu'],
   [/calf raise/, 'list'],
-  [/romanian deadlift.*dumbbell|dumbbell romanian/, 'rdl_bucice'],
-  [/romanian deadlift|\brdl\b|stiff leg/, 'rumunjsko'],
-  [/trap bar|hex bar/, 'trap_bar'],
-  [/deadlift/, 'mrtvo'],
-  [/hip thrust/, 'hip_thrust'],
-  [/glute bridge/, 'most_tt'],
-  [/kettlebell swing/, 'kb_swing'],
-  [/back extension|hyperextension/, 'hiperekstenzija'],
-  [/arnold/, 'arnold'],
-  [/landmine/, 'landmine'],
-  [/(shoulder|overhead) press.*dumbbell|dumbbell shoulder/, 'bucice_iznad'],
-  [/overhead press|military press|shoulder press/, 'vojnicki'],
-  [/lateral raise/, 'lateralno'],
-  [/chin up/, 'chin_up'],
-  [/pull up/, 'zgibovi'],
   [/lat pulldown/, 'lat_pull'],
-  [/inverted row/, 'australsko'],
-  [/dumbbell row|row.*dumbbell/, 'veslanje_bucica'],
   [/cable row|seated row/, 'veslanje_kabel'],
-  [/bent over row|barbell row|pendlay/, 'veslanje_sipka'],
   [/face pull/, 'face_pull'],
+  [/lateral raise/, 'lateralno'],
+  [/fly/, 'letenje_kabel'],
+  [/hammer curl/, 'cekic'],
+  [/curl/, 'biceps'],
+  [/pushdown/, 'triceps_kabel'],
+  [/triceps|skull/, 'triceps_iznad'],
   [/side plank/, 'bocni_plank'],
   [/plank/, 'plank'],
   [/ab wheel|ab roller/, 'ab_wheel'],
@@ -190,19 +176,42 @@ const MAPA: [RegExp, string][] = [
   [/dead bug/, 'dead_bug'],
   [/bird dog/, 'bird_dog'],
   [/pallof/, 'pallof'],
+  [/kettlebell swing/, 'kb_swing'],
+  [/back extension|hyperextension/, 'hiperekstenzija'],
+  [/glute bridge/, 'most_tt'],
   [/diamond push|close grip push/, 'dijamant_sklek'],
   [/push up/, 'sklekovi'],
   [/\bdips?\b/, 'propadanja'],
-  [/fly/, 'letenje_kabel'],
-  [/hammer curl/, 'cekic'],
-  [/curl/, 'biceps'],
-  [/pushdown/, 'triceps_kabel'],
-  [/triceps|skull/, 'triceps_iznad']
+  [/machine/, ''],
+  // Free-weight lifts that carry a rank.
+  [/front squat/, 'prednji_cucanj'],
+  [/box squat/, 'cucanj_klupa'],
+  [/goblet squat|squat.*dumbbell|dumbbell squat/, 'goblet_cucanj'],
+  [/split squat|bulgarian/, 'iskorak_bucice'],
+  [/(lunge|step up).*barbell|barbell (lunge|step up)/, ''],
+  [/lunge/, 'iskorak_bucice'],
+  [/step up/, 'step_up'],
+  [/squat/, 'cucanj'],
+  [/romanian deadlift.*dumbbell|dumbbell romanian/, 'rdl_bucice'],
+  [/romanian deadlift|\brdl\b|stiff leg/, 'rumunjsko'],
+  [/trap bar|hex bar/, 'trap_bar'],
+  [/deadlift/, 'mrtvo'],
+  [/hip thrust/, 'hip_thrust'],
+  [/bench press/, 'bench'],
+  [/arnold/, 'arnold'],
+  [/landmine/, 'landmine'],
+  [/(shoulder|overhead) press.*dumbbell|dumbbell shoulder/, 'bucice_iznad'],
+  [/overhead press|military press|shoulder press/, 'vojnicki'],
+  [/chin up/, 'chin_up'],
+  [/pull up/, 'zgibovi'],
+  [/inverted row/, 'australsko'],
+  [/dumbbell row|row.*dumbbell/, 'veslanje_bucica'],
+  [/bent over row|barbell row|pendlay/, 'veslanje_sipka']
 ];
 
 export function prepoznajVjezbu(naziv: string): string | null {
   const n = naziv.toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ');
-  for (const [re, id] of MAPA) if (re.test(n)) return id;
+  for (const [re, id] of MAPA) if (re.test(n)) return id || null;
   return null;
 }
 
@@ -216,13 +225,19 @@ export function idVlastite(naziv: string): string {
   return 'v_' + naziv.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
 }
 
-const navodnici = (v: string | number | undefined) => {
-  const s = v === undefined ? '' : String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+/**
+ * Excel set to Croatian expects semicolons and decimal commas, and needs the BOM to read č, ć, š, ž and đ.
+ * Text that starts like a formula gets an apostrophe, so Excel shows it instead of running it.
+ */
+const celija = (v: string | number | undefined) => {
+  if (v === undefined) return '';
+  if (typeof v === 'number') return String(v).replace('.', ',');
+  const s = /^[=+\-@\t]/.test(v) ? `'${v}` : v;
+  return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 export function izveziCsv(redovi: { datum: string; trening: string; vjezba: string; serija: number; kg?: number; ponavljanja?: number; sekunde?: number; zagrijavanje: boolean; ocjena?: string }[]): string {
   const zaglavlje = ['Datum', 'Trening', 'Vjezba', 'Serija', 'Kg', 'Ponavljanja', 'Sekunde', 'Zagrijavanje', 'Ocjena'];
-  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'da' : '', r.ocjena].map(navodnici).join(','));
-  return [zaglavlje.join(','), ...linije].join('\n');
+  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'da' : '', r.ocjena].map(celija).join(';'));
+  return '\uFEFF' + [zaglavlje.join(';'), ...linije].join('\r\n');
 }

@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { azurirajProfil, obrisiSve, obrisiVlastituVjezbu, spremiVlastituVjezbu, uvezi } from '../akcije';
 import { Ikona } from '../components/Ikona';
-import { KATEGORIJE_NAZIVI, OPREMA_NAZIVI } from '../data/vjezbe';
+import { Natrag } from '../components/Natrag';
+import { KATEGORIJE_NAZIVI, MJESTA, OPREMA_NAZIVI, ZGLOBOVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { idVlastite, izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { lokalnoVrijeme, mn } from '../lib/format';
+import { preuzmi } from '../lib/preuzmi';
 import { SPLITOVI } from '../lib/plan';
-import type { Cilj, Kategorija, Oprema, OpremaVjezbe, Tema, TipUnosa, Zglob } from '../types';
+import type { Cilj, Kategorija, OpremaVjezbe, Tema, TipUnosa } from '../types';
 
 const CILJEVI: [Cilj, string][] = [['snaga', 'Snaga'], ['misici', 'Mišići'], ['mrsavljenje', 'Mršavljenje'], ['zdravlje', 'Zdravlje']];
 const TRAJANJA = [30, 45, 60, 75];
-const OPREME: [Oprema, string][] = [['teretana', 'Teretana'], ['doma', 'Doma s bučicama'], ['bez', 'Bez opreme']];
-const ZGLOBOVI: [Zglob, string][] = [['koljeno', 'Koljena'], ['ledja', 'Leđa'], ['rame', 'Ramena'], ['lakat', 'Laktovi']];
 const TEME: [Tema, string][] = [['auto', 'Kao mobitel'], ['svijetla', 'Svijetla'], ['tamna', 'Tamna']];
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Kilaža i ponavljanja'], ['ponavljanja', 'Samo ponavljanja'], ['vrijeme', 'Vrijeme']];
 
@@ -26,18 +26,8 @@ function Cipovi<T extends string | number>({ opcije, vrijednost, onChange, oznak
   );
 }
 
-function preuzmi(ime: string, sadrzaj: string, tip: string) {
-  const url = URL.createObjectURL(new Blob([sadrzaj], { type: tip }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = ime;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
 export function Postavke() {
   const { p } = useStanje();
-  const navigate = useNavigate();
   const { hash } = useLocation();
   const prof = p.profil;
   const [ime, setIme] = useState(prof.ime);
@@ -46,10 +36,11 @@ export function Postavke() {
   const [nova, setNova] = useState<{ naziv: string; kategorija: Kategorija; tip: TipUnosa; oprema: OpremaVjezbe } | null>(null);
   const [poruka, setPorukaStanje] = useState<{ gdje: string; tekst: string } | null>(null);
   const setPoruka = (tekst: string | null, gdje = 'vrh') => setPorukaStanje(tekst ? { gdje, tekst } : null);
-  const Poruka = ({ gdje }: { gdje: string }) => (poruka?.gdje === gdje ? <p role="status" className="sporedno" style={{ fontSize: 14, color: 'var(--text)' }}>{poruka.tekst}</p> : null);
+  const porukaZa = (gdje: string) => (poruka?.gdje === gdje ? <p role="status" className="sporedno" style={{ fontSize: 14, color: 'var(--text)' }}>{poruka.tekst}</p> : null);
   const [jedinica, setJedinica] = useState<'kg' | 'lbs'>('kg');
   const [uvoz, setUvoz] = useState<RezultatUvoza | null>(null);
   const [brisanje, setBrisanje] = useState(0);
+  const [uvozim, setUvozim] = useState(false);
   const datoteka = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -61,8 +52,8 @@ export function Postavke() {
   async function spremiOsnovno() {
     const g = Number(godina);
     const v = Number(visina);
-    const ok = ime.trim() && g > 1920 && g <= new Date().getFullYear() - 10 && v >= 120 && v <= 230;
-    if (!ok) { setPoruka('Provjeri ime, godinu rođenja i visinu.', 'osnovno'); return; }
+    const ok = g > new Date().getFullYear() - 100 && g < new Date().getFullYear() - 10 && v >= 120 && v <= 230;
+    if (!ok) { setPoruka('Provjeri godinu rođenja i visinu.', 'osnovno'); return; }
     await azurirajProfil({ ime: ime.trim(), godinaRodjenja: g, visina: v });
     setPoruka('Spremljeno.', 'osnovno');
   }
@@ -79,13 +70,13 @@ export function Postavke() {
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
       serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena
     })));
-    preuzmi(`rangiraj-${new Date().toISOString().slice(0, 10)}.csv`, izveziCsv(redovi), 'text/csv;charset=utf-8');
+    preuzmi(new Blob([izveziCsv(redovi)], { type: 'text/csv;charset=utf-8' }), `rangiraj-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
   return (
     <main className="ekran">
       <div className="red">
-        <button type="button" className="ikona-gumb" aria-label="Natrag" onClick={() => navigate(-1)}><Ikona ime="natrag" velicina={20} /></button>
+        <Natrag />
         <h1 style={{ fontSize: 24 }}>Postavke</h1>
       </div>
 
@@ -125,7 +116,7 @@ export function Postavke() {
 
       <section className="kartica" id="oprema">
         <h2 style={{ fontSize: 18 }}>Oprema i zglobovi</h2>
-        <Cipovi oznaka="Oprema" opcije={OPREME} vrijednost={prof.oprema} onChange={(oprema) => plan({ oprema })} />
+        <Cipovi oznaka="Oprema" opcije={MJESTA} vrijednost={prof.oprema} onChange={(oprema) => plan({ oprema })} />
         <span className="sporedno mali">Što te muči? Plan izbjegava vježbe koje to jako opterećuju.</span>
         <Cipovi oznaka="Problematični zglobovi" opcije={ZGLOBOVI} vrijednost={prof.problemi} onChange={(z) => plan({ problemi: prof.problemi.includes(z) ? prof.problemi.filter((x) => x !== z) : [...prof.problemi, z] })} />
       </section>
@@ -150,13 +141,13 @@ export function Postavke() {
               <li key={v.id} className="popis-red">
                 <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{KATEGORIJE_NAZIVI[v.kategorija]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
                 <button type="button" className="ikona-gumb" aria-label={`Obriši ${v.naziv}`} onClick={async () => {
-                  setPoruka(await obrisiVlastituVjezbu(v.id) ? `${v.naziv} obrisana.` : `${v.naziv} ima spremljene serije pa ostaje, da povijest ne izgubi podatke.`, 'vjezbe');
+                  setPoruka(await obrisiVlastituVjezbu(v.id) ? `${v.naziv} obrisana.` : `${v.naziv} se već koristi u treninzima pa ostaje, da povijest ne izgubi podatke.`, 'vjezbe');
                 }}><Ikona ime="kanta" velicina={18} /></button>
               </li>
             ))}
           </ul>
         )}
-        <Poruka gdje="vjezbe" />
+        {porukaZa('vjezbe')}
         {nova ? (
           <div className="stup" style={{ gap: 10 }}>
             <label className="polje"><span>Naziv</span><input value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="npr. Sklekovi na prstenovima" /></label>
@@ -199,7 +190,7 @@ export function Postavke() {
           <label className="polje"><span>Godina rođenja</span><input inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
           <label className="polje"><span>Visina (cm)</span><input inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
         </div>
-        <Poruka gdje="osnovno" />
+        {porukaZa('osnovno')}
         <button type="button" className="gumb" onClick={spremiOsnovno}>Spremi</button>
       </section>
 
@@ -218,14 +209,16 @@ export function Postavke() {
         <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>Izvezi CSV</button>
         <span className="sporedno mali" style={{ marginTop: 8 }}>Uvoz povijesti iz Hevyja ili Stronga (Postavke → Izvoz podataka u toj aplikaciji)</span>
         <Cipovi oznaka="Jedinica u datoteci" opcije={[['kg', 'kg'], ['lbs', 'lbs']]} vrijednost={jedinica} onChange={setJedinica} />
-        <Poruka gdje="podaci" />
+        {porukaZa('podaci')}
         <input ref={datoteka} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajDatoteku(f); e.target.value = ''; }} />
         {uvoz ? (
           <div className="stup" style={{ gap: 8 }}>
             <span style={{ fontSize: 14 }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'trening', 'treninga', 'treninga')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'serija', 'serije', 'serija')}.</span>
             <div className="red">
-              <button type="button" className="gumb glavni" style={{ flex: 1 }} onClick={async () => {
+              <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={uvozim} onClick={async () => {
+                setUvozim(true);
                 const r = await uvezi(uvoz);
+                setUvozim(false);
                 setUvoz(null);
                 setPoruka(`Uvezeno: ${mn(r.treninga, 'trening', 'treninga', 'treninga')}, ${mn(r.serija, 'serija', 'serije', 'serija')}.${r.preskoceno ? ` Preskočeno jer već postoji: ${r.preskoceno}.` : ''}${r.nepoznate.length ? ` Kao vlastite vježbe dodano: ${r.nepoznate.slice(0, 6).join(', ')}${r.nepoznate.length > 6 ? '…' : ''}.` : ''}`, 'podaci');
               }}>Uvezi</button>

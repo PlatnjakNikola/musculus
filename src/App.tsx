@@ -31,7 +31,11 @@ function useTema(tema: Tema | undefined) {
 }
 
 function SaNavigacijom() {
-  const { pathname } = useLocation();
+  const { pathname, hash } = useLocation();
+  // A new screen starts at the top, unless the link points at a section of it.
+  useEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
   const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj');
   return skrij ? null : <TabBar />;
 }

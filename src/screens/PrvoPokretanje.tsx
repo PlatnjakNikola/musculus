@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { dodajMjerenje, spremiProfilIPlan } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { RankIcon } from '../components/RankIcon';
-import type { Cilj, Iskustvo, Oprema, Profil, Spol, Zglob } from '../types';
+import { ZGLOBOVI } from '../data/vjezbe';
+import { RANGOVI } from '../lib/rang';
+import type { Cilj, Oprema, Profil, Spol, Zglob } from '../types';
 
 interface Odgovori {
   ime: string;
@@ -14,8 +16,7 @@ interface Odgovori {
   daniTjedno: number | null;
   trajanje: number | null;
   oprema: Oprema | null;
-  iskustvo: Iskustvo | null;
-  stazPrijeMjeseci: number;
+  stazPrijeMjeseci: number | null;
   problemi: Zglob[];
 }
 
@@ -37,22 +38,22 @@ function Izbor<T extends string | number>({ opcije, vrijednost, onChange }: { op
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, daniTjedno: null, trajanje: null, oprema: null, iskustvo: null, stazPrijeMjeseci: 0, problemi: [] });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, daniTjedno: null, trajanje: null, oprema: null, stazPrijeMjeseci: null, problemi: [] });
   const [sprema, setSprema] = useState(false);
   const postavi = (p: Partial<Odgovori>) => setO((s) => ({ ...s, ...p }));
   const godina = new Date().getFullYear();
 
   const valjan: boolean[] = [
     !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && Number(o.kilaza.replace(',', '.')) >= 30 && Number(o.kilaza.replace(',', '.')) <= 250,
-    !!o.cilj, !!o.daniTjedno, !!o.trajanje, !!o.oprema, !!o.iskustvo, true
+    !!o.cilj, !!o.daniTjedno, !!o.trajanje, !!o.oprema, o.stazPrijeMjeseci !== null, true
   ];
 
   async function zavrsi() {
     setSprema(true);
     const profil: Profil = {
       id: 'ja', ime: o.ime.trim(), spol: o.spol!, godinaRodjenja: Number(o.godinaRodjenja), visina: Number(o.visina),
-      cilj: o.cilj!, daniTjedno: o.daniTjedno!, trajanje: o.trajanje!, oprema: o.oprema!, iskustvo: o.iskustvo!,
-      problemi: o.problemi, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci, tema: 'auto', sakrijKilazu: false,
+      cilj: o.cilj!, daniTjedno: o.daniTjedno!, trajanje: o.trajanje!, oprema: o.oprema!,
+      problemi: o.problemi, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
       kreirano: new Date().toISOString()
     };
     await dodajMjerenje({ datum: new Date().toISOString(), kg: Number(o.kilaza.replace(',', '.')) });
@@ -63,7 +64,7 @@ export function PrvoPokretanje() {
     return (
       <main className="ekran" style={{ minHeight: '100dvh', justifyContent: 'center', gap: 24 }}>
         <div className="red" style={{ gap: 4 }}>
-          {(['bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'champion'] as const).map((r, i) => (
+          {RANGOVI.map((r, i) => (
             <span key={r} className="pop" style={{ animationDelay: `${0.1 + i * 0.08}s` }}><RankIcon rang={r} size={42} /></span>
           ))}
         </div>
@@ -88,7 +89,7 @@ export function PrvoPokretanje() {
         <>
           <h1>Malo o tebi</h1>
           <p className="sporedno">Kilaža, spol i dob određuju koliko trebaš dići za koji rang.</p>
-          <label className="polje"><span>Ime (nije obavezno)</span><input value={o.ime} onChange={(e) => postavi({ ime: e.target.value })} autoComplete="given-name" /></label>
+          <label className="polje"><span>Ime (nije obavezno)</span><input value={o.ime} onChange={(e) => postavi({ ime: e.target.value.slice(0, 30) })} autoComplete="given-name" /></label>
           <div className="polje">
             <span>Spol</span>
             <div className="cipovi">
@@ -134,10 +135,10 @@ export function PrvoPokretanje() {
         <>
           <h1>Koliko traje trening?</h1>
           <Izbor vrijednost={o.trajanje} onChange={(trajanje) => postavi({ trajanje })} opcije={[
-            { v: 30, naziv: '30 minuta', opis: '3 vježbe i trup' },
-            { v: 45, naziv: '45 minuta', opis: '4 vježbe i trup' },
-            { v: 60, naziv: '60 minuta', opis: '5 vježbi i trup' },
-            { v: 75, naziv: '75 minuta i više', opis: '6 vježbi i trup' }
+            { v: 30, naziv: '30 minuta', opis: 'Do 3 vježbe i trup' },
+            { v: 45, naziv: '45 minuta', opis: 'Do 4 vježbe i trup' },
+            { v: 60, naziv: '60 minuta', opis: 'Do 5 vježbi i trup' },
+            { v: 75, naziv: '75 minuta i više', opis: 'Do 6 vježbi i trup' }
           ]} />
         </>
       )}
@@ -157,7 +158,7 @@ export function PrvoPokretanje() {
         <>
           <h1>Koliko već treniraš?</h1>
           <p className="sporedno">Godišnji trofej uspoređuje te s ljudima istog staža.</p>
-          <Izbor vrijednost={o.stazPrijeMjeseci} onChange={(m) => postavi({ stazPrijeMjeseci: m, iskustvo: m < 6 ? 'pocetnik' : m < 24 ? 'srednji' : 'iskusan' })} opcije={[
+          <Izbor vrijednost={o.stazPrijeMjeseci} onChange={(m) => postavi({ stazPrijeMjeseci: m })} opcije={[
             { v: 0, naziv: 'Tek počinjem' },
             { v: 6, naziv: 'Oko pola godine' },
             { v: 12, naziv: 'Oko godinu dana' },
@@ -172,7 +173,7 @@ export function PrvoPokretanje() {
           <h1>Nešto te muči?</h1>
           <p className="sporedno">Plan će izbjegavati vježbe koje to mjesto jako opterećuju, a u treningu uvijek imaš gumb "Nešto boli?".</p>
           <div className="cipovi">
-            {([['koljeno', 'Koljena'], ['ledja', 'Leđa'], ['rame', 'Ramena'], ['lakat', 'Laktovi']] as [Zglob, string][]).map(([z, n]) => (
+            {ZGLOBOVI.map(([z, n]) => (
               <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}
                 onClick={() => postavi({ problemi: o.problemi.includes(z) ? o.problemi.filter((x) => x !== z) : [...o.problemi, z] })}>{n}</button>
             ))}

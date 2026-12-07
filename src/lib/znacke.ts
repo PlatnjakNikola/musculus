@@ -1,4 +1,5 @@
 import type { Standard } from '../types';
+import { mn } from './format';
 
 export type IkonaZnacke = 'zastava' | 'plamen' | 'broj' | 'sipka' | 'metar' | 'termometar' | 'stoperica' | 'trcanje' | 'zgib' | 'hibrid';
 
@@ -38,7 +39,7 @@ const ukupno = (k: ZnackaKontekst) => (k.najbolje.bench ?? 0) + (k.najbolje.squa
 const kg = (n: number) => Math.round(n * 2) / 2;
 
 function niz(t: number): Znacka {
-  return { id: `niz_${t}`, naziv: `Niz ${t} tjedana`, opis: `${t} tjedana zaredom barem jedan trening`, ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: 'tj.' }) };
+  return { id: `niz_${t}`, naziv: `Niz ${mn(t, 'tjedan', 'tjedna', 'tjedana')}`, opis: `${mn(t, 'tjedan', 'tjedna', 'tjedana')} zaredom barem jedan trening`, ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: 'tj.' }) };
 }
 function treninga(t: number): Znacka {
   return { id: `treninga_${t}`, naziv: `${t} treninga`, opis: `Odrađeno ${t} treninga`, ikona: 'broj', tekstIkone: String(t), osvojena: (k) => k.brojTreninga >= t, napredak: (k) => ({ trenutno: k.brojTreninga, cilj: t, jedinica: '' }) };

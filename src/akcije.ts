@@ -4,10 +4,12 @@ import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './
 import { napraviPlan } from './lib/plan';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaTrening } from './lib/xp';
-import { izracunajPregled, mapaVjezbi, osvojeneZnacke, type Podaci } from './stanje';
+import { ZNACKE } from './lib/znacke';
+import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
 import type { Mjerenje, Ocjena, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
+const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
 
 export async function spremiProfilIPlan(profil: Profil): Promise<void> {
   const vlastite = await db.vlastiteVjezbe.toArray();
@@ -28,18 +30,22 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
   }
 }
 
-export async function zapocniTrening(p: Podaci, danIndex: number | null): Promise<number> {
-  if (p.aktivni?.id) return p.aktivni.id;
-  const dan = danIndex !== null && p.plan ? p.plan.dani[danIndex] : null;
-  return (await db.treninzi.add({
-    datum: sad(),
-    danNaziv: dan?.naziv ?? 'Slobodni trening',
-    izPlana: dan !== null,
-    vjezbe: dan ? dan.vjezbe.map((v) => ({ ...v })) : [],
-    zagrijavanje: false,
-    zglobovi: false,
-    istezanje: false
-  })) as number;
+/** Opens a workout, or returns the one already open, so a double tap never makes two. */
+export async function zapocniTrening(danIndex: number | null): Promise<number> {
+  return db.transaction('rw', db.treninzi, db.plan, async () => {
+    const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
+    if (otvoren) return otvoren.id!;
+    const dan = danIndex === null ? undefined : (await db.plan.get('aktivni'))?.dani[danIndex];
+    return (await db.treninzi.add({
+      datum: sad(),
+      danNaziv: dan?.naziv ?? 'Slobodni trening',
+      izPlana: !!dan,
+      vjezbe: dan ? dan.vjezbe.map((v) => ({ ...v })) : [],
+      zagrijavanje: false,
+      zglobovi: false,
+      istezanje: false
+    })) as number;
+  });
 }
 
 export async function azurirajTrening(id: number, promjene: Partial<Trening>): Promise<void> {
@@ -47,11 +53,12 @@ export async function azurirajTrening(id: number, promjene: Partial<Trening>): P
 }
 
 export async function spremiSeriju(s: Omit<Serija, 'id' | 'datum'> & { id?: number }): Promise<number> {
-  if (s.id) {
-    await db.serije.update(s.id, s);
-    return s.id;
+  const { id, ...podaci } = s;
+  if (id) {
+    await db.serije.update(id, podaci);
+    return id;
   }
-  return (await db.serije.add({ ...s, datum: sad() })) as number;
+  return (await db.serije.add({ ...podaci, datum: sad() })) as number;
 }
 
 export async function ocijeniSeriju(id: number, ocjena: Ocjena | undefined): Promise<void> {
@@ -72,133 +79,148 @@ export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string): Promise
   await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: 3, repMin: 8, repMax: 12 }] });
 }
 
-export async function odustaniOdTreninga(id: number): Promise<void> {
-  await db.transaction('rw', db.treninzi, db.serije, async () => {
-    await db.serije.where('treningId').equals(id).delete();
-    await db.treninzi.delete(id);
+/**
+ * Finish: score XP and store it with the workout, so the summary survives a refresh.
+ * Check and write happen in one transaction, so a double tap cannot score twice.
+ */
+export async function zavrsiTrening(id: number): Promise<void> {
+  const zavrsen = await db.transaction('rw', db.tables, async () => {
+    const p = await ucitajPodatke();
+    const t = await db.treninzi.get(id);
+    if (!p || !t || t.zavrseno) return false;
+    const kraj = new Date();
+    const radne = p.serije.filter((s) => s.treningId === id && !s.zagrijavanje);
+    const danas = kraj.toDateString();
+    // The daily cap counts workout points only; measurements, tests and the weekly bonus sit outside it.
+    const vecDanas = p.xp
+      .filter((x) => x.treningId !== undefined && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danas)
+      .reduce((a, x) => a + x.xp, 0);
+    // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
+    const tjedan = new Date(t.datum);
+    const uTjednu = p.treninzi.filter((x) => (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
+    const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && istiTjedan(x.datum, tjedan));
+
+    const stavke = radne.length === 0 ? [] : xpZaTrening({
+      izPlana: t.izPlana,
+      trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
+      zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
+      imaTrup: radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup'),
+      brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe).length,
+      vecDanas,
+      ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno
+    });
+    await db.treninzi.update(id, { zavrseno: kraj.toISOString(), xp: stavke.reduce((a, s) => a + s.xp, 0) });
+    await db.xp.bulkAdd(stavke.map((s) => ({ datum: kraj.toISOString(), tip: s.tip, xp: s.xp, treningId: id })));
+    return true;
   });
+  if (zavrsen) await dodijeliZnacke(id);
 }
 
-/** Finish: score XP, mark records and award new badges. Everything is stored, so the summary survives a refresh. */
-export async function zavrsiTrening(p: Podaci, id: number): Promise<void> {
-  const t = await db.treninzi.get(id);
-  if (!t || t.zavrseno) return;
-  const kraj = new Date();
-  const serije = await db.serije.where('treningId').equals(id).toArray();
-  const radne = serije.filter((s) => !s.zagrijavanje);
-  const trajanjeMin = (kraj.getTime() - new Date(t.datum).getTime()) / 60000;
-
-  const vjezbe = p.vjezbe;
-  const sveSerije = [...p.serije.filter((s) => s.treningId !== id), ...serije];
-  const rekordi = rekordiUTreningu(id, sveSerije, vjezbe);
-
-  const danas = kraj.toDateString();
-  const vecDanas = p.xp
-    .filter((x) => new Date(x.datum).toDateString() === danas && x.tip !== 'tjedni_cilj')
-    .reduce((a, x) => a + x.xp, 0);
-  const tjedan = kljucTjedna(kraj);
-  const uTjednu = p.treninzi.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).length + 1;
-  const imaTrup = radne.some((s) => vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
-
-  const stavke = radne.length === 0 ? [] : xpZaTrening({
-    izPlana: t.izPlana,
-    trajanjeMin,
-    zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
-    imaTrup,
-    brojRekorda: rekordi.length,
-    vecDanas,
-    ispunjavaTjedniCilj: uTjednu === p.profil.daniTjedno
-  });
-  const ukupnoXp = stavke.reduce((a, s) => a + s.xp, 0);
-
-  await db.transaction('rw', db.treninzi, db.xp, async () => {
-    await db.treninzi.update(id, { zavrseno: kraj.toISOString(), xp: ukupnoXp });
-    for (const s of stavke) await db.xp.add({ datum: kraj.toISOString(), tip: s.tip, xp: s.xp, treningId: id });
-  });
-  await dodijeliZnacke(id);
-}
-
-/** Award any badge the current data has earned and that is not stored yet. */
-export async function dodijeliZnacke(treningId?: number): Promise<string[]> {
-  const [profil, plan, vlastite, treninzi, serije, mjerenja, testovi, xp, znacke] = await Promise.all([
-    db.profil.get('ja'), db.plan.get('aktivni'), db.vlastiteVjezbe.toArray(), db.treninzi.orderBy('datum').toArray(),
-    db.serije.toArray(), db.mjerenja.orderBy('datum').toArray(), db.testovi.orderBy('datum').toArray(), db.xp.toArray(), db.znacke.toArray()
-  ]);
-  if (!profil) return [];
-  const p: Podaci = {
-    profil, plan, vlastite, vjezbe: mapaVjezbi(vlastite),
-    treninzi: treninzi.filter((t) => t.zavrseno), aktivni: treninzi.find((t) => !t.zavrseno),
-    serije, mjerenja, testovi, xp, znacke
-  };
-  const imaju = new Set(znacke.map((z) => z.id));
-  const nove = osvojeneZnacke(izracunajPregled(p).kontekstZnacki).filter((id) => !imaju.has(id));
+/** Award every badge the data has earned and that is not stored yet. */
+async function dodijeliZnacke(treningId?: number): Promise<void> {
+  const p = await ucitajPodatke();
+  if (!p) return;
+  const imaju = new Set(p.znacke.map((z) => z.id));
   const datum = sad();
+  const nove = osvojeneZnacke(izracunajPregled(p).kontekstZnacki).filter((id) => !imaju.has(id));
   await db.znacke.bulkPut(nove.map((id) => ({ id, datum, treningId })));
-  return nove;
 }
 
+/** Removes a workout (finished or still open) with its sets, points and the badges it earned. Badges still deserved come back. */
 export async function obrisiTrening(id: number): Promise<void> {
   await db.transaction('rw', db.treninzi, db.serije, db.xp, db.znacke, async () => {
     await db.serije.where('treningId').equals(id).delete();
     await db.xp.where('treningId').equals(id).delete();
+    await db.znacke.filter((z) => z.treningId === id).delete();
     await db.treninzi.delete(id);
   });
+  await dodijeliZnacke();
+}
+
+/**
+ * Measurements and tests earn points once a week. The points stay only while that week still has such an entry,
+ * so typing one in twice earns nothing extra and deleting a typo never leaves points behind.
+ */
+async function tjedniBodovi(tip: 'mjerenje' | 'test', datum: string): Promise<void> {
+  const uTjednu = (x: { datum: string }) => istiTjedan(x.datum, new Date(datum));
+  const ima = tip === 'mjerenje' ? await db.mjerenja.filter(uTjednu).count() : await db.testovi.filter(uTjednu).count();
+  const bodovi = db.xp.filter((x) => x.tip === tip && uTjednu(x));
+  const imaBodove = (await bodovi.count()) > 0;
+  if (ima && !imaBodove) await db.xp.add({ datum, tip, xp: XP[tip] });
+  if (!ima && imaBodove) await bodovi.delete();
 }
 
 export async function dodajMjerenje(m: Omit<Mjerenje, 'id'>): Promise<void> {
-  const tjedan = kljucTjedna(new Date(m.datum));
-  const vec = (await db.xp.toArray()).filter((x) => x.tip === 'mjerenje');
-  await db.mjerenja.add(m);
-  if (!vec.some((x) => kljucTjedna(new Date(x.datum)) === tjedan)) {
-    await db.xp.add({ datum: m.datum, tip: 'mjerenje', xp: XP.mjerenje });
-  }
+  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+    await db.mjerenja.add(m);
+    await tjedniBodovi('mjerenje', m.datum);
+  });
   await dodijeliZnacke();
 }
 
-export async function obrisiMjerenje(id: number): Promise<void> {
-  await db.mjerenja.delete(id);
+export async function obrisiMjerenje(m: Mjerenje): Promise<void> {
+  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+    await db.mjerenja.delete(m.id!);
+    await tjedniBodovi('mjerenje', m.datum);
+  });
 }
 
 export async function dodajTest(t: Omit<Test, 'id'>): Promise<void> {
-  await db.testovi.add(t);
-  await db.xp.add({ datum: t.datum, tip: 'test', xp: XP.test });
+  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+    await db.testovi.add(t);
+    await tjedniBodovi('test', t.datum);
+  });
   await dodijeliZnacke();
+}
+
+/** Test badges only follow the best result, so deleting a mistyped test also takes back a badge it gave. */
+const ZNACKE_TESTOVA = ['5km_25', '5km_20', 'milja_6', 'sklekovi_50'];
+
+export async function obrisiTest(t: Test): Promise<void> {
+  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+    await db.testovi.delete(t.id!);
+    await tjedniBodovi('test', t.datum);
+  });
+  const p = await ucitajPodatke();
+  if (!p) return;
+  const k = izracunajPregled(p).kontekstZnacki;
+  await db.znacke.bulkDelete(ZNACKE.filter((z) => ZNACKE_TESTOVA.includes(z.id) && !z.osvojena(k)).map((z) => z.id));
 }
 
 export async function spremiVlastituVjezbu(v: Vjezba): Promise<void> {
   await db.vlastiteVjezbe.put({ ...v, vlastita: true });
 }
 
-/** Only exercises without saved sets can go, so history never points at a missing exercise. */
+/** Only exercises that no set or open workout uses can go, so nothing ever points at a missing exercise. */
 export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
-  if ((await db.serije.where('vjezbaId').equals(id).count()) > 0) return false;
-  await db.vlastiteVjezbe.delete(id);
-  const profil = await db.profil.get('ja');
-  const plan = await db.plan.get('aktivni');
-  if (profil && plan?.dani.some((d) => d.vjezbe.some((v) => v.vjezbaId === id))) {
-    await db.plan.put(napraviPlan(profil, await db.vlastiteVjezbe.toArray(), plan.splitId));
-  }
-  return true;
+  return db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, async () => {
+    const uSerijama = await db.serije.where('vjezbaId').equals(id).count();
+    const uTreningu = await db.treninzi.filter((t) => !t.zavrseno && t.vjezbe.some((v) => v.vjezbaId === id)).count();
+    if (uSerijama || uTreningu) return false;
+    await db.vlastiteVjezbe.delete(id);
+    return true;
+  });
 }
 
 /** Bring in a Hevy or Strong history. Unknown exercises become custom ones (they never count for rank). */
 export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serija: number; preskoceno: number; nepoznate: string[] }> {
   const nepoznate = new Map<string, Vjezba>();
-  let serija = 0;
   let treninga = 0;
-  // Importing the same file twice must not double the history.
-  const vecPostoji = new Set((await db.treninzi.toArray()).map((t) => t.datum));
-  await db.transaction('rw', [db.treninzi, db.serije, db.vlastiteVjezbe], async () => {
+  let serija = 0;
+  await db.transaction('rw', db.treninzi, db.serije, db.vlastiteVjezbe, async () => {
+    // Checked inside the transaction, so the same file imported twice (or a double tap) never doubles the history.
+    const vecPostoji = new Set((await db.treninzi.toArray()).map((t) => t.datum));
     for (const t of r.treninzi) {
-      if (vecPostoji.has(t.datum.toISOString())) continue;
+      const datum = t.datum.toISOString();
+      if (vecPostoji.has(datum)) continue;
+      vecPostoji.add(datum);
       treninga++;
-      const vjezbeUTreningu: string[] = [];
-      const kraj = new Date(t.datum.getTime() + t.trajanjeMin * 60000);
       const id = (await db.treninzi.add({
-        datum: t.datum.toISOString(), zavrseno: kraj.toISOString(), danNaziv: t.naziv, izPlana: false,
+        datum, zavrseno: new Date(t.datum.getTime() + t.trajanjeMin * 60000).toISOString(), danNaziv: t.naziv, izPlana: false,
         vjezbe: [], zagrijavanje: false, zglobovi: false, istezanje: false, xp: 0
       })) as number;
       const redni = new Map<string, number>();
+      const serije: Serija[] = [];
       for (const s of t.serije) {
         let vjezbaId = prepoznajVjezbu(s.vjezba);
         if (!vjezbaId) {
@@ -208,13 +230,13 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
             nepoznate.set(vjezbaId, { id: vjezbaId, naziv: s.vjezba, kategorija: 'ostalo', tip: tipIzSerija(sveSerije), oprema: 'bez', opterecuje: [], standard: null, faktor: 1, vlastita: true });
           }
         }
-        if (!vjezbeUTreningu.includes(vjezbaId)) vjezbeUTreningu.push(vjezbaId);
         const n = (redni.get(vjezbaId) ?? 0) + 1;
         redni.set(vjezbaId, n);
-        await db.serije.add({ treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum: t.datum.toISOString() });
-        serija++;
+        serije.push({ treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
       }
-      await db.treninzi.update(id, { vjezbe: vjezbeUTreningu.map((v) => ({ vjezbaId: v, serije: redni.get(v) ?? 3, repMin: 8, repMax: 12 })) });
+      await db.serije.bulkAdd(serije);
+      serija += serije.length;
+      await db.treninzi.update(id, { vjezbe: [...redni].map(([vjezbaId, n]) => ({ vjezbaId, serije: n, repMin: 8, repMax: 12 })) });
     }
     const postojece = new Set((await db.vlastiteVjezbe.toArray()).map((v) => v.id));
     await db.vlastiteVjezbe.bulkPut([...nepoznate.values()].filter((v) => !postojece.has(v.id)));
@@ -226,4 +248,6 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
 export async function obrisiSve(): Promise<void> {
   await db.delete();
   await db.open();
+  // Workout ids start from 1 again, so forget which rank-ups were already shown.
+  sessionStorage.clear();
 }

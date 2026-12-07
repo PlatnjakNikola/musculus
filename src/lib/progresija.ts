@@ -42,20 +42,19 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[]): Pr
     return { ponavljanja: pv.repMin, poruka: `Prvi put: odaberi kilažu s kojom možeš ${pv.repMin}–${pv.repMax} ponavljanja čisto.` };
   }
 
+  // Only the sets at the top weight decide; lighter back-off sets say nothing about it.
   const kg = Math.max(...radne.map((s) => s.kg!));
   const naKg = radne.filter((s) => s.kg === kg);
-  const sveDoVrha = naKg.length >= Math.min(pv.serije, radne.length) && naKg.every((s) => s.ponavljanja! >= pv.repMax);
-  const lako = radne.filter((s) => s.ocjena === 'lako').length >= 2 && radne.every((s) => s.ponavljanja! >= pv.repMin);
-  const tesko = radne.some((s) => s.ocjena === 'tesko') && radne.some((s) => s.ponavljanja! < pv.repMin);
-  const k = korak(v);
-
+  const prvaSerija = naKg[0].ponavljanja!;
+  if (naKg.some((s) => s.ocjena === 'tesko')) {
+    return { kg, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prvaSerija)), poruka: 'Prošli put je bilo teško. Ista kilaža, fokus na formu.' };
+  }
+  const sveDoVrha = naKg.length >= pv.serije && naKg.every((s) => s.ponavljanja! >= pv.repMax);
+  const lako = naKg.filter((s) => s.ocjena === 'lako').length >= 2 && naKg.every((s) => s.ponavljanja! >= pv.repMin);
   if (sveDoVrha || lako) {
+    const k = korak(v);
     const razlog = sveDoVrha ? `sve serije do ${pv.repMax}` : 'serije su bile lake';
     return { kg: kg + k, ponavljanja: pv.repMin, poruka: `Prošli put ${razlog}: +${String(k).replace('.', ',')} kg.` };
   }
-  if (tesko) {
-    return { kg, ponavljanja: pv.repMin, poruka: 'Prošli put je bilo teško. Ista kilaža, fokus na formu.' };
-  }
-  const prvaSerija = naKg[0]?.ponavljanja ?? pv.repMin;
   return { kg, ponavljanja: Math.min(pv.repMax, prvaSerija + 1), poruka: 'Ista kilaža, cilj jedno ponavljanje više.' };
 }

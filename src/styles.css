@@ -1,19 +1,19 @@
 :root {
-  --bg: #F4F6FA; --surface: #FFFFFF; --border: #E2E8F1; --chip: #EEF2F8; --chip-strong: #DCE5F3; --track: #E6EBF3; --nav: #FFFFFF;
+  --bg: #F4F6FA; --surface: #FFFFFF; --border: #E2E8F1; --chip: #EEF2F8; --track: #E6EBF3; --nav: #FFFFFF;
   --text: #0F1A2E; --text2: #5B6B82; --muted: #A3AFC2;
   --primary: #2257E8; --primary-soft: #E8EFFE; --on-primary: #FFFFFF;
-  --reward: #B45309; --reward-soft: #FFF1DE; --danger: #C0262D;
-  --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #9A6A00; --gold-fill: #E3B027; --gold-soft: rgba(154, 106, 0, 0.10);
-  --platinum: #0F7B84; --platinum-fill: #2FA6B0; --emerald: #0E7F55; --diamond: #6B4BE0; --champion: #C2410C;
+  --reward: #B05109; --reward-soft: #FFF1DE; --danger: #C0262D;
+  --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
+  --platinum: #0F7780; --platinum-fill: #2FA6B0; --emerald: #0E7C53; --diamond: #6B4BE0; --champion: #C2410C;
   --radius: 20px;
   color-scheme: light;
 }
 :root[data-theme='tamna'] {
-  --bg: #0B1220; --surface: #121B2D; --border: #1F2B42; --chip: #1A2538; --chip-strong: #26344D; --track: #1E2A40; --nav: #0E1626;
+  --bg: #0B1220; --surface: #121B2D; --border: #1F2B42; --chip: #1A2538; --track: #1E2A40; --nav: #0E1626;
   --text: #EAF0FB; --text2: #93A3BD; --muted: #56657F;
   --primary: #5B95FF; --primary-soft: rgba(91, 149, 255, 0.14); --on-primary: #0B1220;
   --reward: #FFB35C; --reward-soft: rgba(255, 179, 92, 0.14); --danger: #FF7A80;
-  --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A; --gold-soft: rgba(233, 190, 74, 0.16);
+  --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --emerald: #3DCB8B; --diamond: #A893FF; --champion: #FF8A5C;
   color-scheme: dark;
 }
@@ -57,18 +57,17 @@ p { margin: 0; }
 .gumb.glavni { background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 700; font-size: 17px; min-height: 56px; }
 .gumb.mekan { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .gumb.opasan { color: var(--danger); }
-.gumb.mali { min-height: 40px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
-.gumb.puni { width: 100%; }
+.gumb.mali { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
 .ikona-gumb { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .tekst-gumb { background: none; border: 0; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0 4px; }
 
 .segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
-.segmenti button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; }
+.segmenti button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; }
 .segmenti button[aria-selected='true'] { background: var(--primary-soft); color: var(--primary); }
 
 .cipovi { display: flex; flex-wrap: wrap; gap: 8px; }
-.cip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
+.cip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
 .cip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 
 .traka { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
@@ -114,7 +113,7 @@ p { margin: 0; }
 .znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 11px; line-height: 1.3; }
 .znacka-ikona { width: 52px; height: 52px; border-radius: 16px; background: var(--reward-soft); color: var(--reward); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; }
 .znacka.zakljucana { color: var(--text2); }
-.znacka.zakljucana .znacka-ikona { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
+.znacka.zakljucana .znacka-ikona, .znacka-ikona.zakljucana { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
 
 .prazno { text-align: center; padding: 28px 12px; color: var(--text2); }
 
@@ -128,7 +127,6 @@ p { margin: 0; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.znacka { width: 100%; background: none; border: 0; padding: 4px 0; color: inherit; }
-.znacka-ikona.zakljucana { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
 input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .trofej { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .trofej th { font-size: 12px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 6px; }

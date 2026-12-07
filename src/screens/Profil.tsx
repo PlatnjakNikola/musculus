@@ -4,13 +4,15 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
 import { ZnackaIkona } from '../components/ZnackaIkona';
+import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { godinaTrofeja, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
 import { formatDatum } from '../lib/vrijeme';
 import { ZNACKE, type Znacka } from '../lib/znacke';
 
-const OPREMA_PROFILA = { teretana: 'Teretana', doma: 'Doma s bučicama', bez: 'Bez opreme' } as const;
+/** Badges whose numbers are a multiple of bodyweight, so they would give it away. */
+const ZNACKE_S_KILAZOM = ['kilaza_na_klupi', 'dvostruko_mrtvo'];
 
 function stazTekst(mjeseci: number): string {
   const m = Math.floor(mjeseci);
@@ -42,13 +44,14 @@ export function Profil() {
   const sortirane = [...ZNACKE].sort((a, b) => Number(osvojene.has(b.id)) - Number(osvojene.has(a.id)));
   const opisTrofeja = tr.zvjezdice === 3 ? 'Brutalno u barem 3 od 5 vježbi' : tr.zvjezdice === 2 ? 'Solidno u svih 5 vježbi' : tr.zvjezdice === 1 ? 'Solidno u 3 od 5 vježbi' : 'Još nema zvjezdica';
   const zakljucuje = 12 * godina - pr.staz;
+  const sakrij = p.profil.sakrijKilazu;
 
   return (
     <main className="ekran">
       <header className="red" style={{ gap: 14 }}>
-        <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-soft)', color: 'var(--primary)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 22 }}>{p.profil.ime.slice(0, 1).toUpperCase()}</span>
+        <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-soft)', color: 'var(--primary)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 22 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
         <div className="stup" style={{ flex: 1, gap: 2 }}>
-          <h1 style={{ fontSize: 24 }}>{p.profil.ime}</h1>
+          <h1 style={{ fontSize: 24 }}>{p.profil.ime || 'Moj profil'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
         </div>
         {pr.ukupno && <span className="red" style={{ gap: 4, fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
@@ -74,7 +77,12 @@ export function Profil() {
               const v = pr.kontekstZnacki.najbolje[l];
               const [s, b] = tr.ciljevi[l];
               const zgib = l === 'pullups';
-              const jed = (n: number) => (zgib ? `${Math.round(n)}` : pr.kilaza ? `${br(n, 0)} kg` : `${br(n, 2)}×`);
+              // Targets are multiples of bodyweight: in kilos when it is known and not hidden, otherwise as the multiple.
+              const jed = (n: number) => {
+                if (zgib) return `${Math.round(n)}`;
+                if (!pr.kilaza) return `${br(n, 2)}×`;
+                return sakrij ? `${br(n / pr.kilaza, 2)}×` : `${br(n, 0)} kg`;
+              };
               const sol = tr.solidno.includes(l);
               const bru = tr.brutalno.includes(l);
               return (
@@ -88,7 +96,7 @@ export function Profil() {
             })}
           </tbody>
         </table>
-        <span className="sporedno mali">{zakljucuje > 0 ? `Trofej se zaključuje za ${Math.ceil(zakljucuje)} mj. ` : ''}Mjeri se procijenjeni 1RM u zadnjih 12 tjedana; zgibovi u ponavljanjima.</span>
+        <span className="sporedno mali">{zakljucuje > 0 ? `Trofej se zaključuje za ${Math.ceil(zakljucuje)} mj. ` : ''}Gleda se najbolji procijenjeni 1RM do sad, a zgibovi u ponavljanjima.</span>
       </section>
 
       <section className="stup">
@@ -110,7 +118,7 @@ export function Profil() {
 
       <ul className="popis kartica" style={{ padding: '4px 16px' }}>
         <li><Link to="/postavke#plan" className="popis-red"><span>Plan i split</span><span className="sporedno red" style={{ gap: 4 }}>{p.plan?.splitNaziv ?? '–'}<Ikona ime="strelica" velicina={16} /></span></Link></li>
-        <li><Link to="/postavke#oprema" className="popis-red"><span>Oprema</span><span className="sporedno red" style={{ gap: 4 }}>{OPREMA_PROFILA[p.profil.oprema]}<Ikona ime="strelica" velicina={16} /></span></Link></li>
+        <li><Link to="/postavke#oprema" className="popis-red"><span>Oprema</span><span className="sporedno red" style={{ gap: 4 }}>{MJESTA.find(([m]) => m === p.profil.oprema)?.[1]}<Ikona ime="strelica" velicina={16} /></span></Link></li>
         <li><Link to="/postavke#vjezbe" className="popis-red"><span>Isključene i vlastite vježbe</span><span className="sporedno red" style={{ gap: 4 }}>{p.profil.iskljuceneVjezbe.length + p.vlastite.length}<Ikona ime="strelica" velicina={16} /></span></Link></li>
         <li><Link to="/postavke" className="popis-red"><span className="red" style={{ gap: 8 }}><Ikona ime="postavke" velicina={20} />Postavke, uvoz i izvoz</span><Ikona ime="strelica" velicina={16} /></Link></li>
       </ul>
@@ -130,7 +138,7 @@ export function Profil() {
             {!o && n && (
               <div className="stup" style={{ gap: 6 }}>
                 <div className="traka"><span style={{ width: `${Math.min(100, (n.trenutno / n.cilj) * 100)}%` }} /></div>
-                <span className="sporedno mali">{br(n.trenutno)} od {br(n.cilj)} {n.jedinica}</span>
+                {!(sakrij && ZNACKE_S_KILAZOM.includes(znacka.id)) && <span className="sporedno mali">{br(n.trenutno)} od {br(n.cilj)} {n.jedinica}</span>}
               </div>
             )}
           </Sheet>
