@@ -217,6 +217,8 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
   await test.step('detalj treninga broji samo radne serije', async () => {
     await page.getByRole('navigation').getByRole('link', { name: 'Povijest' }).click();
     await page.locator('a.popis-red').first().click();
+    await page.waitForURL('**/povijest/*');
+    await page.locator('section.kartica').first().locator('li').first().waitFor();
     const brojevi = await page.locator('section.kartica').first().locator('li > span:first-child').allInnerTexts();
     expect.soft(brojevi).toEqual(['Z', '1', '2', '3']);
   });
