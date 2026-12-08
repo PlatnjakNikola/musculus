@@ -4,6 +4,7 @@ import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
 import { ploceZaKilazu } from './ploce';
 import { planIzPrograma, PROGRAMI } from './programi';
+import { idsPredlozaka, zamjene } from './plan';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
 import { sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
@@ -126,5 +127,24 @@ describe('program library', () => {
   it('a sore knee swaps the squat for a knee-friendly choice instead of dropping it', () => {
     const plan = planIzPrograma(PROGRAMI[0], { oprema: 'teretana', problemi: ['koljeno'], iskljuceneVjezbe: [] }, []);
     expect(plan.dani[0].vjezbe[0].vjezbaId).toBe('cucanj_klupa');
+  });
+});
+
+describe('exercises only the user picks', () => {
+  const rucne = VJEZBE.filter((v) => v.rucno);
+  const ids = rucne.map((v) => v.id);
+
+  it('the Bulgarian split squat is in the list, in English, in four versions', () => {
+    expect(rucne.map((v) => v.naziv)).toEqual([
+      'Bulgarian Split Squat (Dumbbell)', 'Bulgarian Split Squat (Barbell)', 'Bulgarian Split Squat (Smith Machine)', 'Bulgarian Split Squat (Bodyweight)'
+    ]);
+  });
+
+  it('no template, program or swap suggestion ever picks it', () => {
+    expect(idsPredlozaka().filter((id) => ids.includes(id))).toEqual([]);
+    for (const pr of PROGRAMI) for (const d of pr.dani) for (const st of d.vjezbe) expect(st.izbor.filter((id) => ids.includes(id)), pr.id).toEqual([]);
+    for (const oprema of ['teretana', 'doma', 'bez'] as const) {
+      for (const v of VJEZBE) expect(zamjene(v.id, { oprema, problemi: [], iskljucene: [], vlastite: [] }, []).filter((x) => x.rucno), v.id).toEqual([]);
+    }
   });
 });

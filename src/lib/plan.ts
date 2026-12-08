@@ -313,7 +313,7 @@ export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bo
   const izbjegni = bolniZglob ? [bolniZglob, ...k.problemi] : k.problemi;
   const moguce = sve
     .filter((v) => v.id !== vjezbaId)
-    .filter((v) => dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.includes(v.id))
+    .filter((v) => !v.rucno && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.includes(v.id))
     .filter((v) => !opterecuje(v, izbjegni));
   // The same muscle is the real stand-in; the same movement group only when no exercise for that muscle fits.
   const isti = moguce.filter((v) => misicVjezbe(v) === misicVjezbe(izvorna));

@@ -54,6 +54,8 @@ export interface Vjezba {
   poRuci?: boolean;
   /** Lower-body and hip lifts progress in 5 kg steps, upper-body in 2.5 kg. */
   donjiDio?: boolean;
+  /** Only when the user picks it: plans, programs and swap suggestions never choose it on their own. */
+  rucno?: boolean;
   vlastita?: boolean;
 }
 

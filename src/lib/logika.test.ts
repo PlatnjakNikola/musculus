@@ -305,7 +305,9 @@ describe('CSV import', () => {
     expect(prepoznajVjezbu('Romanian Deadlift (Barbell)')).toBe('rumunjsko');
     expect(prepoznajVjezbu('Pull Up')).toBe('zgibovi');
     expect(prepoznajVjezbu('Seated Cable Row - V Grip (Cable)')).toBe('veslanje_kabel');
-    expect(prepoznajVjezbu('Bulgarian Split Squat')).toBe('iskorak_bucice');
+    expect(prepoznajVjezbu('Bulgarian Split Squat')).toBe('bulgarian_split_squat_dumbbell');
+    expect(prepoznajVjezbu('Bulgarian Split Squat (Barbell)')).toBe('bulgarian_split_squat_barbell');
+    expect(prepoznajVjezbu('Split Squat')).toBe('iskorak_bucice');
     expect(prepoznajVjezbu('Something Weird')).toBeNull();
     expect(prepoznajVjezbu('Incline Dumbbell Curl')).toBe('biceps');
     expect(prepoznajVjezbu('Lunge (Barbell)')).toBeNull();
