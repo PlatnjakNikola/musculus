@@ -5,20 +5,82 @@ import { Graf } from '../components/Graf';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
-import { BOJA_VOLUMENA, TijeloKarta } from '../components/TijeloKarta';
-import { KATEGORIJE_NAZIVI, SKUPINE_MISICA } from '../data/vjezbe';
+import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
+import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
+import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
+import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
 import { preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
-import { br, formatVrijeme, parseBroj } from '../lib/format';
+import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { formatDatum } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
 
-/** Working sets per muscle over the last 7 days, on a body map and as bars against the weekly target. */
+/** The muscles tab: a rank for every muscle, or the sets each one got. */
 function Misici() {
+  const [nacin, setNacin] = useState<'rang' | 'serije'>('rang');
+  return (
+    <>
+      <div className="cipovi" role="group" aria-label="Show" style={{ flexWrap: 'nowrap' }}>
+        <button type="button" className="cip" aria-pressed={nacin === 'rang'} onClick={() => setNacin('rang')}>Rank per muscle</button>
+        <button type="button" className="cip" aria-pressed={nacin === 'serije'} onClick={() => setNacin('serije')}>Sets per muscle</button>
+      </div>
+      {nacin === 'rang' ? <RangoviMisica /> : <SerijeMisica />}
+    </>
+  );
+}
+
+/** Every muscle ranked Bronze to Champion from its best set, coloured on the body, with what earned it. */
+function RangoviMisica() {
+  const { p, pr } = useStanje();
+  const rangovi = useMemo(() => rangoviMisica(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
+  const legenda: [string, string][] = [...RANGOVI.map((r) => [ISPUNA_RANGA[r], RANG_NAZIVI[r]] as [string, string]), ['var(--track)', 'No result']];
+  return (
+    <>
+      <section className="kartica" style={{ gap: 12 }}>
+        <h2 style={{ fontSize: 18 }}>Rank per muscle</h2>
+        <TijeloKarta
+          boja={(m: Misic) => (rangovi[m] ? ISPUNA_RANGA[rangovi[m]!.info.rang] : 'var(--track)')}
+          opis={(m: Misic) => `${NAZIV_MISICA[m]}: ${rangovi[m]?.info.naziv ?? 'no result yet'}`}
+          legenda={legenda}
+        />
+        <span className="sporedno mali">
+          {pr.kilaza ? 'Each muscle\'s best set of the last 12 weeks, against standards for your bodyweight, sex and age.' : 'Enter your bodyweight on the Body tab: most muscle ranks compare to it.'}
+        </span>
+      </section>
+      {SKUPINE_MISICA.map((g) => (
+        <section key={g.naziv} className="kartica" style={{ padding: '14px 20px 6px', gap: 0 }}>
+          <h3 style={{ fontSize: 16 }}>{g.naziv}</h3>
+          <ul className="popis">
+            {g.misici.map(([m, naziv]) => {
+              const r = rangovi[m];
+              const v = r ? p.vjezbe.get(r.vjezbaId) : vjezbaZaRang(m, p.vjezbe);
+              return (
+                <li key={m} style={{ display: 'grid', gridTemplateColumns: '30px 1fr auto', alignItems: 'center', gap: 12, minHeight: 54 }}>
+                  {r ? <RankIcon rang={r.info.rang} size={30} /> : <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: '50%', border: '2px dashed var(--muted)' }} />}
+                  <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                    <span>{naziv}</span>
+                    <span className="sporedno mali" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {r && v ? `${v.naziv} · ${opisSerije(r.serija, v, true)}` : v ? `Try ${v.naziv}` : 'No standard yet'}
+                    </span>
+                  </span>
+                  <span className="broj" style={{ fontSize: 14, color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
+/** Working sets per muscle over the last 7 days, on a body map and as bars against the weekly target. */
+function SerijeMisica() {
   const { p } = useStanje();
   const [dana, setDana] = useState(7);
   const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, new Date(Date.now() - dana * 864e5)), [p, dana]);
@@ -32,7 +94,7 @@ function Misici() {
             {[7, 30].map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{d} days</button>)}
           </div>
         </div>
-        <TijeloKarta vrijednosti={dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana]))} />
+        <TijeloKarta {...kartaVolumena(dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana])))} />
         <span className="sporedno mali">
           {ukupno ? `Main muscle counts 1 set, a muscle that helps in a compound lift counts half.${dana === 30 ? ' Colours show the weekly average.' : ''}` : 'No working sets in this period yet.'}
         </span>

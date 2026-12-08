@@ -1,0 +1,158 @@
+import { misicVjezbe } from '../data/vjezbe';
+import type { Misic, Profil, Serija, Spol, Vjezba } from '../types';
+import { najboljePoVjezbi, PROZOR_DANA } from './analiza';
+import { bodovi, bodoviZaStandard, dobniKoeficijent, rangIzBodova, type RangInfo } from './rang';
+import { dob } from './vrijeme';
+
+/**
+ * Strength Level's five levels (Beginner, Novice, Intermediate, Advanced, Elite) as our six thresholds from Silver
+ * to Champion: Silver at Novice, Gold at Intermediate, Emerald at Advanced, Champion at Elite, the rest halfway.
+ */
+export const izRazina = ([, nov, sred, napr, elita]: number[]) => [nov, sred, (sred + napr) / 2, napr, (napr + elita) / 2, elita];
+
+interface StandardMisica {
+  /** 'omjer': estimated 1RM divided by bodyweight; 'ponavljanja': clean reps; 'sekunde': a hold. */
+  mjera: 'omjer' | 'ponavljanja' | 'sekunde';
+  /** Thresholds for Silver to Champion; a sex without published numbers has none, and other exercises rank it. */
+  pragovi: Partial<Record<Spol, number[]>>;
+  /** Exercises that count, and what one unit of each is worth on the reference lift (per dumbbell where the exercise is). */
+  vjezbe: Record<string, number>;
+}
+
+/**
+ * Muscles no main lift ranks well get their own standards on a reference lift. Calibrated from Strength Level
+ * (male at 80 kg, female at 65 kg); treat as a starting point, like the main standards.
+ */
+export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
+  bocno_rame: [{
+    mjera: 'omjer', pragovi: { m: izRazina([0.05, 0.1, 0.2, 0.3, 0.45]), z: izRazina([0.05, 0.1, 0.15, 0.2, 0.3]) },
+    vjezbe: { lateralno: 1, lean_away_lateral_raise: 1, lateralno_kabel: 1.2, cable_y_raise: 1.3, lateralno_sprava: 0.5 }
+  }],
+  straznje_rame: [
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.03, 0.1, 0.22, 0.4, 0.6]), z: izRazina([0.03, 0.08, 0.16, 0.26, 0.39]) },
+      vjezbe: { reverse_fly_dumbbell: 1, chest_supported_reverse_fly: 1 }
+    },
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.15, 0.3, 0.5, 0.75, 1.05]), z: izRazina([0.17, 0.31, 0.52, 0.77, 1.06]) },
+      vjezbe: { face_pull: 1, reverse_pec_deck: 1 }
+    }
+  ],
+  biceps: [
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.25, 0.4, 0.6, 0.8, 1.05]), z: izRazina([0.1, 0.25, 0.4, 0.55, 0.75]) },
+      vjezbe: { barbell_curl: 1, ez_bar_curl: 1, preacher_curl_ez: 1, cable_curl: 0.95, pregib_sprava: 0.83 }
+    },
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.075, 0.16, 0.29, 0.45, 0.64]), z: izRazina([0.05, 0.125, 0.22, 0.33, 0.48]) },
+      vjezbe: { biceps: 1, cekic: 1, cross_body_hammer_curl: 1, concentration_curl: 1, preacher_curl_dumbbell: 1, spider_curl: 1.1, zottman_curl: 1.1, biceps_kosa: 1.2 }
+    }
+  ],
+  triceps: [
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.25, 0.45, 0.7, 1.05, 1.4]), z: izRazina([0.15, 0.25, 0.45, 0.7, 0.95]) },
+      vjezbe: { triceps_kabel: 1, rope_pushdown: 1.2, single_arm_pushdown: 2, skull_crusher_ez: 1.3, kickback_cable: 2.5 }
+    },
+    { mjera: 'ponavljanja', pragovi: { m: izRazina([1, 8, 20, 34, 49]) }, vjezbe: { triceps_dip: 1 } }
+  ],
+  podlaktice: [{
+    mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.2, 0.35, 0.55, 0.75]), z: izRazina([0.05, 0.12, 0.24, 0.39, 0.57]) },
+    vjezbe: { wrist_curl_dumbbell: 1, wrist_curl_barbell: 0.5 }
+  }],
+  listovi: [
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.5, 1, 1.75, 2.75, 3.75]), z: izRazina([0.25, 0.75, 1.25, 2.25, 3.25]) },
+      vjezbe: { list: 1, standing_calf_raise_smith: 1, donkey_calf_raise: 1, leg_press_calf_raise: 0.8 }
+    },
+    { mjera: 'omjer', pragovi: { m: izRazina([0.28, 0.66, 1.25, 2.03, 2.94]), z: izRazina([0.2, 0.55, 1.08, 1.8, 2.63]) }, vjezbe: { list_sjedeci: 1 } }
+  ],
+  aduktori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.5, 0.75, 1.25, 2, 2.5]), z: izRazina([0.25, 0.75, 1, 1.5, 2]) }, vjezbe: { adukcija: 1 } }],
+  abduktori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.5, 0.75, 1.25, 1.75, 2.25]), z: izRazina([0.5, 0.75, 1, 1.5, 2]) }, vjezbe: { abdukcija: 1 } }],
+  donja_ledja: [{ mjera: 'ponavljanja', pragovi: { m: izRazina([4, 15, 29, 45, 63]), z: izRazina([2, 12, 24, 39, 54]) }, vjezbe: { hiperekstenzija: 1 } }],
+  kvadriceps: [{
+    mjera: 'omjer', pragovi: { m: izRazina([0.5, 1, 1.25, 1.75, 2.5]), z: izRazina([0.36, 0.61, 0.95, 1.38, 1.86]) },
+    vjezbe: { ekstenzija_nogu: 1, single_leg_extension: 2 }
+  }],
+  loza: [
+    {
+      mjera: 'omjer', pragovi: { m: izRazina([0.25, 0.5, 0.75, 1.25, 1.5]), z: izRazina([0.25, 0.4, 0.6, 0.85, 1.1]) },
+      vjezbe: { lying_leg_curl: 1, pregib_nogu: 0.9 }
+    },
+    { mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.3, 0.55, 0.95, 1.35]), z: izRazina([0.05, 0.2, 0.45, 0.85, 1.25]) }, vjezbe: { standing_leg_curl: 1 } }
+  ],
+  trbuh: [{
+    mjera: 'ponavljanja', pragovi: { m: izRazina([1, 7, 17, 31, 45]) },
+    vjezbe: { podizanje_nogu: 1, toes_to_bar: 1.3, captains_chair_leg_raise: 0.8, podizanje_koljena: 0.6 }
+  }]
+};
+
+/** 1RM from a set of up to 20 reps: isolation work lives in higher reps, so sets past 15 count as 15 (on the safe side). */
+function procjenaSiroka(kg: number, ponavljanja: number): number | null {
+  if (!(kg > 0) || !(ponavljanja >= 1) || ponavljanja > 20) return null;
+  return ponavljanja === 1 ? kg : kg * (1 + Math.min(15, ponavljanja) / 30);
+}
+
+export interface RangMisica {
+  misic: Misic;
+  info: RangInfo;
+  vjezbaId: string;
+  serija: Serija;
+}
+
+/**
+ * Rank of every muscle from its best set of the last 12 weeks: the main lifts of that muscle on their own standards
+ * (bench for chest, squat for quads), and the muscle's own standards for the rest. The best one counts.
+ */
+export function rangoviMisica(
+  serije: Serija[],
+  vjezbe: Map<string, Vjezba>,
+  profil: Pick<Profil, 'spol' | 'godinaRodjenja'>,
+  kilaza: number | null,
+  sada = new Date()
+): Partial<Record<Misic, RangMisica>> {
+  const od = new Date(sada.getTime() - PROZOR_DANA * 864e5);
+  const godine = dob(profil.godinaRodjenja, sada);
+  const r: Partial<Record<Misic, RangMisica>> = {};
+  const uzmi = (m: Misic, b: number | null, vjezbaId: string, serija: Serija) => {
+    if (b === null || b <= 0) return;
+    if (!r[m] || b > r[m]!.info.bodovi) r[m] = { misic: m, info: rangIzBodova(b), vjezbaId, serija };
+  };
+
+  for (const [id, n] of najboljePoVjezbi(serije, vjezbe, od, undefined, kilaza)) {
+    const v = vjezbe.get(id)!;
+    if (!v.standard || n.vrijednost <= 0) continue;
+    uzmi(misicVjezbe(v), bodoviZaStandard(v.standard, n.vrijednost * v.faktor, profil.spol, kilaza, godine), id, n.serija);
+  }
+
+  const koef = dobniKoeficijent(godine);
+  for (const s of serije) {
+    if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
+    const v = vjezbe.get(s.vjezbaId);
+    if (!v) continue;
+    const m = misicVjezbe(v);
+    for (const st of STANDARDI_MISICA[m] ?? []) {
+      const faktor = st.vjezbe[v.id];
+      const pragovi = st.pragovi[profil.spol];
+      if (faktor === undefined || !pragovi) continue;
+      let vrijednost: number | null = null;
+      if (st.mjera === 'omjer') {
+        const rm = s.kg && s.ponavljanja ? procjenaSiroka(s.kg, s.ponavljanja) : null;
+        vrijednost = rm && kilaza ? (rm * faktor) / kilaza : null;
+      } else if (st.mjera === 'ponavljanja') {
+        vrijednost = s.ponavljanja ? s.ponavljanja * faktor : null;
+      } else {
+        vrijednost = s.sekunde ? s.sekunde * faktor : null;
+      }
+      if (vrijednost) uzmi(m, bodovi(vrijednost * koef, pragovi), v.id, s);
+    }
+  }
+  return r;
+}
+
+/** The exercise to try for a muscle with no result yet: the first one its own standard lists, or its main lift. */
+export function vjezbaZaRang(m: Misic, vjezbe: Map<string, Vjezba>): Vjezba | undefined {
+  const id = STANDARDI_MISICA[m]?.[0] && Object.keys(STANDARDI_MISICA[m]![0].vjezbe)[0];
+  if (id) return vjezbe.get(id);
+  return [...vjezbe.values()].find((v) => v.standard && v.faktor === 1 && misicVjezbe(v) === m);
+}
+

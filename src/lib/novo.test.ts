@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VJEZBE } from '../data/vjezbe';
+import { misicVjezbe, VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
 import { ploceZaKilazu } from './ploce';
@@ -7,6 +7,7 @@ import { planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
 import { prijedlogManjegSplita } from './manjiSplit';
+import { rangoviMisica, STANDARDI_MISICA } from './misicniRang';
 import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
@@ -213,5 +214,51 @@ describe('fewer days when the plan is too long for the week', () => {
     expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, new Date(2026, 0, 7))).toBeNull();
     expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, new Date(2025, 11, 31))).not.toBeNull();
     expect(prijedlogManjegSplita([...tjedan(0, 1), ...tjedan(1, 1), ...tjedan(2, 1)], 2, sada, null)).toBeNull();
+  });
+});
+
+describe('rank per muscle', () => {
+  const ja = { spol: 'm' as const, godinaRodjenja: 1990 };
+  const sada = new Date('2026-12-08T12:00:00');
+
+  it('main lifts rank their own muscle, from the last 12 weeks only', () => {
+    const r = rangoviMisica([serija('bench', 100, 1), serija('cucanj', 200, 1, '2026-08-01T10:00:00')], mapa, ja, 80, sada);
+    expect(r.prsa?.info.naziv).toBe('Platinum I');
+    expect(r.prsa?.vjezbaId).toBe('bench');
+    expect(r.kvadriceps).toBeUndefined();
+  });
+
+  it('reps standards need no bodyweight, relative ones do', () => {
+    const r = rangoviMisica([serija('zgibovi', undefined, 10), serija('bench', 100, 1)], mapa, ja, null, sada);
+    expect(r.lats?.info.naziv).toBe('Platinum I');
+    expect(r.prsa).toBeUndefined();
+  });
+
+  it('every exercise a muscle standard lists exists, works that muscle and fits the measure; thresholds climb', () => {
+    for (const [m, lista] of Object.entries(STANDARDI_MISICA)) {
+      for (const st of lista!) {
+        for (const p of Object.values(st.pragovi)) {
+          expect(p).toHaveLength(6);
+          expect([...p!].sort((a, b) => a - b)).toEqual(p);
+        }
+        for (const id of Object.keys(st.vjezbe)) {
+          const x = mapa.get(id);
+          expect(x, id).toBeDefined();
+          expect(misicVjezbe(x!), id).toBe(m);
+          expect(x!.tip, id).toBe(st.mjera === 'omjer' ? 'kg' : st.mjera === 'ponavljanja' ? 'ponavljanja' : 'vrijeme');
+        }
+      }
+    }
+  });
+
+  it('isolation sets rank muscles no main lift covers, high reps counted on the safe side', () => {
+    // 12 kg lateral raise for 15 reps: 1RM 18 kg, 0.225 x 80 kg, between Gold (0.2) and Platinum (0.25).
+    const r = rangoviMisica([serija('lateralno', 12, 15), serija('triceps_dip', undefined, 20), serija('list', 100, 20)], mapa, ja, 80, sada);
+    expect(r.bocno_rame?.info.rang).toBe('gold');
+    expect(r.triceps?.info.naziv).toBe('Gold I');
+    // 20 reps count as 15: 150 kg, 1.875 x 80 kg on the calf raise is Gold.
+    expect(r.listovi?.info.rang).toBe('gold');
+    // Dips have no published women's numbers yet, so they rank nothing for her.
+    expect(rangoviMisica([serija('triceps_dip', undefined, 20)], mapa, { ...ja, spol: 'z' }, 60, sada).triceps).toBeUndefined();
   });
 });

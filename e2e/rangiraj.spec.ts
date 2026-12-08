@@ -506,6 +506,10 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   // The muscle map counts the one working set of the finished workout for the front delts.
   await page.goto('/napredak');
   await page.getByRole('tab', { name: 'Muscles' }).click();
+  // Rank per muscle first: 35 x 5 overhead press at 85 kg is Silver for the front delts.
+  await expect(page.getByRole('img', { name: /Front delts: Silver I,/ }).first()).toBeVisible();
+  await expect(page.getByRole('img', { name: /Biceps: no result yet/ }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Sets per muscle' }).click();
   await expect(page.getByRole('img', { name: /Front delts: 1 set,/ }).first()).toBeVisible();
   expect(greske, 'console without errors').toEqual([]);
 });

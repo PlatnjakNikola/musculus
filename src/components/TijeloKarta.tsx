@@ -42,11 +42,9 @@ function Obris() {
   );
 }
 
-function Pogled({ naslov, regije, sredina, vrijednosti }: {
-  naslov: string; regije: Regija[]; sredina: [Misic, number, number, number, number][]; vrijednosti: Partial<Record<Misic, number>>;
+function Pogled({ naslov, regije, sredina, boja, opis }: {
+  naslov: string; regije: Regija[]; sredina: [Misic, number, number, number, number][]; boja: (m: Misic) => string; opis: (m: Misic) => string;
 }) {
-  const boja = (m: Misic) => BOJA_VOLUMENA[stanjeVolumena(m, vrijednosti[m] ?? 0)];
-  const opis = (m: Misic) => { const n = Math.round((vrijednosti[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; };
   return (
     <figure style={{ margin: 0, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
       <svg viewBox="0 0 200 360" width="100%" style={{ maxWidth: 170 }} role="img" aria-label={`${naslov}: ${[...new Set([...regije.map((r) => r[0]), ...sredina.map((r) => r[0])])].map(opis).join(', ')}`}>
@@ -62,19 +60,27 @@ function Pogled({ naslov, regije, sredina, vrijednosti }: {
   );
 }
 
-/** Front and back of a body, each muscle coloured by how many sets it got against what it needs. */
-export function TijeloKarta({ vrijednosti }: { vrijednosti: Partial<Record<Misic, number>> }) {
+/** Front and back of a body, each muscle coloured by `boja`, with a legend of what the colours mean. */
+export function TijeloKarta({ boja, opis, legenda }: { boja: (m: Misic) => string; opis: (m: Misic) => string; legenda: [string, string][] }) {
   return (
     <div className="stup" style={{ gap: 8 }}>
       <div className="red" style={{ gap: 8, alignItems: 'flex-start' }}>
-        <Pogled naslov="Front" regije={SPRIJEDA} sredina={SREDINA_SPRIJEDA} vrijednosti={vrijednosti} />
-        <Pogled naslov="Back" regije={STRAGA} sredina={SREDINA_STRAGA} vrijednosti={vrijednosti} />
+        <Pogled naslov="Front" regije={SPRIJEDA} sredina={SREDINA_SPRIJEDA} boja={boja} opis={opis} />
+        <Pogled naslov="Back" regije={STRAGA} sredina={SREDINA_STRAGA} boja={boja} opis={opis} />
       </div>
-      <div className="red" style={{ gap: 12, flexWrap: 'wrap', justifyContent: 'center', fontSize: 12, color: 'var(--text2)' }}>
-        {([['nista', 'None'], ['malo', 'Under target'], ['taman', 'On target'], ['puno', 'Above target']] as [StanjeVolumena, string][]).map(([s, n]) => (
-          <span key={s} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: BOJA_VOLUMENA[s] }} />{n}</span>
+      <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 12, color: 'var(--text2)' }}>
+        {legenda.map(([b, n]) => (
+          <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: b }} />{n}</span>
         ))}
       </div>
     </div>
   );
 }
+
+/** Sets a muscle got in a week against what it needs. */
+export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
+  boja: (m: Misic) => BOJA_VOLUMENA[stanjeVolumena(m, tjedno[m] ?? 0)],
+  opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
+  legenda: ([['nista', 'None'], ['malo', 'Under target'], ['taman', 'On target'], ['puno', 'Above target']] as [StanjeVolumena, string][])
+    .map(([s, n]) => [BOJA_VOLUMENA[s], n] as [string, string])
+});
