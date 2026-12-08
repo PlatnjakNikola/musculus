@@ -5,6 +5,7 @@ import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategori
 import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
 import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } from './lib/tijelo';
+import { odmorZa, type StanjeOdmora } from './lib/odmor';
 import { dob, kljucTjedna, nizTjedana, stazMjeseci } from './lib/vrijeme';
 import { ZNACKE, type ZnackaKontekst } from './lib/znacke';
 import type { Mjerenje, OsvojenaZnacka, Plan, Profil, RangKategorija, Serija, Test, TipTesta, Trening, Vjezba, XpDogadaj } from './types';
@@ -69,6 +70,8 @@ export interface Pregled {
   daniOvajTjedan: number[]; // 0 = Monday
   xpOvajTjedan: number;
   sljedeciDan: number;
+  /** The week off after eight weeks of training. */
+  odmor: StanjeOdmora;
   kontekstZnacki: ZnackaKontekst;
 }
 
@@ -109,7 +112,8 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     if (t.tip === 'sklekovi') najboljiTest.sklekovi = Math.max(najboljiTest.sklekovi ?? 0, t.vrijednost);
     else najboljiTest[t.tip] = Math.min(najboljiTest[t.tip] ?? Infinity, t.vrijednost);
   }
-  const niz = nizTjedana(datumi, sada).tjedana;
+  const odmor = odmorZa(p.profil, p.treninzi, sada);
+  const niz = nizTjedana(datumi, sada, odmor.tjedniOdmora).tjedana;
 
   const kontekstZnacki: ZnackaKontekst = {
     brojTreninga: glavni.length,
@@ -141,6 +145,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     daniOvajTjedan,
     xpOvajTjedan,
     sljedeciDan,
+    odmor,
     kontekstZnacki
   };
 }

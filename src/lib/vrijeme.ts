@@ -21,8 +21,9 @@ export function dodajDane(d: Date, dani: number): Date {
  * Weekly streak: a week counts if it holds at least one workout.
  * The current week never breaks the streak while it is still running.
  * One missed week per calendar month is forgiven (the "joker").
+ * A rest week (the week off after eight weeks of training) never breaks it.
  */
-export function nizTjedana(datumiTreninga: Date[], sada: Date): { tjedana: number; jokeriIskoristeni: number } {
+export function nizTjedana(datumiTreninga: Date[], sada: Date, tjedniOdmora: string[] = []): { tjedana: number; jokeriIskoristeni: number } {
   const tjedni = new Set(datumiTreninga.map(kljucTjedna));
   let tjedan = pocetakTjedna(sada);
   let niz = 0;
@@ -36,10 +37,13 @@ export function nizTjedana(datumiTreninga: Date[], sada: Date): { tjedana: numbe
   while (tjedan >= najstariji) {
     if (tjedni.has(kljucTjedna(tjedan))) {
       niz++;
+    } else if (tjedniOdmora.includes(kljucTjedna(tjedan))) {
+      // The planned week off: the streak goes on without counting it.
     } else {
       // A joker bridges a single empty week, once per calendar month.
       const mjesec = `${tjedan.getFullYear()}-${tjedan.getMonth()}`;
-      const prethodniImaTrening = tjedni.has(kljucTjedna(dodajDane(tjedan, -7)));
+      const prethodni = kljucTjedna(dodajDane(tjedan, -7));
+      const prethodniImaTrening = tjedni.has(prethodni) || tjedniOdmora.includes(prethodni);
       if (prethodniImaTrening && !jokerPoMjesecu.has(mjesec)) {
         jokerPoMjesecu.add(mjesec);
         jokeri++;

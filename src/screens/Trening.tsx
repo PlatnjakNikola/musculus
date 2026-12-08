@@ -74,6 +74,8 @@ export function Trening() {
   const [idx, setIdx] = useState(0);
   const [unos, setUnos] = useState<Unos>(unosIz());
   const [zag, setZag] = useState(false);
+  // Warm-up and mobility just ticked: the card shows it for a moment, then folds away.
+  const [pripremaSkuplja, setPripremaSkuplja] = useState(false);
   const [uredi, setUredi] = useState<number | null>(null);
   const [zadnjaId, setZadnjaId] = useState<number | null>(null);
   const [odmorDo, setOdmorDo] = useState<number | null>(null);
@@ -302,6 +304,14 @@ export function Trening() {
   const sveGotovo = t.vjezbe.every((x) => sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(ove, x.vjezbaId)) === null);
   const unosVidljiv = !!uredi || iduca !== null;
   const pripremaGotova = t.zagrijavanje && t.zglobovi;
+  function oznaciPripremu(promjena: { zagrijavanje: boolean } | { zglobovi: boolean }) {
+    const nakon = { zagrijavanje: t!.zagrijavanje, zglobovi: t!.zglobovi, ...promjena };
+    if (nakon.zagrijavanje && nakon.zglobovi) {
+      setPripremaSkuplja(true);
+      setTimeout(() => setPripremaSkuplja(false), 1150);
+    }
+    azurirajTrening(t!.id!, promjena);
+  }
 
   /** One row of the sets table: done (tap to edit), the one being typed, or a planned one still to come. */
   const redSerije = (s: Serija | undefined, prosla: Serija | undefined, oznaka: string, uredi_: string, cekaUnos: boolean, cilj?: { kg?: number; ponavljanja: number; amrap?: boolean } | null) => {
@@ -353,15 +363,15 @@ export function Trening() {
         </button>
       )}
 
-      {!pripremaGotova && (
-        <section className="kartica uska">
-          <span className="oznaka plava">Before your first set</span>
+      {(!pripremaGotova || pripremaSkuplja) && (
+        <section className={`kartica uska${pripremaGotova ? ' priprema-gotova' : ''}`}>
+          <span className="oznaka plava">{pripremaGotova ? 'Warmed up. Let\'s go' : 'Before your first set'}</span>
           <label className="red" style={{ minHeight: 44 }}>
-            <input type="checkbox" checked={t.zagrijavanje} onChange={(e) => azurirajTrening(t.id!, { zagrijavanje: e.target.checked })} style={{ width: 22, height: 22 }} />
+            <input type="checkbox" checked={t.zagrijavanje} onChange={(e) => oznaciPripremu({ zagrijavanje: e.target.checked })} style={{ width: 22, height: 22 }} />
             <span><strong>Warm-up 5 min</strong> <span className="sporedno">bike, treadmill or brisk walk</span></span>
           </label>
           <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
-            <input type="checkbox" checked={t.zglobovi} onChange={(e) => azurirajTrening(t.id!, { zglobovi: e.target.checked })} style={{ width: 22, height: 22, marginTop: 2 }} />
+            <input type="checkbox" checked={t.zglobovi} onChange={(e) => oznaciPripremu({ zglobovi: e.target.checked })} style={{ width: 22, height: 22, marginTop: 2 }} />
             <span className="stup" style={{ gap: 2 }}>
               <strong>Joint mobility</strong>
               <span className="sporedno">{RAZGIBAVANJE.join(' · ')}</span>

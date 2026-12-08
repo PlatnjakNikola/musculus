@@ -122,6 +122,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('warm-up, sets and typed entries', async () => {
     await page.locator('label:has-text("Warm-up 5 min") input').click();
     await page.locator('label:has-text("Joint mobility") input').click();
+    // Both ticked: the card says so for a moment and folds away.
+    await expect(page.getByText("Warmed up. Let's go")).toBeVisible();
+    await expect(page.locator('label:has-text("Warm-up 5 min")')).toHaveCount(0);
     await page.locator('label:has-text("Warm-up set") input').check();
     await upisi(kg, '40');
     await upisi(rep, '10');
@@ -187,6 +190,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
     }
     await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
     await doSazetka(page);
+    const korak = (n: string) => page.locator('.kontrola-red', { hasText: n });
+    await expect(korak('Warm-up')).toContainText('Done');
+    await expect(korak('Joint mobility')).toContainText('Done');
+    await expect(korak('Workout')).toContainText(/\d+ exercises? · \d+ sets?/);
+    await expect(korak('Stretching')).toContainText('Skipped');
     await page.getByRole('link', { name: 'Done' }).click();
   });
 
@@ -486,6 +494,8 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.waitForURL('**/kraj/*');
   await doSazetka(page);
   expect.soft((await tablica(page, 'treninzi'))[0].biljeska).toBe('Short on time');
+  await expect(page.locator('.kontrola-red', { hasText: 'Warm-up' })).toContainText('Skipped');
+  await expect(page.locator('.kontrola-red', { hasText: 'Workout' })).toContainText('1 exercise · 1 set');
 
   // The muscle map counts the one working set of the finished workout for the front delts.
   await page.goto('/napredak');

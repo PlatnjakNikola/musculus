@@ -4,6 +4,7 @@ import { prosjekKilaze } from './lib/tijelo';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
+import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { ocjenaIzRir, ocjenaIzRpe } from './lib/rpe';
@@ -157,7 +158,7 @@ export async function zapocniTrening(danIndex: number | 'trup' | null, mjesto?: 
           : plan?.dani[danIndex];
     const trup = danIndex === 'trup' && !!dan;
     // This week's version of each exercise: the wave's sets and the phase's deload.
-    const gdje = plan ? mjestoUPlanu(plan) : null;
+    const gdje = plan ? mjestoUPlanu(plan, new Date(), profil ? odmorZa(profil, await db.treninzi.toArray()).tjedniOdmora : []) : null;
     return (await db.treninzi.add({
       datum: sad(),
       danNaziv: dan?.naziv ?? 'Free workout',

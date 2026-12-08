@@ -8,9 +8,10 @@ import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
 import { Sheet } from '../components/Sheet';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu } from '../lib/faze';
+import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto } from '../lib/plan';
-import { pocetakTjedna } from '../lib/vrijeme';
+import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema } from '../types';
 import { mn } from '../lib/format';
@@ -27,9 +28,12 @@ export function Danas() {
   // The weekly report: this week from Sunday, last week on Monday.
   const danas = new Date();
   const tjedanIzvjestaja = danas.getDay() === 0 ? pocetakTjedna(danas) : danas.getDay() === 1 ? pocetakTjedna(new Date(danas.getTime() - 7 * 864e5)) : null;
-  const rep = useMemo(() => (tjedanIzvjestaja ? tjedniIzvjestaj(tjedanIzvjestaja, p.treninzi, p.serije, p.vjezbe, p.xp, prosjekKilaze(p.mjerenja)) : null),
-    [tjedanIzvjestaja?.getTime(), p]);
-  const gdje = p.plan && (p.plan.faze?.length || p.plan.dani.some((d) => d.vjezbe.some((v) => v.tjedni))) ? mjestoUPlanu(p.plan) : null;
+  const rep = useMemo(() => (tjedanIzvjestaja ? tjedniIzvjestaj(tjedanIzvjestaja, p.treninzi, p.serije, p.vjezbe, p.xp, prosjekKilaze(p.mjerenja), pr.odmor.tjedniOdmora) : null),
+    [tjedanIzvjestaja?.getTime(), p, pr.odmor]);
+  const gdje = p.plan && (p.plan.faze?.length || p.plan.dani.some((d) => d.vjezbe.some((v) => v.tjedni))) ? mjestoUPlanu(p.plan, danas, pr.odmor.tjedniOdmora) : null;
+  // The week off after eight weeks of training: the workout stays one tap away for anyone who trains anyway.
+  const [ipak, setIpak] = useState(false);
+  const odmor = pr.odmor.uOdmoru && !p.aktivni && !ipak;
   const prof = p.profil;
   const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
   const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
@@ -76,6 +80,14 @@ export function Danas() {
           <h2>{p.aktivni.danNaziv}</h2>
           <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Continue</Link>
         </section>
+      ) : odmor ? (
+        <section className="kartica" style={{ gap: 10 }}>
+          <span className="oznaka">Rest week</span>
+          <h2 style={{ fontSize: 26 }}>Your body recovers this week</h2>
+          <span className="sporedno">{TJEDANA_DO_ODMORA} weeks of training are done. Muscles, joints and tendons catch up now, so you come back stronger. Walk, stretch and sleep well.</span>
+          <span className="sporedno">Training starts again on {formatDatum(dodajDane(pocetakTjedna(danas), 7), true)}. Your streak stays.</span>
+          <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
+        </section>
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
@@ -85,6 +97,7 @@ export function Danas() {
             </div>
             <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
             <span className="sporedno" style={{ fontSize: 14 }}>about {procjena} min · {mn(glavne.length, 'exercise')}{trup.length ? ' · core at the end' : ''}</span>
+            {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span className="sporedno" style={{ fontSize: 14 }}>Week {TJEDANA_DO_ODMORA} of {TJEDANA_DO_ODMORA} · next week is your rest week</span>}
             {gdje && <span className="sporedno" style={{ fontSize: 14 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}${gdje.faza.napor ? ` · ${gdje.faza.napor}` : ''}` : ''}</span>}
           </div>
           {prof.drugoMjesto && (
@@ -123,7 +136,7 @@ export function Danas() {
         </section>
       ) : null}
 
-      {!p.aktivni && trupDan && trupDan.vjezbe.length > 0 && (
+      {!p.aktivni && !odmor && trupDan && trupDan.vjezbe.length > 0 && (
         <section className="kartica uska" style={{ gap: 10 }}>
           <div className="red razmak">
             <span className="stup" style={{ gap: 2, minWidth: 0 }}>
@@ -140,7 +153,7 @@ export function Danas() {
       <section className="kartica">
         <div className="red razmak">
           <h3>This week</h3>
-          <span className="sporedno">{pr.ovajTjedan} of {p.profil.daniTjedno} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
+          <span className="sporedno">{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 11, color: 'var(--text2)' }}>
           {DANI_KRATKO.map((d, i) => {

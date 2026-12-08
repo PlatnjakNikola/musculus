@@ -226,6 +226,10 @@ export function Postavke() {
         <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'After a set, tap how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
         <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side</span>
         <Cipovi oznaka="Barbell weight" opcije={[[20, '20 kg'], [15, '15 kg'], [10, '10 kg']]} vrijednost={prof.sipka ?? 20} onChange={(sipka) => azurirajProfil({ sipka })} />
+        <label className="red razmak" style={{ minHeight: 48, marginTop: 6 }}>
+          <span className="stup" style={{ gap: 0 }}><span>Rest week after 8 weeks</span><span className="sporedno mali">After 8 weeks of training in a row you get a week off. Your streak stays.</span></span>
+          <input type="checkbox" checked={prof.tjedanOdmora !== false} onChange={(e) => azurirajProfil({ tjedanOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />
+        </label>
       </section>
 
       <section className="kartica" id="podaci">

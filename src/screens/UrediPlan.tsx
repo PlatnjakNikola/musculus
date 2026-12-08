@@ -355,7 +355,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
 
 /** Weeks and phases: a ready layout or your own blocks, each with a length, a set multiplier and an effort target. */
 function Faze({ faze, plan, onPromijeni, onIspocetka }: { faze: Faza[]; plan: Plan; onPromijeni: (f: Faza[]) => void; onIspocetka: () => void }) {
-  const gdje = mjestoUPlanu(plan);
+  const { pr } = useStanje();
+  const gdje = mjestoUPlanu(plan, new Date(), pr.odmor.tjedniOdmora);
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   const promijeni = (i: number, f: Partial<Faza>) => onPromijeni(faze.map((x, j) => (j === i ? { ...x, ...f } : x)));
   return (

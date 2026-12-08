@@ -5,6 +5,8 @@ import { kilazaIzPostotka, mjestoUPlanu, PREDLOSCI_FAZA, vjezbaUTjednu } from '.
 import { ploceZaKilazu } from './ploce';
 import { planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
+import { odmorZa, stanjeOdmora } from './odmor';
+import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
 import { sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
@@ -146,5 +148,47 @@ describe('exercises only the user picks', () => {
     for (const oprema of ['teretana', 'doma', 'bez'] as const) {
       for (const v of VJEZBE) expect(zamjene(v.id, { oprema, problemi: [], iskljucene: [], vlastite: [] }, []).filter((x) => x.rucno), v.id).toEqual([]);
     }
+  });
+});
+
+describe('rest week after eight weeks of training', () => {
+  // Week i, counted from Monday 5 January 2026, at six in the evening.
+  const tj = (i: number) => new Date(2026, 0, 5 + 7 * i, 18);
+  const tjedni = (od: number, do_: number) => Array.from({ length: do_ - od + 1 }, (_, k) => tj(od + k));
+
+  it('eight weeks in a row, then the ninth is the rest week, and the next block starts after it', () => {
+    expect(stanjeOdmora(tjedni(0, 6), tj(7))).toEqual({ uOdmoru: false, tjedanBloka: 8, tjedniOdmora: [] });
+    expect(stanjeOdmora(tjedni(0, 7), tj(8))).toEqual({ uOdmoru: true, tjedanBloka: 0, tjedniOdmora: [kljucTjedna(tj(8))] });
+    // Training anyway in the rest week does not count toward the next eight.
+    expect(stanjeOdmora(tjedni(0, 8), tj(9))).toEqual({ uOdmoru: false, tjedanBloka: 1, tjedniOdmora: [kljucTjedna(tj(8))] });
+    expect(stanjeOdmora(tjedni(0, 16), tj(17)).uOdmoru).toBe(true);
+  });
+
+  it('a week without training already rested the body, so the count starts again', () => {
+    expect(stanjeOdmora([...tjedni(0, 3), ...tjedni(5, 11)], tj(12))).toEqual({ uOdmoru: false, tjedanBloka: 8, tjedniOdmora: [] });
+    expect(stanjeOdmora([], tj(3))).toEqual({ uOdmoru: false, tjedanBloka: 1, tjedniOdmora: [] });
+  });
+
+  it('the home core session does not count, and the setting turns it off', () => {
+    const treninzi = tjedni(0, 7).map((d) => ({ datum: d.toISOString() }));
+    expect(odmorZa({}, treninzi, tj(8)).uOdmoru).toBe(true);
+    expect(odmorZa({ tjedanOdmora: false }, treninzi, tj(8)).uOdmoru).toBe(false);
+    expect(odmorZa({}, treninzi.map((t) => ({ ...t, vrsta: 'trup' as const })), tj(8)).uOdmoru).toBe(false);
+  });
+
+  it('the rest week keeps the streak going, even with a missed week right after it', () => {
+    const datumi = [...tjedni(0, 7), tj(10)];
+    const odmori = stanjeOdmora(datumi, tj(10)).tjedniOdmora;
+    expect(odmori).toEqual([kljucTjedna(tj(8))]);
+    expect(nizTjedana(datumi, tj(10), odmori).tjedana).toBe(9);
+    expect(nizTjedana(datumi, tj(10)).tjedana).toBe(1);
+  });
+
+  it('phases and waves pause during the rest week', () => {
+    const plan = { pocetak: tj(0).toISOString(), faze: [{ naziv: 'Build', tjedana: 3 }, { naziv: 'Deload', tjedana: 1, serije: 0.5 }] };
+    expect(mjestoUPlanu(plan, tj(9)).tjedan).toBe(10);
+    const nakon = mjestoUPlanu(plan, tj(9), [kljucTjedna(tj(8))]);
+    expect(nakon.tjedan).toBe(9);
+    expect(nakon.faza?.naziv).toBe('Build');
   });
 });

@@ -188,6 +188,20 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .otkrivanje-tekst { animation: rankRise .5s ease-out 2s both; }
 .oznaka.razina-bronca { color: var(--bronze); } .oznaka.razina-srebro { color: var(--silver); } .oznaka.razina-zlato { color: var(--gold); } .oznaka.razina-dijamant { color: #3BA7FF; }
 
+/* The end of a workout: warm-up, mobility, workout, core and stretching tick off one after another. */
+.kontrola-red { animation: xpUlaz .4s cubic-bezier(.2, .8, .25, 1.05) var(--kasni) both; }
+.kontrola-red + .kontrola-red { border-top: 1px solid var(--border); }
+.kontrola-krug { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--muted); color: var(--on-primary); }
+.kontrola-red.gotovo .kontrola-krug { border: 0; background: var(--primary); animation: kontrolaPop .45s cubic-bezier(.3, 1.6, .5, 1) calc(var(--kasni) + .15s) both; }
+.kontrola-krug path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kontrolaCrta .3s ease-out calc(var(--kasni) + .35s) forwards; }
+@keyframes kontrolaPop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
+@keyframes kontrolaCrta { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .kontrola-krug path { stroke-dashoffset: 0; } }
+
+/* Before the first set: once warm-up and mobility are ticked, the card says so and folds away. */
+.priprema-gotova { animation: pripremaNestaje .5s ease-in .6s forwards; overflow: hidden; }
+@keyframes pripremaNestaje { 0% { opacity: 1; max-height: 420px; } 100% { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: -14px; border-width: 0; } }
+
 /* Points: lines slide in one after another, the total counts up, the week bar fills. */
 .xp-red { animation: xpUlaz .45s cubic-bezier(.2, .8, .25, 1.05) both; }
 @keyframes xpUlaz { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }

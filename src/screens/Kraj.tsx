@@ -20,6 +20,10 @@ const OPIS_XP: Record<string, string> = {
 };
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
+interface Korak { naziv: string; gotovo: boolean; detalj?: string }
+
+/** Seconds between two steps of the checklist ticking off. */
+const KORAK_S = 0.22;
 
 /** Counts from 0 up to the target with an ease-out, starting after a delay; true once it has landed. */
 function useBrojac(cilj: number, kasni: number, trajanje = 1200): [number, boolean] {
@@ -70,6 +74,17 @@ export function Kraj() {
     const uPrije = ukupniRang(kPrije);
     const uPoslije = ukupniRang(kPoslije);
     const ukupniPomak = uPoslije && (!uPrije || Math.floor(uPoslije.bodovi) > Math.floor(uPrije.bodovi)) ? ({ naziv: 'Overall rank', prije: uPrije, poslije: uPoslije } as Pomak) : null;
+    // The steps of the workout, ticked off one by one at the top of the summary.
+    const radne = p.serije.filter((s) => s.treningId === t.id && !s.zagrijavanje);
+    const odradjene = new Set(radne.map((s) => s.vjezbaId));
+    const trup = t.vrsta !== 'trup' ? t.vjezbe.filter((x) => p.vjezbe.get(x.vjezbaId)?.kategorija === 'trup') : [];
+    const koraci: Korak[] = [
+      { naziv: 'Warm-up', gotovo: t.zagrijavanje },
+      { naziv: 'Joint mobility', gotovo: t.zglobovi },
+      { naziv: t.vrsta === 'trup' ? 'Core' : 'Workout', gotovo: radne.length > 0, detalj: `${mn(odradjene.size, 'exercise')} · ${mn(radne.length, 'set')}` },
+      ...(trup.length ? [{ naziv: 'Core', gotovo: trup.some((x) => odradjene.has(x.vjezbaId)) }] : []),
+      { naziv: 'Stretching', gotovo: t.istezanje }
+    ];
     return {
       rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
       pomaci,
@@ -77,24 +92,30 @@ export function Kraj() {
       kPoslije,
       xp: p.xp.filter((x) => x.treningId === t.id),
       znacke: p.znacke.filter((z) => z.treningId === t.id),
-      serije: p.serije.filter((s) => s.treningId === t.id && !s.zagrijavanje).length,
+      serije: radne.length,
+      koraci,
       minuta: (kraj.getTime() - pocetak.getTime()) / 60000
     };
   }, [t, p, pr.kilaza]);
 
   const ukupnoXp = izracun?.xp.reduce((a, x) => a + x.xp, 0) ?? 0;
+  const pomak = 0.3 + (izracun?.koraci.length ?? 0) * KORAK_S;
+  const brojGotovih = izracun?.koraci.filter((k) => k.gotovo).length ?? 0;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
   const naSazetku = !overlay || !izracun || !(izracun.ukupniPomak || izracun.pomaci.length);
-  const [brojXp, xpGotov] = useBrojac(naSazetku && znackaRedni >= (izracun?.znacke.length ?? 0) ? ukupnoXp : 0, 250 + (izracun?.xp.length ?? 0) * 180);
+  const [brojXp, xpGotov] = useBrojac(naSazetku && znackaRedni >= (izracun?.znacke.length ?? 0) ? ukupnoXp : 0, pomak * 1000 + 250 + (izracun?.xp.length ?? 0) * 180);
   useEffect(() => {
     if (!naSazetku || !izracun || znackaRedni < izracun.znacke.length) return;
-    // A tick as each line slides in, rising in pitch.
-    const satovi = izracun.xp.map((_, i) => setTimeout(() => zvukXp(i), 250 + i * 180));
+    // A tick as each step ticks off and each points line slides in, rising in pitch.
+    const satovi = [
+      ...izracun.koraci.map((k, i) => (k.gotovo ? setTimeout(() => zvukXp(izracun.koraci.slice(0, i).filter((x) => x.gotovo).length), (0.15 + i * KORAK_S + 0.3) * 1000) : 0)),
+      ...izracun.xp.map((_, i) => setTimeout(() => zvukXp(brojGotovih + i), pomak * 1000 + 250 + i * 180))
+    ];
     return () => satovi.forEach(clearTimeout);
-  }, [naSazetku, znackaRedni, izracun]);
+  }, [naSazetku, znackaRedni, izracun, pomak, brojGotovih]);
 
   if (!t || !izracun) return josUcitava ? null : <Navigate to="/" replace />;
-  const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, minuta, kPoslije } = izracun;
+  const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, koraci, minuta, kPoslije } = izracun;
   const glavniPomak = ukupniPomak ?? [...pomaci].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
@@ -177,18 +198,32 @@ export function Kraj() {
     <main className="ekran bez-nav" style={{ gap: 12 }}>
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
         <h1 style={{ fontSize: 32 }}>Workout done</h1>
-        <span className="sporedno" style={{ fontSize: 14 }}>{t.danNaziv} · {trajanje(minuta)} · {mn(serije, 'set')}</span>
+        <span className="sporedno" style={{ fontSize: 14 }}>{t.danNaziv} · {trajanje(minuta)}</span>
       </div>
+
+      <section className="kartica uska" style={{ gap: 0 }}>
+        <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 0 }}>
+          {koraci.map((k, i) => (
+            <li key={k.naziv} className={`red kontrola-red${k.gotovo ? ' gotovo' : ''}`} style={{ '--kasni': `${0.15 + i * KORAK_S}s`, gap: 12, minHeight: 42 } as CSSProperties}>
+              <span className="kontrola-krug" aria-hidden="true">
+                {k.gotovo && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} /></svg>}
+              </span>
+              <span style={{ flex: 1, fontWeight: 600, color: k.gotovo ? undefined : 'var(--text2)' }}>{k.naziv}</span>
+              <span className="sporedno mali">{k.gotovo ? k.detalj ?? 'Done' : 'Skipped'}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="kartica" style={{ padding: 20, gap: 12 }}>
         <span style={{ position: 'relative', alignSelf: 'flex-start' }}>
           <span className={`broj xp-ukupno${xpGotov && ukupnoXp > 0 ? ' gotovo' : ''}`} style={{ fontSize: 44, lineHeight: 1, color: 'var(--reward)' }} aria-label={`+${ukupnoXp} XP`}>+{brojXp} XP</span>
-          {ukupnoXp > 0 && CESTICE.map((c, i) => <span key={i} className="xp-cestica" style={{ '--dx': `${c.dx}px`, left: '45%', animationDelay: `${c.kasni + xp.length * 0.18}s` } as CSSProperties} />)}
+          {ukupnoXp > 0 && CESTICE.map((c, i) => <span key={i} className="xp-cestica" style={{ '--dx': `${c.dx}px`, left: '45%', animationDelay: `${pomak + c.kasni + xp.length * 0.18}s` } as CSSProperties} />)}
         </span>
         {xp.length ? (
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
             {xp.map((x, i) => (
-              <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${0.25 + i * 0.18}s` }}>
+              <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${pomak + 0.25 + i * 0.18}s` }}>
                 <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.min(3, rekordi.length)})` : OPIS_XP[x.tip] ?? x.tip}</span>
                 <span className="tablicni" style={{ color: 'var(--reward)', fontWeight: 600 }}>+{x.xp}</span>
               </li>

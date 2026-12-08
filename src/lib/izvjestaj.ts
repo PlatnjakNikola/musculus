@@ -25,7 +25,8 @@ export function tjedniIzvjestaj(
   serije: Serija[],
   vjezbe: Map<string, Vjezba>,
   xp: { datum: string; xp: number }[],
-  kilaza: number | null
+  kilaza: number | null,
+  tjedniOdmora: string[] = []
 ): TjedniIzvjestaj {
   const kljuc = kljucTjedna(od);
   const doDatuma = new Date(od.getTime() + 7 * 864e5);
@@ -48,7 +49,7 @@ export function tjedniIzvjestaj(
     minuta: Math.round(ovi.reduce((a, t) => a + (new Date(t.zavrseno!).getTime() - new Date(t.datum).getTime()) / 60000, 0)),
     tonaza: Math.round(tonaza),
     rekorda,
-    niz: nizTjedana(sviDo, zadnjiDan).tjedana,
+    niz: nizTjedana(sviDo, zadnjiDan, tjedniOdmora).tjedana,
     xp: xp.filter((x) => kljucTjedna(new Date(x.datum)) === kljuc).reduce((a, x) => a + x.xp, 0),
     misici: misici.sort((a, b) => b[1] - a[1])
   };

@@ -91,6 +91,8 @@ export interface Profil {
   skriveniSavjeti?: string[];
   /** 1RM the user entered per exercise, for percentage-based programs. */
   maksimumi?: Record<string, number>;
+  /** A week off after eight weeks of training in a row; on unless turned off. */
+  tjedanOdmora?: boolean;
   /** How sets are rated: quick feel (default), reps in reserve, or RPE. */
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
   /** Barbell weight for the plate calculator, kg. */

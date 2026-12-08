@@ -1,4 +1,5 @@
 import type { Faza, Plan, PlanVjezba } from '../types';
+import { kljucTjedna } from './vrijeme';
 
 export interface MjestoUPlanu {
   /** Week of the plan, from 1, counting on through repeats. */
@@ -12,9 +13,11 @@ export interface MjestoUPlanu {
 }
 
 /** Where a date falls in the plan: which week, and which phase when the plan has phases (they repeat in order). */
-export function mjestoUPlanu(plan: Pick<Plan, 'faze' | 'pocetak'>, sada = new Date()): MjestoUPlanu {
+export function mjestoUPlanu(plan: Pick<Plan, 'faze' | 'pocetak'>, sada = new Date(), tjedniOdmora: string[] = []): MjestoUPlanu {
   const pocetak = plan.pocetak ? new Date(plan.pocetak) : sada;
-  const tjedan = Math.max(0, Math.floor((sada.getTime() - pocetak.getTime()) / (7 * 864e5))) + 1;
+  // Rest weeks since the start do not move the plan on: after the week off it picks up where it stopped.
+  const odmora = tjedniOdmora.filter((k) => k >= kljucTjedna(pocetak) && k < kljucTjedna(sada)).length;
+  const tjedan = Math.max(1, Math.floor((sada.getTime() - pocetak.getTime()) / (7 * 864e5)) + 1 - odmora);
   const faze = plan.faze?.filter((f) => f.tjedana > 0) ?? [];
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   if (!ukupno) return { tjedan, tjedanCiklusa: tjedan, ukupnoCiklus: 0, faza: null, tjedanFaze: tjedan };
