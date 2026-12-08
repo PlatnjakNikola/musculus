@@ -30,6 +30,13 @@ export function formatVrijeme(sekunde: number): string {
 
 export const OCJENA_NAZIV = { lako: 'easy', taman: 'just right', tesko: 'hard' } as const;
 
+/** How a set was rated, the way it was rated: reps in reserve, RPE, or the quick feel. */
+export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string | null {
+  if (s.rir !== undefined) return `${s.rir >= 4 ? '4+' : s.rir} RIR`;
+  if (s.rpe !== undefined) return `RPE ${br(s.rpe)}`;
+  return s.ocjena ? OCJENA_NAZIV[s.ocjena] : null;
+}
+
 /** A count with its noun: 1 set, 2 sets. The plural defaults to the singular plus "s". */
 export function mn(n: number, jedan: string, vise = `${jedan}s`): string {
   return `${n} ${n === 1 ? jedan : vise}`;

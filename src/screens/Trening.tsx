@@ -9,7 +9,7 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
 import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { br, mn, OCJENA_NAZIV, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
+import { br, mn, oznakaNapora, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, prijedlog } from '../lib/progresija';
 import { kilazaIzPostotka } from '../lib/faze';
@@ -304,6 +304,8 @@ export function Trening() {
   const sveGotovo = t.vjezbe.every((x) => sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(ove, x.vjezbaId)) === null);
   const unosVidljiv = !!uredi || iduca !== null;
   const pripremaGotova = t.zagrijavanje && t.zglobovi;
+  // The question after a set follows how the user chose to rate sets.
+  const pitanjeNapora = p.profil.ocjenjivanje === 'rir' ? 'How many reps in reserve?' : p.profil.ocjenjivanje === 'rpe' ? 'What RPE was that?' : 'How did it feel?';
   function oznaciPripremu(promjena: { zagrijavanje: boolean } | { zglobovi: boolean }) {
     const nakon = { zagrijavanje: t!.zagrijavanje, zglobovi: t!.zglobovi, ...promjena };
     if (nakon.zagrijavanje && nakon.zglobovi) {
@@ -329,7 +331,7 @@ export function Trening() {
         <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined }}>
           {s ? (
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
-              {opisSerije(s, v!, true)}{s.ocjena && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {OCJENA_NAZIV[s.ocjena]}</span>}
+              {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
             </button>
           ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`)
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${br(cilj.kg, 2)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
@@ -495,10 +497,10 @@ export function Trening() {
           </table>
 
           {zadnja && !uredi && (
-            <div className="red" role="group" aria-label="How did it feel?" style={{ gap: 6, flexWrap: 'wrap' }}>
-              <span className="sporedno" style={{ marginRight: 4 }}>How did it feel{zadnjaDrugdje ? ` (${zadnjaDrugdje})` : ''}?</span>
+            <div className="red" role="group" aria-label={pitanjeNapora} style={{ gap: 6, flexWrap: 'wrap' }}>
+              <span className="sporedno" style={{ marginRight: 4 }}>{pitanjeNapora.slice(0, -1)}{zadnjaDrugdje ? ` (${zadnjaDrugdje})` : ''}?</span>
               {p.profil.ocjenjivanje === 'rir' ? RIR_OPCIJE.map((o) => (
-                <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} reps in reserve: ${o.opis}`} aria-pressed={zadnja.rir === o.v}
+                <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={zadnja.rir === o.v}
                   onClick={() => ocijeniNaporom(zadnja.id!, zadnja.rir === o.v ? undefined : { rir: o.v })}>{o.naziv}</button>
               )) : p.profil.ocjenjivanje === 'rpe' ? RPE_OPCIJE.map((o) => (
                 <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`RPE ${o.v}: ${o.opis}`} aria-pressed={zadnja.rpe === o.v} style={{ minWidth: 0, padding: '0 10px' }}

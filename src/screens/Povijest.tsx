@@ -6,7 +6,7 @@ import { Natrag } from '../components/Natrag';
 import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
-import { mn, najboljeTekst, OCJENA_NAZIV, opisSerije, trajanje } from '../lib/format';
+import { mn, najboljeTekst, oznakaNapora, opisSerije, trajanje } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
 import type { Serija } from '../types';
@@ -123,7 +123,7 @@ export function TreningDetalj() {
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">
                   <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">W</span> : radne.indexOf(s) + 1}</span>
-                  <span>{v && opisSerije(s, v)}{s.ocjena && <span className="sporedno"> · {OCJENA_NAZIV[s.ocjena]}</span>}</span>
+                  <span>{v && opisSerije(s, v)}{oznakaNapora(s) && <span className="sporedno"> · {oznakaNapora(s)}</span>}</span>
                 </li>
               ))}
             </ol>

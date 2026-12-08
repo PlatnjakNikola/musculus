@@ -455,6 +455,9 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.waitForURL('**/plan');
   await expect(page.getByRole('combobox', { name: 'Weekly schedule' })).toHaveValue('program:bbb');
 
+  // Sets rated by reps in reserve: the question after a set asks exactly that.
+  await page.goto('/postavke');
+  await page.getByRole('group', { name: 'Rate sets by' }).getByRole('button', { name: 'Reps in reserve' }).click();
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
@@ -474,6 +477,9 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: 'Done: warm-up 20 × 10' }).click();
   await page.getByRole('button', { name: 'Finish set' }).click();
   await expect.soft(kg, 'the second set is 67.5%').toHaveValue('40');
+  await expect(page.getByText('How did it feel')).toHaveCount(0);
+  await page.getByRole('group', { name: 'How many reps in reserve?' }).getByRole('button', { name: /^1 RIR/ }).click();
+  await expect(page.getByText('· 1 RIR')).toBeVisible();
 
   // A note stays with the exercise.
   await page.getByRole('button', { name: 'Add note' }).click();
