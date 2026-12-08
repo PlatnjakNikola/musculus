@@ -132,3 +132,69 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .trofej th { font-size: 12px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 6px; }
 .trofej th:first-child, .trofej td:first-child { text-align: left; }
 .trofej td { text-align: right; padding: 5px 0; border-top: 1px solid var(--border); }
+
+/* Medals: metal rim by rarity, darker face, embossed icon. */
+.medalja { --rub: linear-gradient(145deg, #F4C48F, #A0582A 45%, #6B3414 70%, #D9925A); --lice: radial-gradient(circle at 35% 30%, #C9773F, #7A3D17 70%); --ikona: #FFE8D2;
+  position: relative; display: inline-grid; place-items: center; border-radius: 50%; background: var(--rub); flex: none;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -2px 3px rgba(0, 0, 0, .3); }
+.medalja.srebro { --rub: linear-gradient(145deg, #FFFFFF, #A9B4C2 40%, #6E7A89 70%, #E6EBF1); --lice: radial-gradient(circle at 35% 30%, #B8C2CF, #5D6878 72%); --ikona: #FFFFFF; }
+.medalja.zlato { --rub: linear-gradient(145deg, #FFF0B3, #E3B027 40%, #9A6A00 70%, #FFD866); --lice: radial-gradient(circle at 35% 30%, #F2C548, #A87400 72%); --ikona: #FFF8DC; }
+.medalja.dijamant { --rub: conic-gradient(from 210deg, #E6F7FF, #7FC8FF, #B69CFF, #E6F7FF, #66D9E8, #E6F7FF); --lice: radial-gradient(circle at 35% 30%, #7FBDFF, #3B4FB8 75%); --ikona: #FFFFFF; }
+.medalja.zakljucana { --rub: linear-gradient(145deg, var(--track), var(--muted)); --lice: var(--surface); --ikona: var(--muted); box-shadow: none; }
+.medalja-lice { width: 78%; height: 78%; border-radius: 50%; background: var(--lice); display: grid; place-items: center; color: var(--ikona);
+  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: calc(var(--vel) * .3);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .4); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); position: relative; overflow: hidden; }
+.medalja-napredak { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--primary) var(--p), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
+.medalja.sjaj .medalja-lice::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .7) 50%, transparent 65%);
+  transform: translateX(-120%); animation: medaljaSjaj 1.1s ease-in-out 2.3s both; }
+@keyframes medaljaSjaj { to { transform: translateX(120%); } }
+
+/* Badge reveal: rays behind, the coin drops in spinning, lands face up, sparks burst. */
+.otkrivanje-scena { position: relative; width: 300px; height: 300px; display: grid; place-items: center; perspective: 900px; }
+.zrake { position: absolute; width: 520px; height: 520px; border-radius: 50%; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, var(--zraka, rgba(227, 176, 39, .22)) 0deg 9deg, transparent 9deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
+  animation: zrakeUlaz .6s ease-out 1.8s forwards, zrakeOkret 18s linear 1.8s infinite; }
+.zrake.bronca { --zraka: rgba(217, 146, 90, .25); }
+.zrake.srebro { --zraka: rgba(200, 210, 225, .25); }
+.zrake.dijamant { --zraka: rgba(127, 200, 255, .28); }
+@keyframes zrakeUlaz { to { opacity: 1; } }
+@keyframes zrakeOkret { to { rotate: 360deg; } }
+.otkrivanje-sjaj { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); opacity: 0; animation: bljesak .7s ease-out 1.85s; }
+@keyframes bljesak { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
+.iskra { position: absolute; border-radius: 50%; background: var(--gold-fill); opacity: 0; box-shadow: 0 0 10px currentColor; animation: iskra .9s cubic-bezier(.15, .7, .3, 1) both; }
+.iskra.bronca { background: #E0A46E; } .iskra.srebro { background: #FFFFFF; } .iskra.dijamant { background: #9FD8FF; }
+@keyframes iskra { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+.novcic-gumb { background: none; border: 0; padding: 0; position: relative; width: 176px; height: 176px; border-radius: 50%; perspective: 900px; }
+.novcic { position: absolute; inset: 0; transform-style: preserve-3d; animation: novcicPad 1.9s cubic-bezier(.2, .7, .25, 1) both; }
+.novcic.ponovno { animation: novcicOkret 1.1s cubic-bezier(.2, .7, .25, 1) both; }
+.novcic-strana { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* Chrome draws layered children (filters, the shine) even when their face is turned away, so hide them too. */
+.novcic-strana, .novcic-strana * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.novcic-strana .medalja-lice { filter: none; }
+.novcic-strana.straznja { transform: rotateY(180deg); }
+.novcic-upitnik { font-size: 64px; }
+/* No opacity here: it would flatten the 3D and the back of the coin would never show. The button fades in instead. */
+@keyframes novcicPad {
+  0% { transform: translateY(-240px) scale(.35) rotateY(0deg); }
+  70% { transform: translateY(14px) scale(1.06) rotateY(1620deg); }
+  85% { transform: translateY(-6px) scale(.98) rotateY(1800deg); }
+  100% { transform: none; }
+}
+.otkrivanje .novcic-gumb { animation: novcicUlaz .3s ease-out both; transform-style: preserve-3d; }
+@keyframes novcicUlaz { from { opacity: 0; } to { opacity: 1; } }
+@keyframes novcicOkret { from { transform: rotateY(0deg) scale(.92); } 60% { transform: rotateY(700deg) scale(1.06); } to { transform: rotateY(720deg); } }
+.otkrivanje-tekst { animation: rankRise .5s ease-out 2s both; }
+.oznaka.razina-bronca { color: var(--bronze); } .oznaka.razina-srebro { color: var(--silver); } .oznaka.razina-zlato { color: var(--gold); } .oznaka.razina-dijamant { color: #3BA7FF; }
+
+/* Points: lines slide in one after another, the total counts up, the week bar fills. */
+.xp-red { animation: xpUlaz .45s cubic-bezier(.2, .8, .25, 1.05) both; }
+@keyframes xpUlaz { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.xp-ukupno { display: inline-block; transform-origin: left center; }
+.xp-ukupno.gotovo { animation: xpPuls .5s ease-out; }
+@keyframes xpPuls { 0% { transform: scale(1); } 40% { transform: scale(1.12); text-shadow: 0 0 18px var(--reward); } 100% { transform: scale(1); } }
+.xp-cestica { position: absolute; left: 0; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--reward); opacity: 0; animation: xpCestica 1.4s ease-out both; }
+@keyframes xpCestica { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), -70px); opacity: 0; } }
+.traka.xp-traka span { transition: width 1.2s cubic-bezier(.2, .8, .25, 1); background: linear-gradient(90deg, var(--reward), #FFD27A, var(--reward)); background-size: 200% 100%; animation: traka 1.6s linear infinite; }
+@keyframes traka { to { background-position: -200% 0; } }

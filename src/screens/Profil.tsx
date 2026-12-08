@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
-import { ZnackaIkona } from '../components/ZnackaIkona';
+import { Medalja } from '../components/Medalja';
 import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { godinaTrofeja, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
 import { formatDatum } from '../lib/vrijeme';
-import { ZNACKE, type Znacka } from '../lib/znacke';
+import { NAZIV_RAZINE, razinaZnacke, ZNACKE, type Znacka } from '../lib/znacke';
 
 /** Badges whose numbers are a multiple of bodyweight, so they would give it away. */
 const ZNACKE_S_KILAZOM = ['kilaza_na_klupi', 'dvostruko_mrtvo'];
@@ -45,6 +45,12 @@ export function Profil() {
   const opisTrofeja = tr.zvjezdice === 3 ? 'Brutalno u barem 3 od 5 vježbi' : tr.zvjezdice === 2 ? 'Solidno u svih 5 vježbi' : tr.zvjezdice === 1 ? 'Solidno u 3 od 5 vježbi' : 'Još nema zvjezdica';
   const zakljucuje = 12 * godina - pr.staz;
   const sakrij = p.profil.sakrijKilazu;
+  /** How far a locked badge is, 0 to 1, for the ring around it. */
+  const udio = (z: Znacka) => {
+    const n = z.napredak?.(pr.kontekstZnacki);
+    return n && n.cilj > 0 ? Math.max(0, n.trenutno) / n.cilj : 0;
+  };
+  const [okret, setOkret] = useState(0);
 
   return (
     <main className="ekran">
@@ -106,8 +112,8 @@ export function Profil() {
             const ima = osvojene.has(z.id);
             return (
               <li key={z.id}>
-                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => setZnacka(z)} aria-label={`${z.naziv}${ima ? ', osvojeno' : ', zaključano'}`}>
-                  <span className="znacka-ikona"><ZnackaIkona z={z} /></span>
+                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(0); }} aria-label={`${z.naziv}${ima ? ', osvojeno' : ', zaključano'}`}>
+                  <Medalja z={z} velicina={54} zakljucana={!ima} napredak={ima ? undefined : udio(z)} />
                   <span>{z.naziv}</span>
                 </button>
               </li>
@@ -128,9 +134,14 @@ export function Profil() {
         const n = znacka.napredak?.(pr.kontekstZnacki);
         return (
           <Sheet naslov={znacka.naziv} onZatvori={() => setZnacka(null)}>
-            <div className="red" style={{ gap: 14 }}>
-              <span className={`znacka-ikona${o ? '' : ' zakljucana'}`} style={{ width: 56, height: 56 }}><ZnackaIkona z={znacka} velicina={28} /></span>
+            <div className="red" style={{ gap: 16 }}>
+              <button type="button" className="novcic-gumb" style={{ width: 96, height: 96, perspective: 600 }} aria-label="Okreni značku" onClick={() => setOkret(okret + 1)}>
+                <span key={okret} className={okret ? 'novcic ponovno' : ''} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', transformStyle: 'preserve-3d' }}>
+                  <Medalja z={znacka} velicina={96} zakljucana={!o} napredak={o ? undefined : udio(znacka)} sjaj={!!o && okret > 0} />
+                </span>
+              </button>
               <div className="stup" style={{ gap: 2 }}>
+                <span className={`oznaka razina-${razinaZnacke(znacka.id)}`}>{NAZIV_RAZINE[razinaZnacke(znacka.id)]}</span>
                 <span>{znacka.opis}</span>
                 <span className="sporedno mali">{o ? `Osvojeno ${formatDatum(new Date(o.datum))}` : 'Još nije osvojeno'}</span>
               </div>

@@ -274,14 +274,15 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
     const iskoristene = new Set<string>();
     const vjezbe: PlanVjezba[] = [];
     // The session length counts blocks: a superset pair takes the time of one exercise.
-    // A superset partner only links when the slot before it made it into the day.
+    // A superset partner only links when the slot before it made it into the day, and never to the same muscle:
+    // a fallback can turn a chest + biceps pair into biceps + biceps, and then they stay two separate exercises.
     let blokova = 0;
-    let prethodni = false;
+    let prethodna: Vjezba | null = null;
     for (const slot of d.slotovi) {
-      const spojen = !!slot.uz && prethodni;
-      if (!spojen && blokova >= n) break;
+      if (!(slot.uz && prethodna) && blokova >= n) break;
       const v = odaberi(slot.izbor, k, iskoristene);
-      prethodni = !!v;
+      const spojen = !!slot.uz && !!prethodna && !!v && misicVjezbe(v) !== misicVjezbe(prethodna);
+      prethodna = v;
       if (!v) continue;
       iskoristene.add(v.id);
       if (!spojen) blokova++;

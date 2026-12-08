@@ -77,3 +77,17 @@ export const ZNACKE: Znacka[] = [
   { id: 'sklekovi_50', naziv: '50 sklekova', opis: 'Pedeset sklekova bez pauze', ikona: 'broj', tekstIkone: '50', osvojena: (k) => (k.najboljiTest.sklekovi ?? 0) >= 50, napredak: (k) => ({ trenutno: k.najboljiTest.sklekovi ?? 0, cilj: 50, jedinica: '' }) },
   { id: 'hibrid', naziv: 'Hibrid', opis: 'Platinum i u snazi i u kondiciji', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
 ];
+
+/** How rare a badge is; it sets the medal's metal. */
+export type Razina = 'bronca' | 'srebro' | 'zlato' | 'dijamant';
+
+const RAZINE: Record<string, Razina> = {
+  prvi_tjedan: 'srebro', niz_12: 'srebro', treninga_50: 'srebro', uvijek_zagrijan: 'srebro', kilaza_na_klupi: 'srebro', zgibovi_10: 'srebro',
+  plank_120: 'srebro', struk_5: 'srebro', zbroj_400: 'srebro', milja_6: 'srebro', sklekovi_50: 'srebro',
+  niz_26: 'zlato', treninga_100: 'zlato', dvostruko_mrtvo: 'zlato', struk_pola: 'zlato', bench_100: 'zlato', cucanj_140: 'zlato',
+  mrtvo_180: 'zlato', zbroj_500: 'zlato', '5km_20': 'zlato',
+  niz_52: 'dijamant', treninga_250: 'dijamant', hibrid: 'dijamant'
+};
+
+export const razinaZnacke = (id: string): Razina => RAZINE[id] ?? 'bronca';
+export const NAZIV_RAZINE: Record<Razina, string> = { bronca: 'Brončana', srebro: 'Srebrna', zlato: 'Zlatna', dijamant: 'Dijamantna' };

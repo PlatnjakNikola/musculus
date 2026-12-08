@@ -7,6 +7,7 @@ import { Natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { parseBroj } from '../lib/format';
+import { misicVjezbe } from '../data/vjezbe';
 import { napraviPlan, rasponPonavljanja, SPLITOVI } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import type { Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
@@ -35,6 +36,10 @@ export function UrediPlan() {
 
   if (!plan) return null;
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  const misicIsti = (a: string, b: string) => {
+    const [x, y] = [p.vjezbe.get(a), p.vjezbe.get(b)];
+    return !!x && !!y && misicVjezbe(x) === misicVjezbe(y);
+  };
   const danIz = (k: KljucDana): PlanDan | undefined => (k === 'trup' ? plan.trup : plan.dani[k]);
   const mjestoDana = (k: KljucDana) => (k === 'trup' ? prof.drugoMjesto ?? prof.oprema : prof.oprema);
 
@@ -199,6 +204,7 @@ export function UrediPlan() {
           onPromijeni={(promjene) => promijeni(otvoren.dan, (vs) => vs.map((x, j) => (j === otvoren.i ? { ...x, ...promjene } : x)))}
           onZamijeni={() => { setBira({ dan: otvoren.dan, i: otvoren.i }); setOtvoren(null); }}
           prethodna={otvoren.i > 0 ? ime(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId) : undefined}
+          istiMisic={otvoren.i > 0 && misicIsti(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId, otvorenaVjezba.vjezbaId)}
           naKilazu={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'kg'}
           onMakni={() => { promijeni(otvoren.dan, (vs) => bezVeze(vs, otvoren.i).filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
           onZatvori={() => setOtvoren(null)}
@@ -236,8 +242,8 @@ function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
 }
 
 /** Sets, reps, superset and drop set for one exercise in the plan, plus swap and remove. */
-function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, onPromijeni, onZamijeni, onMakni, onZatvori }: {
-  naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string;
+function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, onPromijeni, onZamijeni, onMakni, onZatvori }: {
+  naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string; istiMisic?: boolean;
   onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
 }) {
   const [uz, setUz] = useState(!!pv.uz);
@@ -275,6 +281,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, onPromijeni
           <span className="stup" style={{ gap: 2 }}>
             <strong>Superserija s prethodnom</strong>
             <span className="sporedno mali">{prethodna} pa odmah {naziv.toLowerCase()}, zatim odmor.</span>
+            {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>Obje rade isti mišić. To ima smisla samo rijetko; obično se spaja suprotne mišiće, npr. prsa i biceps.</span>}
           </span>
         </label>
       )}

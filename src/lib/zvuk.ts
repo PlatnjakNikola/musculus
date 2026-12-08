@@ -26,3 +26,37 @@ export function zvukKrajaOdmora(): void {
     ton.stop(t + pocetak + 0.2);
   }
 }
+
+/** One bell-like note: a sine with a soft overtone, quick attack, long fade. */
+function ton(frekvencija: number, kada: number, trajanje: number, glasnoca = 0.18): void {
+  if (!kontekst) return;
+  const t = kontekst.currentTime + kada;
+  for (const [mnozitelj, udio] of [[1, 1], [2.01, 0.35], [3, 0.12]] as const) {
+    const osc = kontekst.createOscillator();
+    const g = kontekst.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = frekvencija * mnozitelj;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(glasnoca * udio, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + trajanje);
+    osc.connect(g).connect(kontekst.destination);
+    osc.start(t);
+    osc.stop(t + trajanje + 0.05);
+  }
+}
+
+const smijeSvirati = () => !!kontekst && kontekst.state === 'running';
+
+/** A coin landing: a rising arpeggio and a bright chord, with a short buzz. */
+export function zvukZnacke(): void {
+  navigator.vibrate?.([25, 40, 70]);
+  if (!smijeSvirati()) return;
+  [1046.5, 1318.5, 1568].forEach((f, i) => ton(f, i * 0.075, 0.5, 0.14));
+  [1046.5, 1568, 2093].forEach((f) => ton(f, 0.26, 1.4, 0.1));
+}
+
+/** A small tick for each line of points as it lands. */
+export function zvukXp(korak: number): void {
+  if (!smijeSvirati()) return;
+  ton(880 * Math.pow(2, Math.min(korak, 8) / 12), 0, 0.18, 0.08);
+}

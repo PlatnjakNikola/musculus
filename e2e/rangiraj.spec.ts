@@ -25,6 +25,15 @@ const tablica = (page: Page, ime: string): Promise<Red[]> =>
     ime
   );
 
+/** Through the new-rank screen and every badge reveal, to the summary. */
+async function doSazetka(page: Page) {
+  const gotovo = page.getByRole('heading', { name: 'Trening gotov' });
+  for (let i = 0; i < 10 && !(await gotovo.isVisible()); i++) {
+    await page.getByRole('button', { name: /^(Nastavi|Sljedeća značka)$/ }).click();
+  }
+  await expect(gotovo).toBeVisible();
+}
+
 async function upisi(polje: Locator, tekst: string) {
   await polje.click();
   await polje.fill('');
@@ -167,15 +176,17 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     await page.getByRole('button', { name: 'Završi', exact: true }).click();
     await page.getByRole('button', { name: 'Završi i pogledaj bodove' }).dblclick();
     await page.waitForURL('**/kraj/*');
-    await expect(page.getByText('Novi rang').or(page.getByText('Trening gotov'))).toBeVisible();
+    await expect(page.getByText('Novi rang').or(page.getByText('Brončana značka')).or(page.getByText('Trening gotov')).first()).toBeVisible();
     const xp = (await tablica(page, 'xp')).filter((x) => x.treningId === prviTrening.id);
     expect(xp.filter((x) => x.tip === 'trening')).toHaveLength(1);
-    if (await page.getByRole('button', { name: 'Nastavi' }).count()) {
+    if (await page.getByText('Novi rang').count()) {
       const preuzeto = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Podijeli' }).click();
       expect((await preuzeto).suggestedFilename()).toBe('gorila.png');
       await page.getByRole('button', { name: 'Nastavi' }).click();
     }
+    await expect.soft(page.getByText('Brončana značka'), 'prvi trening otkriva značku').toBeVisible();
+    await doSazetka(page);
     await page.getByRole('link', { name: 'Gotovo' }).click();
   });
 
@@ -300,7 +311,7 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     await page.getByRole('button', { name: 'Završi', exact: true }).click();
     await page.getByRole('button', { name: 'Završi i pogledaj bodove' }).click();
     await page.waitForURL('**/kraj/*');
-    if (await page.getByRole('button', { name: 'Nastavi' }).count()) await page.getByRole('button', { name: 'Nastavi' }).click();
+    await doSazetka(page);
     await expect.soft(page.locator('main')).toContainText('Bench press 85 kg × 6');
   });
 

@@ -526,3 +526,22 @@ describe('superserije u predlošcima i zamjene po mišiću', () => {
     expect(z.every((x) => x.misic === 'biceps')).toBe(true);
   });
 });
+
+describe('superserije nikad ne spajaju isti mišić', () => {
+  it('ni u jednom rasporedu, opremi, trajanju ni sa zglobovima', () => {
+    for (const s of SPLITOVI) {
+      for (const oprema of ['teretana', 'doma', 'bez'] as const) {
+        for (const trajanje of [30, 75]) {
+          for (const problemi of [[], ['koljeno', 'rame', 'lakat']] as const) {
+            const plan = napraviPlan({ daniTjedno: s.dani.length, trajanje, cilj: 'misici', oprema, problemi: [...problemi], iskljuceneVjezbe: [] }, [], s.id);
+            for (const d of plan.dani) {
+              d.vjezbe.forEach((x, i) => {
+                if (x.uz) expect(v(x.vjezbaId).misic, `${s.id} ${oprema} ${d.naziv}: ${d.vjezbe[i - 1].vjezbaId} + ${x.vjezbaId}`).not.toBe(v(d.vjezbe[i - 1].vjezbaId).misic);
+              });
+            }
+          }
+        }
+      }
+    }
+  });
+});

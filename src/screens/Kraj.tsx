@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
-import { ZnackaIkona } from '../components/ZnackaIkona';
+import { Medalja } from '../components/Medalja';
+import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
 import { br, mn, opisSerije, trajanje } from '../lib/format';
 import type { PodaciKartice } from '../lib/kartica';
 import type { RangInfo } from '../lib/rang';
-import { ZNACKE } from '../lib/znacke';
+import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
+import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import type { RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
@@ -19,6 +21,27 @@ const OPIS_XP: Record<string, string> = {
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
 
+/** Counts from 0 up to the target with an ease-out, starting after a delay; true once it has landed. */
+function useBrojac(cilj: number, kasni: number, trajanje = 1200): [number, boolean] {
+  const [vrijednost, setVrijednost] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setVrijednost(cilj); return; }
+    let okvir = 0;
+    const pocetak = performance.now() + kasni;
+    const korak = (sad: number) => {
+      const t = Math.min(1, Math.max(0, (sad - pocetak) / trajanje));
+      setVrijednost(Math.round(cilj * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) okvir = requestAnimationFrame(korak);
+    };
+    okvir = requestAnimationFrame(korak);
+    return () => cancelAnimationFrame(okvir);
+  }, [cilj, kasni, trajanje]);
+  return [vrijednost, vrijednost === cilj];
+}
+
+/** Gold dots that float up off the total as it lands. */
+const CESTICE = [-30, -12, 6, 22, 40, 58, 76].map((dx, i) => ({ dx, kasni: 1.3 + i * 0.06 }));
+
 export function Kraj() {
   const { id } = useParams();
   const { p, pr } = useStanje();
@@ -26,6 +49,8 @@ export function Kraj() {
   const t = p.treninzi.find((x) => x.id === Number(id));
   const kljuc = `rang-prikazan-${id}`;
   const [overlay, setOverlay] = useState(() => sessionStorage.getItem(kljuc) !== '1');
+  const kljucZnacki = `znacke-prikazane-${id}`;
+  const [znackaRedni, setZnackaRedni] = useState(() => (sessionStorage.getItem(kljucZnacki) === '1' ? Infinity : 0));
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
 
   const izracun = useMemo(() => {
@@ -57,9 +82,19 @@ export function Kraj() {
     };
   }, [t, p, pr.kilaza]);
 
+  const ukupnoXp = izracun?.xp.reduce((a, x) => a + x.xp, 0) ?? 0;
+  // Hooks run on every render, so the counters start here and simply wait behind the overlays.
+  const naSazetku = !overlay || !izracun || !(izracun.ukupniPomak || izracun.pomaci.length);
+  const [brojXp, xpGotov] = useBrojac(naSazetku && znackaRedni >= (izracun?.znacke.length ?? 0) ? ukupnoXp : 0, 250 + (izracun?.xp.length ?? 0) * 180);
+  useEffect(() => {
+    if (!naSazetku || !izracun || znackaRedni < izracun.znacke.length) return;
+    // A tick as each line slides in, rising in pitch.
+    const satovi = izracun.xp.map((_, i) => setTimeout(() => zvukXp(i), 250 + i * 180));
+    return () => satovi.forEach(clearTimeout);
+  }, [naSazetku, znackaRedni, izracun]);
+
   if (!t || !izracun) return josUcitava ? null : <Navigate to="/" replace />;
   const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, minuta, kPoslije } = izracun;
-  const ukupnoXp = xp.reduce((a, x) => a + x.xp, 0);
   const glavniPomak = ukupniPomak ?? [...pomaci].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
@@ -81,9 +116,12 @@ export function Kraj() {
   }
 
   function zatvoriOverlay() {
+    pripremiZvuk();
     sessionStorage.setItem(kljuc, '1');
     setOverlay(false);
   }
+
+  const noveZnacke = znacke.map((z) => ZNACKE.find((x) => x.id === z.id)).filter((z) => !!z);
 
   if (overlay && glavniPomak) {
     const sljedeciKat = glavniPomak.kategorija ? kPoslije[glavniPomak.kategorija] : undefined;
@@ -124,6 +162,17 @@ export function Kraj() {
     );
   }
 
+  if (znackaRedni < noveZnacke.length) {
+    return (
+      <OtkrivanjeZnacke key={noveZnacke[znackaRedni].id} z={noveZnacke[znackaRedni]} redni={znackaRedni + 1} ukupno={noveZnacke.length} onDalje={() => {
+        pripremiZvuk();
+        if (znackaRedni + 1 >= noveZnacke.length) sessionStorage.setItem(kljucZnacki, '1');
+        setZnackaRedni(znackaRedni + 1);
+      }} />
+    );
+  }
+
+  const ciljTjedna = p.profil.daniTjedno * 140 + 150;
   return (
     <main className="ekran bez-nav" style={{ gap: 12 }}>
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
@@ -132,15 +181,26 @@ export function Kraj() {
       </div>
 
       <section className="kartica" style={{ padding: 20, gap: 12 }}>
-        <span className="broj" style={{ fontSize: 44, lineHeight: 1, color: 'var(--reward)' }}>+{ukupnoXp} XP</span>
+        <span style={{ position: 'relative', alignSelf: 'flex-start' }}>
+          <span className={`broj xp-ukupno${xpGotov && ukupnoXp > 0 ? ' gotovo' : ''}`} style={{ fontSize: 44, lineHeight: 1, color: 'var(--reward)' }} aria-label={`+${ukupnoXp} XP`}>+{brojXp} XP</span>
+          {ukupnoXp > 0 && CESTICE.map((c, i) => <span key={i} className="xp-cestica" style={{ '--dx': `${c.dx}px`, left: '45%', animationDelay: `${c.kasni + xp.length * 0.18}s` } as CSSProperties} />)}
+        </span>
         {xp.length ? (
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
-            {xp.map((x) => <li key={x.id} className="red razmak"><span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `Novi rekordi (${Math.min(3, rekordi.length)})` : OPIS_XP[x.tip] ?? x.tip}</span><span className="tablicni">+{x.xp}</span></li>)}
+            {xp.map((x, i) => (
+              <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${0.25 + i * 0.18}s` }}>
+                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `Novi rekordi (${Math.min(3, rekordi.length)})` : OPIS_XP[x.tip] ?? x.tip}</span>
+                <span className="tablicni" style={{ color: 'var(--reward)', fontWeight: 600 }}>+{x.xp}</span>
+              </li>
+            ))}
           </ul>
         ) : <p className="sporedno">{serije === 0 ? 'Bez bodova: nema nijedne radne serije.' : 'Bez bodova: trening je kraći od 15 minuta ili je dnevni maksimum već dosegnut.'}</p>}
-        <Link to="/liga" className="red" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, minHeight: 44, fontSize: 14 }}>
-          <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>
-          Ovaj tjedan {pr.xpOvajTjedan} XP · {pr.ovajTjedan} od {p.profil.daniTjedno} treninga
+        <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
+          <span className="red" style={{ gap: 6 }}>
+            <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>
+            Ovaj tjedan {pr.xpOvajTjedan - ukupnoXp + brojXp} XP · {pr.ovajTjedan} od {p.profil.daniTjedno} treninga
+          </span>
+          <div className="traka xp-traka"><span style={{ width: `${Math.min(100, ((pr.xpOvajTjedan - ukupnoXp + brojXp) / ciljTjedna) * 100)}%` }} /></div>
         </Link>
       </section>
 
@@ -175,20 +235,16 @@ export function Kraj() {
         </section>
       )}
 
-      {znacke.map((z) => {
-        const d = ZNACKE.find((x) => x.id === z.id);
-        if (!d) return null;
-        return (
-          <section key={z.id} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <span className="znacka-ikona pop" style={{ width: 44, height: 44 }}><ZnackaIkona z={d} /></span>
-            <div className="stup" style={{ gap: 0 }}>
-              <span className="sporedno mali">Nova značka</span>
-              <strong>{d.naziv}</strong>
-              <span className="sporedno">{d.opis}</span>
-            </div>
-          </section>
-        );
-      })}
+      {noveZnacke.map((d) => (
+        <section key={d.id} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <span className="pop"><Medalja z={d} velicina={52} /></span>
+          <div className="stup" style={{ gap: 0 }}>
+            <span className="sporedno mali">{NAZIV_RAZINE[razinaZnacke(d.id)]} značka</span>
+            <strong>{d.naziv}</strong>
+            <span className="sporedno">{d.opis}</span>
+          </div>
+        </section>
+      ))}
 
       {greskaDijeljenja && <p role="alert" className="sporedno">Dijeljenje nije uspjelo. Pokušaj ponovo.</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>

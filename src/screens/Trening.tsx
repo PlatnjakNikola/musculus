@@ -227,6 +227,8 @@ export function Trening() {
   }
 
   async function zavrsi() {
+    // The rewards that follow play a chime, and sound needs this tap to be allowed.
+    pripremiZvuk();
     setSpremam(true);
     await zavrsiTrening(t!.id!);
     navigate(`/kraj/${t!.id}`, { replace: true });
