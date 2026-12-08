@@ -28,25 +28,25 @@ export function Povijest() {
       if (!v) return [];
       // Assisted work shows its best set (with the help), since equivalent strict reps mean little in a list.
       return [{ v, tekst: n ? (n.serija.pomoc ? opisSerije(n.serija, v) : najboljeTekst(n.vrijednost, v)) : opisSerije(najtezaSerija(serije), v) }];
-    }).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'hr'));
+    }).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'en'));
   }, [p, pr.kilaza]);
   const poMjesecu = new Map<string, typeof treninzi>();
   for (const t of treninzi) {
     const d = new Date(t.datum);
-    const k = d.toLocaleDateString('hr-HR', { month: 'long', year: 'numeric' });
+    const k = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
     poMjesecu.set(k, [...(poMjesecu.get(k) ?? []), t]);
   }
 
   return (
     <main className="ekran">
-      <h1>Povijest</h1>
+      <h1>History</h1>
       <div className="segmenti" role="tablist">
-        <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => setKartica('treninzi')}>Treninzi</button>
-        <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => setKartica('vjezbe')}>Vježbe</button>
+        <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => setKartica('treninzi')}>Workouts</button>
+        <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => setKartica('vjezbe')}>Exercises</button>
       </div>
 
       {kartica === 'treninzi' && (treninzi.length === 0 ? (
-        <p className="prazno">Još nema odrađenih treninga. Prvi kreće s ekrana Danas.</p>
+        <p className="prazno">No workouts yet. Start your first one from Today.</p>
       ) : (
         [...poMjesecu.entries()].map(([mjesec, lista]) => (
           <section key={mjesec} className="stup">
@@ -60,7 +60,7 @@ export function Povijest() {
                     <Link to={`/povijest/${t.id}`} className="popis-red" style={{ minHeight: 60 }}>
                       <span className="stup" style={{ gap: 0 }}>
                         <strong>{t.danNaziv}</strong>
-                        <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)} · {mn(n, 'serija', 'serije', 'serija')}</span>
+                        <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)} · {mn(n, 'set')}</span>
                       </span>
                       <span className="red" style={{ gap: 4 }}>
                         {(t.xp ?? 0) > 0 && <span style={{ color: 'var(--reward)', fontWeight: 600, fontSize: 13 }}>+{t.xp}</span>}
@@ -76,7 +76,7 @@ export function Povijest() {
       ))}
 
       {kartica === 'vjezbe' && (vjezbe.length === 0 ? (
-        <p className="prazno">Ovdje će biti svaka vježba koju odradiš, s grafom i rekordima.</p>
+        <p className="prazno">Every exercise you do will show up here, with a chart and your PRs.</p>
       ) : (
         <ul className="popis kartica" style={{ padding: '4px 16px' }}>
           {vjezbe.map(({ v, tekst }) => (
@@ -110,7 +110,7 @@ export function TreningDetalj() {
       <div className="stup" style={{ gap: 4 }}>
         <h1>{t.danNaziv}</h1>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
-        <span className="sporedno mali">{[t.zagrijavanje && 'zagrijavanje', t.zglobovi && 'zglobovi', t.istezanje && 'istezanje'].filter(Boolean).join(' · ') || 'Bez označenog zagrijavanja'}</span>
+        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}</span>
       </div>
       {redoslijed.map((vid) => {
         const v = p.vjezbe.get(vid);
@@ -122,7 +122,7 @@ export function TreningDetalj() {
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">
-                  <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">Z</span> : radne.indexOf(s) + 1}</span>
+                  <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">W</span> : radne.indexOf(s) + 1}</span>
                   <span>{v && opisSerije(s, v)}{s.ocjena && <span className="sporedno"> · {OCJENA_NAZIV[s.ocjena]}</span>}</span>
                 </li>
               ))}
@@ -132,14 +132,14 @@ export function TreningDetalj() {
       })}
       {potvrda ? (
         <div className="kartica">
-          <p>Obrisati ovaj trening, sve serije i bodove?</p>
+          <p>Delete this workout with all its sets and points?</p>
           <div className="red">
-            <button type="button" className="gumb opasan" onClick={async () => { await obrisiTrening(t.id!); navigate('/povijest', { replace: true }); }}>Obriši</button>
-            <button type="button" className="gumb" onClick={() => setPotvrda(false)}>Odustani</button>
+            <button type="button" className="gumb opasan" onClick={async () => { await obrisiTrening(t.id!); navigate('/povijest', { replace: true }); }}>Delete</button>
+            <button type="button" className="gumb" onClick={() => setPotvrda(false)}>Cancel</button>
           </div>
         </div>
       ) : (
-        <button type="button" className="gumb opasan" onClick={() => setPotvrda(true)}><Ikona ime="kanta" velicina={18} />Obriši trening</button>
+        <button type="button" className="gumb opasan" onClick={() => setPotvrda(true)}><Ikona ime="kanta" velicina={18} />Delete workout</button>
       )}
     </main>
   );

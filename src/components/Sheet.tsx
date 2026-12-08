@@ -19,7 +19,7 @@ export function Sheet({ naslov, onZatvori, children }: { naslov: string; onZatvo
       <div className="sheet" role="dialog" aria-modal="true" aria-label={naslov} tabIndex={-1} ref={ref}>
         <div className="red razmak">
           <h2>{naslov}</h2>
-          <button type="button" className="ikona-gumb" onClick={onZatvori} aria-label="Zatvori"><Ikona ime="zatvori" velicina={18} /></button>
+          <button type="button" className="ikona-gumb" onClick={onZatvori} aria-label="Close"><Ikona ime="zatvori" velicina={18} /></button>
         </div>
         {children}
       </div>

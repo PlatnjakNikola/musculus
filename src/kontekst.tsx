@@ -10,7 +10,7 @@ export const StanjeKontekst = createContext<Stanje | null>(null);
 
 export function useStanje(): Stanje {
   const s = useContext(StanjeKontekst);
-  if (!s) throw new Error('useStanje izvan StanjeKontekst');
+  if (!s) throw new Error('useStanje used outside StanjeKontekst');
   return s;
 }
 

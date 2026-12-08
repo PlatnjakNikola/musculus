@@ -15,10 +15,10 @@ export function Graf({ tocke: sve, jedinica, oznaka }: { tocke: { datum: Date; v
   const x = (d: Date) => (t1 === t0 ? W / 2 : P + ((d.getTime() - t0) / (t1 - t0)) * (W - 2 * P));
   const y = (v: number) => (max === min ? H / 2 : H - P - ((v - min) / (max - min)) * (H - 2 * P - 14));
   const put = tocke.map((t, i) => `${i ? 'L' : 'M'}${x(t.datum).toFixed(1)} ${y(t.vrijednost).toFixed(1)}`).join(' ');
-  const fmt = (v: number) => `${(Math.round(v * 2) / 2).toString().replace('.', ',')} ${jedinica}`;
+  const fmt = (v: number) => `${Math.round(v * 2) / 2}${jedinica === '%' ? '' : ' '}${jedinica}`;
   const zadnja = tocke[tocke.length - 1];
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${oznaka}: od ${fmt(tocke[0].vrijednost)} do ${fmt(zadnja.vrijednost)}, najviše ${fmt(max)}`} style={{ color: 'var(--primary)', display: 'block' }}>
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${oznaka}: from ${fmt(tocke[0].vrijednost)} to ${fmt(zadnja.vrijednost)}, highest ${fmt(max)}`} style={{ color: 'var(--primary)', display: 'block' }}>
       <line x1={P} x2={W - P} y1={y(max)} y2={y(max)} stroke="var(--border)" strokeDasharray="3 4" />
       <path d={put} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round" />
       {tocke.map((t, i) => <circle key={i} cx={x(t.datum)} cy={y(t.vrijednost)} r={tocke.length > 20 ? 1.8 : 3} fill="currentColor" />)}

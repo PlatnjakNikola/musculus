@@ -3,7 +3,7 @@ import { PRAGOVI, RELATIVNI } from './rang';
 
 type Lift = 'bench' | 'squat' | 'deadlift' | 'ohp' | 'pullups';
 export const TROFEJ_VJEZBE: Lift[] = ['bench', 'squat', 'deadlift', 'ohp', 'pullups'];
-export const TROFEJ_NAZIVI: Record<Lift, string> = { bench: 'Bench', squat: 'Čučanj', deadlift: 'Mrtvo', ohp: 'Vojnički', pullups: 'Zgibovi' };
+export const TROFEJ_NAZIVI: Record<Lift, string> = { bench: 'Bench', squat: 'Squat', deadlift: 'Deadlift', ohp: 'Overhead press', pullups: 'Pull-ups' };
 
 /**
  * "Solid" and "brutal" for men after 1, 2 and 3 years of training,

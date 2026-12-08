@@ -16,16 +16,16 @@ export function procitajKopiju(tekst: string): Kopija {
   try {
     k = JSON.parse(tekst);
   } catch {
-    throw new Error('Ovo nije datoteka sigurnosne kopije.');
+    throw new Error('This isn\'t a backup file.');
   }
-  if (!k || k.aplikacija !== 'rangiraj' || typeof k.podaci !== 'object' || k.podaci === null) throw new Error('Ovo nije sigurnosna kopija ove aplikacije.');
-  if (typeof k.verzija !== 'number' || k.verzija > VERZIJA_KOPIJE) throw new Error('Kopija je iz novije verzije aplikacije. Osvježi aplikaciju pa pokušaj ponovo.');
+  if (!k || k.aplikacija !== 'rangiraj' || typeof k.podaci !== 'object' || k.podaci === null) throw new Error('This isn\'t a backup from this app.');
+  if (typeof k.verzija !== 'number' || k.verzija > VERZIJA_KOPIJE) throw new Error('This backup is from a newer version of the app. Refresh the app and try again.');
   const podaci = k.podaci as Record<string, unknown>;
   const profil = podaci.profil as { id?: unknown }[] | undefined;
   if (TABLICE.some((t) => !Array.isArray(podaci[t])) || profil?.length !== 1 || profil[0]?.id !== 'ja') {
-    throw new Error('Kopija je oštećena ili nepotpuna.');
+    throw new Error('The backup is damaged or incomplete.');
   }
   return k as Kopija;
 }
 
-export const imeKopije = (datum = new Date()) => `gorila-kopija-${datum.toISOString().slice(0, 10)}.json`;
+export const imeKopije = (datum = new Date()) => `gorila-backup-${datum.toISOString().slice(0, 10)}.json`;

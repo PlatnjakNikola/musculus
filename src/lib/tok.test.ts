@@ -22,11 +22,11 @@ function odradi(vjezbe: PlanVjezba[]): string[] {
     if (d.idx === 'kraj') return [...put, 'kraj'];
     i = d.idx;
   }
-  throw new Error('ne završava');
+  throw new Error('never finishes');
 }
 
-describe('tok treninga', () => {
-  it('superserija: jedna serija svake, pa odmor, i grupa se prepozna s obje strane', () => {
+describe('workout flow', () => {
+  it('superset: one set of each, then rest, and the group is found from either side', () => {
     const plan = [pv('bench', 1), pv('letenje_sprava', 2), pv('pregib_sprava', 2, { uz: true }), pv('cekic', 1)];
     expect(grupa(plan, 1)).toEqual([1, 2]);
     expect(grupa(plan, 2)).toEqual([1, 2]);
@@ -39,18 +39,18 @@ describe('tok treninga', () => {
     ]);
   });
 
-  it('nakon planiranih serija ide dalje, bez novog reda; zadnja vodi na kraj', () => {
+  it('after the planned sets it moves on without a new row; the last one leads to the end', () => {
     const plan = [pv('bench', 3), pv('cekic', 2)];
     expect(odradi(plan)).toEqual(['bench', 'odmor', 'bench', 'odmor', 'bench', 'odmor', 'cekic', 'odmor', 'cekic', 'kraj']);
   });
 
-  it('drop serija ide odmah nakon zadnje, bez odmora, i samo uz kilažu', () => {
+  it('a drop set comes right after the last set, without rest, and only with a weight', () => {
     const plan = [pv('lateralno_sprava', 2, { dropset: true }), pv('cekic', 1)];
     expect(odradi(plan)).toEqual(['lateralno_sprava', 'odmor', 'lateralno_sprava', 'lateralno_sprava', 'odmor', 'cekic', 'kraj']);
     expect(sljedecaSerija(pv('plank', 1, { dropset: true }), v('plank'), { radne: 1, drop: 0 })).toBeNull();
   });
 
-  it('dodatna serija produži vježbu, a preskočena vježba se ne zaboravi', () => {
+  it('an extra set extends the exercise, and a skipped exercise is not forgotten', () => {
     expect(sljedecaSerija(pv('bench', 3), v('bench'), { radne: 3, drop: 0 }, 1)).toBe('radna');
     // Skipped the first exercise: after the last one, the first is still waiting.
     const plan = [pv('bench', 1), pv('cekic', 1)];
@@ -59,7 +59,7 @@ describe('tok treninga', () => {
     expect(d).toEqual({ idx: 0, odmor: true });
   });
 
-  it('drop kilaža je oko 20 % manja, na korak koji postoji', () => {
+  it('the drop weight is about 20% lower, on a step that exists', () => {
     expect(kilazaDropa(50, 2.5)).toBe(40);
     expect(kilazaDropa(12, 2)).toBe(10);
     expect(kilazaDropa(5, 2.5)).toBe(2.5);

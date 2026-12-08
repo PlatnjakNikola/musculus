@@ -6,16 +6,16 @@ import type { Rang } from './rang';
 
 export interface PodaciKartice {
   rang?: Rang;
-  naslov: string; // "Gold III" or "Novi rekord"
-  podnaslov: string; // "Potisak" or "Bench press"
-  detalj: string; // "Bench 77,5 kg × 8"
+  naslov: string; // "Gold III" or "77.5 kg × 8"
+  podnaslov: string; // "Push" or "Bench press"
+  detalj: string; // "Bench press 77.5 kg × 8"
 }
 
 function slika(svg: string): Promise<HTMLImageElement> {
   return new Promise((ok, greska) => {
     const img = new Image();
     img.onload = () => ok(img);
-    img.onerror = () => greska(new Error('Ikona ranga se nije učitala'));
+    img.onerror = () => greska(new Error('The rank icon failed to load'));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
@@ -49,9 +49,9 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.textAlign = 'center';
   g.fillStyle = '#FFB35C';
   g.font = '700 44px Inter, sans-serif';
-  g.fillText(k.rang ? 'NOVI RANG' : 'NOVI REKORD', 540, 1320);
+  g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
   g.fillStyle = '#FFFFFF';
-  // Long titles ("102,5 kg × 10") shrink until they fit the card.
+  // Long titles ("102.5 kg × 10") shrink until they fit the card.
   let velicina = 128;
   g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
   while (g.measureText(k.naslov).width > 960 && velicina > 64) {
@@ -66,9 +66,9 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.fillText(k.detalj, 540, 1630);
   g.fillStyle = '#5B95FF';
   g.font = '700 52px "Space Grotesk", sans-serif';
-  g.fillText('Od miša do gorile', 540, 1800);
+  g.fillText('From mouse to gorilla', 540, 1800);
 
-  return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('Slika se nije napravila'))), 'image/png'));
+  return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('The image could not be created'))), 'image/png'));
 }
 
 /** Share the card through the phone's share sheet, or download it. */

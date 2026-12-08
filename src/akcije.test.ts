@@ -37,21 +37,21 @@ async function trening(dan = 0, kg = 80, minuta = 40): Promise<number> {
 
 const xpTipa = async (tip: string) => (await db.xp.toArray()).filter((x) => x.tip === tip).length;
 
-describe('trening', () => {
-  it('dvostruki Kreni otvara samo jedan trening', async () => {
+describe('workout', () => {
+  it('a double Start opens only one workout', async () => {
     const [a, b] = await Promise.all([zapocniTrening(0), zapocniTrening(0)]);
     expect(a).toBe(b);
     expect((await db.treninzi.toArray()).filter((t) => !t.zavrseno)).toHaveLength(1);
   });
 
-  it('dvostruki Završi boduje samo jednom', async () => {
+  it('a double Finish scores only once', async () => {
     const id = await trening();
     await Promise.all([zavrsiTrening(id), zavrsiTrening(id)]);
     expect(await xpTipa('trening')).toBe(1);
     expect((await db.treninzi.get(id))?.xp).toBe(100);
   });
 
-  it('tjedni bonus dolazi jednom, i opet ako se trening s bonusom obriše', async () => {
+  it('the weekly bonus comes once, and again if the workout with the bonus is deleted', async () => {
     await zavrsiTrening(await trening());
     const drugi = await trening(1);
     await zavrsiTrening(drugi);
@@ -62,7 +62,7 @@ describe('trening', () => {
     expect(await xpTipa('tjedni_cilj')).toBe(1);
   });
 
-  it('kratki trening bez bodova ne broji se u tjedni cilj, ali ni ne pojede bonus', async () => {
+  it('a short workout without points does not count for the weekly goal, nor use up the bonus', async () => {
     await zavrsiTrening(await trening());
     await zavrsiTrening(await trening(1, 80, 10));
     expect(await xpTipa('tjedni_cilj')).toBe(0);
@@ -70,13 +70,13 @@ describe('trening', () => {
     expect(await xpTipa('tjedni_cilj')).toBe(1);
   });
 
-  it('sljedeći dan je onaj iza zadnjeg odrađenog', async () => {
+  it('the next day is the one after the last one done', async () => {
     await zavrsiTrening(await trening(1));
     const p = (await ucitajPodatke())!;
     expect(izracunajPregled(p).sljedeciDan).toBe(2 % p.plan!.dani.length);
   });
 
-  it('brisanje treninga briše i značke koje je donio', async () => {
+  it('deleting a workout also deletes the badges it earned', async () => {
     const id = await trening();
     await zavrsiTrening(id);
     expect((await db.znacke.get('prvi_trening'))?.treningId).toBe(id);
@@ -87,10 +87,10 @@ describe('trening', () => {
   });
 });
 
-describe('mjerenja i testovi', () => {
+describe('measurements and tests', () => {
   const sada = () => new Date().toISOString();
 
-  it('mjerenje i test daju XP najviše jednom tjedno', async () => {
+  it('a measurement and a test earn XP at most once a week', async () => {
     await dodajMjerenje({ datum: sada(), kg: 85 });
     await dodajMjerenje({ datum: sada(), kg: 84 });
     await dodajTest({ datum: sada(), tip: 'sklekovi', vrijednost: 30 });
@@ -99,7 +99,7 @@ describe('mjerenja i testovi', () => {
     expect(await xpTipa('test')).toBe(1);
   });
 
-  it('bodovi ostaju dok tjedan ima unos, a nestaju s zadnjim', async () => {
+  it('points stay while the week has an entry, and go with the last one', async () => {
     await dodajMjerenje({ datum: sada(), kg: 85 });
     await dodajMjerenje({ datum: sada(), kg: 84 });
     const [prvo, drugo] = await db.mjerenja.toArray();
@@ -109,7 +109,7 @@ describe('mjerenja i testovi', () => {
     expect(await xpTipa('mjerenje')).toBe(0);
   });
 
-  it('brisanje krivo upisanog testa vraća i značku', async () => {
+  it('deleting a mistyped test also takes back the badge', async () => {
     await dodajTest({ datum: sada(), tip: '5km', vrijednost: 21 * 60 + 30 });
     expect(await db.znacke.get('5km_25')).toBeDefined();
     await obrisiTest((await db.testovi.toArray())[0]);
@@ -118,7 +118,7 @@ describe('mjerenja i testovi', () => {
   });
 });
 
-describe('uvoz', () => {
+describe('import', () => {
   const datoteka = {
     izvor: 'Hevy' as const,
     treninzi: [{
@@ -127,7 +127,7 @@ describe('uvoz', () => {
     }]
   };
 
-  it('isti uvoz dvaput, i istovremeno, ne duplicira povijest', async () => {
+  it('the same import twice, even at once, does not duplicate history', async () => {
     const [a, b] = await Promise.all([uvezi(datoteka), uvezi(datoteka)]);
     expect(a.treninga + b.treninga).toBe(1);
     expect(await db.treninzi.count()).toBe(1);
@@ -136,10 +136,10 @@ describe('uvoz', () => {
   });
 });
 
-describe('zamjena u planu', () => {
+describe('swap in the plan', () => {
   const uPlanu = async (id: string) => ((await db.plan.get('aktivni'))?.dani ?? []).some((d) => d.vjezbe.some((x) => x.vjezbaId === id));
 
-  it('zamjena ostaje kad se plan ponovno složi, može se promijeniti i vratiti', async () => {
+  it('a swap stays when the plan is rebuilt, and can be changed and undone', async () => {
     await zamijeniUPlanu('bucice_ravna', 'bench');
     expect(await uPlanu('bench')).toBe(true);
     await azurirajProfil({ cilj: 'snaga' }, true);
@@ -151,7 +151,7 @@ describe('zamjena u planu', () => {
     expect(await uPlanu('bucice_ravna')).toBe(true);
   });
 
-  it('brisanje vlastite vježbe iz plana vraća izvornu', async () => {
+  it('deleting a custom exercise in the plan brings back the original', async () => {
     await spremiVlastituVjezbu({ id: 'v_moj_potisak', naziv: 'Moj potisak', kategorija: 'potisak', tip: 'kg', oprema: 'bucice', opterecuje: [], standard: null, faktor: 1, vlastita: true });
     await zamijeniUPlanu('bucice_ravna', 'v_moj_potisak');
     expect(await uPlanu('v_moj_potisak')).toBe(true);
@@ -160,15 +160,15 @@ describe('zamjena u planu', () => {
     expect((await db.profil.get('ja'))?.zamjene).toEqual({});
   });
 
-  it('promjena opreme zadrži split koji je odabran', async () => {
+  it('changing equipment keeps the chosen split', async () => {
     await azurirajProfil({ daniTjedno: 6 }, true, 'ppl6');
     await azurirajProfil({ oprema: 'doma' }, true);
     expect((await db.plan.get('aktivni'))?.splitId).toBe('ppl6');
   });
 });
 
-describe('sigurnosna kopija', () => {
-  it('kopija pa vraćanje daju iste podatke', async () => {
+describe('backup', () => {
+  it('backup then restore gives the same data', async () => {
     await zavrsiTrening(await trening());
     await dodajMjerenje({ datum: new Date().toISOString(), kg: 85 });
     const prije = await Promise.all(db.tables.map((t) => t.toArray()));
@@ -184,15 +184,15 @@ describe('sigurnosna kopija', () => {
     expect(poslije).toEqual(prije);
   });
 
-  it('kriva datoteka se odbije prije nego išta obriše', () => {
-    expect(() => procitajKopiju('nije json')).toThrow('nije datoteka');
-    expect(() => procitajKopiju('{"aplikacija":"drugo","podaci":{}}')).toThrow('nije sigurnosna kopija');
-    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":99,"podaci":{}}')).toThrow('novije verzije');
-    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":1,"podaci":{"profil":[]}}')).toThrow('oštećena');
+  it('a wrong file is rejected before anything is deleted', () => {
+    expect(() => procitajKopiju('not json')).toThrow('isn\'t a backup file');
+    expect(() => procitajKopiju('{"aplikacija":"drugo","podaci":{}}')).toThrow('isn\'t a backup from this app');
+    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":99,"podaci":{}}')).toThrow('newer version');
+    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":1,"podaci":{"profil":[]}}')).toThrow('damaged');
   });
 });
 
-describe('više mjesta i trup doma', () => {
+describe('more places and core at home', () => {
   beforeEach(async () => {
     await azurirajProfil({ drugoMjesto: 'doma', trupDoma: true }, true);
   });
@@ -205,7 +205,7 @@ describe('više mjesta i trup doma', () => {
     return id;
   }
 
-  it('trup doma daje 20 XP jednom dnevno i ne broji se kao trening tjedna', async () => {
+  it('core at home earns 20 XP once a day and does not count as a workout of the week', async () => {
     const prvi = await trup();
     expect((await db.treninzi.get(prvi))?.vrsta).toBe('trup');
     await zavrsiTrening(prvi);
@@ -222,7 +222,7 @@ describe('više mjesta i trup doma', () => {
     expect(await xpTipa('tjedni_cilj')).toBe(1);
   });
 
-  it('dan doma ima kućne vježbe i pamti mjesto, a rotacija dana ostaje ista', async () => {
+  it('a day at home has home exercises and remembers the place, and the day rotation stays the same', async () => {
     const id = await zapocniTrening(0, 'doma');
     const t = (await db.treninzi.get(id))!;
     expect(t.mjesto).toBe('doma');
@@ -235,10 +235,10 @@ describe('više mjesta i trup doma', () => {
   });
 });
 
-describe('ručno uređen plan', () => {
-  it('sprema se s oznakom, tjedni cilj prati broj dana, zamjene idu u profil', async () => {
+describe('hand-edited plan', () => {
+  it('is saved with a flag, the weekly goal follows the number of days, swaps go into the profile', async () => {
     const plan = (await db.plan.get('aktivni'))!;
-    const dani = [plan.dani[0], plan.dani[1], { naziv: 'Treći', vjezbe: [{ vjezbaId: 'bench', serije: 4, repMin: 5, repMax: 8 }] }];
+    const dani = [plan.dani[0], plan.dani[1], { naziv: 'Third', vjezbe: [{ vjezbaId: 'bench', serije: 4, repMin: 5, repMax: 8 }] }];
     await spremiPlan({ ...plan, dani }, { bucice_ravna: 'bench' });
     expect((await db.plan.get('aktivni'))?.uredjen).toBe(true);
     const profil = (await db.profil.get('ja'))!;
@@ -249,15 +249,15 @@ describe('ručno uređen plan', () => {
     expect((await db.plan.get('aktivni'))?.uredjen).toBeUndefined();
   });
 
-  it('sakriveni savjet se pamti jednom', async () => {
+  it('a hidden tip is stored once', async () => {
     await sakrijSavjet('goblet_cucanj');
     await sakrijSavjet('goblet_cucanj');
     expect((await db.profil.get('ja'))?.skriveniSavjeti).toEqual(['goblet_cucanj']);
   });
 });
 
-describe('spojene vježbe', () => {
-  it('stari id zgibova s pomoći postane zgibovi svugdje, i dvaput je isto kao jednom', async () => {
+describe('merged exercises', () => {
+  it('the old assisted pull-up id becomes zgibovi everywhere, and twice is the same as once', async () => {
     const id = await zapocniTrening(null);
     await db.treninzi.update(id, { vjezbe: [{ vjezbaId: 'zgibovi_pomoc', serije: 3, repMin: 6, repMax: 10 }] });
     await spremiSeriju({ treningId: id, vjezbaId: 'zgibovi_pomoc', redni: 1, ponavljanja: 8, pomoc: 15, zagrijavanje: false });

@@ -27,9 +27,9 @@ const tablica = (page: Page, ime: string): Promise<Red[]> =>
 
 /** Through the new-rank screen and every badge reveal, to the summary. */
 async function doSazetka(page: Page) {
-  const gotovo = page.getByRole('heading', { name: 'Trening gotov' });
+  const gotovo = page.getByRole('heading', { name: 'Workout done' });
   for (let i = 0; i < 10 && !(await gotovo.isVisible()); i++) {
-    await page.getByRole('button', { name: /^(Nastavi|Sljedeća značka)$/ }).click();
+    await page.getByRole('button', { name: /^(Continue|Next badge)$/ }).click();
   }
   await expect(gotovo).toBeVisible();
 }
@@ -40,53 +40,53 @@ async function upisi(polje: Locator, tekst: string) {
   await polje.pressSequentially(tekst, { delay: 30 });
 }
 
-test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) => {
+test('from the first launch to the second workout', async ({ page, context }, info) => {
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
   page.on('dialog', (d) => d.accept());
   await page.clock.install();
 
-  const kg = page.locator('label.unos:has-text("Kilaža") input');
-  const rep = page.locator('label.unos:has-text("Ponavljanja") input');
+  const kg = page.locator('label.unos:has-text("Weight") input');
+  const rep = page.locator('label.unos:has-text("Reps") input');
   const prviTrening = { id: 0 };
 
-  await test.step('prvo pokretanje bez imena, sa slabim koljenima', async () => {
+  await test.step('first launch without a name, with weak knees', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Kreni' }).click();
-    await page.getByRole('button', { name: 'Muško' }).click();
-    await page.getByLabel('Godina rođenja').fill('1995');
-    await page.getByLabel('Visina (cm)').fill('180');
-    await page.getByLabel('Kilaža (kg)').fill('85');
-    await page.getByRole('button', { name: 'Dalje' }).click();
-    for (const r of ['Mišići', 'Gornji i donji dio, 4 dana', '60 minuta']) {
+    await page.getByRole('button', { name: 'Start' }).click();
+    await page.getByRole('button', { name: 'Male', exact: true }).click();
+    await page.getByLabel('Year of birth').fill('1995');
+    await page.getByLabel('Height (cm)').fill('180');
+    await page.getByLabel('Bodyweight (kg)').fill('85');
+    await page.getByRole('button', { name: 'Next' }).click();
+    for (const r of ['Muscle', 'Upper and lower, 4 days', '60 minutes']) {
       await page.getByRole('radio', { name: r }).click();
-      await page.getByRole('button', { name: 'Dalje' }).click();
+      await page.getByRole('button', { name: 'Next' }).click();
     }
-    await page.getByRole('checkbox', { name: /U teretani/ }).click();
-    await page.getByRole('checkbox', { name: /Doma s bučicama/ }).click();
-    await page.getByLabel('Trbuh i trup radim doma').check();
-    await page.getByRole('button', { name: 'Dalje' }).click();
-    await expect.soft(page.getByRole('radio', { checked: true }), 'staž nije unaprijed odabran').toHaveCount(0);
-    await expect.soft(page.getByRole('button', { name: 'Dalje' })).toBeDisabled();
-    await page.getByRole('radio', { name: 'Oko godinu dana' }).click();
-    await page.getByRole('button', { name: 'Dalje' }).click();
-    await page.getByRole('button', { name: 'Lijevo koljeno' }).click();
-    await page.getByRole('button', { name: 'Desno koljeno' }).click();
-    await page.getByRole('button', { name: 'Složi moj plan' }).click();
-    await expect(page.getByRole('heading', { name: 'Tvoj plan' })).toBeVisible();
+    await page.getByRole('checkbox', { name: /At the gym/ }).click();
+    await page.getByRole('checkbox', { name: /At home with dumbbells/ }).click();
+    await page.getByLabel('I do abs and core at home').check();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect.soft(page.getByRole('radio', { checked: true }), 'training age is not preselected').toHaveCount(0);
+    await expect.soft(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await page.getByRole('radio', { name: 'About a year' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Left knee' }).click();
+    await page.getByRole('button', { name: 'Right knee' }).click();
+    await page.getByRole('button', { name: 'Build my plan' }).click();
+    await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
 
     const plan = (await tablica(page, 'plan'))[0];
     const vjezbe = plan.dani.flatMap((d: Red) => d.vjezbe.map((v: Red) => v.vjezbaId));
-    for (const id of ['cucanj', 'leg_press', 'iskorak_bucice', 'prednji_cucanj', 'hack_cucanj']) expect.soft(vjezbe, 'plan štedi koljena').not.toContain(id);
-    expect.soft(plan.trup?.vjezbe.length, 'trup doma je poseban trening').toBe(3);
+    for (const id of ['cucanj', 'leg_press', 'iskorak_bucice', 'prednji_cucanj', 'hack_cucanj']) expect.soft(vjezbe, 'the plan spares the knees').not.toContain(id);
+    expect.soft(plan.trup?.vjezbe.length, 'core at home is its own workout').toBe(3);
   });
 
-  await test.step('predloženi plan: povlačenje mijenja redoslijed, izmjene se spreme', async () => {
-    const donji = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Donji dio i trbuh', exact: true }) });
+  await test.step('proposed plan: dragging changes the order, the edits are saved', async () => {
+    const donji = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Lower and core', exact: true }) });
     const imena = () => donji.locator('li .popis-red > span:first-child > span:first-child').allInnerTexts();
     const prije = await imena();
-    const rucke = donji.locator('[aria-label^="Pomakni"]');
+    const rucke = donji.locator('[aria-label^="Move"]');
     await rucke.nth(0).evaluate((e) => e.scrollIntoView({ block: 'center' }));
     const a = (await rucke.nth(0).boundingBox())!;
     const b = (await rucke.nth(1).boundingBox())!;
@@ -95,23 +95,23 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 4, { steps: 6 });
     await page.mouse.up();
     expect(await imena()).toEqual([prije[1], prije[0], ...prije.slice(2)]);
-    await page.getByRole('button', { name: 'Spremi i kreni' }).click();
-    await expect(page.getByText('Današnji trening')).toBeVisible();
+    await page.getByRole('button', { name: 'Save and start' }).click();
+    await expect(page.getByText("Today's workout")).toBeVisible();
     const plan = (await tablica(page, 'plan'))[0];
     expect.soft(plan.uredjen).toBe(true);
     expect.soft(plan.dani[1].vjezbe[0].vjezbaId).not.toBe(plan.dani[3].vjezbe[0].vjezbaId);
   });
 
-  await test.step('danas doma: isti dan s bučicama, pa natrag u teretanu', async () => {
-    await page.getByRole('button', { name: 'Doma s bučicama' }).click();
-    await expect.soft(page.locator('main')).toContainText('Potisak bučicama, ravna klupa');
-    await page.getByRole('button', { name: 'Teretana' }).click();
-    await expect(page.locator('main')).toContainText('Bench press');
-    await expect.soft(page.getByText('Trup doma')).toBeVisible();
+  await test.step('home today: the same day with dumbbells, then back to the gym', async () => {
+    await page.getByRole('button', { name: 'Home with dumbbells' }).click();
+    await expect.soft(page.locator('main')).toContainText('Bench Press (Dumbbell)');
+    await page.getByRole('button', { name: 'Gym', exact: true }).click();
+    await expect(page.locator('main')).toContainText('Bench Press (Barbell)');
+    await expect.soft(page.getByText('Home core')).toBeVisible();
   });
 
-  await test.step('dvostruki Kreni otvara jedan trening', async () => {
-    await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).dblclick();
+  await test.step('a double Start opens one workout', async () => {
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).dblclick();
     await page.waitForURL('**/trening');
     await expect(page.locator('h1').first()).toBeVisible();
     const otvoreni = (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno);
@@ -119,295 +119,295 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     prviTrening.id = otvoreni[0].id;
   });
 
-  await test.step('zagrijavanje, serije i upis tipkanjem', async () => {
-    await page.locator('label:has-text("Zagrijavanje 5 min") input').click();
-    await page.locator('label:has-text("Razgibavanje zglobova") input').click();
-    await page.locator('label:has-text("Zagrijavajuća serija") input').check();
+  await test.step('warm-up, sets and typed entries', async () => {
+    await page.locator('label:has-text("Warm-up 5 min") input').click();
+    await page.locator('label:has-text("Joint mobility") input').click();
+    await page.locator('label:has-text("Warm-up set") input').check();
     await upisi(kg, '40');
     await upisi(rep, '10');
-    await page.getByRole('button', { name: 'Spremi zagrijavajuću seriju' }).click();
-    await expect.soft(page.locator('label:has-text("Zagrijavajuća serija") input'), 'kvačica se makne sama').not.toBeChecked();
-    await expect.soft(kg, 'radna serija ne kreće od kilaže zagrijavanja').not.toHaveValue('40');
+    await page.getByRole('button', { name: 'Save warm-up set' }).click();
+    await expect.soft(page.locator('label:has-text("Warm-up set") input'), 'the tick clears by itself').not.toBeChecked();
+    await expect.soft(kg, 'a working set does not start from the warm-up weight').not.toHaveValue('40');
     for (const [k, r] of [['62,5', '8'], ['62,5', '8'], ['61,25', '7']]) {
       await upisi(kg, k);
       await upisi(rep, r);
-      await page.getByRole('button', { name: 'Završi seriju' }).click();
-      await expect(page.getByRole('button', { name: 'Završi seriju' })).toBeVisible();
+      await page.getByRole('button', { name: 'Finish set' }).click();
+      await expect(page.getByRole('button', { name: 'Finish set' })).toBeVisible();
     }
-    await expect.soft(kg, 'dvije decimale ostaju').toHaveValue('61,25');
+    await expect.soft(kg, 'two decimals stay, typed with a comma and shown with a point').toHaveValue('61.25');
     const serije = (await tablica(page, 'serije')).filter((s) => s.treningId === prviTrening.id);
     expect.soft(serije.map((s) => s.redni)).toEqual([1, 2, 3, 4]);
   });
 
-  await test.step('zamjena vježbe prekida uređivanje', async () => {
+  await test.step('swapping the exercise stops editing', async () => {
     const prije = await page.locator('h1').first().innerText();
-    await page.getByRole('button', { name: 'Uredi seriju 1' }).click();
-    await page.getByRole('button', { name: 'Nešto boli?' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Ramena' }).click();
+    await page.getByRole('button', { name: 'Edit set 1' }).click();
+    await page.getByRole('button', { name: 'Something hurts?' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Shoulders' }).click();
     await page.getByRole('dialog').locator('.popis-red').first().click();
     await expect(page.locator('h1').first()).not.toHaveText(prije);
-    await expect.soft(page.getByRole('button', { name: 'Završi seriju' })).toHaveCount(1);
+    await expect.soft(page.getByRole('button', { name: 'Finish set' })).toHaveCount(1);
   });
 
-  await test.step('pretraga u sheetu ne gubi slova', async () => {
-    await page.locator('button[aria-label*="prikaži sve"]').click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Dodaj vježbu' }).click();
-    const trazi = page.getByRole('dialog').getByLabel('Traži');
+  await test.step('search in the sheet keeps every letter', async () => {
+    await page.locator('button[aria-label*="show all"]').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add exercise' }).click();
+    const trazi = page.getByRole('dialog').getByLabel('Search');
     await trazi.click();
     await trazi.pressSequentially('plank', { delay: 250 });
     await page.clock.fastForward(2000);
     await expect(trazi).toHaveValue('plank');
-    await page.getByRole('dialog').locator('.popis-red', { hasText: 'Bočni plank' }).click();
-    await expect(page.locator('h1').first()).toHaveText('Bočni plank');
+    await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Side Plank', { exact: true }) }).click();
+    await expect(page.locator('h1').first()).toHaveText('Side Plank');
   });
 
-  await test.step('štoperica sprema izmjereno vrijeme', async () => {
-    await page.getByRole('button', { name: 'Štoperica' }).click();
+  await test.step('the stopwatch saves the measured time', async () => {
+    await page.getByRole('button', { name: 'Stopwatch' }).click();
     await page.clock.fastForward(7000);
-    await page.getByRole('button', { name: 'Završi seriju' }).click();
-    await expect(page.getByRole('button', { name: 'Štoperica' })).toBeVisible();
+    await page.getByRole('button', { name: 'Finish set' }).click();
+    await expect(page.getByRole('button', { name: 'Stopwatch' })).toBeVisible();
     const drzanja = (await tablica(page, 'serije')).filter((s) => s.vjezbaId === 'bocni_plank').map((s) => s.sekunde);
     expect.soft(drzanja.at(-1)).toBeGreaterThanOrEqual(6);
     expect.soft(drzanja.at(-1)).toBeLessThanOrEqual(8);
   });
 
-  await test.step('dvostruki Završi boduje jednom', async () => {
+  await test.step('a double Finish scores once', async () => {
     await page.clock.fastForward('50:00');
-    await page.getByRole('button', { name: 'Završi', exact: true }).click();
-    await page.getByRole('button', { name: 'Završi i pogledaj bodove' }).dblclick();
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await page.getByRole('button', { name: 'Finish and see points' }).dblclick();
     await page.waitForURL('**/kraj/*');
-    await expect(page.getByText('Novi rang').or(page.getByText('Brončana značka')).or(page.getByText('Trening gotov')).first()).toBeVisible();
+    await expect(page.getByText('New rank').or(page.getByText('Bronze badge')).or(page.getByText('Workout done')).first()).toBeVisible();
     const xp = (await tablica(page, 'xp')).filter((x) => x.treningId === prviTrening.id);
     expect(xp.filter((x) => x.tip === 'trening')).toHaveLength(1);
-    if (await page.getByText('Novi rang').count()) {
+    if (await page.getByText('New rank').count()) {
       const preuzeto = page.waitForEvent('download');
-      await page.getByRole('button', { name: 'Podijeli' }).click();
+      await page.getByRole('button', { name: 'Share' }).click();
       expect((await preuzeto).suggestedFilename()).toBe('gorila.png');
-      await page.getByRole('button', { name: 'Nastavi' }).click();
+      await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect.soft(page.getByText('Brončana značka'), 'prvi trening otkriva značku').toBeVisible();
+    await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
     await doSazetka(page);
-    await page.getByRole('link', { name: 'Gotovo' }).click();
+    await page.getByRole('link', { name: 'Done' }).click();
   });
 
-  await test.step('krivo mjerenje se ne sprema, dobro se sprema i briše', async () => {
-    await page.getByRole('navigation').getByRole('link', { name: 'Napredak' }).click();
-    await page.getByRole('tab', { name: 'Tijelo' }).click();
-    await page.getByRole('button', { name: 'Upiši mjerenje' }).click();
-    const polje = page.getByRole('dialog').getByLabel('Kilaža (kg)');
+  await test.step('a wrong measurement is not saved, a good one is saved and deleted', async () => {
+    await page.getByRole('navigation').getByRole('link', { name: 'Progress' }).click();
+    await page.getByRole('tab', { name: 'Body' }).click();
+    await page.getByRole('button', { name: 'Add measurement' }).click();
+    const polje = page.getByRole('dialog').getByLabel('Bodyweight (kg)');
     await polje.click();
     await polje.pressSequentially('805', { delay: 60 });
     await expect(polje).toHaveValue('805');
-    await expect.soft(page.getByRole('dialog').getByRole('button', { name: 'Spremi' })).toBeDisabled();
+    await expect.soft(page.getByRole('dialog').getByRole('button', { name: 'Save' })).toBeDisabled();
     await polje.press('Backspace');
     await polje.press('Backspace');
     await polje.pressSequentially('0,5', { delay: 60 });
-    await page.getByRole('dialog').getByRole('button', { name: 'Spremi' }).click();
-    await expect(page.getByText('Zadnja mjerenja')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('Recent measurements')).toBeVisible();
     const broj = (await tablica(page, 'mjerenja')).length;
-    await page.locator('button[aria-label^="Obriši mjerenje"]').first().click();
+    await page.locator('button[aria-label^="Delete measurement"]').first().click();
     await expect.poll(async () => (await tablica(page, 'mjerenja')).length).toBe(broj - 1);
   });
 
-  await test.step('test kondicije: nemoguće vrijeme se odbije, minute se razumiju, test se briše', async () => {
-    await page.getByRole('tab', { name: 'Kondicija' }).click();
-    await page.getByRole('button', { name: 'Upiši test' }).click();
+  await test.step('conditioning test: an impossible time is rejected, minutes are understood, the test is deleted', async () => {
+    await page.getByRole('tab', { name: 'Conditioning' }).click();
+    await page.getByRole('button', { name: 'Add test' }).click();
     await page.getByRole('dialog').getByRole('tab', { name: '5 km' }).click();
-    const vrijeme = page.getByRole('dialog').getByLabel('Vrijeme');
+    const vrijeme = page.getByRole('dialog').getByLabel('Time');
     await vrijeme.pressSequentially('2:45', { delay: 60 });
-    await expect.soft(page.getByRole('dialog').getByRole('button', { name: 'Spremi test' })).toBeDisabled();
+    await expect.soft(page.getByRole('dialog').getByRole('button', { name: 'Save test' })).toBeDisabled();
     await vrijeme.fill('');
     await vrijeme.pressSequentially('26', { delay: 60 });
-    await page.getByRole('dialog').getByRole('button', { name: 'Spremi test' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Save test' }).click();
     await expect.poll(async () => (await tablica(page, 'testovi')).at(-1)?.vrijednost).toBe(1560);
-    await page.locator('button[aria-label^="Obriši test"]').first().click();
+    await page.locator('button[aria-label^="Delete test"]').first().click();
     await expect.poll(async () => (await tablica(page, 'testovi')).length).toBe(0);
     expect.soft((await tablica(page, 'xp')).filter((x) => x.tip === 'test')).toHaveLength(0);
   });
 
-  await test.step('detalj treninga broji samo radne serije', async () => {
-    await page.getByRole('navigation').getByRole('link', { name: 'Povijest' }).click();
+  await test.step('workout detail numbers only working sets', async () => {
+    await page.getByRole('navigation').getByRole('link', { name: 'History' }).click();
     await page.locator('a.popis-red').first().click();
     await page.waitForURL('**/povijest/*');
     await page.locator('section.kartica').first().locator('li').first().waitFor();
     const brojevi = await page.locator('section.kartica').first().locator('li > span:first-child').allInnerTexts();
-    expect.soft(brojevi).toEqual(['Z', '1', '2', '3']);
+    expect.soft(brojevi).toEqual(['W', '1', '2', '3']);
   });
 
-  await test.step('Natrag bez povijesti ostaje u aplikaciji', async () => {
+  await test.step('Back without history stays in the app', async () => {
     const druga = await context.newPage();
     await druga.goto('/vjezba/bench');
-    await druga.getByRole('button', { name: 'Natrag' }).click();
+    await druga.getByRole('button', { name: 'Back', exact: true }).click();
     await expect(druga).toHaveURL(/127\.0\.0\.1:4175\/$/);
     await druga.close();
   });
 
-  await test.step('profil bez imena, pomak na vrh, postavke bez imena', async () => {
+  await test.step('profile without a name, scroll to top, settings without a name', async () => {
     await page.goto('/profil');
-    await expect.soft(page.locator('h1').first()).toHaveText('Moj profil');
+    await expect.soft(page.locator('h1').first()).toHaveText('My profile');
     await page.mouse.wheel(0, 3000);
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-    await page.getByLabel('Visina (cm)').fill('181');
-    await page.getByRole('button', { name: 'Spremi', exact: true }).click();
-    await expect.soft(page.getByText('Spremljeno.')).toBeVisible();
+    await page.getByLabel('Height (cm)').fill('181');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect.soft(page.getByText('Saved.')).toBeVisible();
   });
 
-  await test.step('zamjena vježbe u planu ostaje i može se vratiti', async () => {
-    await page.getByText('Pogledaj i uredi plan').click();
-    await page.locator('li .popis-red', { hasText: 'Bench press' }).first().click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Promijeni ovu vježbu' }).click();
-    await page.getByRole('dialog').locator('.popis-red', { hasText: 'Potisak bučicama, ravna klupa' }).click();
-    await page.getByRole('button', { name: 'Spremi plan' }).click();
+  await test.step('an exercise swap in the plan stays and can be undone', async () => {
+    await page.getByText('View and edit plan').click();
+    await page.locator('li .popis-red', { hasText: 'Bench Press (Barbell)' }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
+    await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Bench Press (Dumbbell)', { exact: true }) }).click();
+    await page.getByRole('button', { name: 'Save plan' }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({ bench: 'bucice_ravna' });
-    await page.getByRole('button', { name: 'Natrag' }).click();
-    await page.getByRole('button', { name: 'Snaga' }).click();
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.getByRole('button', { name: 'Strength' }).click();
     await expect.poll(async () => (await tablica(page, 'plan'))[0].dani.some((d: Red) => d.vjezbe.some((v: Red) => v.vjezbaId === 'bucice_ravna'))).toBe(true);
-    await page.getByRole('button', { name: 'Vrati', exact: true }).click();
+    await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({});
   });
 
-  await test.step('sakrivena kilaža se ne vidi ni u trofeju', async () => {
-    await page.locator('label:has-text("Sakrij kilažu") input').click();
+  await test.step('hidden bodyweight does not show in the trophy either', async () => {
+    await page.locator('label:has-text("Hide bodyweight") input').click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].sakrijKilazu).toBe(true);
     await page.goto('/profil');
     await expect.soft(page.locator('table.trofej')).toContainText('×');
   });
 
-  await test.step('uvoz s dvostrukim klikom i izvoz za Excel', async () => {
+  await test.step('import with a double click and export for Excel', async () => {
     await page.goto('/postavke');
     await page.locator('input[type=file][accept^=".csv"]').setInputFiles('e2e/hevy.csv');
-    await page.getByRole('button', { name: 'Uvezi', exact: true }).dblclick();
-    await expect(page.getByText(/^Uvezeno/)).toBeVisible();
+    await page.getByRole('button', { name: 'Import', exact: true }).dblclick();
+    await expect(page.getByText(/^Imported/)).toBeVisible();
     expect.soft((await tablica(page, 'treninzi')).filter((t) => ['Push', 'Legs'].includes(t.danNaziv))).toHaveLength(2);
     const izvoz = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Izvezi CSV' }).click();
+    await page.getByRole('button', { name: 'Export CSV' }).click();
     const csv = readFileSync(await (await izvoz).path(), 'utf-8');
     expect.soft(csv.startsWith('﻿')).toBe(true);
     expect.soft(csv.split('\r\n')[0]).toContain(';');
   });
 
-  await test.step('drugi trening: prošli put, rekord i kartica', async () => {
+  await test.step('second workout: last time, a record and the card', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Drugi dan' }).click();
-    await page.getByRole('button', { name: 'Gornji dio', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).click();
+    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: 'Upper', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
     await page.waitForURL('**/trening');
-    await expect.soft(page.locator('table.serije')).toContainText('62,5 × 8');
+    await expect.soft(page.locator('table.serije')).toContainText('62.5 × 8');
     for (const [k, r] of [['85', '6'], ['85', '5']]) {
       await upisi(kg, k);
       await upisi(rep, r);
-      await page.getByRole('button', { name: 'Završi seriju' }).click();
-      await expect(page.getByRole('button', { name: 'Završi seriju' })).toBeVisible();
+      await page.getByRole('button', { name: 'Finish set' }).click();
+      await expect(page.getByRole('button', { name: 'Finish set' })).toBeVisible();
     }
-    await page.getByRole('button', { name: 'Sljedeća' }).click();
-    await expect(page.locator('h1').first()).toHaveText('Zgibovi');
-    await upisi(page.getByLabel('Pomoć (kg)'), '15');
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(page.locator('h1').first()).toHaveText('Pull-Up');
+    await upisi(page.getByLabel('Assistance (kg)'), '15');
     await upisi(rep, '8');
-    await expect.soft(page.locator('table.serije tr.aktivna')).toContainText('8 (pomoć 15)');
-    await page.getByRole('button', { name: 'Završi seriju' }).click();
+    await expect.soft(page.locator('table.serije tr.aktivna')).toContainText('8 (assist 15)');
+    await page.getByRole('button', { name: 'Finish set' }).click();
     await expect.poll(async () => (await tablica(page, 'serije')).filter((s) => s.vjezbaId === 'zgibovi').map((s) => s.pomoc)).toEqual([15]);
     await page.clock.fastForward('45:00');
-    await page.getByRole('button', { name: 'Završi', exact: true }).click();
-    await page.getByRole('button', { name: 'Završi i pogledaj bodove' }).click();
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await page.getByRole('button', { name: 'Finish and see points' }).click();
     await page.waitForURL('**/kraj/*');
     await doSazetka(page);
-    await expect.soft(page.locator('main')).toContainText('Bench press 85 kg × 6');
+    await expect.soft(page.locator('main')).toContainText('Bench Press (Barbell) 85 kg × 6');
   });
 
-  await test.step('sigurnosna kopija vraća sve na "novom mobitelu"', async () => {
+  await test.step('a backup brings everything back on a "new phone"', async () => {
     await page.goto('/postavke');
     const preuzeto = page.waitForEvent('download');
-    await page.getByRole('button', { name: 'Napravi kopiju' }).click();
+    await page.getByRole('button', { name: 'Create backup' }).click();
     const datoteka = info.outputPath('kopija.json');
     await (await preuzeto).saveAs(datoteka);
-    await expect(page.getByText(/^Zadnja kopija/)).toBeVisible();
+    await expect(page.getByText(/^Last backup/)).toBeVisible();
     const treninga = (await tablica(page, 'treninzi')).length;
 
-    await page.getByRole('button', { name: 'Obriši sve podatke' }).click();
-    await page.getByRole('button', { name: 'Stvarno obriši sve' }).click();
-    await page.getByRole('button', { name: 'Imaš sigurnosnu kopiju? Vrati je' }).waitFor();
+    await page.getByRole('button', { name: 'Delete all data' }).click();
+    await page.getByRole('button', { name: 'Really delete everything' }).click();
+    await page.getByRole('button', { name: 'Have a backup? Restore it' }).waitFor();
     await page.locator('input[type=file]').setInputFiles(datoteka);
-    await expect(page.getByText('Današnji trening')).toBeVisible();
+    await expect(page.getByText("Today's workout")).toBeVisible();
     expect((await tablica(page, 'treninzi')).length).toBe(treninga);
   });
 
-  await test.step('tamna tema', async () => {
+  await test.step('dark theme', async () => {
     await page.goto('/postavke');
-    await page.getByRole('button', { name: 'Tamna' }).click();
+    await page.getByRole('button', { name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'tamna');
   });
 
-  expect(greske, 'konzola bez grešaka').toEqual([]);
+  expect(greske, 'console without errors').toEqual([]);
 });
 
-test('superserija, gotove serije idu dalje, a zadnja otvara kraj', async ({ page }) => {
+test('superset, finished sets move on, and the last one opens the finish', async ({ page }) => {
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
-  const kg = page.locator('label.unos:has-text("Kilaža") input');
-  const rep = page.locator('label.unos:has-text("Ponavljanja") input');
+  const kg = page.locator('label.unos:has-text("Weight") input');
+  const rep = page.locator('label.unos:has-text("Reps") input');
   const naslov = page.locator('h1').first();
   const serija = async (k: string, r: string) => {
     await upisi(kg, k);
     await upisi(rep, r);
-    await page.getByRole('button', { name: /^Završi (drop )?seriju$/ }).click();
+    await page.getByRole('button', { name: /^Finish (drop )?set$/ }).click();
   };
 
   await page.goto('/');
-  await page.getByRole('button', { name: 'Kreni' }).click();
-  await page.getByRole('button', { name: 'Muško' }).click();
-  await page.getByLabel('Godina rođenja').fill('1990');
-  await page.getByLabel('Visina (cm)').fill('180');
-  await page.getByLabel('Kilaža (kg)').fill('85');
-  await page.getByRole('button', { name: 'Dalje' }).click();
-  for (const r of ['Mišići', 'Push, Pull, Noge + Gornji i Donji, 5 dana', '30 minuta']) {
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Male', exact: true }).click();
+  await page.getByLabel('Year of birth').fill('1990');
+  await page.getByLabel('Height (cm)').fill('180');
+  await page.getByLabel('Bodyweight (kg)').fill('85');
+  await page.getByRole('button', { name: 'Next' }).click();
+  for (const r of ['Muscle', 'Push, Pull, Legs + Upper and Lower, 5 days', '30 minutes']) {
     await page.getByRole('radio', { name: r }).click();
-    await page.getByRole('button', { name: 'Dalje' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
   }
-  await page.getByRole('checkbox', { name: /U teretani/ }).click();
-  await page.getByRole('button', { name: 'Dalje' }).click();
-  await page.getByRole('radio', { name: 'Dvije godine' }).click();
-  await page.getByRole('button', { name: 'Dalje' }).click();
-  await page.getByRole('button', { name: 'Složi moj plan' }).click();
+  await page.getByRole('checkbox', { name: /At the gym/ }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('radio', { name: 'Two years' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Build my plan' }).click();
 
   // 30 minutes: three blocks, the third a superset of chest fly and the curl machine. Drop set on the side raise.
   const push = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Push', exact: true }) });
-  await expect(push.getByText('↳ superserija s prethodnom')).toHaveCount(1);
-  await push.locator('li .popis-red', { hasText: 'Odručenje na spravi' }).click();
-  await page.getByLabel('Drop serija na kraju').check();
-  await page.getByRole('dialog').getByRole('button', { name: 'Gotovo' }).click();
-  await page.getByRole('button', { name: 'Spremi i kreni' }).click();
-  await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).click();
+  await expect(push.getByText('↳ superset with previous')).toHaveCount(1);
+  await push.locator('li .popis-red', { hasText: 'Lateral Raise (Machine)' }).click();
+  await page.getByLabel('Drop set at the end').check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForURL('**/trening');
 
-  await expect(naslov).toHaveText('Kosi potisak na Smithu');
+  await expect(naslov).toHaveText('Incline Press (Smith Machine)');
   for (let i = 0; i < 3; i++) await serija('30', '8');
-  await expect(naslov, 'nakon zadnje serije ide sljedeća vježba').toHaveText('Odručenje na spravi');
+  await expect(naslov, 'after the last set comes the next exercise').toHaveText('Lateral Raise (Machine)');
   await serija('30', '15');
   await serija('30', '15');
   await serija('30', '14');
-  await expect(naslov, 'drop serija ostaje na istoj vježbi').toHaveText('Odručenje na spravi');
-  await expect.soft(kg, 'drop kreće s 20 % manje').toHaveValue('25');
-  await expect.soft(page.getByText(/odmora/)).toHaveCount(1);
+  await expect(naslov, 'the drop set stays on the same exercise').toHaveText('Lateral Raise (Machine)');
+  await expect.soft(kg, 'the drop starts 20% lighter').toHaveValue('25');
+  await expect.soft(page.getByText(/^rest$/)).toHaveCount(1);
   await serija('25', '10');
-  await expect(naslov).toHaveText('Letenje na spravi (chest fly)');
+  await expect(naslov).toHaveText('Pec Deck Fly (Machine)');
   await serija('40', '12');
-  await expect(naslov, 'superserija: odmah druga vježba').toHaveText('Pregib na spravi (arm curl, preacher)');
+  await expect(naslov, 'superset: straight to the second exercise').toHaveText('Preacher Curl (Machine)');
   await serija('20', '12');
-  await expect(naslov, 'pa natrag na prvu').toHaveText('Letenje na spravi (chest fly)');
+  await expect(naslov, 'then back to the first').toHaveText('Pec Deck Fly (Machine)');
   await serija('40', '12');
   await serija('20', '11');
 
   // The last set of the last exercise opens the finish, with stretching in it.
-  await expect(page.getByRole('dialog', { name: 'Završi trening?' })).toBeVisible();
-  await expect(page.getByRole('dialog').getByText('Istezanje 5 min')).toBeVisible();
-  await page.getByRole('dialog').getByRole('button', { name: 'Zatvori' }).click();
-  await expect(page.getByText('Sve serije su gotove.')).toBeVisible();
-  await page.getByRole('button', { name: 'Dodaj seriju' }).click();
+  await expect(page.getByRole('dialog', { name: 'Finish workout?' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Stretching 5 min')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('All sets done.')).toBeVisible();
+  await page.getByRole('button', { name: 'Add set' }).click();
   await serija('20', '10');
   const serije = (await tablica(page, 'serije'));
   expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
   expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
-  expect(greske, 'konzola bez grešaka').toEqual([]);
+  expect(greske, 'console without errors').toEqual([]);
 });

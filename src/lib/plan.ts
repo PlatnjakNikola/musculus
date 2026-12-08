@@ -68,17 +68,17 @@ interface PredlozakDana {
 
 // Full body, 2 or 3 days: the plan Nikola started with. Goblet squat and dumbbells first, easy to learn.
 const FB_A: PredlozakDana = {
-  naziv: 'Cijelo tijelo A',
+  naziv: 'Full body A',
   slotovi: [gl(GOBLET), po(BUCICE_RAVNA), po(VESLANJE_BUCICA), po(RDL_BUCICE), po(ODRUCENJE), po(LIST)],
   trup: [tr(['dead_bug', 'plank']), tr(['bocni_plank', 'bird_dog'])]
 };
 const FB_B: PredlozakDana = {
-  naziv: 'Cijelo tijelo B',
+  naziv: 'Full body B',
   slotovi: [gl(PRESA), po(LAT), po(IZNAD), po(KOSI), po(STRAZNJA), po(BICEPS), po(TRICEPS), po(LIST_SJEDECI)],
   trup: [tr(['bird_dog', 'dead_bug']), tr(['pallof', 'bocni_plank'])]
 };
 const FB_C: PredlozakDana = {
-  naziv: 'Cijelo tijelo C',
+  naziv: 'Full body C',
   slotovi: [gl(GUZA), po(SPRAVA_PRSA), po(VESLANJE_SAJLA), po(FACE_PULL), po(CEKIC), po(LIST)],
   trup: [tr(['mcgill', 'dead_bug']), tr(['obrnuti_trbusnjaci', 'plank'])]
 };
@@ -97,29 +97,29 @@ const PULL: PredlozakDana = {
   trup: []
 };
 const NOGE_30: PredlozakDana = {
-  naziv: 'Noge i trbuh',
+  naziv: 'Legs and core',
   slotovi: [gl(HACK, 4), po(EKSTENZIJA, 2), sa(po(STRAZNJA, 2)), po(['adukcija'], 2)],
   trup: [tr(['podizanje_nogu', 'podizanje_koljena', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
 };
 const GORNJI: PredlozakDana = {
-  naziv: 'Gornji dio',
+  naziv: 'Upper',
   slotovi: [gl(BENCH, 4), po(ZGIBOVI, 3), po(KOSI, 2), po(VESLANJE_SAJLA, 2), po(ODRUCENJE_SPRAVA, 3), sa(po(CEKIC, 3)), po(FACE_PULL, 2), po(BICEPS_KOSA, 2), sa(po(TRICEPS_IZNAD, 2))],
   trup: []
 };
 const DONJI: PredlozakDana = {
-  naziv: 'Donji dio i trbuh',
+  naziv: 'Lower and core',
   slotovi: [gl(RDL, 4), po(EKSTENZIJA, 2), sa(po(STRAZNJA, 2)), po(LIST_SJEDECI, 3), po(VIS, 2)],
   trup: [tr(['trbusnjaci_sprava', 'dead_bug']), tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
 };
 
 // Upper and lower, 4 days: the two days above plus a second pair built on the other main lifts.
 const GORNJI_B: PredlozakDana = {
-  naziv: 'Gornji dio B',
+  naziv: 'Upper B',
   slotovi: [gl(VOJNICKI, 4), po(VESLANJE_OSLONAC, 3), po(SMITH_KOSI, 2), po(LAT, 2), po(ODRUCENJE_SAJLA, 3), po(TRICEPS, 2), po(BICEPS, 2)],
   trup: []
 };
 const DONJI_B: PredlozakDana = {
-  naziv: 'Donji dio i trbuh B',
+  naziv: 'Lower and core B',
   slotovi: [gl(CUCANJ, 4), po(GUZA, 3), po(STRAZNJA, 2), po(['adukcija'], 2), po(LIST, 3)],
   trup: [tr(['plank', 'dead_bug']), tr(['bocni_plank', 'pallof'])]
 };
@@ -136,7 +136,7 @@ const PULL_B: PredlozakDana = {
   trup: [tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci'])]
 };
 const NOGE: PredlozakDana = {
-  naziv: 'Noge',
+  naziv: 'Legs',
   slotovi: [gl(CUCANJ, 4), po(RDL, 3), po(PRESA, 3), po(STRAZNJA, 3), po(LIST_SJEDECI, 3)],
   trup: [tr(['trbusnjaci_sprava', 'dead_bug']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
 };
@@ -159,12 +159,12 @@ export interface Split {
 }
 
 export const SPLITOVI: Split[] = [
-  { id: 'fb2', naziv: 'Cijelo tijelo, 2 dana', dani: [FB_A, FB_B], opis: 'Za početnike i ljude s malo vremena' },
-  { id: 'fb3', naziv: 'Cijelo tijelo, 3 dana', dani: [FB_A, FB_B, FB_C], opis: 'Najbolji start za većinu ljudi' },
-  { id: 'ppl3', naziv: 'Push, Pull, Noge, 3 dana', dani: [PUSH_3, PULL_3, NOGE], opis: 'Svaki dan jedna skupina, sve jednom tjedno' },
-  { id: 'ul4', naziv: 'Gornji i donji dio, 4 dana', dani: [GORNJI, DONJI, GORNJI_B, DONJI_B], opis: 'Za srednje iskusne, sve dvaput tjedno' },
-  { id: 'pplul5', naziv: 'Push, Pull, Noge + Gornji i Donji, 5 dana', dani: [PUSH, PULL, NOGE_30, GORNJI, DONJI], opis: 'Kratki teški treninzi, za one s više vremena' },
-  { id: 'ppl6', naziv: 'Push, Pull, Noge dvaput, 6 dana', dani: [PUSH, PULL, NOGE, PUSH_B, PULL_B, { ...NOGE_30, naziv: 'Noge B' }], opis: 'Za iskusne' }
+  { id: 'fb2', naziv: 'Full body, 2 days', dani: [FB_A, FB_B], opis: 'For beginners and people short on time' },
+  { id: 'fb3', naziv: 'Full body, 3 days', dani: [FB_A, FB_B, FB_C], opis: 'The best start for most people' },
+  { id: 'ppl3', naziv: 'Push, Pull, Legs, 3 days', dani: [PUSH_3, PULL_3, NOGE], opis: 'One group a day, everything once a week' },
+  { id: 'ul4', naziv: 'Upper and lower, 4 days', dani: [GORNJI, DONJI, GORNJI_B, DONJI_B], opis: 'For intermediates, everything twice a week' },
+  { id: 'pplul5', naziv: 'Push, Pull, Legs + Upper and Lower, 5 days', dani: [PUSH, PULL, NOGE_30, GORNJI, DONJI], opis: 'Short, hard sessions, for those with more time' },
+  { id: 'ppl6', naziv: 'Push, Pull, Legs twice, 6 days', dani: [PUSH, PULL, NOGE, PUSH_B, PULL_B, { ...NOGE_30, naziv: 'Legs B' }], opis: 'For experienced lifters' }
 ];
 
 /** Every exercise id the templates name, so a test can catch a typo that would quietly drop a fallback. */
@@ -256,7 +256,7 @@ export function napraviPlan(p: ProfilPlana, vlastite: Vjezba[] = [], splitId?: s
     const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v);
     vjezbe.push({ vjezbaId: v.id, serije: 3, repMin, repMax });
   }
-  return { ...plan, trup: { naziv: 'Trup doma', vjezbe } };
+  return { ...plan, trup: { naziv: 'Home core', vjezbe } };
 }
 
 /** The plan's home core session: Nikola's own, about 12 minutes. */

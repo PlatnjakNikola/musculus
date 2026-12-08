@@ -103,9 +103,9 @@ export function najslabija(kategorije: Partial<Record<RangKategorija, RangKatego
   return v.reduce((a, b) => (b.info.bodovi < a.info.bodovi ? b : a));
 }
 
-const fmt = (n: number) => (Math.round(n * 2) / 2).toString().replace('.', ',');
+const fmt = (n: number) => (Math.round(n * 2) / 2).toString();
 /** Targets round up to the next half kilo, so doing exactly that is always enough. */
-const fmtGore = (n: number) => (Math.ceil(n * 2 - 1e-9) / 2).toString().replace('.', ',');
+const fmtGore = (n: number) => (Math.ceil(n * 2 - 1e-9) / 2).toString();
 
 /** What it takes to reach the next step in a category, in the terms of its best exercise. */
 export function kolikoFali(
@@ -121,11 +121,11 @@ export function kolikoFali(
   const potrebno = potrebnoZaBodove(v.standard, ciljBodovi, profil.spol, kilaza, dob(profil.godinaRodjenja));
   if (potrebno === null) return null;
   const zaVjezbu = potrebno / v.faktor;
-  if (v.tip === 'vrijeme') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Sad ${Math.round(rk.vrijednost)} s.` };
-  if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} ponavljanja. Sad ${Math.round(rk.vrijednost)}.` };
+  if (v.tip === 'vrijeme') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Now ${Math.round(rk.vrijednost)} s.` };
+  if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} reps. Now ${Math.round(rk.vrijednost)}.` };
   const zaPet = zaVjezbu / (1 + 5 / 30);
-  const poRuci = v.poRuci ? ' po bučici' : '';
-  return { cilj, tekst: `${v.naziv}: 1RM ${fmtGore(zaVjezbu)} kg${poRuci}, na primjer ${fmtGore(zaPet)} kg × 5. Sad ${fmt(rk.vrijednost)} kg.` };
+  const poRuci = v.poRuci ? ' per dumbbell' : '';
+  return { cilj, tekst: `${v.naziv}: 1RM ${fmtGore(zaVjezbu)} kg${poRuci}, for example ${fmtGore(zaPet)} kg × 5. Now ${fmt(rk.vrijednost)} kg.` };
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */

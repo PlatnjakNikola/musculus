@@ -62,11 +62,16 @@ export function dob(godinaRodjenja: number, sada = new Date()): number {
   return sada.getFullYear() - godinaRodjenja;
 }
 
-const MJESECI = ['siječnja', 'veljače', 'ožujka', 'travnja', 'svibnja', 'lipnja', 'srpnja', 'kolovoza', 'rujna', 'listopada', 'studenoga', 'prosinca'];
-const DANI = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
-export const DANI_KRATKO = ['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'];
+const MJESECI = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DANI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+/** Short weekday names, Monday first. */
+export const DANI_KRATKO = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
+/** "8 December", or "Tuesday, 8 December" with the weekday. */
 export function formatDatum(d: Date, sDanom = false): string {
-  const osnova = `${d.getDate()}. ${MJESECI[d.getMonth()]}`;
+  const osnova = `${d.getDate()} ${MJESECI[d.getMonth()]}`;
   return sDanom ? `${DANI[d.getDay()]}, ${osnova}` : osnova;
 }
+
+/** "8 Dec", for tight spaces like chart labels. */
+export const kratkiDatum = (d: Date): string => `${d.getDate()} ${MJESECI[d.getMonth()].slice(0, 3)}`;

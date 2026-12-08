@@ -17,7 +17,7 @@ import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
 
-const RAZGIBAVANJE = ['Vrat: polagani krugovi', 'Ramena: krugovi naprijed i natrag', 'Laktovi i zapešća: krugovi', 'Kukovi: krugovi u stoju', 'Koljena: lagani krugovi i polučučnjevi', 'Gležnjevi: krugovi'];
+const RAZGIBAVANJE = ['Neck: slow circles', 'Shoulders: circles forward and back', 'Elbows and wrists: circles', 'Hips: standing circles', 'Knees: gentle circles and half squats', 'Ankles: circles'];
 
 function useSat(): number {
   const [t, setT] = useState(Date.now());
@@ -261,7 +261,7 @@ export function Trening() {
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
               {opisSerije(s, v!, true)}{s.ocjena && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {OCJENA_NAZIV[s.ocjena]}</span>}
             </button>
-          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v!.tip === 'ponavljanja' ? `${unos.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (pomoć ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
+          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v!.tip === 'ponavljanja' ? `${unos.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
         </td>
         <td style={{ textAlign: 'right' }}>
           {s ? <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
@@ -274,16 +274,16 @@ export function Trening() {
   return (
     <main className="ekran bez-nav" style={{ gap: 14 }}>
       <header className="red razmak">
-        <button type="button" className="ikona-gumb" aria-label="Natrag na Danas, trening ostaje otvoren" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={20} /></button>
+        <button type="button" className="ikona-gumb" aria-label="Back to Today, the workout stays open" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={20} /></button>
         <div className="stup" style={{ alignItems: 'center', gap: 0 }}>
           <span style={{ fontWeight: 600, fontSize: 14 }}>{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? ` · ${MJESTA.find(([m]) => m === t.mjesto)?.[1].toLowerCase()}` : ''}</span>
-          <span className="sporedno tablicni" aria-label="Trajanje treninga">{formatVrijeme(proteklo)}</span>
+          <span className="sporedno tablicni" aria-label="Workout time">{formatVrijeme(proteklo)}</span>
         </div>
-        <button type="button" className="gumb mali" onClick={() => setSheet('zavrsi')}>Završi</button>
+        <button type="button" className="gumb mali" onClick={() => setSheet('zavrsi')}>Finish</button>
       </header>
 
       {t.vjezbe.length > 0 && (
-        <button type="button" onClick={() => setSheet('popis')} aria-label={`Vježba ${idx + 1} od ${t.vjezbe.length}, prikaži sve`}
+        <button type="button" onClick={() => setSheet('popis')} aria-label={`Exercise ${idx + 1} of ${t.vjezbe.length}, show all`}
           style={{ display: 'grid', gridTemplateColumns: `repeat(${t.vjezbe.length}, minmax(0, 1fr))`, gap: 4, background: 'none', border: 0, padding: '20px 0', margin: '-14px 0' }}>
           {t.vjezbe.map((x, i) => {
             const gotova = ove.some((s) => s.vjezbaId === x.vjezbaId && !s.zagrijavanje);
@@ -294,51 +294,51 @@ export function Trening() {
 
       {!pripremaGotova && (
         <section className="kartica uska">
-          <span className="oznaka plava">Prije prve serije</span>
+          <span className="oznaka plava">Before your first set</span>
           <label className="red" style={{ minHeight: 44 }}>
             <input type="checkbox" checked={t.zagrijavanje} onChange={(e) => azurirajTrening(t.id!, { zagrijavanje: e.target.checked })} style={{ width: 22, height: 22 }} />
-            <span><strong>Zagrijavanje 5 min</strong> <span className="sporedno">bicikl, traka ili brzi hod</span></span>
+            <span><strong>Warm-up 5 min</strong> <span className="sporedno">bike, treadmill or brisk walk</span></span>
           </label>
           <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
             <input type="checkbox" checked={t.zglobovi} onChange={(e) => azurirajTrening(t.id!, { zglobovi: e.target.checked })} style={{ width: 22, height: 22, marginTop: 2 }} />
             <span className="stup" style={{ gap: 2 }}>
-              <strong>Razgibavanje zglobova</strong>
+              <strong>Joint mobility</strong>
               <span className="sporedno">{RAZGIBAVANJE.join(' · ')}</span>
             </span>
           </label>
-          <span className="sporedno mali">Oboje zajedno donosi +20 XP.</span>
+          <span className="sporedno mali">Both together earn +20 XP.</span>
         </section>
       )}
 
       {!v || !pv ? (
         <section className="kartica prazno">
-          <p>Još nema vježbi u ovom treningu.</p>
-          <button type="button" className="gumb glavni" onClick={() => setSheet('dodaj')}><Ikona ime="plus" />Dodaj vježbu</button>
+          <p>No exercises in this workout yet.</p>
+          <button type="button" className="gumb glavni" onClick={() => setSheet('dodaj')}><Ikona ime="plus" />Add exercise</button>
         </section>
       ) : (
         <>
           <section className="stup" style={{ gap: 6 }}>
             <div className="red razmak">
-              <span className="sporedno">Vježba {idx + 1} od {t.vjezbe.length}</span>
+              <span className="sporedno">Exercise {idx + 1} of {t.vjezbe.length}</span>
               <span className="red" style={{ gap: 14 }}>
                 {/* Machine taken, or just something else today: any exercise, and the sets go under it. */}
-                <button type="button" className="tekst-gumb mali" onClick={() => setSheet('zamijeni')}>Zamijeni</button>
+                <button type="button" className="tekst-gumb mali" onClick={() => setSheet('zamijeni')}>Swap</button>
                 <button type="button" className="tekst-gumb mali red" style={{ color: 'var(--reward)', gap: 4 }} onClick={() => { setBolZglob(null); setSheet('bol'); }}>
-                  <Ikona ime="bol" velicina={18} />Nešto boli?
+                  <Ikona ime="bol" velicina={18} />Something hurts?
                 </button>
               </span>
             </div>
             <h1 style={{ fontSize: 28 }}>{v.naziv}</h1>
             <div className="red" style={{ flexWrap: 'wrap', fontSize: 14, color: 'var(--text2)' }}>
-              <span>{pv.serije} serije · {v.tip === 'vrijeme' ? 'drži što dulje' : `${pv.repMin}–${pv.repMax} ponavljanja`}{v.poRuci ? ' · kg po bučici' : ''}</span>
+              <span>{mn(pv.serije, 'set')} · {v.tip === 'vrijeme' ? 'hold as long as you can' : `${pv.repMin}–${pv.repMax} reps`}{v.poRuci ? ' · kg per dumbbell' : ''}</span>
               {kat && (
                 <span className="red" style={{ gap: 4, padding: '2px 8px 2px 4px', borderRadius: 999, background: 'var(--chip)', color: BOJA_RANGA[kat.info.rang], fontSize: 12, fontWeight: 600 }}>
                   <RankIcon rang={kat.info.rang} size={18} />{KATEGORIJE_NAZIVI[kat.kategorija]} · {kat.info.naziv}
                 </span>
               )}
             </div>
-            {superserija.length > 0 && <span className="oznaka plava">Superserija s: {superserija.join(', ')}</span>}
-            {imaDrop(pv, v) && <span className="sporedno" style={{ fontSize: 14 }}>Nakon zadnje serije ide drop serija: oko 20 % manje, do otkaza.</span>}
+            {superserija.length > 0 && <span className="oznaka plava">Superset with: {superserija.join(', ')}</span>}
+            {imaDrop(pv, v) && <span className="sporedno" style={{ fontSize: 14 }}>After the last set comes a drop set: about 20% lighter, to failure.</span>}
             {savjet && <p className="sporedno">{savjet.poruka}</p>}
           </section>
 
@@ -346,34 +346,34 @@ export function Trening() {
             <section className="kartica uska" role="note" style={{ gap: 4, borderColor: 'var(--reward)' }}>
               <strong className="red" style={{ gap: 6, fontSize: 14, color: 'var(--reward)' }}><Ikona ime="bol" velicina={16} />{napomena.naslov}</strong>
               <span style={{ fontSize: 14 }}>{napomena.tekst}</span>
-              <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }} onClick={() => sakrijSavjet(v.id)}>Više ne prikazuj za ovu vježbu</button>
+              <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }} onClick={() => sakrijSavjet(v.id)}>Don't show again for this exercise</button>
             </section>
           )}
 
           <table className="serije">
             <thead>
-              <tr><th style={{ width: 52 }}>Serija</th><th>Prošli put</th><th>Danas</th><th style={{ width: 44 }}><span className="sr">Gotovo</span></th></tr>
+              <tr><th style={{ width: 52 }}>Set</th><th>Last time</th><th>Today</th><th style={{ width: 44 }}><span className="sr">Done</span></th></tr>
             </thead>
             <tbody>
               {serijeVjezbe.filter((s) => s.zagrijavanje).map((s) => (
                 <tr key={s.id}>
-                  <td><span className="zag-oznaka">Z</span></td>
+                  <td><span className="zag-oznaka">W</span></td>
                   <td className="sporedno">–</td>
                   <td><button type="button" onClick={() => urediSeriju(s)} style={{ background: 'none', border: 0, padding: 0, color: 'var(--text2)', minHeight: 44 }}>{opisSerije(s, v, true)}</button></td>
-                  <td style={{ textAlign: 'right' }}><span className="sporedno mali">zagr.</span></td>
+                  <td style={{ textAlign: 'right' }}><span className="sporedno mali">warm-up</span></td>
                 </tr>
               ))}
-              {Array.from({ length: brojRedova }, (_, i) => redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Uredi seriju ${i + 1}`, iduca === 'radna' && i === normalne.length))}
-              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Uredi drop seriju', !x))}
+              {Array.from({ length: brojRedova }, (_, i) => redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Edit set ${i + 1}`, iduca === 'radna' && i === normalne.length))}
+              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x))}
             </tbody>
           </table>
 
           {zadnja && !uredi && (
-            <div className="red" role="group" aria-label="Kako je bilo?" style={{ gap: 6, flexWrap: 'wrap' }}>
-              <span className="sporedno" style={{ marginRight: 4 }}>Kako je bilo{zadnjaDrugdje ? ` (${zadnjaDrugdje})` : ''}?</span>
+            <div className="red" role="group" aria-label="How did it feel?" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <span className="sporedno" style={{ marginRight: 4 }}>How did it feel{zadnjaDrugdje ? ` (${zadnjaDrugdje})` : ''}?</span>
               {(['lako', 'taman', 'tesko'] as Ocjena[]).map((o) => (
                 <button key={o} type="button" className="cip" aria-pressed={zadnjaOcjena === o} onClick={() => ocijeni(o)}>
-                  {o === 'lako' ? 'Lako' : o === 'taman' ? 'Taman' : 'Teško'}
+                  {o === 'lako' ? 'Easy' : o === 'taman' ? 'Just right' : 'Hard'}
                 </button>
               ))}
             </div>
@@ -382,36 +382,36 @@ export function Trening() {
           {!unosVidljiv && (
             <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
-              <span style={{ flex: 1 }}>Sve serije su gotove.</span>
-              <button type="button" className="gumb mali" onClick={() => setDodatne(dodatne + 1)}><Ikona ime="plus" velicina={16} />Dodaj seriju</button>
+              <span style={{ flex: 1 }}>All sets done.</span>
+              <button type="button" className="gumb mali" onClick={() => setDodatne(dodatne + 1)}><Ikona ime="plus" velicina={16} />Add set</button>
             </section>
           )}
 
           {unosVidljiv && (<>
           <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
-              <label className="unos"><span>Pomoć (kg)</span>
-                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="bez" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace('.', ',').slice(0, 5) })} />
+              <label className="unos"><span>Assistance (kg)</span>
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="none" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) })} />
               </label>
             )}
             {v.tip === 'kg' && (
-              <label className="unos"><span>Kilaža (kg{v.poRuci ? ', po bučici' : ''})</span>
-                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder="0" onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace('.', ',').slice(0, 6) })} />
+              <label className="unos"><span>Weight (kg{v.poRuci ? ', per dumbbell' : ''})</span>
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder="0" onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
             {v.tip !== 'vrijeme' && (
-              <label className="unos"><span>Ponavljanja</span>
+              <label className="unos"><span>Reps</span>
                 <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder="0" onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
               </label>
             )}
             {v.tip === 'vrijeme' && (
               <div className="red" style={{ alignItems: 'stretch' }}>
-                <label className="unos" style={{ flex: 1 }}><span>Sekunde</span>
+                <label className="unos" style={{ flex: 1 }}><span>Seconds</span>
                   <input type="text" inputMode="numeric" autoComplete="off" value={stoperica ? String(sekundeStoperice()) : unos.sek} readOnly={!!stoperica} placeholder="0" onChange={(e) => setUnos({ ...unos, sek: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
                 </label>
                 <button type="button" className="gumb mekan" style={{ minWidth: 110 }} onClick={() => {
                   if (stoperica) { setUnos({ ...unos, sek: String(sekundeStoperice()) }); setStoperica(null); } else setStoperica(Date.now());
-                }}>{stoperica ? 'Stani' : 'Štoperica'}</button>
+                }}>{stoperica ? 'Stop' : 'Stopwatch'}</button>
               </div>
             )}
           </div>
@@ -419,11 +419,11 @@ export function Trening() {
             {(iduca === 'radna' || uredi) ? (
               <label className="red" style={{ minHeight: 44 }}>
                 <input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} style={{ width: 20, height: 20 }} />
-                <span>Zagrijavajuća serija <span className="sporedno">(ne ulazi u rang)</span></span>
+                <span>Warm-up set <span className="sporedno">(doesn't count for rank)</span></span>
               </label>
-            ) : <span className="sporedno">Drop serija: lakše i do otkaza.</span>}
+            ) : <span className="sporedno">Drop set: lighter, to failure.</span>}
             {uredi && (
-              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Obriši</button>
+              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Delete</button>
             )}
           </div>
           </>)}
@@ -432,18 +432,18 @@ export function Trening() {
             <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} aria-live="polite">
               <span style={{ color: 'var(--primary)' }}><Ikona ime="stoperica" /></span>
               <div className="stup" style={{ flex: 1, gap: 6 }}>
-                <span>{odmorPreostalo > 0 ? <><strong className="tablicni">{formatVrijeme(odmorPreostalo)}</strong> <span className="sporedno">odmora</span></> : <strong>Odmor gotov, idemo</strong>}</span>
+                <span>{odmorPreostalo > 0 ? <><strong className="tablicni">{formatVrijeme(odmorPreostalo)}</strong> <span className="sporedno">rest</span></> : <strong>Rest's over, let's go</strong>}</span>
                 <div className="traka"><span style={{ width: `${odmorPreostalo > 0 ? (odmorPreostalo / odmorUkupno) * 100 : 0}%` }} /></div>
               </div>
-              <button type="button" className="gumb mali" onClick={() => setOdmorDo(null)}>{odmorPreostalo > 0 ? 'Preskoči' : 'Zatvori'}</button>
+              <button type="button" className="gumb mali" onClick={() => setOdmorDo(null)}>{odmorPreostalo > 0 ? 'Skip' : 'Close'}</button>
             </section>
           )}
 
           <div className="red razmak">
-            <button type="button" className="gumb mali" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={16} />Prethodna</button>
+            <button type="button" className="gumb mali" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={16} />Previous</button>
             {zadnjaVjezba
-              ? <button type="button" className="gumb mali" onClick={() => setSheet('dodaj')}><Ikona ime="plus" velicina={16} />Dodaj vježbu</button>
-              : <button type="button" className="gumb mali" onClick={() => setIdx(idx + 1)}>Sljedeća<Ikona ime="strelica" velicina={16} /></button>}
+              ? <button type="button" className="gumb mali" onClick={() => setSheet('dodaj')}><Ikona ime="plus" velicina={16} />Add exercise</button>
+              : <button type="button" className="gumb mali" onClick={() => setIdx(idx + 1)}>Next<Ikona ime="strelica" velicina={16} /></button>}
           </div>
 
         </>
@@ -453,21 +453,21 @@ export function Trening() {
         <div className="dno">
           {unosVidljiv ? (
             <button type="button" className="gumb glavni" disabled={!valjano || spremam} onClick={spremi}>
-              {uredi ? 'Spremi promjenu' : zag ? 'Spremi zagrijavajuću seriju' : iduca === 'drop' ? 'Završi drop seriju' : 'Završi seriju'}
+              {uredi ? 'Save change' : zag ? 'Save warm-up set' : iduca === 'drop' ? 'Finish drop set' : 'Finish set'}
             </button>
           ) : (
-            <button type="button" className="gumb glavni" onClick={dalje}>{sveGotovo ? 'Završi trening' : 'Sljedeća vježba'}</button>
+            <button type="button" className="gumb glavni" onClick={dalje}>{sveGotovo ? 'Finish workout' : 'Next exercise'}</button>
           )}
           <span className="sporedno" style={{ textAlign: 'center' }}>
-            {uredi ? <button type="button" className="tekst-gumb" onClick={prekiniUredivanje}>Odustani od uređivanja</button>
-              : sljedeca ? `Sljedeće: ${sljedeca.naziv}` : 'Zadnja vježba. Nakon zadnje serije otvara se kraj treninga.'}
+            {uredi ? <button type="button" className="tekst-gumb" onClick={prekiniUredivanje}>Cancel editing</button>
+              : sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise. Its last set opens the end of the workout.'}
           </span>
         </div>
       )}
 
       {sheet === 'bol' && v && (
-        <Sheet naslov="Nešto boli?" onZatvori={() => setSheet(null)}>
-          <p className="sporedno">Gdje boli? Zamijenit ćemo {v.naziv.toLowerCase()} vježbom iz iste skupine koja to mjesto manje opterećuje.</p>
+        <Sheet naslov="Something hurts?" onZatvori={() => setSheet(null)}>
+          <p className="sporedno">Where does it hurt? We'll swap {v.naziv} for an exercise from the same group that's easier on that spot.</p>
           <div className="cipovi">
             {ZGLOBOVI.map(([z, n]) => <button key={z} type="button" className="cip" aria-pressed={bolZglob === z} onClick={() => setBolZglob(z)}>{n}</button>)}
           </div>
@@ -475,26 +475,26 @@ export function Trening() {
             const opcije = zamjene(v.id, kontekst, t.vjezbe.map((x) => x.vjezbaId), bolZglob).slice(0, 4);
             const neOpterecuje = !v.opterecuje.includes(bolZglob);
             return opcije.length ? (<>
-              {neOpterecuje && <p className="sporedno">{v.naziv} inače ne opterećuje to mjesto puno. Ako boli i ovdje, smanji kilažu ili preskoči vježbu.</p>}
+              {neOpterecuje && <p className="sporedno">{v.naziv} doesn't usually load that spot much. If it hurts here too, lower the weight or skip the exercise.</p>}
               <ul className="popis kartica" style={{ padding: '4px 16px' }}>
                 {opcije.map((o) => (
                   <li key={o.id}>
                     <button type="button" className="popis-red" onClick={async () => { await zamijeniVjezbu(t, v.id, o.id); setSheet(null); }}>
-                      <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.standard ? 'Ulazi u rang' : 'Ne ulazi u rang'}</span></span>
+                      <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.standard ? 'Counts for rank' : 'Doesn\'t count for rank'}</span></span>
                       <Ikona ime="strelica" velicina={18} />
                     </button>
                   </li>
                 ))}
               </ul>
-            </>) : <p className="sporedno">Za ovu opremu nema dobre zamjene. Preskoči vježbu danas.</p>;
+            </>) : <p className="sporedno">There's no good swap with this equipment. Skip the exercise today.</p>;
           })()}
-          <button type="button" className="gumb" onClick={() => { setSheet(null); if (!zadnjaVjezba) setIdx(idx + 1); }}>Preskoči ovu vježbu danas</button>
-          <p className="sporedno mali">Ako bol ne prolazi ili je oštra, prekini trening i javi se liječniku ili fizioterapeutu.</p>
+          <button type="button" className="gumb" onClick={() => { setSheet(null); if (!zadnjaVjezba) setIdx(idx + 1); }}>Skip this exercise today</button>
+          <p className="sporedno mali">If the pain doesn't go away or is sharp, stop the workout and see a doctor or physiotherapist.</p>
         </Sheet>
       )}
 
       {sheet === 'popis' && (
-        <Sheet naslov="Vježbe u treningu" onZatvori={() => setSheet(null)}>
+        <Sheet naslov="Exercises in this workout" onZatvori={() => setSheet(null)}>
           <ul className="popis kartica" style={{ padding: '4px 16px' }}>
             {t.vjezbe.map((x, i) => {
               const gotove = ove.filter((s) => s.vjezbaId === x.vjezbaId && !s.zagrijavanje).length;
@@ -508,36 +508,36 @@ export function Trening() {
               );
             })}
           </ul>
-          <button type="button" className="gumb" onClick={() => setSheet('dodaj')}><Ikona ime="plus" />Dodaj vježbu</button>
+          <button type="button" className="gumb" onClick={() => setSheet('dodaj')}><Ikona ime="plus" />Add exercise</button>
         </Sheet>
       )}
 
       {sheet === 'dodaj' && (
-        <BiracVjezbe naslov="Dodaj vježbu" oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
+        <BiracVjezbe naslov="Add exercise" oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
           onOdaberi={async (x) => { await dodajVjezbuUTrening(t, x.id, x.raspon); setIdx(t.vjezbe.length); setSheet(null); }} />
       )}
 
       {sheet === 'zamijeni' && v && (
-        <BiracVjezbe naslov={`Umjesto: ${v.naziv}`} trenutna={v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
+        <BiracVjezbe naslov={`Instead of: ${v.naziv}`} trenutna={v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
           onOdaberi={async (x) => { await zamijeniVjezbu(t, v.id, x.id); setSheet(null); }} />
       )}
 
       {sheet === 'zavrsi' && (
-        <Sheet naslov="Završi trening?" onZatvori={() => setSheet(null)}>
+        <Sheet naslov="Finish workout?" onZatvori={() => setSheet(null)}>
           {ove.length === 0 ? (
             <>
-              <p className="sporedno">Još nema nijedne serije. Možeš odustati, ništa se neće spremiti.</p>
-              <button type="button" className="gumb opasan" onClick={obrisi}>Odustani od treninga</button>
+              <p className="sporedno">No sets yet. You can discard the workout and nothing will be saved.</p>
+              <button type="button" className="gumb opasan" onClick={obrisi}>Discard workout</button>
             </>
           ) : (
             <>
-              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'radna serija', 'radne serije', 'radnih serija')} u {formatVrijeme(proteklo)}.</p>
+              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'working set')} in {formatVrijeme(proteklo)}.</p>
               <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
                 <input type="checkbox" checked={t.istezanje} onChange={(e) => azurirajTrening(t.id!, { istezanje: e.target.checked })} style={{ width: 22, height: 22 }} />
-                <span><strong>Istezanje 5 min</strong> <span className="sporedno">prednji dio kuka, stražnja loža, prsa</span></span>
+                <span><strong>Stretching 5 min</strong> <span className="sporedno">hip flexors, hamstrings, chest</span></span>
               </label>
-              <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Završi i pogledaj bodove</button>
-              <button type="button" className="gumb opasan" onClick={() => { if (confirm('Obrisati cijeli trening sa svim serijama?')) obrisi(); }}>Obriši trening</button>
+              <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Finish and see points</button>
+              <button type="button" className="gumb opasan" onClick={() => { if (confirm('Delete the whole workout with all its sets?')) obrisi(); }}>Delete workout</button>
             </>
           )}
         </Sheet>

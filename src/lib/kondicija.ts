@@ -20,9 +20,9 @@ const PRAGOVI: Record<Spol, Record<TipTesta, number[]>> = {
 };
 
 export const TEST_NAZIVI: Record<TipTesta, string> = {
-  milja: '1 milja (1609 m)',
+  milja: '1 mile (1609 m)',
   '5km': '5 km',
-  sklekovi: 'Sklekovi do otkaza'
+  sklekovi: 'Max push-ups'
 };
 
 /** Running times are allowed to get a little slower with age. */
@@ -60,8 +60,8 @@ export function parseVrijeme(tekst: string): number | null {
 
 /** Catches typos before they turn into a rank: nobody runs faster than the world record. */
 export function provjeriTest(tip: TipTesta, vrijednost: number | null | undefined): string | null {
-  if (!vrijednost || !(vrijednost > 0)) return tip === 'sklekovi' ? 'Upiši broj sklekova.' : 'Upiši vrijeme kao minute:sekunde, npr. 25:40.';
-  if (tip === 'sklekovi') return vrijednost <= 200 && Number.isInteger(vrijednost) ? null : 'Provjeri broj sklekova.';
+  if (!vrijednost || !(vrijednost > 0)) return tip === 'sklekovi' ? 'Enter the number of push-ups.' : 'Enter the time as minutes:seconds, e.g. 25:40.';
+  if (tip === 'sklekovi') return vrijednost <= 200 && Number.isInteger(vrijednost) ? null : 'Check the number of push-ups.';
   const [min, max] = tip === 'milja' ? [220, 1800] : [750, 5400];
-  return vrijednost >= min && vrijednost <= max ? null : 'To vrijeme nije moguće, provjeri ga.';
+  return vrijednost >= min && vrijednost <= max ? null : 'That time isn\'t possible, check it.';
 }

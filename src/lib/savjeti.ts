@@ -2,21 +2,21 @@ import { zglobProblema } from '../data/vjezbe';
 import type { Problem, Vjezba, Zglob } from '../types';
 
 const MJESTO: Record<Zglob, string> = {
-  koljeno: 'koljena', ledja: 'donja leđa', kuk: 'kukove', gleznjac: 'gležnjeve', rame: 'ramena', lakat: 'laktove', zapesce: 'zapešća'
+  koljeno: 'knees', ledja: 'lower back', kuk: 'hips', gleznjac: 'ankles', rame: 'shoulders', lakat: 'elbows', zapesce: 'wrists'
 };
 
 /** What a coach would say before the first set, per joint. */
 const SAVJET: Record<Zglob, string> = {
-  koljeno: 'Kreni lakšom kilažom, spuštaj se polako i samo do dubine bez boli. Koljena prate smjer prstiju.',
-  ledja: 'Prije svakog ponavljanja zategni trbuh i drži leđa ravno. Kilaža s kojom ti ostanu 2 do 3 ponavljanja u rezervi.',
-  kuk: 'Spuštaj se samo do dubine bez boli, kontrolirano i bez trzaja na dnu.',
-  gleznjac: 'Cijelo stopalo na podu, sporo gore i dolje. Ako steže, smanji raspon pokreta.',
-  rame: 'Laktovi malo bliže tijelu, bez naglog spuštanja. Radije lakše i više ponavljanja.',
-  lakat: 'Lakša kilaža i sporiji spust, a na vrhu ne zaključavaj lakat do kraja.',
-  zapesce: 'Zapešće drži ravno, u liniji s podlakticom. Kod sklekova pomaže oslonac na šake ili ručke.'
+  koljeno: 'Go lighter, lower slowly and only as deep as you can without pain. Knees track over your toes.',
+  ledja: 'Brace your abs before every rep and keep your back straight. Pick a weight that leaves 2 to 3 reps in reserve.',
+  kuk: 'Go only as deep as you can without pain, under control and without bouncing at the bottom.',
+  gleznjac: 'Keep your whole foot on the floor, slow up and down. If it feels tight, shorten the range of motion.',
+  rame: 'Keep your elbows a little closer to your body and don\'t drop the weight. Better lighter with more reps.',
+  lakat: 'Use a lighter weight and lower it slowly, and don\'t fully lock out your elbows at the top.',
+  zapesce: 'Keep your wrist straight, in line with your forearm. For push-ups, resting on your fists or on handles helps.'
 };
 
-const spoji = (dijelovi: string[]) => (dijelovi.length < 2 ? dijelovi.join('') : `${dijelovi.slice(0, -1).join(', ')} i ${dijelovi.at(-1)}`);
+const spoji = (dijelovi: string[]) => (dijelovi.length < 2 ? dijelovi.join('') : `${dijelovi.slice(0, -1).join(', ')} and ${dijelovi.at(-1)}`);
 
 export interface Napomena {
   naslov: string;
@@ -41,14 +41,14 @@ export function napomenaZaVjezbu(v: Vjezba, problemi: Problem[]): Napomena | nul
     const d = problemi.includes('koljeno_d');
     if (l !== d) {
       dijelovi.push(v.jednostrano
-        ? `Kreni ${l ? 'lijevom' : 'desnom'} nogom, a ${l ? 'desnom' : 'lijevom'} napravi isto toliko ponavljanja, ne više.`
-        : `Pazi da težinu ne prebacuješ na ${l ? 'desnu' : 'lijevu'} nogu.`);
+        ? `Start with your ${l ? 'left' : 'right'} leg, then do the same reps on the ${l ? 'right' : 'left'}, no more.`
+        : `Don't shift the weight onto your ${l ? 'right' : 'left'} leg.`);
     }
   }
-  if (jako.length) dijelovi.push('Ako zaboli, stisni "Nešto boli?" i zamijeni je.');
+  if (jako.length) dijelovi.push('If it hurts, tap "Something hurts?" and swap it.');
 
   return {
-    naslov: `${jako.length ? 'Jače' : 'Malo'} opterećuje ${spoji(zglobovi.map((z) => MJESTO[z]))}`,
+    naslov: `${jako.length ? 'Hard on' : 'Some strain on'} your ${spoji(zglobovi.map((z) => MJESTO[z]))}`,
     tekst: dijelovi.join(' ')
   };
 }

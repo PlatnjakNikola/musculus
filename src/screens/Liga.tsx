@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
-import { dodajDane, kljucTjedna, pocetakTjedna } from '../lib/vrijeme';
+import { dodajDane, kljucTjedna, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 
 const LIGE = [
   ['Mouse', 'var(--bronze)'], ['Rabbit', 'var(--silver)'], ['Fox', 'var(--gold)'],
@@ -27,44 +27,44 @@ export function Liga() {
 
   return (
     <main className="ekran">
-      <h1>Liga</h1>
-      <div className="segmenti" role="tablist" aria-label="Vrsta lige">
-        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Tjedna liga</button>
-        <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Snaga (DOTS)</button>
+      <h1>League</h1>
+      <div className="segmenti" role="tablist" aria-label="League type">
+        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Weekly league</button>
+        <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>
       </div>
 
       {kartica === 'tjedna' && (
         <>
           <section className="kartica">
             <div className="red razmak">
-              <span className="sporedno mali">Ovaj tjedan</span>
-              <span className="sporedno mali">{preostaloDana === 1 ? 'Zadnji dan' : `Još ${preostaloDana} dana`}</span>
+              <span className="sporedno mali">This week</span>
+              <span className="sporedno mali">{preostaloDana === 1 ? 'Last day' : `${preostaloDana} days left`}</span>
             </div>
             <span className="broj" style={{ fontSize: 36, color: 'var(--reward)' }}>{pr.xpOvajTjedan} XP</span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 96 }} role="img" aria-label={`XP zadnjih 8 tjedana: ${tjedni.map((t) => t.xp).join(', ')}`}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(8, minmax(0, 1fr))', gap: 6, alignItems: 'end', height: 96 }} role="img" aria-label={`XP over the last 8 weeks: ${tjedni.map((t) => t.xp).join(', ')}`}>
               {tjedni.map((t, i) => (
                 <div key={i} className="stup" style={{ gap: 4, alignItems: 'center', justifyContent: 'flex-end', height: '100%' }}>
                   <span style={{ width: '100%', maxWidth: 28, height: `${Math.max(4, (t.xp / max) * 76)}px`, borderRadius: 6, background: t.ovaj ? 'var(--reward)' : 'var(--primary)', opacity: t.ovaj ? 1 : 0.35 + (i / 7) * 0.4 }} />
-                  <span className="sporedno" style={{ fontSize: 10 }}>{t.od.getDate()}.{t.od.getMonth() + 1}.</span>
+                  <span className="sporedno" style={{ fontSize: 10 }}>{kratkiDatum(t.od)}</span>
                 </div>
               ))}
             </div>
-            <span className="sporedno mali">{najbolji > 0 ? `Najbolji tjedan zadnja 2 mjeseca: ${najbolji} XP.` : 'Svaki trening, zagrijavanje, trup blok i rekord donose XP.'}</span>
+            <span className="sporedno mali">{najbolji > 0 ? `Best week in the last 2 months: ${najbolji} XP.` : 'Every workout, warm-up, core block and PR earns XP.'}</span>
           </section>
 
           <section className="kartica">
-            <h2 style={{ fontSize: 18 }}>Kako radi liga</h2>
+            <h2 style={{ fontSize: 18 }}>How the league works</h2>
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>
               {LIGE.map(([n, boja], i) => (
                 <li key={n} className="red" style={{ gap: 10 }}>
                   <span style={{ width: 12, height: 12, borderRadius: '50%', background: boja }} />
                   <span style={{ fontWeight: i === 0 ? 700 : 500 }}>{n}</span>
-                  {i === 0 && <span className="sporedno mali">svi kreću ovdje</span>}
+                  {i === 0 && <span className="sporedno mali">everyone starts here</span>}
                 </li>
               ))}
             </ol>
-            <p className="sporedno" style={{ fontSize: 14 }}>Svaki tjedan te spoji s oko 20 ljudi sličnog ritma. Prvih 5 po XP-u ide ligu gore, zadnjih 5 dolje. XP ima dnevni maksimum, pa pobjeđuje redovitost, a ne tko više sati provede u teretani.</p>
-            <span className="oznaka plava">Stiže s korisničkim računima</span>
+            <p className="sporedno" style={{ fontSize: 14 }}>Every week you're matched with about 20 people who train at a similar pace. The top 5 by XP move up a league, the bottom 5 move down. XP has a daily max, so consistency wins, not whoever spends the most hours in the gym.</p>
+            <span className="oznaka plava">Coming with user accounts</span>
           </section>
         </>
       )}
@@ -74,22 +74,22 @@ export function Liga() {
           <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={52} />}
             <div className="stup" style={{ gap: 4 }}>
-              <span className="sporedno mali">Tvoji DOTS bodovi</span>
+              <span className="sporedno mali">Your DOTS score</span>
               <span className="broj" style={{ fontSize: 32 }}>{dots ? Math.round(dots) : '–'}</span>
               {pr.ukupno && <span style={{ fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}>{pr.ukupno.naziv}</span>}
             </div>
           </section>
           <p className="sporedno" style={{ fontSize: 14 }}>
-            DOTS je zbroj procijenjenog 1RM u benchu, čučnju i mrtvom, izjednačen za tjelesnu kilažu. Tako se lakši i teži ljudi mogu pošteno usporediti. Muškarci i žene se rangiraju odvojeno, a tvoja kilaža se nikome ne prikazuje.
+            DOTS is your estimated 1RM in the bench, squat and deadlift added up and adjusted for bodyweight, so lighter and heavier people can be compared fairly. Men and women are ranked separately, and your bodyweight is never shown to anyone.
           </p>
-          {!dots && <p className="sporedno" style={{ fontSize: 14 }}>Za DOTS trebaš kilažu i rezultat u sve tri vježbe (bench, čučanj i mrtvo, ili njihove varijante) u zadnjih 12 tjedana.</p>}
+          {!dots && <p className="sporedno" style={{ fontSize: 14 }}>For DOTS you need your bodyweight and a result in all three lifts (bench, squat and deadlift, or their variations) in the last 12 weeks.</p>}
           {dots && (
             <section className="kartica">
-              <span className="sporedno mali">Grubo, gdje si</span>
-              <span style={{ fontSize: 15 }}>{dots < 200 ? 'Početak. Većina rekreativaca je između 200 i 300.' : dots < 300 ? 'Tipičan rekreativac koji redovito trenira.' : dots < 400 ? 'Jako dobro, iznad većine u teretani.' : 'Natjecateljska razina.'}</span>
+              <span className="sporedno mali">Roughly where you stand</span>
+              <span style={{ fontSize: 15 }}>{dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : dots < 300 ? 'A typical recreational lifter who trains regularly.' : dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
             </section>
           )}
-          <span className="oznaka plava">Ljestvica prijatelja i grada stiže s računima</span>
+          <span className="oznaka plava">Friends and city leaderboards come with accounts</span>
         </>
       )}
     </main>

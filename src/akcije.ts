@@ -74,7 +74,7 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
   });
 }
 
-/** Stops showing the joint tip for one exercise. Postavke can bring them all back. */
+/** Stops showing the joint tip for one exercise. Settings can bring them all back. */
 export async function sakrijSavjet(vjezbaId: string): Promise<void> {
   await db.transaction('rw', db.profil, async () => {
     const skriveni = (await db.profil.get('ja'))?.skriveniSavjeti ?? [];
@@ -111,7 +111,7 @@ export async function zapocniTrening(danIndex: number | 'trup' | null, mjesto?: 
     const trup = danIndex === 'trup' && !!dan;
     return (await db.treninzi.add({
       datum: sad(),
-      danNaziv: dan?.naziv ?? 'Slobodni trening',
+      danNaziv: dan?.naziv ?? 'Free workout',
       izPlana: !!dan,
       ...(trup ? { vrsta: 'trup' as const, mjesto: profil?.drugoMjesto } : drugdje ? { mjesto: drugdje } : {}),
       vjezbe: dan ? dan.vjezbe.map((v) => ({ ...v })) : [],
@@ -298,7 +298,7 @@ export async function napraviKopiju(): Promise<Blob> {
   return new Blob([JSON.stringify(kopija)], { type: 'application/json' });
 }
 
-/** Remembers when the user last saved a backup, for the reminder on Danas. */
+/** Remembers when the user last saved a backup, for the reminder on Today. */
 export async function oznaciKopiju(): Promise<void> {
   await db.profil.update('ja', { zadnjaKopija: sad() });
 }

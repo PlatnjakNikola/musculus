@@ -8,10 +8,10 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Od miša do gorile',
+        name: 'From mouse to gorilla',
         short_name: 'Gorila',
-        description: 'Trening s rangovima, bodovima i značkama',
-        lang: 'hr',
+        description: 'Workouts with ranks, points and badges',
+        lang: 'en',
         theme_color: '#2257E8',
         background_color: '#F4F6FA',
         display: 'standalone',

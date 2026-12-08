@@ -94,7 +94,7 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
       let t = mapa.get(kljuc);
       if (!t) {
         const kraj = parseDatum(r[h['end_time']] ?? '');
-        t = { datum, naziv: r[h['title']] || 'Uvezeni trening', trajanjeMin: kraj ? Math.max(0, Math.round((kraj.getTime() - datum.getTime()) / 60000)) : 60, serije: [] };
+        t = { datum, naziv: r[h['title']] || 'Imported workout', trajanjeMin: kraj ? Math.max(0, Math.round((kraj.getTime() - datum.getTime()) / 60000)) : 60, serije: [] };
         mapa.set(kljuc, t);
       }
       const kg = 'weight_kg' in h ? broj(r[h['weight_kg']]) : lbs(broj(r[h['weight_lbs']]));
@@ -125,7 +125,7 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
         const trajanje = r[h['duration']] ?? '';
         const sati = Number(trajanje.match(/(\d+)\s*h/)?.[1] ?? 0);
         const min = Number(trajanje.match(/(\d+)\s*m/)?.[1] ?? 0);
-        t = { datum, naziv: r[h['workout name']] || 'Uvezeni trening', trajanjeMin: sati * 60 + min || 60, serije: [] };
+        t = { datum, naziv: r[h['workout name']] || 'Imported workout', trajanjeMin: sati * 60 + min || 60, serije: [] };
         mapa.set(kljuc, t);
       }
       const tezina = broj(r[h['weight']]);
@@ -226,7 +226,7 @@ export function idVlastite(naziv: string): string {
 }
 
 /**
- * Excel set to Croatian expects semicolons and decimal commas, and needs the BOM to read č, ć, š, ž and đ.
+ * The export targets Excel set to Croatian: it expects semicolons and decimal commas, and needs the BOM to read č, ć, š, ž and đ.
  * Text that starts like a formula gets an apostrophe, so Excel shows it instead of running it.
  */
 const celija = (v: string | number | undefined) => {
@@ -237,7 +237,7 @@ const celija = (v: string | number | undefined) => {
 };
 
 export function izveziCsv(redovi: { datum: string; trening: string; vjezba: string; serija: number; kg?: number; ponavljanja?: number; sekunde?: number; zagrijavanje: boolean; ocjena?: string }[]): string {
-  const zaglavlje = ['Datum', 'Trening', 'Vjezba', 'Serija', 'Kg', 'Ponavljanja', 'Sekunde', 'Zagrijavanje', 'Ocjena'];
-  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'da' : '', r.ocjena].map(celija).join(';'));
+  const zaglavlje = ['Date', 'Workout', 'Exercise', 'Set', 'Kg', 'Reps', 'Seconds', 'Warm-up', 'Rating'];
+  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'yes' : '', r.ocjena].map(celija).join(';'));
   return '\uFEFF' + [zaglavlje.join(';'), ...linije].join('\r\n');
 }

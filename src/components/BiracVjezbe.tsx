@@ -7,9 +7,9 @@ import type { Misic, Oprema, OpremaVjezbe, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
 
-const TIPOVI: [TipUnosa, string][] = [['kg', 'Kilaža i ponavljanja'], ['ponavljanja', 'Samo ponavljanja'], ['vrijeme', 'Vrijeme']];
+const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
 
-/** Form for a new own exercise. Saves it and hands it back. */
+/** Form for a new custom exercise. Saves it and hands it back. */
 export function NovaVjezba({ misic = 'biceps', oprema = 'bucice', onSpremljena, onOdustani }: {
   misic?: Misic; oprema?: OpremaVjezbe; onSpremljena: (v: Vjezba) => void; onOdustani: () => void;
 }) {
@@ -18,8 +18,8 @@ export function NovaVjezba({ misic = 'biceps', oprema = 'bucice', onSpremljena, 
   const [greska, setGreska] = useState<string | null>(null);
   return (
     <div className="stup" style={{ gap: 10 }}>
-      <label className="polje"><span>Naziv</span><input value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="npr. Potisak na spravi za prsa" /></label>
-      <label className="polje"><span>Mišić</span>
+      <label className="polje"><span>Name</span><input value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="e.g. Chest press machine" /></label>
+      <label className="polje"><span>Muscle</span>
         <select value={nova.misic} onChange={(e) => setNova({ ...nova, misic: e.target.value as Misic })}>
           {SKUPINE_MISICA.map((g) => (
             <optgroup key={g.naziv} label={g.naziv}>
@@ -28,36 +28,36 @@ export function NovaVjezba({ misic = 'biceps', oprema = 'bucice', onSpremljena, 
           ))}
         </select>
       </label>
-      <label className="polje"><span>Što upisuješ</span>
+      <label className="polje"><span>What you log</span>
         <select value={nova.tip} onChange={(e) => setNova({ ...nova, tip: e.target.value as TipUnosa })}>
           {TIPOVI.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </select>
       </label>
-      <label className="polje"><span>Oprema</span>
+      <label className="polje"><span>Equipment</span>
         <select value={nova.oprema} onChange={(e) => setNova({ ...nova, oprema: e.target.value as OpremaVjezbe })}>
           {Object.entries(OPREMA_NAZIVI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </select>
       </label>
-      <span className="sporedno mali">Vlastite vježbe se prate i imaju graf, ali ne ulaze u rang, jer za njih nema poštene usporedbe.</span>
+      <span className="sporedno mali">Custom exercises are tracked and get a chart, but they don't count for rank, since there's no fair comparison for them.</span>
       {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
       <div className="red">
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
           const id = idVlastite(nova.naziv.trim());
-          if (p.vjezbe.has(id)) { setGreska('Vježba s tim nazivom već postoji.'); return; }
+          if (p.vjezbe.has(id)) { setGreska('An exercise with that name already exists.'); return; }
           const v: Vjezba = { id, naziv: nova.naziv.trim(), kategorija: KATEGORIJA_MISICA[nova.misic], misic: nova.misic, tip: nova.tip, oprema: nova.oprema, opterecuje: [], standard: null, faktor: 1, vlastita: true };
           await spremiVlastituVjezbu(v);
           onSpremljena(v);
-        }}>Spremi vježbu</button>
-        <button type="button" className="gumb" onClick={onOdustani}>Odustani</button>
+        }}>Save exercise</button>
+        <button type="button" className="gumb" onClick={onOdustani}>Cancel</button>
       </div>
     </div>
   );
 }
 
 /**
- * Pick an exercise, grouped by muscle (Prsa, Leđa, Ramena, Ruke, Noge, Trup and their parts): the current exercise's
+ * Pick an exercise, grouped by muscle (chest, back, shoulders, arms, legs, core and their parts): the current exercise's
  * muscle first, for the equipment at hand. Exercises that load a sore joint stay pickable but say so.
- * "Dodaj svoju vježbu" makes a new one on the spot.
+ * "Add your own exercise" makes a new one on the spot.
  */
 export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori }: {
   naslov: string; trenutna?: Vjezba; oprema: Oprema; iskoristene: string[]; onOdaberi: (v: Vjezba) => void; onZatvori: () => void;
@@ -78,8 +78,8 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
     .sort((a, b) => Number(b.m === moj) - Number(a.m === moj));
   const opis = (x: Vjezba) => {
     const jako = x.opterecuje.filter((z) => bolni.has(z));
-    if (jako.length) return `Jače opterećuje: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
-    return x.vlastita ? 'Tvoja vježba' : x.standard ? 'Ulazi u rang' : 'Ne ulazi u rang';
+    if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
+    return x.vlastita ? 'Your exercise' : x.standard ? 'Counts for rank' : 'Doesn\'t count for rank';
   };
 
   return (
@@ -88,10 +88,10 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
         <NovaVjezba misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
       ) : (
         <>
-          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Dodaj svoju vježbu</button>
-          <label className="polje"><span>Traži</span><input value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="npr. veslanje" /></label>
-          <div className="cipovi" role="group" aria-label="Skupina mišića">
-            <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>Sve</button>
+          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>
+          <label className="polje"><span>Search</span><input value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. row" /></label>
+          <div className="cipovi" role="group" aria-label="Muscle group">
+            <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>All</button>
             {SKUPINE_MISICA.map((g) => <button key={g.naziv} type="button" className="cip" aria-pressed={skupina === g.naziv} onClick={() => setSkupina(g.naziv)}>{g.naziv}</button>)}
           </div>
           {misici.map(({ m, skupina: g }) => {
@@ -99,7 +99,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
             if (!u.length) return null;
             return (
               <div key={m} className="stup" style={{ gap: 4 }}>
-                <span className="sporedno mali">{g === NAZIV_MISICA[m] ? g : `${g} · ${NAZIV_MISICA[m]}`}{m === moj ? ' · isti mišić' : ''}</span>
+                <span className="sporedno mali">{g === NAZIV_MISICA[m] ? g : `${g} · ${NAZIV_MISICA[m]}`}{m === moj ? ' · same muscle' : ''}</span>
                 <ul className="popis kartica" style={{ padding: '4px 16px' }}>
                   {u.map((x) => (
                     <li key={x.id}>
@@ -116,7 +116,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
               </div>
             );
           })}
-          {!misici.some(({ m }) => sve.some((x) => misicVjezbe(x) === m)) && <p className="sporedno">Nema takve vježbe za ovu opremu. Dodaj svoju.</p>}
+          {!misici.some(({ m }) => sve.some((x) => misicVjezbe(x) === m)) && <p className="sporedno">No such exercise for this equipment. Add your own.</p>}
         </>
       )}
     </Sheet>

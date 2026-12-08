@@ -48,43 +48,43 @@ export function VjezbaDetalj() {
   const ovaJeNajbolja = kat?.vjezbaId === v.id;
   const fali = kat && ovaJeNajbolja ? kolikoFali(kat, v, p.profil, pr.kilaza) : null;
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
-  const naslovGrafa = sPomoci ? 'Snaga: % tjelesne težine (100 % je jedno ponavljanje bez pomoći)' : v.tip === 'vrijeme' ? 'Najdulje držanje po treningu' : v.tip === 'ponavljanja' ? 'Najviše ponavljanja po treningu' : po1RM ? 'Procijenjeni 1RM po treningu' : 'Najveća kilaža po treningu';
+  const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
   return (
     <main className="ekran">
       <div className="red"><Natrag /></div>
       <div className="stup" style={{ gap: 4 }}>
         <h1>{v.naziv}</h1>
-        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · ne ulazi u rang'}</span>
+        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
       {kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <RankIcon rang={kat.info.rang} size={44} />
           <div className="stup" style={{ gap: 2 }}>
-            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rang nosi ${p.vjezbe.get(kat.vjezbaId)?.naziv.toLowerCase()}`}</span>
+            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
             <span className="broj" style={{ fontSize: 20, color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
-            {fali && <span className="sporedno mali">Do {fali.cilj}. {fali.tekst}</span>}
+            {fali && <span className="sporedno mali">Next: {fali.cilj}. {fali.tekst}</span>}
           </div>
         </section>
       )}
 
       <section className="kartica">
         <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'Još nema rezultata' : sPomoci ? `${Math.round(vrh)} %` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
+        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
         {tocke.length > 1 && <Graf tocke={tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? 'kg' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
       </section>
 
       {najbolja && (
         <div className="mreza2">
-          <section className="kartica uska"><span className="sporedno mali">Najbolja serija</span><span className="broj" style={{ fontSize: 20 }}>{opisSerije(najbolja, v)}</span></section>
-          <section className="kartica uska"><span className="sporedno mali">Radnih serija ukupno</span><span className="broj" style={{ fontSize: 20 }}>{ukupnoSerija}</span></section>
+          <section className="kartica uska"><span className="sporedno mali">Best set</span><span className="broj" style={{ fontSize: 20 }}>{opisSerije(najbolja, v)}</span></section>
+          <section className="kartica uska"><span className="sporedno mali">Total working sets</span><span className="broj" style={{ fontSize: 20 }}>{ukupnoSerija}</span></section>
         </div>
       )}
 
       {treninzi.length > 0 && (
         <section className="kartica">
-          <span className="oznaka">Zadnji treninzi</span>
+          <span className="oznaka">Recent workouts</span>
           {[...treninzi].reverse().slice(0, 8).map((t) => (
             <Link key={t.tid} to={`/povijest/${t.tid}`} className="stup" style={{ gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
               <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
@@ -96,10 +96,10 @@ export function VjezbaDetalj() {
 
       {!v.vlastita && (
         <button type="button" className="gumb" onClick={() => azurirajProfil({ iskljuceneVjezbe: iskljucena ? p.profil.iskljuceneVjezbe.filter((x) => x !== v.id) : [...p.profil.iskljuceneVjezbe, v.id] }, true)}>
-          {iskljucena ? 'Vrati u planove' : 'Ne želim ovu vježbu'}
+          {iskljucena ? 'Bring back to my plans' : 'I don\'t want this exercise'}
         </button>
       )}
-      {!iskljucena && !v.vlastita && <p className="sporedno mali">"Ne želim ovu vježbu" je makne iz plana zauvijek i stavi zamjenu iz iste skupine.</p>}
+      {!iskljucena && !v.vlastita && <p className="sporedno mali">"I don't want this exercise" removes it from your plan for good and puts in a swap from the same group.</p>}
     </main>
   );
 }

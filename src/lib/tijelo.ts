@@ -26,10 +26,10 @@ export function omjerStrukVisina(struk: number, visina: number): number {
 }
 
 export function opisOmjera(omjer: number): string {
-  if (omjer < 0.4) return 'Ispod 0,40';
-  if (omjer < 0.5) return 'Ispod 0,50: zdravo';
-  if (omjer < 0.6) return 'Povećan rizik';
-  return 'Dodatno povećan rizik';
+  if (omjer < 0.4) return 'Under 0.40';
+  if (omjer < 0.5) return 'Under 0.50: healthy';
+  if (omjer < 0.6) return 'Increased risk';
+  return 'High risk';
 }
 
 /**

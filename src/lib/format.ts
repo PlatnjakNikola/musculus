@@ -1,12 +1,13 @@
 import type { Serija, Vjezba } from '../types';
 
-/** Croatian number formatting: decimal comma, at most one decimal. */
+/** Number for display: decimal point, at most one decimal by default ("62.5"). */
 export function br(n: number | undefined | null, decimala = 1): string {
   if (n === undefined || n === null || !Number.isFinite(n)) return '';
   const f = 10 ** decimala;
-  return String(Math.round(n * f) / f).replace('.', ',');
+  return String(Math.round(n * f) / f);
 }
 
+/** Reads a typed number; a decimal comma works as well as a point. */
 export function parseBroj(t: string): number | undefined {
   const n = Number(t.replace(',', '.'));
   return t.trim() !== '' && Number.isFinite(n) ? n : undefined;
@@ -27,14 +28,11 @@ export function formatVrijeme(sekunde: number): string {
   return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
 
-export const OCJENA_NAZIV = { lako: 'lako', taman: 'taman', tesko: 'teško' } as const;
+export const OCJENA_NAZIV = { lako: 'easy', taman: 'just right', tesko: 'hard' } as const;
 
-/** Croatian plural: 1 serija, 2 serije, 5 serija (and 11 to 14 take the last form). */
-export function mn(n: number, jedan: string, dva: string, pet: string): string {
-  const z = n % 10;
-  const zz = n % 100;
-  const oblik = z === 1 && zz !== 11 ? jedan : z >= 2 && z <= 4 && (zz < 12 || zz > 14) ? dva : pet;
-  return `${n} ${oblik}`;
+/** A count with its noun: 1 set, 2 sets. The plural defaults to the singular plus "s". */
+export function mn(n: number, jedan: string, vise = `${jedan}s`): string {
+  return `${n} ${n === 1 ? jedan : vise}`;
 }
 
 /** Local date and time as "2026-12-06 18:05", for CSV export. */
@@ -44,12 +42,12 @@ export function lokalnoVrijeme(iso: string): string {
   return `${d.getFullYear()}-${dv(d.getMonth() + 1)}-${dv(d.getDate())} ${dv(d.getHours())}:${dv(d.getMinutes())}`;
 }
 
-/** One set as text: "62,5 kg × 8", "12 pon.", "8 pon., pomoć 15 kg" or "45 s". Short form drops the units, for the workout table. */
+/** One set as text: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
 export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, v: Vjezba, kratko = false): string {
   if (v.tip === 'vrijeme') return `${s.sekunde ?? 0} s`;
   if (v.tip === 'ponavljanja') {
-    const pomoc = s.pomoc ? (kratko ? ` (pomoć ${br(s.pomoc, 2)})` : `, pomoć ${br(s.pomoc, 2)} kg`) : '';
-    return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${s.ponavljanja ?? 0} pon.${pomoc}`;
+    const pomoc = s.pomoc ? (kratko ? ` (assist ${br(s.pomoc, 2)})` : `, assist ${br(s.pomoc, 2)} kg`) : '';
+    return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;
   }
   return kratko ? `${br(s.kg, 2)} × ${s.ponavljanja ?? 0}` : `${br(s.kg, 2)} kg × ${s.ponavljanja ?? 0}`;
 }
@@ -57,6 +55,6 @@ export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'p
 /** A best result as text: estimated 1RM, reps or seconds. */
 export function najboljeTekst(vrijednost: number, v: Vjezba): string {
   if (v.tip === 'vrijeme') return `${Math.round(vrijednost)} s`;
-  if (v.tip === 'ponavljanja') return `${Math.round(vrijednost)} pon.`;
+  if (v.tip === 'ponavljanja') return mn(Math.round(vrijednost), 'rep');
   return `1RM ${br(vrijednost)} kg`;
 }
