@@ -118,7 +118,7 @@ export function Profil() {
 
       <ul className="popis kartica" style={{ padding: '4px 16px' }}>
         <li><Link to="/postavke#plan" className="popis-red"><span>Plan i split</span><span className="sporedno red" style={{ gap: 4 }}>{p.plan?.splitNaziv ?? '–'}<Ikona ime="strelica" velicina={16} /></span></Link></li>
-        <li><Link to="/postavke#oprema" className="popis-red"><span>Oprema</span><span className="sporedno red" style={{ gap: 4 }}>{MJESTA.find(([m]) => m === p.profil.oprema)?.[1]}<Ikona ime="strelica" velicina={16} /></span></Link></li>
+        <li><Link to="/postavke#oprema" className="popis-red"><span>Oprema</span><span className="sporedno red" style={{ gap: 4 }}>{[p.profil.oprema, p.profil.drugoMjesto].filter(Boolean).map((m) => MJESTA.find(([x]) => x === m)?.[1]).join(' i ')}<Ikona ime="strelica" velicina={16} /></span></Link></li>
         <li><Link to="/postavke#vjezbe" className="popis-red"><span>Isključene i vlastite vježbe</span><span className="sporedno red" style={{ gap: 4 }}>{p.profil.iskljuceneVjezbe.length + p.vlastite.length}<Ikona ime="strelica" velicina={16} /></span></Link></li>
         <li><Link to="/postavke" className="popis-red"><span className="red" style={{ gap: 8 }}><Ikona ime="postavke" velicina={20} />Postavke, uvoz i izvoz</span><Ikona ime="strelica" velicina={16} /></Link></li>
       </ul>

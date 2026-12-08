@@ -1,0 +1,259 @@
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { spremiPlan } from '../akcije';
+import { BiracVjezbe } from '../components/BiracVjezbe';
+import { Ikona } from '../components/Ikona';
+import { Natrag } from '../components/Natrag';
+import { Sheet } from '../components/Sheet';
+import { useStanje } from '../kontekst';
+import { parseBroj } from '../lib/format';
+import { napraviPlan, rasponPonavljanja, SPLITOVI } from '../lib/plan';
+import { napomenaZaVjezbu } from '../lib/savjeti';
+import type { Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
+
+/** A plan day by position; 'trup' is the home core session. */
+type KljucDana = number | 'trup';
+
+/**
+ * The proposed plan, day by day, to accept as it is or change: swap, add or remove an exercise, set its sets and reps,
+ * and drag it up or down. Opened right after the first questions (?prvi=1) and later from Postavke.
+ */
+export function UrediPlan() {
+  const { p } = useStanje();
+  const navigate = useNavigate();
+  const [parametri] = useSearchParams();
+  const prvi = parametri.has('prvi');
+  const prof = p.profil;
+  const [plan, setPlan] = useState<Plan | undefined>(p.plan);
+  const [zamjene, setZamjene] = useState<Record<string, string>>(prof.zamjene ?? {});
+  const [promijenjen, setPromijenjen] = useState(false);
+  const [spremljeno, setSpremljeno] = useState(false);
+  const [otvoren, setOtvoren] = useState<{ dan: KljucDana; i: number } | null>(null);
+  const [bira, setBira] = useState<{ dan: KljucDana; i?: number } | null>(null);
+  const [vuce, setVuce] = useState<{ dan: KljucDana; i: number } | null>(null);
+  const vuceRef = useRef<{ dan: KljucDana; i: number } | null>(null);
+
+  if (!plan) return null;
+  const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  const danIz = (k: KljucDana): PlanDan | undefined => (k === 'trup' ? plan.trup : plan.dani[k]);
+  const mjestoDana = (k: KljucDana) => (k === 'trup' ? prof.drugoMjesto ?? prof.oprema : prof.oprema);
+
+  function promijeni(k: KljucDana, f: (vjezbe: PlanVjezba[]) => PlanVjezba[]) {
+    setPlan((pl) => {
+      if (!pl) return pl;
+      const dan = k === 'trup' ? pl.trup! : pl.dani[k];
+      const novi = { ...dan, vjezbe: f(dan.vjezbe) };
+      return k === 'trup' ? { ...pl, trup: novi } : { ...pl, dani: pl.dani.map((d, i) => (i === k ? novi : d)) };
+    });
+    setPromijenjen(true);
+    setSpremljeno(false);
+  }
+
+  /** Reps a new exercise starts with: its own range for isolation work, otherwise by goal and place in the day. */
+  const raspon = (v: Vjezba, k: KljucDana, i: number) =>
+    rasponPonavljanja(prof.cilj, v.kategorija === 'trup' || k === 'trup' ? 'trup' : i === 0 ? 'glavna' : 'pomocna', v);
+
+  function zamijeni(k: KljucDana, i: number, nova: Vjezba) {
+    const stara = danIz(k)!.vjezbe[i].vjezbaId;
+    // Stored under the original exercise, so the swap also holds when the plan is built again.
+    const izvorna = Object.keys(zamjene).find((x) => zamjene[x] === stara) ?? stara;
+    const z = { ...zamjene };
+    if (nova.id === izvorna) delete z[izvorna];
+    else z[izvorna] = nova.id;
+    setZamjene(z);
+    const [repMin, repMax] = raspon(nova, k, i);
+    promijeni(k, (vs) => vs.map((x, j) => (j === i ? { ...x, vjezbaId: nova.id, repMin, repMax } : x)));
+  }
+
+  function pomakni(k: KljucDana, od: number, na: number) {
+    promijeni(k, (vs) => {
+      if (na < 0 || na >= vs.length) return vs;
+      const novi = [...vs];
+      const [x] = novi.splice(od, 1);
+      novi.splice(na, 0, x);
+      return novi;
+    });
+  }
+
+  function promijeniSplit(id: string) {
+    if (promijenjen && !confirm('Novi raspored slaže sve dane ispočetka. Tvoje izmjene na ovom ekranu nestaju, a zamjene vježbi ostaju. Nastaviti?')) return;
+    const split = SPLITOVI.find((s) => s.id === id)!;
+    setPlan(napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id));
+    setPromijenjen(true);
+    setSpremljeno(false);
+  }
+
+  async function spremi() {
+    if (promijenjen) await spremiPlan(plan!, zamjene);
+    setPromijenjen(false);
+    if (prvi) navigate('/', { replace: true });
+    else setSpremljeno(true);
+  }
+
+  // Drag by the handle: the row under the finger takes the dragged exercise's place as it moves. Listening on the
+  // window keeps the drag alive while the rows re-render under it.
+  const ruckaDolje = (k: KljucDana, i: number) => (e: PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    vuceRef.current = { dan: k, i };
+    setVuce(vuceRef.current);
+    const pomak = (ev: globalThis.PointerEvent) => {
+      // Near the bottom bar or the top, the page scrolls along so every row can be reached.
+      if (ev.clientY > window.innerHeight - 150) window.scrollBy(0, 14);
+      else if (ev.clientY < 70) window.scrollBy(0, -14);
+      const v = vuceRef.current;
+      const red = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-red]');
+      if (!v || !red || red.dataset.dan !== String(v.dan)) return;
+      const j = Number(red.dataset.red);
+      if (j === v.i) return;
+      pomakni(v.dan, v.i, j);
+      vuceRef.current = { dan: v.dan, i: j };
+      setVuce(vuceRef.current);
+    };
+    const kraj = () => {
+      window.removeEventListener('pointermove', pomak);
+      window.removeEventListener('pointerup', kraj);
+      window.removeEventListener('pointercancel', kraj);
+      vuceRef.current = null;
+      setVuce(null);
+    };
+    window.addEventListener('pointermove', pomak);
+    window.addEventListener('pointerup', kraj);
+    window.addEventListener('pointercancel', kraj);
+  };
+  const ruckaTipka = (k: KljucDana, i: number) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    pomakni(k, i, e.key === 'ArrowUp' ? i - 1 : i + 1);
+  };
+
+  const dani: [KljucDana, PlanDan][] = [...plan.dani.map((d, i): [KljucDana, PlanDan] => [i, d]), ...(plan.trup ? [['trup', plan.trup] as [KljucDana, PlanDan]] : [])];
+  const otvorenaVjezba = otvoren ? danIz(otvoren.dan)?.vjezbe[otvoren.i] : undefined;
+
+  return (
+    <main className="ekran bez-nav">
+      <div className="red">
+        {!prvi && <Natrag />}
+        <h1 style={{ fontSize: 26 }}>{prvi ? 'Tvoj plan' : 'Uredi plan'}</h1>
+      </div>
+      <p className="sporedno">
+        {prvi ? 'Ovo predlažem za tebe. Prihvati ga ovakvog ili ga prilagodi: ' : ''}
+        Dodirni vježbu da je promijeniš ili joj namjestiš serije, a za ručku je drži i povuci gore ili dolje.
+      </p>
+
+      <label className="polje"><span>Raspored po danima</span>
+        <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
+          {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
+        </select>
+      </label>
+
+      {dani.map(([k, d]) => (
+        <section key={String(k)} className="kartica" style={{ gap: 6 }}>
+          <div className="red razmak">
+            <h2 style={{ fontSize: 18 }}>{d.naziv}</h2>
+            <span className="sporedno mali">{k === 'trup' ? 'doma, kratko' : `Dan ${Number(k) + 1}`}</span>
+          </div>
+          <ul className="popis">
+            {d.vjezbe.map((x, i) => {
+              const v = p.vjezbe.get(x.vjezbaId);
+              const pazi = v ? napomenaZaVjezbu(v, prof.problemi) : null;
+              const vucem = vuce?.dan === k && vuce.i === i;
+              return (
+                <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--primary-soft)' : undefined, borderRadius: 10 }}>
+                  <button type="button" className="ikona-gumb" aria-label={`Pomakni ${ime(x.vjezbaId)}, strelicama gore i dolje`}
+                    style={{ touchAction: 'none', cursor: 'grab', color: 'var(--text2)', flex: 'none' }}
+                    onPointerDown={ruckaDolje(k, i)} onKeyDown={ruckaTipka(k, i)}>
+                    <Ikona ime="rucka" velicina={20} debljina={3} />
+                  </button>
+                  <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setOtvoren({ dan: k, i })}>
+                    <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                      <span>{ime(x.vjezbaId)}</span>
+                      {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
+                    </span>
+                    <span className="sporedno mali" style={{ flex: 'none' }}>{x.serije} × {v?.tip === 'vrijeme' ? 'drži' : `${x.repMin}–${x.repMax}`}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="tekst-gumb red" style={{ gap: 4, alignSelf: 'flex-start' }} onClick={() => setBira({ dan: k })}><Ikona ime="plus" velicina={16} />Dodaj vježbu</button>
+        </section>
+      ))}
+
+      <div className="dno">
+        <button type="button" className="gumb glavni" disabled={!prvi && !promijenjen} onClick={spremi}>
+          {prvi ? (promijenjen ? 'Spremi i kreni' : 'Prihvati plan') : 'Spremi plan'}
+        </button>
+        {spremljeno && <span role="status" className="sporedno" style={{ textAlign: 'center' }}>Plan je spremljen.</span>}
+      </div>
+
+      {otvoren && otvorenaVjezba && (
+        <PostavkeVjezbe
+          key={`${otvoren.dan}-${otvoren.i}-${otvorenaVjezba.vjezbaId}`}
+          naziv={ime(otvorenaVjezba.vjezbaId)}
+          pv={otvorenaVjezba}
+          naVrijeme={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'vrijeme'}
+          onPromijeni={(promjene) => promijeni(otvoren.dan, (vs) => vs.map((x, j) => (j === otvoren.i ? { ...x, ...promjene } : x)))}
+          onZamijeni={() => { setBira({ dan: otvoren.dan, i: otvoren.i }); setOtvoren(null); }}
+          onMakni={() => { promijeni(otvoren.dan, (vs) => vs.filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
+          onZatvori={() => setOtvoren(null)}
+        />
+      )}
+
+      {bira && (
+        <BiracVjezbe
+          naslov={bira.i === undefined ? `Dodaj u: ${danIz(bira.dan)?.naziv}` : `Umjesto: ${ime(danIz(bira.dan)!.vjezbe[bira.i].vjezbaId)}`}
+          trenutna={bira.i === undefined ? undefined : p.vjezbe.get(danIz(bira.dan)!.vjezbe[bira.i].vjezbaId)}
+          oprema={mjestoDana(bira.dan)}
+          iskoristene={danIz(bira.dan)!.vjezbe.map((x) => x.vjezbaId)}
+          onZatvori={() => setBira(null)}
+          onOdaberi={(v) => {
+            if (bira.i !== undefined) zamijeni(bira.dan, bira.i, v);
+            else {
+              const i = danIz(bira.dan)!.vjezbe.length;
+              const [repMin, repMax] = raspon(v, bira.dan, i);
+              promijeni(bira.dan, (vs) => [...vs, { vjezbaId: v.id, serije: 3, repMin, repMax }]);
+            }
+            setBira(null);
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+/** Sets and reps for one exercise in the plan, plus swap and remove. */
+function PostavkeVjezbe({ naziv, pv, naVrijeme, onPromijeni, onZamijeni, onMakni, onZatvori }: {
+  naziv: string; pv: PlanVjezba; naVrijeme: boolean; onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
+}) {
+  const [serije, setSerije] = useState(String(pv.serije));
+  const [od, setOd] = useState(String(pv.repMin));
+  const [doo, setDo] = useState(String(pv.repMax));
+  const s = parseBroj(serije);
+  const a = parseBroj(od);
+  const b = parseBroj(doo);
+  const valjano = !!s && s >= 1 && s <= 10 && (naVrijeme || (!!a && !!b && a >= 1 && b <= 50 && a <= b));
+
+  function gotovo() {
+    if (!valjano) return;
+    if (s !== pv.serije || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax))) onPromijeni(naVrijeme ? { serije: s! } : { serije: s!, repMin: a!, repMax: b! });
+    onZatvori();
+  }
+
+  return (
+    <Sheet naslov={naziv} onZatvori={onZatvori}>
+      <div style={{ display: 'grid', gridTemplateColumns: naVrijeme ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+        <label className="polje"><span>Serije</span><input inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+        {!naVrijeme && (
+          <>
+            <label className="polje"><span>Ponavljanja od</span><input inputMode="numeric" value={od} onChange={(e) => setOd(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+            <label className="polje"><span>do</span><input inputMode="numeric" value={doo} onChange={(e) => setDo(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+          </>
+        )}
+      </div>
+      {!valjano && <span className="sporedno mali">Serije od 1 do 10, ponavljanja do 50, a "od" ne veći od "do".</span>}
+      <button type="button" className="gumb glavni" disabled={!valjano} onClick={gotovo}>Gotovo</button>
+      <button type="button" className="gumb" onClick={onZamijeni}>Promijeni ovu vježbu</button>
+      <button type="button" className="gumb opasan" onClick={onMakni}>Makni iz plana</button>
+    </Sheet>
+  );
+}

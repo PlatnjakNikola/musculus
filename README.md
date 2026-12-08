@@ -1,4 +1,4 @@
-# Rangiraj
+# Od miša do gorile
 
 Web aplikacija (PWA) za praćenje treninga s rangovima od Bronze do Champion, XP bodovima, značkama i godišnjim trofejem. Rang se računa iz omjera s tjelesnom kilažom i prilagođava dobi, pa je pošten za lakše i teže ljude.
 

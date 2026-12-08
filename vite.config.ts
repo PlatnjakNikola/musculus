@@ -8,8 +8,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Rangiraj',
-        short_name: 'Rangiraj',
+        name: 'Od miša do gorile',
+        short_name: 'Gorila',
         description: 'Trening s rangovima, bodovima i značkama',
         lang: 'hr',
         theme_color: '#2257E8',

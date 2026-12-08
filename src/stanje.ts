@@ -89,9 +89,11 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const tv = Object.values(testovi);
   const kondicija = { ukupno: tv.length ? rangIzBodova(tv.reduce((a, t) => a + t!.info.bodovi, 0) / tv.length) : null, testovi };
 
-  const datumi = p.treninzi.map((t) => new Date(t.datum));
+  // The short core session at home is extra: it does not count as one of the week's workouts.
+  const glavni = p.treninzi.filter((t) => t.vrsta !== 'trup');
+  const datumi = glavni.map((t) => new Date(t.datum));
   const tjedan = kljucTjedna(sada);
-  const ovaj = p.treninzi.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan);
+  const ovaj = glavni.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan);
   const daniOvajTjedan = [...new Set(ovaj.map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const xpOvajTjedan = p.xp.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).reduce((a, x) => a + x.xp, 0);
 
@@ -110,8 +112,8 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const niz = nizTjedana(datumi, sada).tjedana;
 
   const kontekstZnacki: ZnackaKontekst = {
-    brojTreninga: p.treninzi.length,
-    treninziSaZagrijavanjem: p.treninzi.filter((t) => t.zagrijavanje && t.zglobovi).length,
+    brojTreninga: glavni.length,
+    treninziSaZagrijavanjem: glavni.filter((t) => t.zagrijavanje && t.zglobovi).length,
     nizTjedana: niz,
     tjedniCiljIspunjen: p.xp.some((x) => x.tip === 'tjedni_cilj'),
     imaMjerenjeStruka: struk !== null,

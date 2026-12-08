@@ -66,12 +66,12 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.fillText(k.detalj, 540, 1630);
   g.fillStyle = '#5B95FF';
   g.font = '700 52px "Space Grotesk", sans-serif';
-  g.fillText('Rangiraj', 540, 1800);
+  g.fillText('Od miša do gorile', 540, 1800);
 
   return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('Slika se nije napravila'))), 'image/png'));
 }
 
 /** Share the card through the phone's share sheet, or download it. */
 export async function podijeli(k: PodaciKartice): Promise<void> {
-  await spremiDatoteku(await napraviKarticu(k), 'rangiraj.png');
+  await spremiDatoteku(await napraviKarticu(k), 'gorila.png');
 }

@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu,
-  spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
+  sakrijSavjet, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -140,23 +140,23 @@ describe('zamjena u planu', () => {
   const uPlanu = async (id: string) => ((await db.plan.get('aktivni'))?.dani ?? []).some((d) => d.vjezbe.some((x) => x.vjezbaId === id));
 
   it('zamjena ostaje kad se plan ponovno složi, može se promijeniti i vratiti', async () => {
-    await zamijeniUPlanu('bench', 'bucice_ravna');
-    expect(await uPlanu('bucice_ravna')).toBe(true);
-    await azurirajProfil({ cilj: 'snaga' }, true);
-    expect(await uPlanu('bucice_ravna')).toBe(true);
-    await zamijeniUPlanu('bucice_ravna', 'sprava_prsa');
-    expect((await db.profil.get('ja'))?.zamjene).toEqual({ bench: 'sprava_prsa' });
-    await zamijeniUPlanu('sprava_prsa', 'bench');
-    expect((await db.profil.get('ja'))?.zamjene).toEqual({});
+    await zamijeniUPlanu('bucice_ravna', 'bench');
     expect(await uPlanu('bench')).toBe(true);
+    await azurirajProfil({ cilj: 'snaga' }, true);
+    expect(await uPlanu('bench')).toBe(true);
+    await zamijeniUPlanu('bench', 'sprava_prsa');
+    expect((await db.profil.get('ja'))?.zamjene).toEqual({ bucice_ravna: 'sprava_prsa' });
+    await zamijeniUPlanu('sprava_prsa', 'bucice_ravna');
+    expect((await db.profil.get('ja'))?.zamjene).toEqual({});
+    expect(await uPlanu('bucice_ravna')).toBe(true);
   });
 
   it('brisanje vlastite vježbe iz plana vraća izvornu', async () => {
     await spremiVlastituVjezbu({ id: 'v_moj_potisak', naziv: 'Moj potisak', kategorija: 'potisak', tip: 'kg', oprema: 'bucice', opterecuje: [], standard: null, faktor: 1, vlastita: true });
-    await zamijeniUPlanu('bench', 'v_moj_potisak');
+    await zamijeniUPlanu('bucice_ravna', 'v_moj_potisak');
     expect(await uPlanu('v_moj_potisak')).toBe(true);
     expect(await obrisiVlastituVjezbu('v_moj_potisak')).toBe(true);
-    expect(await uPlanu('bench')).toBe(true);
+    expect(await uPlanu('bucice_ravna')).toBe(true);
     expect((await db.profil.get('ja'))?.zamjene).toEqual({});
   });
 
@@ -186,8 +186,72 @@ describe('sigurnosna kopija', () => {
 
   it('kriva datoteka se odbije prije nego išta obriše', () => {
     expect(() => procitajKopiju('nije json')).toThrow('nije datoteka');
-    expect(() => procitajKopiju('{"aplikacija":"drugo","podaci":{}}')).toThrow('Rangiraj');
+    expect(() => procitajKopiju('{"aplikacija":"drugo","podaci":{}}')).toThrow('nije sigurnosna kopija');
     expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":99,"podaci":{}}')).toThrow('novije verzije');
     expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":1,"podaci":{"profil":[]}}')).toThrow('oštećena');
+  });
+});
+
+describe('više mjesta i trup doma', () => {
+  beforeEach(async () => {
+    await azurirajProfil({ drugoMjesto: 'doma', trupDoma: true }, true);
+  });
+
+  /** The home core session, started some minutes ago, with one plank. */
+  async function trup(minuta = 12): Promise<number> {
+    const id = await zapocniTrening('trup');
+    await db.treninzi.update(id, { datum: new Date(Date.now() - minuta * 60000).toISOString() });
+    await spremiSeriju({ treningId: id, vjezbaId: 'plank', redni: 1, sekunde: 40, zagrijavanje: false });
+    return id;
+  }
+
+  it('trup doma daje 20 XP jednom dnevno i ne broji se kao trening tjedna', async () => {
+    const prvi = await trup();
+    expect((await db.treninzi.get(prvi))?.vrsta).toBe('trup');
+    await zavrsiTrening(prvi);
+    expect((await db.treninzi.get(prvi))?.xp).toBe(20);
+    const drugi = await trup();
+    await zavrsiTrening(drugi);
+    expect((await db.treninzi.get(drugi))?.xp).toBe(0);
+    // Two workouts are the week's goal here; core sessions never fill it.
+    await zavrsiTrening(await trening());
+    expect(await xpTipa('tjedni_cilj')).toBe(0);
+    const p = (await ucitajPodatke())!;
+    expect(izracunajPregled(p).ovajTjedan).toBe(1);
+    await zavrsiTrening(await trening(1));
+    expect(await xpTipa('tjedni_cilj')).toBe(1);
+  });
+
+  it('dan doma ima kućne vježbe i pamti mjesto, a rotacija dana ostaje ista', async () => {
+    const id = await zapocniTrening(0, 'doma');
+    const t = (await db.treninzi.get(id))!;
+    expect(t.mjesto).toBe('doma');
+    const p = (await ucitajPodatke())!;
+    expect(t.danNaziv).toBe(p.plan!.dani[0].naziv);
+    expect(t.vjezbe.every((x) => ['bucice', 'bez', 'kettlebell'].includes(p.vjezbe.get(x.vjezbaId)!.oprema))).toBe(true);
+    await spremiSeriju({ treningId: id, vjezbaId: t.vjezbe[0].vjezbaId, redni: 1, kg: 20, ponavljanja: 10, zagrijavanje: false });
+    await zavrsiTrening(id);
+    expect(izracunajPregled((await ucitajPodatke())!).sljedeciDan).toBe(1);
+  });
+});
+
+describe('ručno uređen plan', () => {
+  it('sprema se s oznakom, tjedni cilj prati broj dana, zamjene idu u profil', async () => {
+    const plan = (await db.plan.get('aktivni'))!;
+    const dani = [plan.dani[0], plan.dani[1], { naziv: 'Treći', vjezbe: [{ vjezbaId: 'bench', serije: 4, repMin: 5, repMax: 8 }] }];
+    await spremiPlan({ ...plan, dani }, { bucice_ravna: 'bench' });
+    expect((await db.plan.get('aktivni'))?.uredjen).toBe(true);
+    const profil = (await db.profil.get('ja'))!;
+    expect(profil.daniTjedno).toBe(3);
+    expect(profil.zamjene).toEqual({ bucice_ravna: 'bench' });
+    // Building the plan again drops the hand edits but keeps the swap.
+    await azurirajProfil({ cilj: 'snaga' }, true);
+    expect((await db.plan.get('aktivni'))?.uredjen).toBeUndefined();
+  });
+
+  it('sakriveni savjet se pamti jednom', async () => {
+    await sakrijSavjet('goblet_cucanj');
+    await sakrijSavjet('goblet_cucanj');
+    expect((await db.profil.get('ja'))?.skriveniSavjeti).toEqual(['goblet_cucanj']);
   });
 });

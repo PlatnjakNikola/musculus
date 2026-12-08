@@ -4,14 +4,15 @@ import type { Serija, Vjezba } from '../types';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from './analiza';
 import { izveziCsv, parseCsv, prepoznajVjezbu, uveziCsv } from './csv';
 import { bodoviTesta, parseVrijeme, provjeriTest } from './kondicija';
-import { napraviPlan, zamjene } from './plan';
+import { idsPredlozaka, napraviPlan, planZaMjesto, SPLITOVI, zamjene } from './plan';
+import { napomenaZaVjezbu } from './savjeti';
 import { prijedlog } from './progresija';
 import { bodovi, dots, PRAGOVI, procjena1RM, rangIzBodova, vrijednostZaBodove } from './rang';
 import { mastNavy, prosjekKilaze } from './tijelo';
 import { formatVrijeme, opisSerije, trajanje } from './format';
 import { godinaTrofeja, trofej } from './trofej';
 import { nizTjedana, stazMjeseci } from './vrijeme';
-import { xpZaTrening } from './xp';
+import { xpZaTrening, xpZaTrup } from './xp';
 
 const mapa = new Map<string, Vjezba>(VJEZBE.map((v) => [v.id, v]));
 const v = (id: string) => mapa.get(id)!;
@@ -205,11 +206,15 @@ describe('plan', () => {
       for (const pv of d.vjezbe) expect(mapa.has(pv.vjezbaId)).toBe(true);
       expect(d.vjezbe.filter((x) => v(x.vjezbaId).kategorija === 'trup').length).toBeGreaterThan(0);
     }
-    expect(p.dani[0].vjezbe[0].vjezbaId).toBe('cucanj');
+    // The full body start is Nikola's own first plan: goblet squat, dumbbell press, one-arm row.
+    expect(p.dani[0].vjezbe.slice(0, 3).map((x) => x.vjezbaId)).toEqual(['goblet_cucanj', 'bucice_ravna', 'veslanje_bucica']);
   });
-  it('slaba koljena biraju čučanj na klupu umjesto običnog', () => {
-    const p = napraviPlan({ ...osnova, problemi: ['koljeno'] });
-    expect(p.dani[0].vjezbe[0].vjezbaId).toBe('cucanj_klupa');
+  it('slaba koljena biraju čučanj na klupu umjesto običnog, i lijevo koljeno vrijedi kao koljeno', () => {
+    for (const problemi of [['koljeno'], ['koljeno_l']] as const) {
+      const p = napraviPlan({ ...osnova, daniTjedno: 4, problemi: [...problemi] });
+      expect(p.dani[3].vjezbe[0].vjezbaId).toBe('cucanj_klupa');
+    }
+    expect(napraviPlan({ ...osnova, daniTjedno: 4 }).dani[3].vjezbe[0].vjezbaId).toBe('cucanj');
   });
   it('isključena vježba se nikad ne pojavi', () => {
     const p = napraviPlan({ ...osnova, iskljuceneVjezbe: ['cucanj', 'cucanj_klupa'] });
@@ -379,5 +384,80 @@ describe('ispis', () => {
     expect(opisSerije({ kg: 62.5, ponavljanja: 8 }, v('bench'))).toBe('62,5 kg × 8');
     expect(opisSerije({ kg: 62.5, ponavljanja: 8 }, v('bench'), true)).toBe('62,5 × 8');
     expect(opisSerije({ sekunde: 45 }, v('plank'))).toBe('45 s');
+  });
+});
+
+describe('predlošci, mjesta i zglobovi', () => {
+  const osnova = { daniTjedno: 3, trajanje: 60, cilj: 'misici' as const, oprema: 'teretana' as const, problemi: [], iskljuceneVjezbe: [] };
+  const sve = (p: { dani: { vjezbe: { vjezbaId: string }[] }[] }) => p.dani.flatMap((d) => d.vjezbe.map((x) => x.vjezbaId));
+
+  it('predlošci spominju samo postojeće vježbe', () => {
+    for (const id of idsPredlozaka()) expect(mapa.has(id), id).toBe(true);
+  });
+
+  it('svaki raspor ima dane s vježbama na svakom mjestu', () => {
+    for (const s of SPLITOVI) {
+      for (const oprema of ['teretana', 'doma', 'bez'] as const) {
+        const p = napraviPlan({ ...osnova, oprema }, [], s.id);
+        expect(p.dani).toHaveLength(s.dani.length);
+        for (const d of p.dani) expect(d.vjezbe.length, `${s.id} ${oprema} ${d.naziv}`).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it('ramena i listovi imaju više ponavljanja bez obzira na cilj', () => {
+    for (const cilj of ['snaga', 'misici'] as const) {
+      const p = napraviPlan({ ...osnova, cilj, trajanje: 75 }, [], 'fb3');
+      const odrucenje = p.dani.flatMap((d) => d.vjezbe).find((x) => x.vjezbaId === 'lateralno')!;
+      expect([odrucenje.repMin, odrucenje.repMax]).toEqual([12, 20]);
+    }
+  });
+
+  it('trup doma izlazi iz teretane u zasebni kratki trening s kućnom opremom', () => {
+    const p = napraviPlan({ ...osnova, drugoMjesto: 'doma', trupDoma: true });
+    for (const d of p.dani) expect(d.vjezbe.some((x) => v(x.vjezbaId).kategorija === 'trup')).toBe(false);
+    expect(p.trup?.vjezbe).toHaveLength(3);
+    expect(p.trup!.vjezbe.every((x) => ['bucice', 'bez', 'kettlebell'].includes(v(x.vjezbaId).oprema))).toBe(true);
+    // Without a second place, or when home is the main place, core stays in the workouts.
+    expect(napraviPlan({ ...osnova, trupDoma: true }).trup).toBeUndefined();
+    expect(napraviPlan({ ...osnova, oprema: 'doma', drugoMjesto: 'bez', trupDoma: true }).trup).toBeUndefined();
+  });
+
+  it('isti dan doma ima iste dane, samo kućnu opremu, i trup', () => {
+    const profil = { ...osnova, drugoMjesto: 'doma' as const, trupDoma: true };
+    const doma = planZaMjesto(profil, [], 'fb3', 'doma');
+    expect(doma.dani.map((d) => d.naziv)).toEqual(napraviPlan(profil).dani.map((d) => d.naziv));
+    expect(sve(doma).every((id) => ['bucice', 'bez', 'kettlebell'].includes(v(id).oprema))).toBe(true);
+    for (const d of doma.dani) expect(d.vjezbe.some((x) => v(x.vjezbaId).kategorija === 'trup')).toBe(true);
+  });
+
+  it('savjet za zglob: umjereno, jako, slabija noga i ništa kad ne treba', () => {
+    expect(napomenaZaVjezbu(v('goblet_cucanj'), [])).toBeNull();
+    expect(napomenaZaVjezbu(v('bench'), ['koljeno_l'])).toBeNull();
+    const goblet = napomenaZaVjezbu(v('goblet_cucanj'), ['koljeno_l'])!;
+    expect(goblet.naslov).toBe('Malo opterećuje koljena');
+    expect(goblet.tekst).toContain('ne prebacuješ na desnu nogu');
+    expect(napomenaZaVjezbu(v('step_up'), ['koljeno_d'])!.tekst).toContain('Kreni desnom nogom');
+    // Both knees: no side to lead with.
+    expect(napomenaZaVjezbu(v('step_up'), ['koljeno_l', 'koljeno_d'])!.tekst).not.toContain('nogom');
+    const cucanj = napomenaZaVjezbu(v('cucanj'), ['koljeno', 'ledja'])!;
+    expect(cucanj.naslov).toBe('Jače opterećuje koljena i donja leđa');
+    expect(cucanj.tekst).toContain('Nešto boli?');
+  });
+
+  it('plan sa slabim koljenom ne daje jako opterećenje ni za jedno koljeno', () => {
+    for (const s of SPLITOVI) {
+      for (const problemi of [['koljeno_l'], ['koljeno_d']] as const) {
+        const p = napraviPlan({ ...osnova, problemi: [...problemi] }, [], s.id);
+        for (const id of sve(p)) expect(v(id).opterecuje).not.toContain('koljeno');
+      }
+    }
+  });
+
+  it('trup doma daje bodove za trup jednom dnevno, unutar dnevnog maksimuma', () => {
+    expect(xpZaTrup({ imaTrup: true, vecDanas: 0, trupVecDanas: false })).toEqual([{ tip: 'trup', xp: 20 }]);
+    expect(xpZaTrup({ imaTrup: true, vecDanas: 0, trupVecDanas: true })).toEqual([]);
+    expect(xpZaTrup({ imaTrup: false, vecDanas: 0, trupVecDanas: false })).toEqual([]);
+    expect(xpZaTrup({ imaTrup: true, vecDanas: 290, trupVecDanas: false })).toEqual([{ tip: 'trup', xp: 10 }]);
   });
 });

@@ -50,25 +50,59 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     await page.getByLabel('Visina (cm)').fill('180');
     await page.getByLabel('Kilaža (kg)').fill('85');
     await page.getByRole('button', { name: 'Dalje' }).click();
-    for (const r of ['Mišići', '4 dana', '60 minuta', 'U teretani']) {
+    for (const r of ['Mišići', 'Gornji i donji dio, 4 dana', '60 minuta']) {
       await page.getByRole('radio', { name: r }).click();
       await page.getByRole('button', { name: 'Dalje' }).click();
     }
+    await page.getByRole('checkbox', { name: /U teretani/ }).click();
+    await page.getByRole('checkbox', { name: /Doma s bučicama/ }).click();
+    await page.getByLabel('Trbuh i trup radim doma').check();
+    await page.getByRole('button', { name: 'Dalje' }).click();
     await expect.soft(page.getByRole('radio', { checked: true }), 'staž nije unaprijed odabran').toHaveCount(0);
     await expect.soft(page.getByRole('button', { name: 'Dalje' })).toBeDisabled();
     await page.getByRole('radio', { name: 'Oko godinu dana' }).click();
     await page.getByRole('button', { name: 'Dalje' }).click();
-    await page.getByRole('button', { name: 'Koljena' }).click();
+    await page.getByRole('button', { name: 'Lijevo koljeno' }).click();
+    await page.getByRole('button', { name: 'Desno koljeno' }).click();
     await page.getByRole('button', { name: 'Složi moj plan' }).click();
-    await expect(page.getByText('Današnji trening')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Tvoj plan' })).toBeVisible();
 
     const plan = (await tablica(page, 'plan'))[0];
     const vjezbe = plan.dani.flatMap((d: Red) => d.vjezbe.map((v: Red) => v.vjezbaId));
-    for (const id of ['cucanj', 'leg_press', 'iskorak_bucice', 'step_up', 'prednji_cucanj', 'hack_cucanj']) expect.soft(vjezbe, 'plan štedi koljena').not.toContain(id);
+    for (const id of ['cucanj', 'leg_press', 'iskorak_bucice', 'prednji_cucanj', 'hack_cucanj']) expect.soft(vjezbe, 'plan štedi koljena').not.toContain(id);
+    expect.soft(plan.trup?.vjezbe.length, 'trup doma je poseban trening').toBe(3);
+  });
+
+  await test.step('predloženi plan: povlačenje mijenja redoslijed, izmjene se spreme', async () => {
+    const donji = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Donji dio i trbuh', exact: true }) });
+    const imena = () => donji.locator('li .popis-red > span:first-child > span:first-child').allInnerTexts();
+    const prije = await imena();
+    const rucke = donji.locator('[aria-label^="Pomakni"]');
+    await rucke.nth(0).evaluate((e) => e.scrollIntoView({ block: 'center' }));
+    const a = (await rucke.nth(0).boundingBox())!;
+    const b = (await rucke.nth(1).boundingBox())!;
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 4, { steps: 6 });
+    await page.mouse.up();
+    expect(await imena()).toEqual([prije[1], prije[0], ...prije.slice(2)]);
+    await page.getByRole('button', { name: 'Spremi i kreni' }).click();
+    await expect(page.getByText('Današnji trening')).toBeVisible();
+    const plan = (await tablica(page, 'plan'))[0];
+    expect.soft(plan.uredjen).toBe(true);
+    expect.soft(plan.dani[1].vjezbe[0].vjezbaId).not.toBe(plan.dani[3].vjezbe[0].vjezbaId);
+  });
+
+  await test.step('danas doma: isti dan s bučicama, pa natrag u teretanu', async () => {
+    await page.getByRole('button', { name: 'Doma s bučicama' }).click();
+    await expect.soft(page.locator('main')).toContainText('Potisak bučicama, ravna klupa');
+    await page.getByRole('button', { name: 'Teretana' }).click();
+    await expect(page.locator('main')).toContainText('Bench press');
+    await expect.soft(page.getByText('Trup doma')).toBeVisible();
   });
 
   await test.step('dvostruki Kreni otvara jedan trening', async () => {
-    await page.locator('main').getByRole('button', { name: 'Kreni' }).dblclick();
+    await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).dblclick();
     await page.waitForURL('**/trening');
     await expect(page.locator('h1').first()).toBeVisible();
     const otvoreni = (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno);
@@ -139,7 +173,7 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
     if (await page.getByRole('button', { name: 'Nastavi' }).count()) {
       const preuzeto = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Podijeli' }).click();
-      expect((await preuzeto).suggestedFilename()).toBe('rangiraj.png');
+      expect((await preuzeto).suggestedFilename()).toBe('gorila.png');
       await page.getByRole('button', { name: 'Nastavi' }).click();
     }
     await page.getByRole('link', { name: 'Gotovo' }).click();
@@ -207,11 +241,13 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
   });
 
   await test.step('zamjena vježbe u planu ostaje i može se vratiti', async () => {
-    await page.getByText('Pogledaj i zamijeni vježbe').click();
-    await page.locator('details .popis-red', { hasText: 'Bench press' }).first().click();
+    await page.getByText('Pogledaj i uredi plan').click();
+    await page.locator('li .popis-red', { hasText: 'Bench press' }).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Promijeni ovu vježbu' }).click();
     await page.getByRole('dialog').locator('.popis-red', { hasText: 'Potisak bučicama, ravna klupa' }).click();
+    await page.getByRole('button', { name: 'Spremi plan' }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({ bench: 'bucice_ravna' });
-    await expect(page.locator('details').getByText('tvoj izbor').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Natrag' }).click();
     await page.getByRole('button', { name: 'Snaga' }).click();
     await expect.poll(async () => (await tablica(page, 'plan'))[0].dani.some((d: Red) => d.vjezbe.some((v: Red) => v.vjezbaId === 'bucice_ravna'))).toBe(true);
     await page.getByRole('button', { name: 'Vrati', exact: true }).click();
@@ -241,8 +277,8 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
   await test.step('drugi trening: prošli put, rekord i kartica', async () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Drugi dan' }).click();
-    await page.getByRole('button', { name: 'Gornji dio A' }).first().click();
-    await page.locator('main').getByRole('button', { name: 'Kreni' }).click();
+    await page.getByRole('button', { name: 'Gornji dio', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).click();
     await page.waitForURL('**/trening');
     await expect.soft(page.locator('table.serije')).toContainText('62,5 × 8');
     for (const [k, r] of [['85', '6'], ['85', '5']]) {

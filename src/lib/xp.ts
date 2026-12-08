@@ -55,3 +55,9 @@ export function xpZaTrening(u: UlazXp): StavkaXp[] {
   if (u.ispunjavaTjedniCilj) ograniceno.push({ tip: 'tjedni_cilj', xp: XP.tjedniCilj });
   return ograniceno;
 }
+
+/** The short core session at home: the core points once a day, inside the daily cap, nothing for the weekly goal. */
+export function xpZaTrup(u: { imaTrup: boolean; vecDanas: number; trupVecDanas: boolean }): StavkaXp[] {
+  const xp = u.imaTrup && !u.trupVecDanas ? Math.min(XP.trup, Math.max(0, XP.dnevniMax - u.vecDanas)) : 0;
+  return xp > 0 ? [{ tip: 'trup', xp }] : [];
+}

@@ -18,7 +18,7 @@ export function procitajKopiju(tekst: string): Kopija {
   } catch {
     throw new Error('Ovo nije datoteka sigurnosne kopije.');
   }
-  if (!k || k.aplikacija !== 'rangiraj' || typeof k.podaci !== 'object' || k.podaci === null) throw new Error('Ovo nije Rangiraj sigurnosna kopija.');
+  if (!k || k.aplikacija !== 'rangiraj' || typeof k.podaci !== 'object' || k.podaci === null) throw new Error('Ovo nije sigurnosna kopija ove aplikacije.');
   if (typeof k.verzija !== 'number' || k.verzija > VERZIJA_KOPIJE) throw new Error('Kopija je iz novije verzije aplikacije. Osvježi aplikaciju pa pokušaj ponovo.');
   const podaci = k.podaci as Record<string, unknown>;
   const profil = podaci.profil as { id?: unknown }[] | undefined;
@@ -28,4 +28,4 @@ export function procitajKopiju(tekst: string): Kopija {
   return k as Kopija;
 }
 
-export const imeKopije = (datum = new Date()) => `rangiraj-kopija-${datum.toISOString().slice(0, 10)}.json`;
+export const imeKopije = (datum = new Date()) => `gorila-kopija-${datum.toISOString().slice(0, 10)}.json`;

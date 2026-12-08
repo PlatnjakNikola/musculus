@@ -1,35 +1,58 @@
-import { VJEZBE, dostupna } from '../data/vjezbe';
-import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Profil, Vjezba, Zglob } from '../types';
+import { VJEZBE, dostupna, zglobProblema } from '../data/vjezbe';
+import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Problem, Profil, Vjezba, Zglob } from '../types';
 
-type Uloga = 'glavna' | 'pomocna' | 'trup';
+export type Uloga = 'glavna' | 'pomocna' | 'trup';
 
 interface Slot {
-  /** Exercise ids in order of preference. */
+  /** Exercise ids in order of preference; the first that fits the equipment and joints is used. */
   izbor: string[];
   uloga: Uloga;
+  /** Sets, when the template wants other than 3 (heavy first lift 4, side delts 3, high-frequency splits 2). */
+  serije?: number;
 }
 
-const S = {
-  nogeGlavna: { izbor: ['cucanj', 'cucanj_klupa', 'hack_cucanj', 'leg_press', 'goblet_cucanj', 'iskorak_bucice', 'cucanj_tt'], uloga: 'glavna' },
-  nogeLaksa: { izbor: ['goblet_cucanj', 'cucanj_klupa', 'leg_press', 'step_up', 'iskorak_bucice', 'cucanj_tt'], uloga: 'pomocna' },
-  kukGlavna: { izbor: ['mrtvo', 'trap_bar', 'rumunjsko', 'rdl_bucice', 'hip_thrust', 'most_tt'], uloga: 'glavna' },
-  kukPomocna: { izbor: ['rumunjsko', 'hip_thrust', 'rdl_bucice', 'most_bucica', 'most_tt'], uloga: 'pomocna' },
-  potisakGlavna: { izbor: ['bench', 'bucice_ravna', 'sprava_prsa', 'sklekovi'], uloga: 'glavna' },
-  potisakPomocna: { izbor: ['bucice_kosa', 'bench_kosi', 'sprava_prsa', 'sklekovi'], uloga: 'pomocna' },
-  iznad: { izbor: ['vojnicki', 'bucice_iznad', 'arnold', 'landmine', 'pike_sklek'], uloga: 'glavna' },
-  iznadPomocna: { izbor: ['bucice_iznad', 'landmine', 'arnold', 'pike_sklek'], uloga: 'pomocna' },
-  vucaVertikalna: { izbor: ['zgibovi', 'lat_pull', 'chin_up', 'veslanje_bucica', 'australsko'], uloga: 'glavna' },
-  vucaHorizontalna: { izbor: ['veslanje_sipka', 'veslanje_kabel', 'veslanje_bucica', 'australsko'], uloga: 'glavna' },
-  vucaPomocna: { izbor: ['veslanje_kabel', 'veslanje_bucica', 'lat_pull', 'australsko'], uloga: 'pomocna' },
-  ramenaZdravlje: { izbor: ['face_pull', 'lateralno', 'bird_dog'], uloga: 'pomocna' },
-  straznjaNoge: { izbor: ['pregib_nogu', 'rdl_bucice', 'most_tt'], uloga: 'pomocna' },
-  list: { izbor: ['list', 'list_tt'], uloga: 'pomocna' },
-  biceps: { izbor: ['biceps', 'cekic'], uloga: 'pomocna' },
-  triceps: { izbor: ['triceps_kabel', 'triceps_iznad', 'dijamant_sklek'], uloga: 'pomocna' },
-  trupA: { izbor: ['plank', 'dead_bug'], uloga: 'trup' },
-  trupB: { izbor: ['ab_wheel', 'podizanje_nogu', 'bocni_plank', 'bird_dog'], uloga: 'trup' },
-  trupC: { izbor: ['pallof', 'bocni_plank', 'dead_bug'], uloga: 'trup' }
-} satisfies Record<string, Slot>;
+const gl = (izbor: string[], serije?: number): Slot => ({ izbor, uloga: 'glavna', serije });
+const po = (izbor: string[], serije?: number): Slot => ({ izbor, uloga: 'pomocna', serije });
+const tr = (izbor: string[]): Slot => ({ izbor, uloga: 'trup' });
+
+// Fallback chains, best first. Each ends in something a home or bodyweight setup can still do.
+const CUCANJ = ['cucanj', 'cucanj_klupa', 'hack_cucanj', 'leg_press', 'goblet_cucanj', 'iskorak_bucice', 'cucanj_tt'];
+const GOBLET = ['goblet_cucanj', 'leg_press', 'cucanj_klupa', 'step_up', 'cucanj_tt'];
+const PRESA = ['leg_press', 'goblet_cucanj', 'cucanj_klupa', 'step_up', 'cucanj_tt'];
+const HACK = ['hack_cucanj', 'leg_press', 'goblet_cucanj', 'cucanj_klupa', 'step_up', 'cucanj_tt'];
+const RDL = ['rumunjsko', 'rdl_bucice', 'hip_thrust', 'most_bucica', 'most_tt'];
+const RDL_BUCICE = ['rdl_bucice', 'rumunjsko', 'most_bucica', 'most_tt'];
+const GUZA = ['hip_thrust', 'most_bucica', 'most_tt'];
+const STRAZNJA = ['pregib_nogu', 'rdl_bucice', 'most_tt'];
+const EKSTENZIJA = ['ekstenzija_nogu'];
+const LIST = ['list', 'list_tt'];
+const LIST_SJEDECI = ['list_sjedeci', 'list', 'list_tt'];
+const BENCH = ['bench', 'bucice_ravna', 'sprava_prsa', 'sklekovi'];
+const BUCICE_RAVNA = ['bucice_ravna', 'bench', 'sprava_prsa', 'sklekovi'];
+const KOSI = ['bucice_kosa', 'bench_kosi', 'smith_kosi', 'sprava_prsa', 'sklekovi'];
+const SMITH_KOSI = ['smith_kosi', 'bucice_kosa', 'bench_kosi', 'sprava_prsa', 'sklekovi'];
+const SPRAVA_PRSA = ['sprava_prsa', 'bucice_ravna', 'sklekovi'];
+const LETENJE = ['letenje_sprava', 'letenje_kabel', 'bucice_ravna', 'sklekovi'];
+const IZNAD = ['bucice_iznad', 'potisak_iznad_sprava', 'arnold', 'landmine', 'pike_sklek'];
+const IZNAD_SPRAVA = ['potisak_iznad_sprava', 'bucice_iznad', 'arnold', 'landmine', 'pike_sklek'];
+const VOJNICKI = ['vojnicki', 'bucice_iznad', 'potisak_iznad_sprava', 'arnold', 'landmine', 'pike_sklek'];
+const ODRUCENJE = ['lateralno', 'lateralno_sprava', 'lateralno_kabel'];
+const ODRUCENJE_SPRAVA = ['lateralno_sprava', 'lateralno_kabel', 'lateralno'];
+const ODRUCENJE_SAJLA = ['lateralno_kabel', 'lateralno_sprava', 'lateralno'];
+const ZGIBOVI = ['zgibovi_pomoc', 'zgibovi', 'lat_pull', 'veslanje_bucica', 'australsko'];
+const LAT = ['lat_pull', 'zgibovi', 'zgibovi_pomoc', 'veslanje_bucica', 'australsko'];
+const VESLANJE_OSLONAC = ['veslanje_oslonac', 'veslanje_kabel', 'veslanje_bucica', 'australsko'];
+const VESLANJE_SAJLA = ['veslanje_kabel', 'veslanje_oslonac', 'veslanje_bucica', 'australsko'];
+const VESLANJE_BUCICA = ['veslanje_bucica', 'veslanje_kabel', 'australsko'];
+const VESLANJE_SIPKA = ['veslanje_sipka', 'veslanje_oslonac', 'veslanje_bucica', 'australsko'];
+const STRAZNJE_RAME = ['obrnuto_razvlacenje', 'face_pull', 'lateralno'];
+const FACE_PULL = ['face_pull', 'obrnuto_razvlacenje', 'bird_dog'];
+const BICEPS = ['biceps', 'pregib_sprava', 'cekic'];
+const BICEPS_KOSA = ['biceps_kosa', 'biceps', 'pregib_sprava', 'cekic'];
+const CEKIC = ['cekic', 'biceps'];
+const TRICEPS = ['triceps_kabel', 'triceps_iznad', 'dijamant_sklek'];
+const TRICEPS_IZNAD = ['triceps_iznad_kabel', 'triceps_iznad', 'dijamant_sklek'];
+const VIS = ['dead_hang'];
 
 interface PredlozakDana {
   naziv: string;
@@ -38,21 +61,89 @@ interface PredlozakDana {
   trup: Slot[];
 }
 
-const FB_A: PredlozakDana = { naziv: 'Cijelo tijelo A', slotovi: [S.nogeGlavna, S.potisakGlavna, S.vucaHorizontalna, S.iznadPomocna, S.straznjaNoge, S.biceps], trup: [S.trupA, S.trupB] };
-const FB_B: PredlozakDana = { naziv: 'Cijelo tijelo B', slotovi: [S.kukGlavna, S.potisakPomocna, S.vucaVertikalna, S.nogeLaksa, S.ramenaZdravlje, S.triceps], trup: [S.trupC, S.trupA] };
-const FB_C: PredlozakDana = { naziv: 'Cijelo tijelo C', slotovi: [S.nogeLaksa, S.iznad, S.vucaPomocna, S.kukPomocna, S.potisakPomocna, S.list], trup: [S.trupB, S.trupC] };
+// Full body, 2 or 3 days: the plan Nikola started with. Goblet squat and dumbbells first, easy to learn.
+const FB_A: PredlozakDana = {
+  naziv: 'Cijelo tijelo A',
+  slotovi: [gl(GOBLET), po(BUCICE_RAVNA), po(VESLANJE_BUCICA), po(RDL_BUCICE), po(ODRUCENJE), po(LIST)],
+  trup: [tr(['dead_bug', 'plank']), tr(['bocni_plank', 'bird_dog'])]
+};
+const FB_B: PredlozakDana = {
+  naziv: 'Cijelo tijelo B',
+  slotovi: [gl(PRESA), po(LAT), po(IZNAD), po(KOSI), po(STRAZNJA), po(BICEPS), po(TRICEPS), po(LIST_SJEDECI)],
+  trup: [tr(['bird_dog', 'dead_bug']), tr(['pallof', 'bocni_plank'])]
+};
+const FB_C: PredlozakDana = {
+  naziv: 'Cijelo tijelo C',
+  slotovi: [gl(GUZA), po(SPRAVA_PRSA), po(VESLANJE_SAJLA), po(FACE_PULL), po(CEKIC), po(LIST)],
+  trup: [tr(['mcgill', 'dead_bug']), tr(['obrnuti_trbusnjaci', 'plank'])]
+};
 
-const GORNJI_A: PredlozakDana = { naziv: 'Gornji dio A', slotovi: [S.potisakGlavna, S.vucaHorizontalna, S.iznadPomocna, S.vucaVertikalna, S.triceps, S.biceps], trup: [S.trupA] };
-const DONJI_A: PredlozakDana = { naziv: 'Donji dio A', slotovi: [S.nogeGlavna, S.kukPomocna, S.nogeLaksa, S.straznjaNoge, S.list], trup: [S.trupB, S.trupC] };
-const GORNJI_B: PredlozakDana = { naziv: 'Gornji dio B', slotovi: [S.iznad, S.vucaVertikalna, S.potisakPomocna, S.vucaPomocna, S.ramenaZdravlje, S.biceps], trup: [S.trupC] };
-const DONJI_B: PredlozakDana = { naziv: 'Donji dio B', slotovi: [S.kukGlavna, S.nogeLaksa, S.straznjaNoge, S.list], trup: [S.trupA, S.trupB] };
+// Push, Pull, Legs, Upper and Lower: Nikola's own split. A heavy first lift for 4 sets, the rest 2 hard sets,
+// side delts 3 sets with many reps, calves between sets, core on leg days.
+const PUSH: PredlozakDana = {
+  naziv: 'Push',
+  slotovi: [gl(SMITH_KOSI, 3), po(ODRUCENJE_SPRAVA, 3), po(LETENJE, 2), po(IZNAD_SPRAVA, 2), po(BICEPS_KOSA, 2), po(CEKIC, 2), po(LIST)],
+  trup: []
+};
+const PULL: PredlozakDana = {
+  naziv: 'Pull',
+  slotovi: [gl(ZGIBOVI, 3), po(VESLANJE_OSLONAC, 2), po(LAT, 2), po(STRAZNJE_RAME, 2), po(TRICEPS, 2), po(TRICEPS_IZNAD, 2), po(ODRUCENJE_SPRAVA, 3), po(VIS, 3), po(LIST)],
+  trup: []
+};
+const NOGE_30: PredlozakDana = {
+  naziv: 'Noge i trbuh',
+  slotovi: [gl(HACK, 4), po(EKSTENZIJA, 2), po(STRAZNJA, 2), po(['adukcija'], 2)],
+  trup: [tr(['podizanje_nogu', 'podizanje_koljena', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
+};
+const GORNJI: PredlozakDana = {
+  naziv: 'Gornji dio',
+  slotovi: [gl(BENCH, 4), po(ZGIBOVI, 3), po(KOSI, 2), po(VESLANJE_SAJLA, 2), po(ODRUCENJE_SPRAVA, 3), po(CEKIC, 3), po(FACE_PULL, 2), po(BICEPS_KOSA, 2), po(TRICEPS_IZNAD, 2)],
+  trup: []
+};
+const DONJI: PredlozakDana = {
+  naziv: 'Donji dio i trbuh',
+  slotovi: [gl(RDL, 4), po(EKSTENZIJA, 2), po(STRAZNJA, 2), po(LIST_SJEDECI, 3), po(VIS, 2)],
+  trup: [tr(['trbusnjaci_sprava', 'dead_bug']), tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
+};
 
-const PUSH: PredlozakDana = { naziv: 'Push', slotovi: [S.potisakGlavna, S.iznad, S.potisakPomocna, S.ramenaZdravlje, S.triceps], trup: [S.trupA] };
-const PULL: PredlozakDana = { naziv: 'Pull', slotovi: [S.vucaVertikalna, S.vucaHorizontalna, S.vucaPomocna, S.ramenaZdravlje, S.biceps], trup: [S.trupB] };
-const LEGS: PredlozakDana = { naziv: 'Noge', slotovi: [S.nogeGlavna, S.kukPomocna, S.nogeLaksa, S.straznjaNoge, S.list], trup: [S.trupC, S.trupA] };
-const PUSH_B: PredlozakDana = { ...PUSH, naziv: 'Push B', slotovi: [S.iznad, S.potisakPomocna, S.potisakGlavna, S.ramenaZdravlje, S.triceps] };
-const PULL_B: PredlozakDana = { ...PULL, naziv: 'Pull B', slotovi: [S.vucaHorizontalna, S.vucaVertikalna, S.kukPomocna, S.ramenaZdravlje, S.biceps] };
-const LEGS_B: PredlozakDana = { ...LEGS, naziv: 'Noge B', slotovi: [S.kukGlavna, S.nogeLaksa, S.straznjaNoge, S.list] };
+// Upper and lower, 4 days: the two days above plus a second pair built on the other main lifts.
+const GORNJI_B: PredlozakDana = {
+  naziv: 'Gornji dio B',
+  slotovi: [gl(VOJNICKI, 4), po(VESLANJE_OSLONAC, 3), po(SMITH_KOSI, 2), po(LAT, 2), po(ODRUCENJE_SAJLA, 3), po(TRICEPS, 2), po(BICEPS, 2)],
+  trup: []
+};
+const DONJI_B: PredlozakDana = {
+  naziv: 'Donji dio i trbuh B',
+  slotovi: [gl(CUCANJ, 4), po(GUZA, 3), po(STRAZNJA, 2), po(['adukcija'], 2), po(LIST, 3)],
+  trup: [tr(['plank', 'dead_bug']), tr(['bocni_plank', 'pallof'])]
+};
+
+// Push, Pull, Legs over 3 or 6 days: each day trains its muscles fully, so 3 sets on everything.
+const PUSH_B: PredlozakDana = {
+  naziv: 'Push B',
+  slotovi: [gl(BENCH, 4), po(IZNAD, 3), po(KOSI, 3), po(ODRUCENJE_SAJLA, 3), po(TRICEPS, 3), po(TRICEPS_IZNAD, 2)],
+  trup: [tr(['plank', 'dead_bug'])]
+};
+const PULL_B: PredlozakDana = {
+  naziv: 'Pull B',
+  slotovi: [gl(VESLANJE_SIPKA, 4), po(LAT, 3), po(VESLANJE_BUCICA, 3), po(FACE_PULL, 3), po(BICEPS, 3), po(CEKIC, 2)],
+  trup: [tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci'])]
+};
+const NOGE: PredlozakDana = {
+  naziv: 'Noge',
+  slotovi: [gl(CUCANJ, 4), po(RDL, 3), po(PRESA, 3), po(STRAZNJA, 3), po(LIST_SJEDECI, 3)],
+  trup: [tr(['trbusnjaci_sprava', 'dead_bug']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
+};
+const PUSH_3: PredlozakDana = {
+  naziv: 'Push',
+  slotovi: [gl(BENCH, 4), po(SMITH_KOSI, 3), po(ODRUCENJE_SPRAVA, 3), po(IZNAD_SPRAVA, 3), po(TRICEPS, 3), po(TRICEPS_IZNAD, 2)],
+  trup: [tr(['plank', 'dead_bug'])]
+};
+const PULL_3: PredlozakDana = {
+  naziv: 'Pull',
+  slotovi: [gl(ZGIBOVI, 4), po(VESLANJE_OSLONAC, 3), po(LAT, 3), po(STRAZNJE_RAME, 3), po(BICEPS_KOSA, 3), po(CEKIC, 2)],
+  trup: [tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci'])]
+};
 
 export interface Split {
   id: string;
@@ -64,20 +155,27 @@ export interface Split {
 export const SPLITOVI: Split[] = [
   { id: 'fb2', naziv: 'Cijelo tijelo, 2 dana', dani: [FB_A, FB_B], opis: 'Za početnike i ljude s malo vremena' },
   { id: 'fb3', naziv: 'Cijelo tijelo, 3 dana', dani: [FB_A, FB_B, FB_C], opis: 'Najbolji start za većinu ljudi' },
-  { id: 'ul4', naziv: 'Gornji i donji dio, 4 dana', dani: [GORNJI_A, DONJI_A, GORNJI_B, DONJI_B], opis: 'Za srednje iskusne' },
-  { id: 'pplul5', naziv: 'Push, Pull, Noge + Gornji i Donji, 5 dana', dani: [PUSH, PULL, LEGS, GORNJI_A, DONJI_B], opis: 'Za one s više vremena' },
-  { id: 'ppl6', naziv: 'Push, Pull, Noge dvaput, 6 dana', dani: [PUSH, PULL, LEGS, PUSH_B, PULL_B, LEGS_B], opis: 'Za iskusne' }
+  { id: 'ppl3', naziv: 'Push, Pull, Noge, 3 dana', dani: [PUSH_3, PULL_3, NOGE], opis: 'Svaki dan jedna skupina, sve jednom tjedno' },
+  { id: 'ul4', naziv: 'Gornji i donji dio, 4 dana', dani: [GORNJI, DONJI, GORNJI_B, DONJI_B], opis: 'Za srednje iskusne, sve dvaput tjedno' },
+  { id: 'pplul5', naziv: 'Push, Pull, Noge + Gornji i Donji, 5 dana', dani: [PUSH, PULL, NOGE_30, GORNJI, DONJI], opis: 'Kratki teški treninzi, za one s više vremena' },
+  { id: 'ppl6', naziv: 'Push, Pull, Noge dvaput, 6 dana', dani: [PUSH, PULL, NOGE, PUSH_B, PULL_B, { ...NOGE_30, naziv: 'Noge B' }], opis: 'Za iskusne' }
 ];
+
+/** Every exercise id the templates name, so a test can catch a typo that would quietly drop a fallback. */
+export const idsPredlozaka = (): string[] =>
+  [...new Set([...SPLITOVI.flatMap((s) => s.dani.flatMap((d) => [...d.slotovi, ...d.trup])), ...TRUP_DOMA].flatMap((sl) => sl.izbor))];
 
 export function splitZaDane(dani: number): Split {
   if (dani <= 2) return SPLITOVI[0];
   if (dani === 3) return SPLITOVI[1];
-  if (dani === 4) return SPLITOVI[2];
-  if (dani === 5) return SPLITOVI[3];
-  return SPLITOVI[4];
+  if (dani === 4) return SPLITOVI[3];
+  if (dani === 5) return SPLITOVI[4];
+  return SPLITOVI[5];
 }
 
-function rasponPonavljanja(cilj: Cilj, uloga: Uloga, v: Vjezba): [number, number] {
+export function rasponPonavljanja(cilj: Cilj, uloga: Uloga, v: Vjezba): [number, number] {
+  // Isolation work has its own range: shoulders, calves and arms grow on more reps whatever the goal.
+  if (v.raspon) return v.raspon;
   if (uloga === 'trup') return [8, 15];
   const [od, doo]: [number, number] =
     cilj === 'snaga' ? (uloga === 'glavna' ? [4, 6] : [8, 10])
@@ -103,6 +201,13 @@ export interface Kontekst {
   zamjene?: Record<string, string>;
 }
 
+/** The plan's view of a profile, at its main place or at another one. */
+export function kontekstIz(p: Pick<Profil, 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene'>, vlastite: Vjezba[], mjesto: Oprema = p.oprema): Kontekst {
+  return { oprema: mjesto, problemi: zgloboviIz(p.problemi), iskljucene: p.iskljuceneVjezbe, vlastite, zamjene: p.zamjene };
+}
+
+export const zgloboviIz = (problemi: Problem[]): Zglob[] => [...new Set(problemi.map(zglobProblema))];
+
 export function sveVjezbe(vlastite: Vjezba[]): Vjezba[] {
   return [...VJEZBE, ...vlastite];
 }
@@ -123,9 +228,41 @@ export function odaberi(izbor: string[], k: Kontekst, iskoristene: Set<string>):
     .find((v): v is Vjezba => !!v && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.has(v.id) && !opterecuje(v, k.problemi)) ?? null;
 }
 
-export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene'>, vlastite: Vjezba[] = [], splitId?: string): Plan {
+type ProfilPlana = Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene' | 'drugoMjesto' | 'trupDoma'>;
+
+/** Core goes home only from the gym, and only when there is a home to go to. */
+const trupIde = (p: ProfilPlana) => !!p.trupDoma && p.oprema === 'teretana' && !!p.drugoMjesto && p.drugoMjesto !== p.oprema;
+
+/**
+ * The plan for the main place. With "core at home" the days skip core and a short core session
+ * is built for the second place instead.
+ */
+export function napraviPlan(p: ProfilPlana, vlastite: Vjezba[] = [], splitId?: string): Plan {
+  const plan = sloziDane(p, kontekstIz(p, vlastite), splitId, !trupIde(p));
+  if (!trupIde(p)) return plan;
+  const k = kontekstIz(p, vlastite, p.drugoMjesto);
+  const iskoristene = new Set<string>();
+  const vjezbe: PlanVjezba[] = [];
+  for (const slot of TRUP_DOMA) {
+    const v = odaberi(slot.izbor, k, iskoristene);
+    if (!v) continue;
+    iskoristene.add(v.id);
+    const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v);
+    vjezbe.push({ vjezbaId: v.id, serije: 3, repMin, repMax });
+  }
+  return { ...plan, trup: { naziv: 'Trup doma', vjezbe } };
+}
+
+/** The plan's home core session: Nikola's own, about 12 minutes. */
+const TRUP_DOMA: Slot[] = [tr(['mcgill', 'dead_bug', 'plank']), tr(['bird_dog', 'dead_bug']), tr(['bocni_plank', 'plank'])];
+
+/** The same days for the second place, core included: a day at home is a whole workout. */
+export function planZaMjesto(p: ProfilPlana, vlastite: Vjezba[], splitId: string | undefined, mjesto: Oprema): Plan {
+  return sloziDane(p, kontekstIz(p, vlastite, mjesto), splitId, true);
+}
+
+function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTrupom: boolean): Plan {
   const split = SPLITOVI.find((s) => s.id === splitId) ?? splitZaDane(p.daniTjedno);
-  const k: Kontekst = { oprema: p.oprema, problemi: p.problemi, iskljucene: p.iskljuceneVjezbe, vlastite, zamjene: p.zamjene };
   const n = brojVjezbi(p.trajanje);
   const dani: PlanDan[] = split.dani.map((d) => {
     const iskoristene = new Set<string>();
@@ -136,9 +273,9 @@ export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' |
       if (!v) continue;
       iskoristene.add(v.id);
       const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga, v);
-      vjezbe.push({ vjezbaId: v.id, serije: 3, repMin, repMax });
+      vjezbe.push({ vjezbaId: v.id, serije: slot.serije ?? 3, repMin, repMax });
     }
-    const trupSlotova = p.trajanje <= 30 ? 1 : d.trup.length;
+    const trupSlotova = !sTrupom ? 0 : p.trajanje <= 30 ? 1 : d.trup.length;
     for (const slot of d.trup.slice(0, trupSlotova)) {
       const v = odaberi(slot.izbor, k, iskoristene);
       if (!v) continue;

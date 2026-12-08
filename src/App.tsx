@@ -11,6 +11,7 @@ import { Postavke } from './screens/Postavke';
 import { Povijest, TreningDetalj } from './screens/Povijest';
 import { Profil } from './screens/Profil';
 import { Trening } from './screens/Trening';
+import { UrediPlan } from './screens/UrediPlan';
 import { VjezbaDetalj } from './screens/VjezbaDetalj';
 import { izracunajPregled, usePodaci } from './stanje';
 import type { Tema } from './types';
@@ -36,7 +37,7 @@ function SaNavigacijom() {
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
-  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj');
+  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan');
   return skrij ? null : <TabBar />;
 }
 
@@ -66,6 +67,7 @@ export function App() {
             <Route path="/liga" element={<Liga />} />
             <Route path="/profil" element={<Profil />} />
             <Route path="/postavke" element={<Postavke />} />
+            <Route path="/plan" element={<UrediPlan />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <SaNavigacijom />

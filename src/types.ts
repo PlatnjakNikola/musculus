@@ -1,7 +1,10 @@
 export type Spol = 'm' | 'z';
 export type Cilj = 'snaga' | 'misici' | 'mrsavljenje' | 'zdravlje';
 export type Oprema = 'teretana' | 'doma' | 'bez';
-export type Zglob = 'koljeno' | 'ledja' | 'rame' | 'lakat';
+/** Joints an exercise loads. 'ledja' is the lower back. */
+export type Zglob = 'koljeno' | 'ledja' | 'kuk' | 'gleznjac' | 'rame' | 'lakat' | 'zapesce';
+/** What the user can mark as sore: a joint, or one knee. A plain 'koljeno' (older profiles) means both. */
+export type Problem = Zglob | 'koljeno_l' | 'koljeno_d';
 export type Tema = 'auto' | 'svijetla' | 'tamna';
 
 /** Six rank categories plus accessories that never count for rank. */
@@ -22,8 +25,14 @@ export interface Vjezba {
   kategorija: Kategorija;
   tip: TipUnosa;
   oprema: OpremaVjezbe;
-  /** Joints the exercise loads heavily; used by "Nešto boli?" and by plan generation. */
+  /** Joints the exercise loads heavily: the plan leaves it out for anyone sore there. */
   opterecuje: Zglob[];
+  /** Joints it loads moderately: the plan may keep it, and the workout shows a short tip. */
+  oprez?: Zglob[];
+  /** Done one side at a time, so a weaker side can lead. */
+  jednostrano?: boolean;
+  /** Fixed rep range for isolation work, whatever the goal (small muscles like more reps). */
+  raspon?: [number, number];
   /** Standard to compare against; null means the exercise never counts for rank. */
   standard: Standard | null;
   /** Multiplier from this exercise's 1RM (or reps/seconds) to the standard lift's equivalent. */
@@ -44,8 +53,13 @@ export interface Profil {
   cilj: Cilj;
   daniTjedno: number;
   trajanje: number;
+  /** Main place: the plan is built for it. */
   oprema: Oprema;
-  problemi: Zglob[];
+  /** A second place (usually home); the day's workout can be switched to it on Danas. */
+  drugoMjesto?: Oprema;
+  /** Core is done at home as its own short session, not at the end of gym days. */
+  trupDoma?: boolean;
+  problemi: Problem[];
   iskljuceneVjezbe: string[];
   /** Months of training before the app, so trophies and staž start from the right place. */
   stazPrijeMjeseci: number;
@@ -58,6 +72,8 @@ export interface Profil {
   zvukOdmora?: boolean;
   /** When the last backup file was made. */
   zadnjaKopija?: string;
+  /** Exercises whose joint tip the user chose to stop seeing. */
+  skriveniSavjeti?: string[];
 }
 
 export interface PlanVjezba {
@@ -77,6 +93,10 @@ export interface Plan {
   splitId: string;
   splitNaziv: string;
   dani: PlanDan[];
+  /** The short core session done at home, when the profile asks for it. */
+  trup?: PlanDan;
+  /** Changed by hand in the plan editor; building it again from the profile loses those changes. */
+  uredjen?: boolean;
 }
 
 export type Ocjena = 'lako' | 'taman' | 'tesko';
@@ -87,6 +107,10 @@ export interface Trening {
   zavrseno?: string; // ISO timestamp of finish; missing while the workout is running
   danNaziv: string;
   izPlana: boolean;
+  /** Where it was done, when not at the main place. */
+  mjesto?: Oprema;
+  /** 'trup' is the short core session at home: small XP, not a workout for the weekly goal. */
+  vrsta?: 'trup';
   /** Exercises in the order they are done, after any swaps. */
   vjezbe: PlanVjezba[];
   zagrijavanje: boolean;

@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, ocijeniSeriju, spremiSeriju, zamijeniVjezbu, zavrsiTrening
+  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, ocijeniSeriju, sakrijSavjet, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
+import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
-import { dostupna, KATEGORIJE_NAZIVI, ZGLOBOVI } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { br, mn, OCJENA_NAZIV, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
-import { zamjene } from '../lib/plan';
+import { kontekstIz, zamjene } from '../lib/plan';
 import { prijedlog } from '../lib/progresija';
+import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
 
@@ -71,9 +73,8 @@ export function Trening() {
   const [odmorDo, setOdmorDo] = useState<number | null>(null);
   const [odmorUkupno, setOdmorUkupno] = useState(120);
   const [stoperica, setStoperica] = useState<number | null>(null);
-  const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zavrsi' | 'popis' | null>(null);
+  const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'popis' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
-  const [trazi, setTrazi] = useState('');
   const [spremam, setSpremam] = useState(false);
 
   const ove = useMemo(() => (t ? p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!) : []), [p.serije, t]);
@@ -113,7 +114,10 @@ export function Trening() {
 
   if (!t) return josUcitava ? null : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
-  const kontekst = { oprema: p.profil.oprema, problemi: p.profil.problemi, iskljucene: p.profil.iskljuceneVjezbe, vlastite: p.vlastite };
+  // A day moved to the second place swaps and adds with that place's equipment.
+  const mjesto = t.mjesto ?? p.profil.oprema;
+  const kontekst = kontekstIz(p.profil, p.vlastite, mjesto);
+  const napomena = v && !p.profil.skriveniSavjeti?.includes(v.id) ? napomenaZaVjezbu(v, p.profil.problemi) : null;
   const kat = v && v.kategorija !== 'ostalo' ? pr.kategorije[v.kategorija as RangKategorija] : undefined;
   const sljedeca = t.vjezbe[idx + 1] ? p.vjezbe.get(t.vjezbe[idx + 1].vjezbaId) : undefined;
   const zadnjaVjezba = idx === t.vjezbe.length - 1;
@@ -204,7 +208,7 @@ export function Trening() {
       <header className="red razmak">
         <button type="button" className="ikona-gumb" aria-label="Natrag na Danas, trening ostaje otvoren" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={20} /></button>
         <div className="stup" style={{ alignItems: 'center', gap: 0 }}>
-          <span style={{ fontWeight: 600, fontSize: 14 }}>{t.danNaziv}</span>
+          <span style={{ fontWeight: 600, fontSize: 14 }}>{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? ` · ${MJESTA.find(([m]) => m === t.mjesto)?.[1].toLowerCase()}` : ''}</span>
           <span className="sporedno tablicni" aria-label="Trajanje treninga">{formatVrijeme(proteklo)}</span>
         </div>
         <button type="button" className="gumb mali" onClick={() => setSheet('zavrsi')}>Završi</button>
@@ -248,9 +252,13 @@ export function Trening() {
           <section className="stup" style={{ gap: 6 }}>
             <div className="red razmak">
               <span className="sporedno">Vježba {idx + 1} od {t.vjezbe.length}</span>
-              <button type="button" className="tekst-gumb mali red" style={{ color: 'var(--reward)', gap: 4 }} onClick={() => { setBolZglob(null); setSheet('bol'); }}>
-                <Ikona ime="bol" velicina={18} />Nešto boli?
-              </button>
+              <span className="red" style={{ gap: 14 }}>
+                {/* Machine taken, or just something else today: any exercise, and the sets go under it. */}
+                <button type="button" className="tekst-gumb mali" onClick={() => setSheet('zamijeni')}>Zamijeni</button>
+                <button type="button" className="tekst-gumb mali red" style={{ color: 'var(--reward)', gap: 4 }} onClick={() => { setBolZglob(null); setSheet('bol'); }}>
+                  <Ikona ime="bol" velicina={18} />Nešto boli?
+                </button>
+              </span>
             </div>
             <h1 style={{ fontSize: 28 }}>{v.naziv}</h1>
             <div className="red" style={{ flexWrap: 'wrap', fontSize: 14, color: 'var(--text2)' }}>
@@ -263,6 +271,14 @@ export function Trening() {
             </div>
             {savjet && <p className="sporedno">{savjet.poruka}</p>}
           </section>
+
+          {napomena && (
+            <section className="kartica uska" role="note" style={{ gap: 4, borderColor: 'var(--reward)' }}>
+              <strong className="red" style={{ gap: 6, fontSize: 14, color: 'var(--reward)' }}><Ikona ime="bol" velicina={16} />{napomena.naslov}</strong>
+              <span style={{ fontSize: 14 }}>{napomena.tekst}</span>
+              <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }} onClick={() => sakrijSavjet(v.id)}>Više ne prikazuj za ovu vježbu</button>
+            </section>
+          )}
 
           <table className="serije">
             <thead>
@@ -432,22 +448,13 @@ export function Trening() {
       )}
 
       {sheet === 'dodaj' && (
-        <Sheet naslov="Dodaj vježbu" onZatvori={() => setSheet(null)}>
-          <label className="polje"><span>Traži</span><input value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="npr. veslanje" /></label>
-          <ul className="popis kartica" style={{ padding: '4px 16px' }}>
-            {[...p.vjezbe.values()]
-              .filter((x) => dostupna(x, p.profil.oprema) && !p.profil.iskljuceneVjezbe.includes(x.id) && !t.vjezbe.some((y) => y.vjezbaId === x.id))
-              .filter((x) => x.naziv.toLowerCase().includes(trazi.trim().toLowerCase()))
-              .slice(0, 40)
-              .map((x) => (
-                <li key={x.id}>
-                  <button type="button" className="popis-red" onClick={async () => { await dodajVjezbuUTrening(t, x.id); setIdx(t.vjezbe.length); setSheet(null); setTrazi(''); }}>
-                    <span>{x.naziv}</span><span className="sporedno mali">{KATEGORIJE_NAZIVI[x.kategorija]}</span>
-                  </button>
-                </li>
-              ))}
-          </ul>
-        </Sheet>
+        <BiracVjezbe naslov="Dodaj vježbu" oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
+          onOdaberi={async (x) => { await dodajVjezbuUTrening(t, x.id, x.raspon); setIdx(t.vjezbe.length); setSheet(null); }} />
+      )}
+
+      {sheet === 'zamijeni' && v && (
+        <BiracVjezbe naslov={`Umjesto: ${v.naziv}`} trenutna={v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
+          onOdaberi={async (x) => { await zamijeniVjezbu(t, v.id, x.id); setSheet(null); }} />
       )}
 
       {sheet === 'zavrsi' && (

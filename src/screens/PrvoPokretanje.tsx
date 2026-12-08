@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import { dodajMjerenje, spremiProfilIPlan, vratiKopiju } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { RankIcon } from '../components/RankIcon';
-import { ZGLOBOVI } from '../data/vjezbe';
+import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { procitajKopiju } from '../lib/kopija';
+import { SPLITOVI } from '../lib/plan';
 import { RANGOVI } from '../lib/rang';
-import type { Cilj, Oprema, Profil, Spol, Zglob } from '../types';
+import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
 
 interface Odgovori {
   ime: string;
@@ -14,21 +15,24 @@ interface Odgovori {
   visina: string;
   kilaza: string;
   cilj: Cilj | null;
-  daniTjedno: number | null;
+  splitId: string | null;
   trajanje: number | null;
-  oprema: Oprema | null;
+  mjesta: Oprema[];
+  trupDoma: boolean;
   stazPrijeMjeseci: number | null;
-  problemi: Zglob[];
+  problemi: Problem[];
 }
 
 const KORACI = 7;
 
-function Izbor<T extends string | number>({ opcije, vrijednost, onChange }: { opcije: { v: T; naziv: string; opis?: string }[]; vrijednost: T | null; onChange: (v: T) => void }) {
+/** Big tappable cards: one answer, or several when `vise` is set. */
+function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }: { opcije: { v: T; naziv: string; opis?: string }[]; vrijednost: T | T[] | null; onChange: (v: T) => void; vise?: boolean }) {
+  const odabrana = (v: T) => (Array.isArray(vrijednost) ? vrijednost.includes(v) : vrijednost === v);
   return (
-    <div className="stup" role="radiogroup">
+    <div className="stup" role={vise ? 'group' : 'radiogroup'}>
       {opcije.map((o) => (
-        <button key={String(o.v)} type="button" role="radio" aria-checked={vrijednost === o.v} onClick={() => onChange(o.v)}
-          className="kartica uska" style={{ textAlign: 'left', borderColor: vrijednost === o.v ? 'var(--primary)' : undefined, boxShadow: vrijednost === o.v ? '0 0 0 3px var(--primary-soft)' : undefined, gap: 2 }}>
+        <button key={String(o.v)} type="button" role={vise ? 'checkbox' : 'radio'} aria-checked={odabrana(o.v)} onClick={() => onChange(o.v)}
+          className="kartica uska" style={{ textAlign: 'left', borderColor: odabrana(o.v) ? 'var(--primary)' : undefined, boxShadow: odabrana(o.v) ? '0 0 0 3px var(--primary-soft)' : undefined, gap: 2 }}>
           <span style={{ fontWeight: 600, fontSize: 16 }}>{o.naziv}</span>
           {o.opis && <span className="sporedno">{o.opis}</span>}
         </button>
@@ -37,28 +41,36 @@ function Izbor<T extends string | number>({ opcije, vrijednost, onChange }: { op
   );
 }
 
+const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'teretani', doma: 'doma', bez: 'bez opreme' };
+
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, daniTjedno: null, trajanje: null, oprema: null, stazPrijeMjeseci: null, problemi: [] });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [] });
   const [sprema, setSprema] = useState(false);
   const postavi = (p: Partial<Odgovori>) => setO((s) => ({ ...s, ...p }));
   const godina = new Date().getFullYear();
 
   const valjan: boolean[] = [
     !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && Number(o.kilaza.replace(',', '.')) >= 30 && Number(o.kilaza.replace(',', '.')) <= 250,
-    !!o.cilj, !!o.daniTjedno, !!o.trajanje, !!o.oprema, o.stazPrijeMjeseci !== null, true
+    !!o.cilj, !!o.splitId, !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, true
   ];
+
+  const mjesta = glavnoIDrugo(o.mjesta);
+  // Core can only move home when the main place is the gym and there is a home to move it to.
+  const mozeTrupDoma = mjesta.oprema === 'teretana' && !!mjesta.drugoMjesto;
 
   async function zavrsi() {
     setSprema(true);
     const profil: Profil = {
       id: 'ja', ime: o.ime.trim(), spol: o.spol!, godinaRodjenja: Number(o.godinaRodjenja), visina: Number(o.visina),
-      cilj: o.cilj!, daniTjedno: o.daniTjedno!, trajanje: o.trajanje!, oprema: o.oprema!,
+      cilj: o.cilj!, daniTjedno: SPLITOVI.find((s) => s.id === o.splitId)!.dani.length, trajanje: o.trajanje!, ...mjesta, ...(mozeTrupDoma && o.trupDoma ? { trupDoma: true } : {}),
       problemi: o.problemi, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
       kreirano: new Date().toISOString()
     };
     await dodajMjerenje({ datum: new Date().toISOString(), kg: Number(o.kilaza.replace(',', '.')) });
-    await spremiProfilIPlan(profil);
+    // The app opens on the proposed plan, to accept or change it before the first workout.
+    history.replaceState(null, '', '/plan?prvi=1');
+    await spremiProfilIPlan(profil, o.splitId!);
   }
 
   const datotekaKopije = useRef<HTMLInputElement>(null);
@@ -72,7 +84,7 @@ export function PrvoPokretanje() {
             <span key={r} className="pop" style={{ animationDelay: `${0.1 + i * 0.08}s` }}><RankIcon rang={r} size={42} /></span>
           ))}
         </div>
-        <h1 style={{ fontSize: 40 }}>Rangiraj</h1>
+        <h1 style={{ fontSize: 36, lineHeight: 1.1 }}>Tvoj put od miša do gorile.</h1>
         <p style={{ fontSize: 17, color: 'var(--text2)' }}>Treniraj, skupljaj bodove i penji se od Bronze do Championa. Rang se računa prema tvojoj kilaži, spolu i dobi, pa je pošten za svakoga.</p>
         <p className="sporedno">Sedam kratkih pitanja i dobiješ svoj plan. Svi podaci ostaju na ovom uređaju.</p>
         <button type="button" className="gumb glavni" onClick={() => setKorak(0)}>Kreni</button>
@@ -126,25 +138,19 @@ export function PrvoPokretanje() {
         <>
           <h1>Što ti je cilj?</h1>
           <Izbor vrijednost={o.cilj} onChange={(cilj) => postavi({ cilj })} opcije={[
-            { v: 'snaga', naziv: 'Snaga', opis: 'Manje ponavljanja, veće kilaže' },
-            { v: 'misici', naziv: 'Mišići', opis: 'Srednji raspon, 6 do 12 ponavljanja' },
-            { v: 'mrsavljenje', naziv: 'Mršavljenje', opis: 'Više ponavljanja, više kretanja' },
-            { v: 'zdravlje', naziv: 'Zdravlje i forma', opis: 'Uravnoteženo, bez žurbe' }
+            { v: 'snaga', naziv: 'Snaga', opis: 'Dizati što više, rangovi rastu najbrže' },
+            { v: 'misici', naziv: 'Mišići', opis: 'Veći i čvršći mišići, bolji oblik tijela' },
+            { v: 'mrsavljenje', naziv: 'Mršavljenje', opis: 'Manje kila i više kondicije' },
+            { v: 'zdravlje', naziv: 'Zdravlje i forma', opis: 'Jače tijelo bez boli i bolje držanje' }
           ]} />
         </>
       )}
 
       {korak === 2 && (
         <>
-          <h1>Koliko dana tjedno?</h1>
-          <p className="sporedno">Realno, ne idealno. Bolje 3 dana svaki tjedan nego 5 pa ništa.</p>
-          <Izbor vrijednost={o.daniTjedno} onChange={(daniTjedno) => postavi({ daniTjedno })} opcije={[
-            { v: 2, naziv: '2 dana', opis: 'Cijelo tijelo, A i B' },
-            { v: 3, naziv: '3 dana', opis: 'Cijelo tijelo, A, B i C' },
-            { v: 4, naziv: '4 dana', opis: 'Gornji i donji dio' },
-            { v: 5, naziv: '5 dana', opis: 'Push, Pull, Noge + Gornji i Donji' },
-            { v: 6, naziv: '6 dana', opis: 'Push, Pull, Noge dvaput' }
-          ]} />
+          <h1>Kako želiš trenirati?</h1>
+          <p className="sporedno">Realno, ne idealno. Bolje 3 dana svaki tjedan nego 5 pa ništa. Na sljedećem ekranu vidiš svaki dan i možeš ga promijeniti.</p>
+          <Izbor vrijednost={o.splitId} onChange={(splitId) => postavi({ splitId })} opcije={SPLITOVI.map((s) => ({ v: s.id, naziv: s.naziv, opis: s.opis }))} />
         </>
       )}
 
@@ -163,11 +169,24 @@ export function PrvoPokretanje() {
       {korak === 4 && (
         <>
           <h1>Gdje treniraš?</h1>
-          <Izbor vrijednost={o.oprema} onChange={(oprema) => postavi({ oprema })} opcije={[
+          <p className="sporedno">Označi sva mjesta. Može i teretana i doma.</p>
+          <Izbor vise vrijednost={o.mjesta} onChange={(m) => postavi({ mjesta: o.mjesta.includes(m) ? o.mjesta.filter((x) => x !== m) : [...o.mjesta, m] })} opcije={[
             { v: 'teretana', naziv: 'U teretani', opis: 'Šipke, sprave, kabeli' },
             { v: 'doma', naziv: 'Doma s bučicama', opis: 'Bučice, kettlebell, roller' },
-            { v: 'bez', naziv: 'Bez opreme', opis: 'Samo vlastita težina' }
+            { v: 'bez', naziv: 'Bez opreme', opis: 'Samo vlastita težina, doma ili vani' }
           ]} />
+          {mjesta.drugoMjesto && (
+            <p className="sporedno">Plan se slaže za {NAZIV_MJESTA[mjesta.oprema]}. Kad neki dan treniraš {NAZIV_MJESTA[mjesta.drugoMjesto]}, to odabereš na početnom ekranu i vježbe se prilagode.</p>
+          )}
+          {mozeTrupDoma && (
+            <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <input type="checkbox" checked={o.trupDoma} onChange={(e) => postavi({ trupDoma: e.target.checked })} style={{ width: 22, height: 22, flex: 'none' }} />
+              <span className="stup" style={{ gap: 2 }}>
+                <strong>Trbuh i trup radim doma</strong>
+                <span className="sporedno">U teretani ide sve ostalo, a trup je poseban kratki trening doma, oko 10 minuta.</span>
+              </span>
+            </label>
+          )}
         </>
       )}
 
@@ -188,9 +207,9 @@ export function PrvoPokretanje() {
       {korak === 6 && (
         <>
           <h1>Nešto te muči?</h1>
-          <p className="sporedno">Plan će izbjegavati vježbe koje to mjesto jako opterećuju, a u treningu uvijek imaš gumb "Nešto boli?".</p>
+          <p className="sporedno">Plan izbjegava vježbe koje to mjesto jako opterećuju. Kod onih koje ga malo opterećuju dobiješ kratak savjet kako ih raditi, a u treningu uvijek imaš gumb "Nešto boli?".</p>
           <div className="cipovi">
-            {ZGLOBOVI.map(([z, n]) => (
+            {PROBLEMI.map(([z, n]) => (
               <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}
                 onClick={() => postavi({ problemi: o.problemi.includes(z) ? o.problemi.filter((x) => x !== z) : [...o.problemi, z] })}>{n}</button>
             ))}

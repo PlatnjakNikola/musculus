@@ -2,21 +2,32 @@ import { db } from './db';
 import { rekordiUTreningu } from './lib/analiza';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
-import { napraviPlan } from './lib/plan';
+import { napraviPlan, planZaMjesto } from './lib/plan';
 import { kljucTjedna } from './lib/vrijeme';
-import { XP, xpZaTrening } from './lib/xp';
+import { XP, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
-import type { Mjerenje, Ocjena, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Mjerenje, Ocjena, Oprema, Plan, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
 
-export async function spremiProfilIPlan(profil: Profil): Promise<void> {
+export async function spremiProfilIPlan(profil: Profil, splitId?: string): Promise<void> {
   const vlastite = await db.vlastiteVjezbe.toArray();
   await db.transaction('rw', db.profil, db.plan, async () => {
     await db.profil.put(profil);
-    await db.plan.put(napraviPlan(profil, vlastite));
+    await db.plan.put(napraviPlan(profil, vlastite, splitId));
+  });
+}
+
+/**
+ * Saves a plan edited by hand. Swaps go into the profile too, so they survive when the plan is built again;
+ * the week's goal follows the number of days.
+ */
+export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): Promise<void> {
+  await db.transaction('rw', db.profil, db.plan, async () => {
+    await db.profil.update('ja', { zamjene, daniTjedno: plan.dani.length });
+    await db.plan.put({ ...plan, uredjen: true });
   });
 }
 
@@ -34,6 +45,14 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
   });
 }
 
+/** Stops showing the joint tip for one exercise. Postavke can bring them all back. */
+export async function sakrijSavjet(vjezbaId: string): Promise<void> {
+  await db.transaction('rw', db.profil, async () => {
+    const skriveni = (await db.profil.get('ja'))?.skriveniSavjeti ?? [];
+    if (!skriveni.includes(vjezbaId)) await db.profil.update('ja', { skriveniSavjeti: [...skriveni, vjezbaId] });
+  });
+}
+
 /**
  * Swaps an exercise in the plan for good, on every day it appears. The swap is stored under the original exercise,
  * so it survives a new plan, and choosing the original again undoes it.
@@ -46,16 +65,26 @@ export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<vo
   await azurirajProfil({ zamjene }, true);
 }
 
-/** Opens a workout, or returns the one already open, so a double tap never makes two. */
-export async function zapocniTrening(danIndex: number | null): Promise<number> {
-  return db.transaction('rw', db.treninzi, db.plan, async () => {
+/**
+ * Opens a workout, or returns the one already open, so a double tap never makes two.
+ * A plan day can be done at the second place (same day, that place's equipment); 'trup' is the core session at home.
+ */
+export async function zapocniTrening(danIndex: number | 'trup' | null, mjesto?: Oprema): Promise<number> {
+  return db.transaction('rw', [db.treninzi, db.plan, db.profil, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
     if (otvoren) return otvoren.id!;
-    const dan = danIndex === null ? undefined : (await db.plan.get('aktivni'))?.dani[danIndex];
+    const [plan, profil] = await Promise.all([db.plan.get('aktivni'), db.profil.get('ja')]);
+    const drugdje = profil && mjesto && mjesto !== profil.oprema ? mjesto : undefined;
+    const dan = danIndex === 'trup' ? plan?.trup
+      : danIndex === null ? undefined
+        : drugdje ? planZaMjesto(profil!, await db.vlastiteVjezbe.toArray(), plan?.splitId, drugdje).dani[danIndex]
+          : plan?.dani[danIndex];
+    const trup = danIndex === 'trup' && !!dan;
     return (await db.treninzi.add({
       datum: sad(),
       danNaziv: dan?.naziv ?? 'Slobodni trening',
       izPlana: !!dan,
+      ...(trup ? { vrsta: 'trup' as const, mjesto: profil?.drugoMjesto } : drugdje ? { mjesto: drugdje } : {}),
       vjezbe: dan ? dan.vjezbe.map((v) => ({ ...v })) : [],
       zagrijavanje: false,
       zglobovi: false,
@@ -91,8 +120,8 @@ export async function zamijeniVjezbu(t: Trening, staraId: string, novaId: string
   await db.treninzi.update(t.id!, { vjezbe });
 }
 
-export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string): Promise<void> {
-  await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: 3, repMin: 8, repMax: 12 }] });
+export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string, [repMin, repMax]: [number, number] = [8, 12]): Promise<void> {
+  await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: 3, repMin, repMax }] });
 }
 
 /**
@@ -113,14 +142,20 @@ export async function zavrsiTrening(id: number): Promise<void> {
       .reduce((a, x) => a + x.xp, 0);
     // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
     const tjedan = new Date(t.datum);
-    const uTjednu = p.treninzi.filter((x) => (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
+    const uTjednu = p.treninzi.filter((x) => x.vrsta !== 'trup' && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
     const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && istiTjedan(x.datum, tjedan));
+    const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
 
-    const stavke = radne.length === 0 ? [] : xpZaTrening({
+    // The core session earns the core points once a day and never counts as one of the week's workouts.
+    const stavke = radne.length === 0 ? [] : t.vrsta === 'trup' ? xpZaTrup({
+      imaTrup,
+      vecDanas,
+      trupVecDanas: p.treninzi.some((x) => x.vrsta === 'trup' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
+    }) : xpZaTrening({
       izPlana: t.izPlana,
       trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
       zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
-      imaTrup: radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup'),
+      imaTrup,
       brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe).length,
       vecDanas,
       ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno

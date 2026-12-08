@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
-import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciKopiju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu } from '../akcije';
+import { Link, useLocation } from 'react-router-dom';
+import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciKopiju, uvezi, vratiKopiju, zamijeniUPlanu } from '../akcije';
+import { NovaVjezba } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
-import { Sheet } from '../components/Sheet';
-import { KATEGORIJE_NAZIVI, MJESTA, OPREMA_NAZIVI, ZGLOBOVI } from '../data/vjezbe';
+import { glavnoIDrugo, KATEGORIJE_NAZIVI, MJESTA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
-import { idVlastite, izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
+import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { lokalnoVrijeme, mn } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
-import { SPLITOVI, zamjene } from '../lib/plan';
 import { formatDatum } from '../lib/vrijeme';
-import type { Cilj, Kategorija, OpremaVjezbe, Tema, TipUnosa, Trening } from '../types';
+import type { Cilj, Tema, TipUnosa, Trening } from '../types';
 
 const CILJEVI: [Cilj, string][] = [['snaga', 'Snaga'], ['misici', 'Mišići'], ['mrsavljenje', 'Mršavljenje'], ['zdravlje', 'Zdravlje']];
 const TRAJANJA = [30, 45, 60, 75];
@@ -36,7 +35,7 @@ export function Postavke() {
   const [ime, setIme] = useState(prof.ime);
   const [godina, setGodina] = useState(String(prof.godinaRodjenja));
   const [visina, setVisina] = useState(String(prof.visina));
-  const [nova, setNova] = useState<{ naziv: string; kategorija: Kategorija; tip: TipUnosa; oprema: OpremaVjezbe } | null>(null);
+  const [nova, setNova] = useState(false);
   const [poruka, setPorukaStanje] = useState<{ gdje: string; tekst: string } | null>(null);
   const setPoruka = (tekst: string | null, gdje = 'vrh') => setPorukaStanje(tekst ? { gdje, tekst } : null);
   const porukaZa = (gdje: string) => (poruka?.gdje === gdje ? <p role="status" className="sporedno" style={{ fontSize: 14, color: 'var(--text)' }}>{poruka.tekst}</p> : null);
@@ -47,15 +46,20 @@ export function Postavke() {
   const datoteka = useRef<HTMLInputElement>(null);
   const datotekaKopije = useRef<HTMLInputElement>(null);
   const [kopija, setKopija] = useState<Kopija | null>(null);
-  /** The plan exercise being swapped, with the other exercises of its day (they can't be picked twice). */
-  const [mijenjam, setMijenjam] = useState<{ vjezbaId: string; uDanu: string[] } | null>(null);
   const zamijenjene = Object.entries(prof.zamjene ?? {});
+  const mjesta = prof.drugoMjesto ? [prof.oprema, prof.drugoMjesto] : [prof.oprema];
+  const problemi = razvijeniProblemi(prof.problemi);
+  const skriveni = prof.skriveniSavjeti ?? [];
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
-  const plan = (promjene: Parameters<typeof azurirajProfil>[0], splitId?: string) => azurirajProfil(promjene, true, splitId);
+  // A plan changed by hand is built again from scratch, so ask first.
+  const plan = (promjene: Parameters<typeof azurirajProfil>[0]) => {
+    if (p.plan?.uredjen && !confirm('Ovo složi plan ispočetka. Tvoje ručne izmjene (redoslijed, dodane i maknute vježbe, serije) nestaju, a zamjene vježbi ostaju. Nastaviti?')) return;
+    return azurirajProfil(promjene, true);
+  };
 
   async function spremiOsnovno() {
     const g = Number(godina);
@@ -95,7 +99,7 @@ export function Postavke() {
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
       serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena
     })));
-    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `rangiraj-${new Date().toISOString().slice(0, 10)}.csv`);
+    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `gorila-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
   return (
@@ -107,53 +111,41 @@ export function Postavke() {
 
       <section className="kartica" id="plan">
         <h2 style={{ fontSize: 18 }}>Plan</h2>
-        <span className="sporedno mali">Promjena odmah složi novi plan. Povijest i rangovi ostaju.</span>
-        <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 8 }}>
-          {SPLITOVI.map((s) => {
-            const aktivan = p.plan?.splitId === s.id;
-            return (
-              <li key={s.id}>
-                <button type="button" onClick={() => plan({ daniTjedno: s.dani.length }, s.id)} aria-pressed={aktivan}
-                  style={{ width: '100%', textAlign: 'left', padding: '10px 14px', borderRadius: 12, border: `1.5px solid ${aktivan ? 'var(--primary)' : 'var(--border)'}`, background: aktivan ? 'var(--primary-soft)' : 'var(--surface)' }}>
-                  <strong style={{ display: 'block', fontSize: 15 }}>{s.naziv}</strong>
-                  <span className="sporedno mali">{s.opis}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <Link to="/plan" className="popis-red" style={{ borderTop: 0 }}>
+          <span className="stup" style={{ gap: 0 }}>
+            <strong style={{ color: 'var(--primary)' }}>Pogledaj i uredi plan</strong>
+            <span className="sporedno mali">{p.plan?.splitNaziv}{p.plan?.uredjen ? ' · tvoje izmjene' : ''}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
         <span className="sporedno mali">Cilj</span>
         <Cipovi oznaka="Cilj" opcije={CILJEVI} vrijednost={prof.cilj} onChange={(cilj) => plan({ cilj })} />
         <span className="sporedno mali">Trajanje treninga</span>
         <Cipovi oznaka="Trajanje" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
-        {p.plan && (
-          <details>
-            <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Pogledaj i zamijeni vježbe</summary>
-            <span className="sporedno mali">Dodirni vježbu da je zamijeniš drugom iz iste skupine.</span>
-            {p.plan.dani.map((d) => (
-              <div key={d.naziv} className="stup" style={{ gap: 0, marginTop: 10 }}>
-                <strong style={{ fontSize: 14 }}>{d.naziv}</strong>
-                <ul className="popis">
-                  {d.vjezbe.map((x) => (
-                    <li key={x.vjezbaId}>
-                      <button type="button" className="popis-red" onClick={() => setMijenjam({ vjezbaId: x.vjezbaId, uDanu: d.vjezbe.map((y) => y.vjezbaId) })}>
-                        <span>{p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId}{zamijenjene.some(([, nova]) => nova === x.vjezbaId) && <span className="sporedno mali"> · tvoj izbor</span>}</span>
-                        <span className="sporedno mali">{x.serije}×{x.repMin}–{x.repMax}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </details>
-        )}
+        <span className="sporedno mali">Promjena cilja, trajanja, mjesta ili zglobova složi plan ispočetka. Povijest i rangovi ostaju.</span>
       </section>
 
       <section className="kartica" id="oprema">
-        <h2 style={{ fontSize: 18 }}>Oprema i zglobovi</h2>
-        <Cipovi oznaka="Oprema" opcije={MJESTA} vrijednost={prof.oprema} onChange={(oprema) => plan({ oprema })} />
-        <span className="sporedno mali">Što te muči? Plan izbjegava vježbe koje to jako opterećuju.</span>
-        <Cipovi oznaka="Problematični zglobovi" opcije={ZGLOBOVI} vrijednost={prof.problemi} onChange={(z) => plan({ problemi: prof.problemi.includes(z) ? prof.problemi.filter((x) => x !== z) : [...prof.problemi, z] })} />
+        <h2 style={{ fontSize: 18 }}>Gdje treniraš i što te muči</h2>
+        <span className="sporedno mali">Mjesta (može više). Plan je za najbolje opremljeno, a drugo biraš na početnom ekranu.</span>
+        <Cipovi oznaka="Mjesta" opcije={MJESTA} vrijednost={mjesta} onChange={(m) => {
+          const nova = mjesta.includes(m) ? mjesta.filter((x) => x !== m) : [...mjesta, m];
+          if (nova.length) plan(glavnoIDrugo(nova));
+        }} />
+        {prof.oprema === 'teretana' && prof.drugoMjesto && (
+          <label className="red" style={{ minHeight: 44 }}>
+            <input type="checkbox" checked={!!prof.trupDoma} onChange={(e) => plan({ trupDoma: e.target.checked })} style={{ width: 20, height: 20 }} />
+            <span>Trbuh i trup radim doma <span className="sporedno">(poseban kratki trening)</span></span>
+          </label>
+        )}
+        <span className="sporedno mali" style={{ marginTop: 6 }}>Što te muči? Plan izbjegava vježbe koje to jako opterećuju, a kod ostalih dobiješ savjet u treningu.</span>
+        <Cipovi oznaka="Što te muči" opcije={PROBLEMI} vrijednost={problemi} onChange={(z) => plan({ problemi: problemi.includes(z) ? problemi.filter((x) => x !== z) : [...problemi, z] })} />
+        {skriveni.length > 0 && (
+          <div className="red razmak">
+            <span className="sporedno" style={{ fontSize: 14 }}>Sakriveni savjeti: {skriveni.length}</span>
+            <button type="button" className="tekst-gumb" onClick={() => azurirajProfil({ skriveniSavjeti: [] })}>Prikaži opet</button>
+          </div>
+        )}
       </section>
 
       <section className="kartica" id="vjezbe">
@@ -197,37 +189,9 @@ export function Postavke() {
         )}
         {porukaZa('vjezbe')}
         {nova ? (
-          <div className="stup" style={{ gap: 10 }}>
-            <label className="polje"><span>Naziv</span><input value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="npr. Sklekovi na prstenovima" /></label>
-            <label className="polje"><span>Skupina</span>
-              <select value={nova.kategorija} onChange={(e) => setNova({ ...nova, kategorija: e.target.value as Kategorija })}>
-                {Object.entries(KATEGORIJE_NAZIVI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-              </select>
-            </label>
-            <label className="polje"><span>Što upisuješ</span>
-              <select value={nova.tip} onChange={(e) => setNova({ ...nova, tip: e.target.value as TipUnosa })}>
-                {TIPOVI.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-              </select>
-            </label>
-            <label className="polje"><span>Oprema</span>
-              <select value={nova.oprema} onChange={(e) => setNova({ ...nova, oprema: e.target.value as OpremaVjezbe })}>
-                {Object.entries(OPREMA_NAZIVI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
-              </select>
-            </label>
-            <span className="sporedno mali">Vlastite vježbe se prate i imaju graf, ali ne ulaze u rang, jer za njih nema poštene usporedbe. Možeš je staviti i u plan umjesto neke vježbe iz iste skupine.</span>
-            <div className="red">
-              <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
-                const id = idVlastite(nova.naziv.trim());
-                if (p.vjezbe.has(id)) { setPoruka('Vježba s tim nazivom već postoji.', 'vjezbe'); return; }
-                await spremiVlastituVjezbu({ id, naziv: nova.naziv.trim(), kategorija: nova.kategorija, tip: nova.tip, oprema: nova.oprema, opterecuje: [], standard: null, faktor: 1, vlastita: true });
-                setNova(null);
-                setPoruka('Vježba dodana. Možeš je dodati u bilo koji trening.', 'vjezbe');
-              }}>Spremi vježbu</button>
-              <button type="button" className="gumb" onClick={() => setNova(null)}>Odustani</button>
-            </div>
-          </div>
+          <NovaVjezba onOdustani={() => setNova(false)} onSpremljena={() => { setNova(false); setPoruka('Vježba dodana. Možeš je staviti u plan ili dodati u bilo koji trening.', 'vjezbe'); }} />
         ) : (
-          <button type="button" className="gumb mekan" onClick={() => setNova({ naziv: '', kategorija: 'ostalo', tip: 'kg', oprema: 'bucice' })}><Ikona ime="plus" velicina={18} />Nova vježba</button>
+          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Nova vježba</button>
         )}
       </section>
 
@@ -313,33 +277,8 @@ export function Postavke() {
           location.assign('/');
         }}>{brisanje === 0 ? 'Obriši sve podatke' : 'Stvarno obriši sve'}</button>
       </section>
-      <p className="sporedno mali" style={{ textAlign: 'center' }}>Rangiraj · podaci samo lokalno</p>
+      <p className="sporedno mali" style={{ textAlign: 'center' }}>Od miša do gorile · podaci samo lokalno</p>
 
-      {mijenjam && (() => {
-        const izvorna = zamijenjene.find(([, nova]) => nova === mijenjam.vjezbaId)?.[0];
-        const kontekst = { oprema: prof.oprema, problemi: prof.problemi, iskljucene: prof.iskljuceneVjezbe, vlastite: p.vlastite };
-        const opcije = zamjene(mijenjam.vjezbaId, kontekst, mijenjam.uDanu).filter((o) => o.id !== izvorna);
-        const zamijeni = async (nova: string) => { await zamijeniUPlanu(mijenjam.vjezbaId, nova); setMijenjam(null); };
-        return (
-          <Sheet naslov={`Umjesto: ${p.vjezbe.get(mijenjam.vjezbaId)?.naziv ?? ''}`} onZatvori={() => setMijenjam(null)}>
-            <p className="sporedno">Zamjena vrijedi u svim danima plana i ostaje kad promijeniš split, cilj ili trajanje. Nudim samo vježbe koje odgovaraju tvojoj opremi i zglobovima.</p>
-            <ul className="popis kartica" style={{ padding: '4px 16px' }}>
-              {izvorna && (
-                <li><button type="button" className="popis-red" onClick={() => zamijeni(izvorna)}><strong>Vrati: {p.vjezbe.get(izvorna)?.naziv ?? izvorna}</strong><Ikona ime="strelica" velicina={18} /></button></li>
-              )}
-              {opcije.map((o) => (
-                <li key={o.id}>
-                  <button type="button" className="popis-red" onClick={() => zamijeni(o.id)}>
-                    <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.vlastita ? 'Tvoja vježba' : o.standard ? 'Ulazi u rang' : 'Ne ulazi u rang'}</span></span>
-                    <Ikona ime="strelica" velicina={18} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {!izvorna && opcije.length === 0 && <p className="sporedno">Za tvoju opremu nema druge vježbe iz te skupine.</p>}
-          </Sheet>
-        );
-      })()}
     </main>
   );
 }

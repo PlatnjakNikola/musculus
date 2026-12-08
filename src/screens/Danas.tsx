@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { zapocniTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
-import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
+import { planZaMjesto } from '../lib/plan';
+import type { Oprema } from '../types';
 import { mn } from '../lib/format';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
@@ -14,12 +16,20 @@ export function Danas() {
   const [dan, setDan] = useState(pr.sljedeciDan);
   const [biraDan, setBiraDan] = useState(false);
   const [krece, setKrece] = useState(false);
-  const planDan = p.plan?.dani[dan];
+  const prof = p.profil;
+  const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
+  const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
+  // The same day with the second place's equipment, so the list below shows what will really be done.
+  const planDrugdje = useMemo(() => (drugdje && p.plan ? planZaMjesto(prof, p.vlastite, p.plan.splitId, mjesto) : null), [drugdje, p.plan, prof, p.vlastite, mjesto]);
+  const planDan = (planDrugdje ?? p.plan)?.dani[dan];
   const danasIdx = (new Date().getDay() + 6) % 7;
+  const nazivMjesta = (m: Oprema) => MJESTA.find(([x]) => x === m)?.[1] ?? m;
+  const trupDan = p.plan?.trup;
+  const trupDanas = p.treninzi.some((t) => t.vrsta === 'trup' && new Date(t.datum).toDateString() === new Date().toDateString());
 
-  async function kreni(idx: number | null) {
+  async function kreni(idx: number | 'trup' | null) {
     setKrece(true);
-    await zapocniTrening(idx);
+    await zapocniTrening(idx, idx !== 'trup' && drugdje ? mjesto : undefined);
     navigate('/trening');
   }
 
@@ -60,8 +70,15 @@ export function Danas() {
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Drugi dan</button>
             </div>
             <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
-            <span className="sporedno" style={{ fontSize: 14 }}>oko {procjena} min · {mn(glavne.length, 'vježba', 'vježbe', 'vježbi')} · trup na kraju</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>oko {procjena} min · {mn(glavne.length, 'vježba', 'vježbe', 'vježbi')}{trup.length ? ' · trup na kraju' : ''}</span>
           </div>
+          {prof.drugoMjesto && (
+            <div className="cipovi" role="group" aria-label="Gdje si danas">
+              {[prof.oprema, prof.drugoMjesto].map((m) => (
+                <button key={m} type="button" className="cip" aria-pressed={mjesto === m} onClick={() => setMjesto(m)}>{nazivMjesta(m)}</button>
+              ))}
+            </div>
+          )}
           {biraDan && (
             <div className="cipovi">
               {p.plan!.dani.map((d, i) => (
@@ -75,7 +92,7 @@ export function Danas() {
               ['Zagrijavanje', '5 min', true],
               ['Razgibavanje zglobova', '4 min', true],
               [`Glavni dio · ${glavne.slice(0, 3).map((v) => ime(v.vjezbaId)).join(', ')}${glavne.length > 3 ? '…' : ''}`, `${glavne.length * 8} min`, false],
-              [`Trup · ${trup.map((v) => ime(v.vjezbaId)).join(', ')}`, `${trup.length * 3} min`, false],
+              ...(trup.length ? [[`Trup · ${trup.map((v) => ime(v.vjezbaId)).join(', ')}`, `${trup.length * 3} min`, false]] : []),
               ['Istezanje', '5 min', false]
             ].map(([n, t, prvi]) => (
               <li key={String(n)} className="red razmak" style={{ minHeight: 34, borderTop: 0 }}>
@@ -90,6 +107,20 @@ export function Danas() {
           <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Kreni</button>
         </section>
       ) : null}
+
+      {!p.aktivni && trupDan && trupDan.vjezbe.length > 0 && (
+        <section className="kartica uska" style={{ gap: 10 }}>
+          <div className="red razmak">
+            <span className="stup" style={{ gap: 2, minWidth: 0 }}>
+              <strong>{trupDan.naziv}</strong>
+              <span className="sporedno mali">oko 12 min · {trupDan.vjezbe.map((v) => ime(v.vjezbaId)).join(', ')}</span>
+            </span>
+            {trupDanas
+              ? <span className="oznaka" style={{ flex: 'none' }}>Gotovo danas</span>
+              : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={`Kreni: ${trupDan.naziv}`}>Kreni</button>}
+          </div>
+        </section>
+      )}
 
       <section className="kartica">
         <div className="red razmak">
