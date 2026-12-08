@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { zapocniTrening } from '../akcije';
+import { azurirajProfil, odbijManjiSplit, zapocniTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
@@ -10,7 +10,7 @@ import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
-import { planZaMjesto } from '../lib/plan';
+import { planZaMjesto, splitZaDane } from '../lib/plan';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema } from '../types';
@@ -44,6 +44,19 @@ export function Danas() {
   const nazivMjesta = (m: Oprema) => MJESTA.find(([x]) => x === m)?.[1] ?? m;
   const trupDan = p.plan?.trup;
   const trupDanas = p.treninzi.some((t) => t.vrsta === 'trup' && new Date(t.datum).toDateString() === new Date().toDateString());
+
+  // Fewer workouts than the plan's days three weeks in a row: offer the split for the days that really happen.
+  const manji = !p.aktivni ? pr.manjiSplit : null;
+  const manjiSplit = manji ? splitZaDane(manji.dana) : null;
+  const [mijenjaSplit, setMijenjaSplit] = useState(false);
+  async function prihvatiManjiSplit() {
+    if (!manji || !manjiSplit) return;
+    if (p.plan?.uredjen && !confirm(`Switch to ${manjiSplit.naziv}? Your own changes to the plan are replaced. History and ranks stay.`)) return;
+    setMijenjaSplit(true);
+    await azurirajProfil({ daniTjedno: manji.dana }, true, manjiSplit.id);
+    setDan(0);
+    setMijenjaSplit(false);
+  }
 
   async function kreni(idx: number | 'trup' | null) {
     setKrece(true);
@@ -146,6 +159,20 @@ export function Danas() {
             {trupDanas
               ? <span className="oznaka" style={{ flex: 'none' }}>Done today</span>
               : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={`Start: ${trupDan.naziv}`}>Start</button>}
+          </div>
+        </section>
+      )}
+
+      {manji && manjiSplit && (
+        <section className="kartica uska" style={{ gap: 10 }}>
+          <strong>Fewer days might fit better</strong>
+          <span className="sporedno" style={{ fontSize: 14 }}>
+            The last three weeks you trained {manji.tjedni.slice(0, -1).join(', ')} and {manji.tjedni.at(-1)} times, and your plan has {manji.cilj} days.
+            With {manjiSplit.naziv.replace(/,? \d days?$/, '').toLowerCase()} on {manji.dana} days, every muscle still gets trained often and nothing waits too long.
+          </span>
+          <div className="red" style={{ gap: 8 }}>
+            <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={prihvatiManjiSplit}>Go to {manji.dana} days</button>
+            <button type="button" className="gumb" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={() => odbijManjiSplit()}>Keep {manji.cilj} days</button>
           </div>
         </section>
       )}

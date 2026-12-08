@@ -503,3 +503,51 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(page.getByRole('img', { name: /Front delts: 1 set,/ }).first()).toBeVisible();
   expect(greske, 'console without errors').toEqual([]);
 });
+
+test('three short weeks in a row offer a split with fewer days', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Male', exact: true }).click();
+  await page.getByLabel('Year of birth').fill('1990');
+  await page.getByLabel('Height (cm)').fill('180');
+  await page.getByLabel('Bodyweight (kg)').fill('85');
+  await page.getByRole('button', { name: 'Next' }).click();
+  for (const r of ['Muscle', 'Push, Pull, Legs + Upper and Lower, 5 days', '60 minutes']) {
+    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  await page.getByRole('checkbox', { name: /At the gym/ }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('radio', { name: 'Two years' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await page.getByRole('button', { name: 'Accept plan' }).click();
+  await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
+
+  // The last three weeks: 3, 3 and 4 workouts of 5, counted from before the plan was set.
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((res) => { const r = indexedDB.open('rangiraj'); r.onsuccess = () => res(r.result); });
+    const tx = db.transaction(['treninzi', 'profil'], 'readwrite');
+    const pon = new Date(); pon.setHours(18, 0, 0, 0); pon.setDate(pon.getDate() - ((pon.getDay() + 6) % 7));
+    [[3, 3], [2, 3], [1, 4]].forEach(([k, n]) => {
+      for (let d = 0; d < n; d++) {
+        const dan = new Date(pon); dan.setDate(dan.getDate() - 7 * k + d);
+        tx.objectStore('treninzi').add({ datum: dan.toISOString(), zavrseno: new Date(dan.getTime() + 3600e3).toISOString(), danNaziv: 'Old', izPlana: false, vjezbe: [], zagrijavanje: true, zglobovi: true, istezanje: true });
+      }
+    });
+    const st = tx.objectStore('profil');
+    st.get('ja').onsuccess = (e) => { const p = (e.target as IDBRequest).result; st.put({ ...p, splitBrojiOd: '2020-01-01T00:00:00.000Z' }); };
+    await new Promise((res) => { tx.oncomplete = res; });
+    db.close();
+  });
+  await page.reload();
+  await expect(page.getByText('The last three weeks you trained 3, 3 and 4 times, and your plan has 5 days.')).toBeVisible();
+  await page.getByRole('button', { name: 'Go to 3 days' }).click();
+  await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
+  await expect(page.locator('main h2').first()).toHaveText('Full body A');
+  await expect(page.getByText(/\d of 3 · streak/)).toBeVisible();
+  expect((await tablica(page, 'profil'))[0].daniTjedno).toBe(3);
+  expect((await tablica(page, 'plan'))[0].splitId).toBe('fb3');
+});

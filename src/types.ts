@@ -91,6 +91,8 @@ export interface Profil {
   skriveniSavjeti?: string[];
   /** 1RM the user entered per exercise, for percentage-based programs. */
   maksimumi?: Record<string, number>;
+  /** Weeks before this date don't count toward suggesting fewer days: set when the days per week change or the suggestion is turned down. */
+  splitBrojiOd?: string;
   /** A week off after eight weeks of training in a row; on unless turned off. */
   tjedanOdmora?: boolean;
   /** How sets are rated: quick feel (default), reps in reserve, or RPE. */

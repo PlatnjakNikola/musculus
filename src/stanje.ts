@@ -5,6 +5,7 @@ import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategori
 import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
 import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } from './lib/tijelo';
+import { prijedlogManjegSplita, type PrijedlogSplita } from './lib/manjiSplit';
 import { odmorZa, type StanjeOdmora } from './lib/odmor';
 import { dob, kljucTjedna, nizTjedana, stazMjeseci } from './lib/vrijeme';
 import { ZNACKE, type ZnackaKontekst } from './lib/znacke';
@@ -72,6 +73,8 @@ export interface Pregled {
   sljedeciDan: number;
   /** The week off after eight weeks of training. */
   odmor: StanjeOdmora;
+  /** Three weeks in a row with fewer workouts than the plan's days: a shorter split to offer. Not for a program from the library. */
+  manjiSplit: PrijedlogSplita | null;
   kontekstZnacki: ZnackaKontekst;
 }
 
@@ -146,6 +149,8 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     xpOvajTjedan,
     sljedeciDan,
     odmor,
+    manjiSplit: !p.plan || p.plan.programId || odmor.uOdmoru ? null
+      : prijedlogManjegSplita(datumi, p.profil.daniTjedno, sada, p.profil.splitBrojiOd ? new Date(p.profil.splitBrojiOd) : null, odmor.tjedniOdmora),
     kontekstZnacki
   };
 }

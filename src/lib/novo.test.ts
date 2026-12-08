@@ -6,6 +6,7 @@ import { ploceZaKilazu } from './ploce';
 import { planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
+import { prijedlogManjegSplita } from './manjiSplit';
 import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
@@ -190,5 +191,27 @@ describe('rest week after eight weeks of training', () => {
     const nakon = mjestoUPlanu(plan, tj(9), [kljucTjedna(tj(8))]);
     expect(nakon.tjedan).toBe(9);
     expect(nakon.faza?.naziv).toBe('Build');
+  });
+});
+
+describe('fewer days when the plan is too long for the week', () => {
+  // Monday 5 January 2026 is week 0; workouts on Tuesday, Wednesday, Thursday, Friday and Saturday.
+  const tjedan = (i: number, n: number) => Array.from({ length: n }, (_, d) => new Date(2026, 0, 6 + 7 * i + d, 18));
+  const sada = new Date(2026, 0, 5 + 7 * 3 + 2, 12);
+
+  it('three weeks in a row under the plan suggests the days that really happen', () => {
+    expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 4)], 5, sada, null)).toEqual({ tjedni: [3, 3, 4], cilj: 5, dana: 3 });
+    expect(prijedlogManjegSplita([...tjedan(0, 4), ...tjedan(1, 3), ...tjedan(2, 4)], 5, sada, null)?.dana).toBe(4);
+    // Never fewer than two days, always fewer than the plan has.
+    expect(prijedlogManjegSplita([...tjedan(0, 1), ...tjedan(1, 1), ...tjedan(2, 1)], 3, sada, null)?.dana).toBe(2);
+  });
+
+  it('one short week, an empty week, a rest week or a recent change is not a pattern', () => {
+    expect(prijedlogManjegSplita([...tjedan(0, 5), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, null)).toBeNull();
+    expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(2, 3)], 5, sada, null)).toBeNull();
+    expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, null, [kljucTjedna(tjedan(1, 1)[0])])).toBeNull();
+    expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, new Date(2026, 0, 7))).toBeNull();
+    expect(prijedlogManjegSplita([...tjedan(0, 3), ...tjedan(1, 3), ...tjedan(2, 3)], 5, sada, new Date(2025, 11, 31))).not.toBeNull();
+    expect(prijedlogManjegSplita([...tjedan(0, 1), ...tjedan(1, 1), ...tjedan(2, 1)], 2, sada, null)).toBeNull();
   });
 });

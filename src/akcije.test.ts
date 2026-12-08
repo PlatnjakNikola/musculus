@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -330,5 +330,28 @@ describe('programs, phases and percentages', () => {
     await ocijeniNaporom(sid, { rpe: 7 });
     expect(await db.serije.get(sid)).toMatchObject({ rpe: 7, ocjena: 'lako' });
     expect((await db.serije.get(sid))?.rir).toBeUndefined();
+  });
+});
+
+describe('fewer days suggestion', () => {
+  const staro = '2026-01-01T00:00:00.000Z';
+  it('counts weeks again after the days per week change, or after it is turned down', async () => {
+    const dani = (await db.profil.get('ja'))!.daniTjedno;
+    await db.profil.update('ja', { splitBrojiOd: staro });
+    await azurirajProfil({ daniTjedno: dani, cilj: 'snaga' });
+    expect((await db.profil.get('ja'))?.splitBrojiOd).toBe(staro);
+    await azurirajProfil({ daniTjedno: dani === 4 ? 3 : 4 }, true, dani === 4 ? 'fb3' : 'ul4');
+    expect((await db.profil.get('ja'))?.splitBrojiOd).not.toBe(staro);
+    expect((await db.plan.get('aktivni'))?.splitId).toBe(dani === 4 ? 'fb3' : 'ul4');
+
+    await db.profil.update('ja', { splitBrojiOd: staro });
+    const plan = (await db.plan.get('aktivni'))!;
+    await spremiPlan({ ...plan, dani: plan.dani.slice(0, 2) }, {});
+    expect((await db.profil.get('ja'))).toMatchObject({ daniTjedno: 2 });
+    expect((await db.profil.get('ja'))?.splitBrojiOd).not.toBe(staro);
+
+    await db.profil.update('ja', { splitBrojiOd: staro });
+    await odbijManjiSplit();
+    expect((await db.profil.get('ja'))?.splitBrojiOd).not.toBe(staro);
   });
 });

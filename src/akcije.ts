@@ -48,13 +48,17 @@ export async function popraviSpojeneVjezbe(): Promise<void> {
 export async function spremiProfilIPlan(profil: Profil, splitId?: string): Promise<void> {
   const vlastite = await db.vlastiteVjezbe.toArray();
   await db.transaction('rw', db.profil, db.plan, async () => {
-    await db.profil.put(profil);
+    await db.profil.put({ ...profil, splitBrojiOd: sad() });
     await db.plan.put({ ...napraviPlan(profil, vlastite, splitId), pocetak: sad() });
   });
 }
 
 /** Days per week a plan asks for: a program says it, a split has one workout per day of it. */
 const daniPlana = (plan: Plan) => PROGRAMI.find((p) => p.id === plan.programId)?.daniTjedno ?? plan.dani.length;
+
+/** A new days-per-week target: only the weeks from now on count toward suggesting fewer days. */
+const daniOd = (stari: Pick<Profil, 'daniTjedno'> | undefined, daniTjedno: number): Partial<Profil> =>
+  stari?.daniTjedno === daniTjedno ? { daniTjedno } : { daniTjedno, splitBrojiOd: sad() };
 
 /**
  * Starts a program from the library as the plan: its exercises fitted to this user's equipment and joints.
@@ -69,7 +73,7 @@ export async function zapocniProgram(programId: string): Promise<void> {
     const stari = await db.plan.get('aktivni');
     const plan = planIzPrograma(program, profil, await db.vlastiteVjezbe.toArray());
     await db.plan.put(plan.faze || !stari?.faze ? plan : { ...plan, faze: stari.faze });
-    await db.profil.update('ja', { daniTjedno: program.daniTjedno });
+    await db.profil.update('ja', daniOd(profil, program.daniTjedno));
   });
 }
 
@@ -99,7 +103,7 @@ export async function spremiBiljesku(vjezbaId: string, tekst: string): Promise<v
  */
 export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, async () => {
-    await db.profil.update('ja', { zamjene, daniTjedno: daniPlana(plan) });
+    await db.profil.update('ja', { zamjene, ...daniOd(await db.profil.get('ja'), daniPlana(plan)) });
     await db.plan.put({ ...plan, uredjen: true, pocetak: plan.pocetak ?? sad() });
   });
 }
@@ -109,7 +113,7 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
   await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
     const stari = await db.profil.get('ja');
     if (!stari) return;
-    const profil = { ...stari, ...promjene };
+    const profil = { ...stari, ...promjene, ...(promjene.daniTjedno !== undefined ? daniOd(stari, promjene.daniTjedno) : {}) };
     await db.profil.put(profil);
     if (noviPlan) {
       // Phases and the start date belong to the plan, not to the exercises, so a rebuild keeps them.
@@ -422,4 +426,9 @@ export async function obrisiSve(): Promise<void> {
   await db.open();
   // Workout ids start from 1 again, so forget which rank-ups were already shown.
   sessionStorage.clear();
+}
+
+/** Turns down the suggestion to train fewer days: it can come back only after three more weeks like that. */
+export async function odbijManjiSplit(): Promise<void> {
+  await db.profil.update('ja', { splitBrojiOd: sad() });
 }
