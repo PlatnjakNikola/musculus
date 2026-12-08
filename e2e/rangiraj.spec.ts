@@ -457,7 +457,10 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
 
   // Sets rated by reps in reserve: the question after a set asks exactly that.
   await page.goto('/postavke');
-  await page.getByRole('group', { name: 'Rate sets by' }).getByRole('button', { name: 'Reps in reserve' }).click();
+  const rir = page.getByRole('group', { name: 'Rate sets by' }).getByRole('button', { name: 'Reps in reserve' });
+  await rir.click();
+  // Saved before leaving: the chip shows pressed only once the profile has it.
+  await expect(rir).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
