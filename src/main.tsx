@@ -16,6 +16,7 @@ import '@fontsource/space-grotesk/latin-ext-700.css';
 import './styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import { popraviSpojeneVjezbe } from './akcije';
 import { App } from './App';
 
@@ -23,6 +24,29 @@ import { App } from './App';
 navigator.storage?.persist?.().catch(() => undefined);
 // After a deploy the old page can ask for a file the new version no longer has; a reload picks up the new one.
 window.addEventListener('vite:preloadError', () => window.location.reload());
+
+// A new version takes over as soon as it is downloaded, so the phone never shows an old one for a whole session.
+// Only not during a workout or its summary: the rest timer lives in memory and a reload would lose it.
+const usredTreninga = () => /^\/(trening|kraj)/.test(window.location.pathname);
+const azuriraj = registerSW({
+  immediate: true,
+  onNeedRefresh() {
+    const pokusaj = () => {
+      if (usredTreninga()) return false;
+      void azuriraj(true);
+      return true;
+    };
+    if (!pokusaj()) {
+      const sat = setInterval(() => pokusaj() && clearInterval(sat), 3000);
+    }
+  },
+  onRegisteredSW(_url, registracija) {
+    // An app on the home screen comes back from the background without loading anything: look for a new version then.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') registracija?.update().catch(() => undefined);
+    });
+  }
+});
 
 // Old exercise ids are fixed before the first read, so no screen ever meets one. A failure must not block the app.
 popraviSpojeneVjezbe().catch(() => undefined).finally(() => {

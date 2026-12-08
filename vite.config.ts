@@ -6,7 +6,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // main.tsx registers it and decides when the new version takes over.
+      registerType: 'prompt',
+      injectRegister: false,
       manifest: {
         name: 'From mouse to gorilla',
         short_name: 'Gorila',
