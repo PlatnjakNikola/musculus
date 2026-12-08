@@ -22,24 +22,33 @@ export function VjezbaDetalj() {
     const radne = serijeGotovih(p).filter((s) => s.vjezbaId === v.id && !s.zagrijavanje);
     // The 1RM estimate needs 1 to 10 reps; with only higher-rep sets the heaviest kilo shows the progress instead.
     const po1RM = v.tip !== 'kg' || radne.some((s) => vrijednostSerije(v, s) !== null);
-    const vrijednost = (s: Serija) => (po1RM ? vrijednostSerije(v, s) ?? 0 : s.kg ?? 0);
+    // With help in the history, progress is the share of bodyweight lifted: 100 % is one strict rep.
+    const sPomoci = radne.some((s) => s.pomoc);
+    const vrijednost = (s: Serija) => {
+      if (sPomoci) {
+        const e = vrijednostSerije(v, s, pr.kilaza);
+        return e === null ? 0 : 100 + (e * 100) / 30;
+      }
+      return po1RM ? vrijednostSerije(v, s) ?? 0 : s.kg ?? 0;
+    };
     const poTreningu = new Map<number, Serija[]>();
     for (const s of radne) poTreningu.set(s.treningId, [...(poTreningu.get(s.treningId) ?? []), s]);
     const treninzi = [...poTreningu]
       .map(([tid, ss]) => ({ tid, ss, datum: new Date(p.treninzi.find((t) => t.id === tid)?.datum ?? ss[0].datum), vrijednost: Math.max(...ss.map(vrijednost)) }))
       .sort((x, y) => x.datum.getTime() - y.datum.getTime());
-    return { treninzi, po1RM, najbolja: radne.length ? najtezaSerija(radne) : null, ukupnoSerija: radne.length };
-  }, [v, p]);
+    const najbolja = !radne.length ? null : sPomoci ? radne.reduce((a, s) => (vrijednost(s) > vrijednost(a) ? s : a)) : najtezaSerija(radne);
+    return { treninzi, po1RM, sPomoci, najbolja, ukupnoSerija: radne.length };
+  }, [v, p, pr.kilaza]);
 
   if (!v || !podaci) return <Navigate to="/povijest" replace />;
-  const { treninzi, po1RM, najbolja, ukupnoSerija } = podaci;
+  const { treninzi, po1RM, sPomoci, najbolja, ukupnoSerija } = podaci;
   const tocke = treninzi.filter((t) => t.vrijednost > 0);
   const vrh = tocke.length ? Math.max(...tocke.map((t) => t.vrijednost)) : null;
   const kat = v.kategorija !== 'ostalo' ? pr.kategorije[v.kategorija as RangKategorija] : undefined;
   const ovaJeNajbolja = kat?.vjezbaId === v.id;
   const fali = kat && ovaJeNajbolja ? kolikoFali(kat, v, p.profil, pr.kilaza) : null;
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
-  const naslovGrafa = v.tip === 'vrijeme' ? 'Najdulje držanje po treningu' : v.tip === 'ponavljanja' ? 'Najviše ponavljanja po treningu' : po1RM ? 'Procijenjeni 1RM po treningu' : 'Najveća kilaža po treningu';
+  const naslovGrafa = sPomoci ? 'Snaga: % tjelesne težine (100 % je jedno ponavljanje bez pomoći)' : v.tip === 'vrijeme' ? 'Najdulje držanje po treningu' : v.tip === 'ponavljanja' ? 'Najviše ponavljanja po treningu' : po1RM ? 'Procijenjeni 1RM po treningu' : 'Najveća kilaža po treningu';
 
   return (
     <main className="ekran">
@@ -62,8 +71,8 @@ export function VjezbaDetalj() {
 
       <section className="kartica">
         <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'Još nema rezultata' : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
-        {tocke.length > 1 && <Graf tocke={tocke} jedinica={v.tip === 'kg' ? 'kg' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
+        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'Još nema rezultata' : sPomoci ? `${Math.round(vrh)} %` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
+        {tocke.length > 1 && <Graf tocke={tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? 'kg' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
       </section>
 
       {najbolja && (

@@ -44,10 +44,13 @@ export function lokalnoVrijeme(iso: string): string {
   return `${d.getFullYear()}-${dv(d.getMonth() + 1)}-${dv(d.getDate())} ${dv(d.getHours())}:${dv(d.getMinutes())}`;
 }
 
-/** One set as text: "62,5 kg × 8", "12 pon." or "45 s". Short form drops the units, for the workout table. */
-export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde'>, v: Vjezba, kratko = false): string {
+/** One set as text: "62,5 kg × 8", "12 pon.", "8 pon., pomoć 15 kg" or "45 s". Short form drops the units, for the workout table. */
+export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, v: Vjezba, kratko = false): string {
   if (v.tip === 'vrijeme') return `${s.sekunde ?? 0} s`;
-  if (v.tip === 'ponavljanja') return kratko ? `${s.ponavljanja ?? 0}` : `${s.ponavljanja ?? 0} pon.`;
+  if (v.tip === 'ponavljanja') {
+    const pomoc = s.pomoc ? (kratko ? ` (pomoć ${br(s.pomoc, 2)})` : `, pomoć ${br(s.pomoc, 2)} kg`) : '';
+    return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${s.ponavljanja ?? 0} pon.${pomoc}`;
+  }
   return kratko ? `${br(s.kg, 2)} × ${s.ponavljanja ?? 0}` : `${br(s.kg, 2)} kg × ${s.ponavljanja ?? 0}`;
 }
 

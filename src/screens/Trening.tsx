@@ -52,10 +52,10 @@ function useEkranUpaljen(): void {
 }
 
 /** What the inputs show, as typed. */
-interface Unos { kg: string; rep: string; sek: string }
+interface Unos { kg: string; rep: string; sek: string; pomoc: string }
 
-const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number } | null): Unos => ({
-  kg: br(s?.kg, 2), rep: s?.ponavljanja ? String(s.ponavljanja) : '', sek: s?.sekunde ? String(s.sekunde) : ''
+const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number } | null): Unos => ({
+  kg: br(s?.kg, 2), rep: s?.ponavljanja ? String(s.ponavljanja) : '', sek: s?.sekunde ? String(s.sekunde) : '', pomoc: br(s?.pomoc, 2)
 });
 
 export function Trening() {
@@ -125,7 +125,7 @@ export function Trening() {
   const sekundeStoperice = () => (stoperica ? Math.max(0, Math.round((Date.now() - stoperica) / 1000)) : 0);
 
   /** The typed set, or null while something is missing or impossible (a typo like 6250 kg never gets saved). */
-  function procitaj(): Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde'> | null {
+  function procitaj(): Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'> | null {
     if (!v) return null;
     if (v.tip === 'vrijeme') {
       const sek = stoperica ? sekundeStoperice() : parseBroj(unos.sek);
@@ -133,7 +133,12 @@ export function Trening() {
     }
     const rep = parseBroj(unos.rep);
     if (!rep || rep < 1 || rep > 100) return null;
-    if (v.tip === 'ponavljanja') return { ponavljanja: rep };
+    if (v.tip === 'ponavljanja') {
+      // Help is optional: empty or 0 is a strict set. Saving undefined also clears help from an edited set.
+      const pomoc = parseBroj(unos.pomoc) ?? 0;
+      if (!v.pomoc || pomoc === 0) return { ponavljanja: rep, pomoc: undefined };
+      return pomoc > 0 && pomoc <= 200 ? { ponavljanja: rep, pomoc } : null;
+    }
     const kg = parseBroj(unos.kg);
     return kg && kg > 0 && kg <= 500 ? { kg, ponavljanja: rep } : null;
   }
@@ -162,7 +167,7 @@ export function Trening() {
     if (zag) setUnos(pocetniUnos());
     else if (!uredjena) {
       setZadnjaId(id);
-      const odmor = v.tip === 'kg' && v.standard ? 120 : 75;
+      const odmor = (v.tip === 'kg' || v.pomoc) && v.standard ? 120 : 75;
       setOdmorUkupno(odmor);
       setOdmorDo(Date.now() + odmor * 1000);
     }
@@ -306,7 +311,7 @@ export function Trening() {
                         <button type="button" onClick={() => urediSeriju(s)} aria-label={`Uredi seriju ${i + 1}`} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
                           {opisSerije(s, v, true)}{s.ocjena && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {OCJENA_NAZIV[s.ocjena]}</span>}
                         </button>
-                      ) : aktivna ? (v.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v.tip === 'ponavljanja' ? unos.rep || '–' : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
+                      ) : aktivna ? (v.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v.tip === 'ponavljanja' ? `${unos.rep || '–'}${v.pomoc && parseBroj(unos.pomoc) ? ` (pomoć ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
                     </td>
                     <td style={{ textAlign: 'right' }}>
                       {s ? <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
@@ -329,7 +334,12 @@ export function Trening() {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
+            {v.tip === 'ponavljanja' && v.pomoc && (
+              <label className="unos"><span>Pomoć (kg)</span>
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="bez" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace('.', ',').slice(0, 5) })} />
+              </label>
+            )}
             {v.tip === 'kg' && (
               <label className="unos"><span>Kilaža (kg{v.poRuci ? ', po bučici' : ''})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder="0" onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace('.', ',').slice(0, 6) })} />

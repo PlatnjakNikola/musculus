@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu,
-  sakrijSavjet, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
+  popraviSpojeneVjezbe, sakrijSavjet, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -253,5 +253,24 @@ describe('ručno uređen plan', () => {
     await sakrijSavjet('goblet_cucanj');
     await sakrijSavjet('goblet_cucanj');
     expect((await db.profil.get('ja'))?.skriveniSavjeti).toEqual(['goblet_cucanj']);
+  });
+});
+
+describe('spojene vježbe', () => {
+  it('stari id zgibova s pomoći postane zgibovi svugdje, i dvaput je isto kao jednom', async () => {
+    const id = await zapocniTrening(null);
+    await db.treninzi.update(id, { vjezbe: [{ vjezbaId: 'zgibovi_pomoc', serije: 3, repMin: 6, repMax: 10 }] });
+    await spremiSeriju({ treningId: id, vjezbaId: 'zgibovi_pomoc', redni: 1, ponavljanja: 8, pomoc: 15, zagrijavanje: false });
+    const plan = (await db.plan.get('aktivni'))!;
+    await db.plan.put({ ...plan, dani: [{ naziv: 'Pull', vjezbe: [{ vjezbaId: 'zgibovi_pomoc', serije: 3, repMin: 6, repMax: 10 }, { vjezbaId: 'zgibovi', serije: 3, repMin: 6, repMax: 10 }] }] });
+    await db.profil.update('ja', { zamjene: { lat_pull: 'zgibovi_pomoc' }, skriveniSavjeti: ['zgibovi_pomoc'] });
+    await popraviSpojeneVjezbe();
+    await popraviSpojeneVjezbe();
+    expect((await db.serije.toArray()).map((s) => s.vjezbaId)).toEqual(['zgibovi']);
+    expect((await db.treninzi.get(id))?.vjezbe.map((x) => x.vjezbaId)).toEqual(['zgibovi']);
+    expect((await db.plan.get('aktivni'))?.dani[0].vjezbe.map((x) => x.vjezbaId)).toEqual(['zgibovi']);
+    const profil = (await db.profil.get('ja'))!;
+    expect(profil.zamjene).toEqual({ lat_pull: 'zgibovi' });
+    expect(profil.skriveniSavjeti).toEqual(['zgibovi']);
   });
 });

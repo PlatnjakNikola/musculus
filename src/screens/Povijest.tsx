@@ -12,22 +12,24 @@ import { serijeGotovih } from '../stanje';
 import type { Serija } from '../types';
 
 export function Povijest() {
-  const { p } = useStanje();
+  const { p, pr } = useStanje();
   const [kartica, setKartica] = useState<'treninzi' | 'vjezbe'>('treninzi');
   const treninzi = [...p.treninzi].reverse();
   /** Every exercise with finished working sets and its best result in words. */
   const vjezbe = useMemo(() => {
     const radne = serijeGotovih(p).filter((s) => !s.zagrijavanje);
-    const najbolje = najboljePoVjezbi(radne, p.vjezbe);
+    const najbolje = najboljePoVjezbi(radne, p.vjezbe, undefined, undefined, pr.kilaza);
     const poVjezbi = new Map<string, Serija[]>();
     for (const s of radne) poVjezbi.set(s.vjezbaId, [...(poVjezbi.get(s.vjezbaId) ?? []), s]);
     return [...poVjezbi].flatMap(([id, serije]) => {
       const v = p.vjezbe.get(id);
       const n = najbolje.get(id);
       // Sets above 10 reps have no 1RM estimate, so those show their heaviest set instead.
-      return v ? [{ v, tekst: n ? najboljeTekst(n.vrijednost, v) : opisSerije(najtezaSerija(serije), v) }] : [];
+      if (!v) return [];
+      // Assisted work shows its best set (with the help), since equivalent strict reps mean little in a list.
+      return [{ v, tekst: n ? (n.serija.pomoc ? opisSerije(n.serija, v) : najboljeTekst(n.vrijednost, v)) : opisSerije(najtezaSerija(serije), v) }];
     }).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'hr'));
-  }, [p]);
+  }, [p, pr.kilaza]);
   const poMjesecu = new Map<string, typeof treninzi>();
   for (const t of treninzi) {
     const d = new Date(t.datum);

@@ -289,6 +289,13 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
       await page.getByRole('button', { name: 'Završi seriju' }).click();
       await expect(page.getByRole('button', { name: 'Završi seriju' })).toBeVisible();
     }
+    await page.getByRole('button', { name: 'Sljedeća' }).click();
+    await expect(page.locator('h1').first()).toHaveText('Zgibovi');
+    await upisi(page.getByLabel('Pomoć (kg)'), '15');
+    await upisi(rep, '8');
+    await expect.soft(page.locator('table.serije tr.aktivna')).toContainText('8 (pomoć 15)');
+    await page.getByRole('button', { name: 'Završi seriju' }).click();
+    await expect.poll(async () => (await tablica(page, 'serije')).filter((s) => s.vjezbaId === 'zgibovi').map((s) => s.pomoc)).toEqual([15]);
     await page.clock.fastForward('45:00');
     await page.getByRole('button', { name: 'Završi', exact: true }).click();
     await page.getByRole('button', { name: 'Završi i pogledaj bodove' }).click();

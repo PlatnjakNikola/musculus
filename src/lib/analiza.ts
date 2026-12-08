@@ -5,11 +5,26 @@ import { dob } from './vrijeme';
 export const RANG_KATEGORIJE: RangKategorija[] = ['noge', 'kuk', 'potisak', 'iznad', 'vuca', 'trup'];
 export const PROZOR_DANA = 84; // 12 weeks
 
-/** The comparable value of one set: estimated 1RM, reps or seconds. */
-export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'zagrijavanje'>): number | null {
+/**
+ * An assisted set as strict reps: the load actually lifted (bodyweight minus help) through Epley, back over bodyweight.
+ * Without help it is just the reps. Below zero means "not a strict rep yet", but it still grows as the help shrinks.
+ */
+export function bezPomoci(ponavljanja: number, pomoc: number, kilaza: number): number {
+  return 30 * (((kilaza - pomoc) * (1 + Math.min(ponavljanja, 15) / 30)) / kilaza - 1);
+}
+
+/**
+ * The comparable value of one set: estimated 1RM, reps or seconds. An assisted set needs bodyweight to compare,
+ * so without it the set does not count.
+ */
+export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'zagrijavanje'>, kilaza?: number | null): number | null {
   if (s.zagrijavanje) return null;
   if (v.tip === 'kg') return s.kg && s.ponavljanja ? procjena1RM(s.kg, s.ponavljanja) : null;
-  if (v.tip === 'ponavljanja') return s.ponavljanja && s.ponavljanja > 0 ? s.ponavljanja : null;
+  if (v.tip === 'ponavljanja') {
+    if (!s.ponavljanja || s.ponavljanja <= 0) return null;
+    if (!s.pomoc) return s.ponavljanja;
+    return kilaza ? bezPomoci(s.ponavljanja, s.pomoc, kilaza) : null;
+  }
   return s.sekunde && s.sekunde > 0 ? s.sekunde : null;
 }
 
@@ -27,7 +42,7 @@ export function najtezaSerija(serije: Serija[]): Serija {
   });
 }
 
-export function najboljePoVjezbi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date, doDatuma?: Date): Map<string, Najbolje> {
+export function najboljePoVjezbi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date, doDatuma?: Date, kilaza?: number | null): Map<string, Najbolje> {
   const r = new Map<string, Najbolje>();
   for (const s of serije) {
     const d = new Date(s.datum);
@@ -35,7 +50,7 @@ export function najboljePoVjezbi(serije: Serija[], vjezbe: Map<string, Vjezba>, 
     if (doDatuma && d >= doDatuma) continue;
     const v = vjezbe.get(s.vjezbaId);
     if (!v) continue;
-    const val = vrijednostSerije(v, s);
+    const val = vrijednostSerije(v, s, kilaza);
     if (val === null) continue;
     const stara = r.get(s.vjezbaId);
     if (!stara || val > stara.vrijednost) r.set(s.vjezbaId, { vrijednost: val, serija: s });
@@ -59,12 +74,13 @@ export function rangoviKategorija(
   sada = new Date()
 ): Partial<Record<RangKategorija, RangKategorije>> {
   const od = new Date(sada.getTime() - PROZOR_DANA * 864e5);
-  const najbolje = najboljePoVjezbi(serije, vjezbe, od);
+  const najbolje = najboljePoVjezbi(serije, vjezbe, od, undefined, kilaza);
   const godine = dob(profil.godinaRodjenja, sada);
   const r: Partial<Record<RangKategorija, RangKategorije>> = {};
   for (const [id, n] of najbolje) {
     const v = vjezbe.get(id)!;
-    if (!v.standard || v.kategorija === 'ostalo') continue;
+    // An assisted best that is not one strict rep yet has no rank.
+    if (!v.standard || v.kategorija === 'ostalo' || n.vrijednost <= 0) continue;
     const b = bodoviZaStandard(v.standard, n.vrijednost * v.faktor, profil.spol, kilaza, godine);
     if (b === null) continue;
     const kat = v.kategorija as RangKategorija;
@@ -113,11 +129,11 @@ export function kolikoFali(
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */
-export function najboljiStandardi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date): Partial<Record<Standard, number>> {
+export function najboljiStandardi(serije: Serija[], vjezbe: Map<string, Vjezba>, od?: Date, kilaza?: number | null): Partial<Record<Standard, number>> {
   const r: Partial<Record<Standard, number>> = {};
-  for (const [id, n] of najboljePoVjezbi(serije, vjezbe, od)) {
+  for (const [id, n] of najboljePoVjezbi(serije, vjezbe, od, undefined, kilaza)) {
     const v = vjezbe.get(id)!;
-    if (!v.standard) continue;
+    if (!v.standard || n.vrijednost <= 0) continue;
     const ekv = n.vrijednost * v.faktor;
     if ((r[v.standard] ?? 0) < ekv) r[v.standard] = ekv;
   }
@@ -137,12 +153,12 @@ export interface Rekord {
 }
 
 /** Personal records set in one workout, compared with everything before it. */
-export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe: Map<string, Vjezba>): Rekord[] {
+export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Rekord[] {
   const ove = sveSerije.filter((s) => s.treningId === treningId);
   if (ove.length === 0) return [];
   const pocetak = new Date(Math.min(...ove.map((s) => new Date(s.datum).getTime())));
-  const prije = najboljePoVjezbi(sveSerije.filter((s) => s.treningId !== treningId), vjezbe, undefined, pocetak);
-  const sad = najboljePoVjezbi(ove, vjezbe);
+  const prije = najboljePoVjezbi(sveSerije.filter((s) => s.treningId !== treningId), vjezbe, undefined, pocetak, kilaza);
+  const sad = najboljePoVjezbi(ove, vjezbe, undefined, undefined, kilaza);
   const r: Rekord[] = [];
   for (const [id, n] of sad) {
     const staro = prije.get(id)?.vrijednost ?? null;

@@ -42,7 +42,7 @@ export const VJEZBE: Vjezba[] = [
   { id: 'bucice_kosa', naziv: 'Potisak bučicama, kosa klupa', kategorija: 'potisak', tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['rame'], standard: 'bench', faktor: 2.8, poRuci: true },
   { id: 'sprava_prsa', naziv: 'Potisak na spravi za prsa', kategorija: 'potisak', tip: 'kg', oprema: 'sprava', opterecuje: [], standard: 'bench', faktor: 0.9 },
   { id: 'sklekovi', naziv: 'Sklekovi', kategorija: 'potisak', tip: 'ponavljanja', oprema: 'bez', opterecuje: [], oprez: ['zapesce', 'rame'], standard: null, faktor: 1 },
-  { id: 'propadanja', naziv: 'Propadanja', kategorija: 'potisak', tip: 'ponavljanja', oprema: 'sprava', opterecuje: ['rame', 'lakat'], oprez: ['zapesce'], standard: null, faktor: 1 },
+  { id: 'propadanja', naziv: 'Propadanja', kategorija: 'potisak', tip: 'ponavljanja', oprema: 'sprava', opterecuje: ['rame', 'lakat'], oprez: ['zapesce'], pomoc: true, standard: null, faktor: 1 },
   { id: 'letenje_kabel', naziv: 'Letenje na kabelu', kategorija: 'potisak', tip: 'kg', oprema: 'kabel', opterecuje: ['rame'], raspon: [12, 15], standard: null, faktor: 1 },
 
   // Iznad glave
@@ -54,8 +54,8 @@ export const VJEZBE: Vjezba[] = [
   { id: 'lateralno', naziv: 'Lateralno podizanje', kategorija: 'iznad', tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['rame'], raspon: [12, 20], standard: null, faktor: 1, poRuci: true },
 
   // Vuča
-  { id: 'zgibovi', naziv: 'Zgibovi', kategorija: 'vuca', tip: 'ponavljanja', oprema: 'sipka_zgibovi', opterecuje: [], oprez: ['rame', 'lakat'], standard: 'pullups', faktor: 1 },
-  { id: 'chin_up', naziv: 'Zgibovi pothvatom', kategorija: 'vuca', tip: 'ponavljanja', oprema: 'sipka_zgibovi', opterecuje: ['lakat'], oprez: ['rame', 'zapesce'], standard: 'pullups', faktor: 0.9 },
+  { id: 'zgibovi', naziv: 'Zgibovi', kategorija: 'vuca', tip: 'ponavljanja', oprema: 'sipka_zgibovi', opterecuje: [], oprez: ['rame', 'lakat'], pomoc: true, standard: 'pullups', faktor: 1 },
+  { id: 'chin_up', naziv: 'Zgibovi pothvatom', kategorija: 'vuca', tip: 'ponavljanja', oprema: 'sipka_zgibovi', opterecuje: ['lakat'], oprez: ['rame', 'zapesce'], pomoc: true, standard: 'pullups', faktor: 0.9 },
   { id: 'lat_pull', naziv: 'Lat pulldown', kategorija: 'vuca', tip: 'kg', oprema: 'kabel', opterecuje: [], standard: 'row', faktor: 0.9 },
   { id: 'veslanje_sipka', naziv: 'Veslanje sa šipkom', kategorija: 'vuca', tip: 'kg', oprema: 'sipka', opterecuje: ['ledja'], standard: 'row', faktor: 1 },
   { id: 'veslanje_bucica', naziv: 'Veslanje bučicom', kategorija: 'vuca', tip: 'kg', oprema: 'bucice', opterecuje: [], jednostrano: true, standard: 'row', faktor: 1.75, poRuci: true },
@@ -78,7 +78,6 @@ export const VJEZBE: Vjezba[] = [
   { id: 'potisak_iznad_sprava', naziv: 'Potisak iznad glave na spravi', kategorija: 'iznad', tip: 'kg', oprema: 'sprava', opterecuje: [], oprez: ['rame'], standard: null, faktor: 1, raspon: [10, 15] },
   { id: 'lateralno_sprava', naziv: 'Odručenje na spravi', kategorija: 'iznad', tip: 'kg', oprema: 'sprava', opterecuje: [], oprez: ['rame'], standard: null, faktor: 1, raspon: [12, 20] },
   { id: 'lateralno_kabel', naziv: 'Odručenje na sajli jednoručno', kategorija: 'iznad', tip: 'kg', oprema: 'kabel', opterecuje: [], oprez: ['rame'], standard: null, faktor: 1, raspon: [12, 20], jednostrano: true },
-  { id: 'zgibovi_pomoc', naziv: 'Zgibovi s pomoći (guma ili sprava)', kategorija: 'vuca', tip: 'ponavljanja', oprema: 'sprava', opterecuje: [], oprez: ['rame', 'lakat'], standard: null, faktor: 1 },
   { id: 'veslanje_oslonac', naziv: 'Veslanje na spravi s osloncem prsa', kategorija: 'vuca', tip: 'kg', oprema: 'sprava', opterecuje: [], standard: 'row', faktor: 0.9 },
   { id: 'obrnuto_razvlacenje', naziv: 'Obrnuto razvlačenje na sajli', kategorija: 'vuca', tip: 'kg', oprema: 'kabel', opterecuje: [], standard: null, faktor: 1, raspon: [12, 15] },
   { id: 'dead_hang', naziv: 'Vis na šipki (dead hang)', kategorija: 'ostalo', tip: 'vrijeme', oprema: 'sipka_zgibovi', opterecuje: [], oprez: ['rame'], standard: null, faktor: 1 },

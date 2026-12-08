@@ -29,6 +29,8 @@ export interface Vjezba {
   opterecuje: Zglob[];
   /** Joints it loads moderately: the plan may keep it, and the workout shows a short tip. */
   oprez?: Zglob[];
+  /** Can be done with help (a band or an assisted machine): the set also logs kilos of help. */
+  pomoc?: boolean;
   /** Done one side at a time, so a weaker side can lead. */
   jednostrano?: boolean;
   /** Fixed rep range for isolation work, whatever the goal (small muscles like more reps). */
@@ -127,6 +129,8 @@ export interface Serija {
   kg?: number;
   ponavljanja?: number;
   sekunde?: number;
+  /** Kilos of help on an assisted set (band or machine); less help is progress. */
+  pomoc?: number;
   zagrijavanje: boolean;
   ocjena?: Ocjena;
   datum: string;

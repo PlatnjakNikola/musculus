@@ -1,5 +1,6 @@
 import { db } from './db';
 import { rekordiUTreningu } from './lib/analiza';
+import { prosjekKilaze } from './lib/tijelo';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { napraviPlan, planZaMjesto } from './lib/plan';
@@ -7,10 +8,38 @@ import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
-import type { Mjerenje, Ocjena, Oprema, Plan, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Mjerenje, Ocjena, Oprema, Plan, PlanDan, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
+
+/** Exercises that were merged into another one: old id → id that replaced it. */
+const SPOJENE: Record<string, string> = { zgibovi_pomoc: 'zgibovi' };
+
+/**
+ * Points everything at the merged exercise: sets, workouts, the plan and the profile. Runs at start and after a
+ * restore, and does nothing once nothing points at an old id.
+ */
+export async function popraviSpojeneVjezbe(): Promise<void> {
+  const novi = (id: string) => SPOJENE[id] ?? id;
+  const stara = (id: string) => id in SPOJENE;
+  // A day may already have the new exercise; keep its first place only.
+  const dan = (d: PlanDan): PlanDan => ({ ...d, vjezbe: d.vjezbe.map((x) => ({ ...x, vjezbaId: novi(x.vjezbaId) })).filter((x, i, sve) => sve.findIndex((y) => y.vjezbaId === x.vjezbaId) === i) });
+  await db.transaction('rw', [db.serije, db.treninzi, db.plan, db.profil], async () => {
+    for (const [staro, novo] of Object.entries(SPOJENE)) await db.serije.where('vjezbaId').equals(staro).modify({ vjezbaId: novo });
+    await db.treninzi.filter((t) => t.vjezbe.some((x) => stara(x.vjezbaId))).modify((t) => { t.vjezbe = dan({ naziv: '', vjezbe: t.vjezbe }).vjezbe; });
+    const plan = await db.plan.get('aktivni');
+    if (plan && [...plan.dani, ...(plan.trup ? [plan.trup] : [])].some((d) => d.vjezbe.some((x) => stara(x.vjezbaId)))) {
+      await db.plan.put({ ...plan, dani: plan.dani.map(dan), ...(plan.trup ? { trup: dan(plan.trup) } : {}) });
+    }
+    const p = await db.profil.get('ja');
+    const popis = (ids?: string[]) => (ids ? [...new Set(ids.map(novi))] : ids);
+    if (p && [...Object.entries(p.zamjene ?? {}).flat(), ...p.iskljuceneVjezbe, ...(p.skriveniSavjeti ?? [])].some(stara)) {
+      const zamjene = Object.fromEntries(Object.entries(p.zamjene ?? {}).map(([k, v]) => [novi(k), novi(v)]).filter(([k, v]) => k !== v));
+      await db.profil.put({ ...p, zamjene, iskljuceneVjezbe: popis(p.iskljuceneVjezbe)!, skriveniSavjeti: popis(p.skriveniSavjeti) });
+    }
+  });
+}
 
 export async function spremiProfilIPlan(profil: Profil, splitId?: string): Promise<void> {
   const vlastite = await db.vlastiteVjezbe.toArray();
@@ -156,7 +185,7 @@ export async function zavrsiTrening(id: number): Promise<void> {
       trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
       zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
       imaTrup,
-      brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe).length,
+      brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe, prosjekKilaze(p.mjerenja)).length,
       vecDanas,
       ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno
     });
@@ -282,6 +311,7 @@ export async function vratiKopiju(k: Kopija): Promise<void> {
       await db.table(t).bulkAdd(k.podaci[t]);
     }
   });
+  await popraviSpojeneVjezbe();
   // Workout ids may repeat with different workouts, so forget which rank-ups were already shown.
   sessionStorage.clear();
 }

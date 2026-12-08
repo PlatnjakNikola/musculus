@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
-import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from './analiza';
+import { bezPomoci, kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from './analiza';
 import { izveziCsv, parseCsv, prepoznajVjezbu, uveziCsv } from './csv';
 import { bodoviTesta, parseVrijeme, provjeriTest } from './kondicija';
 import { idsPredlozaka, napraviPlan, planZaMjesto, SPLITOVI, zamjene } from './plan';
@@ -459,5 +459,46 @@ describe('predlošci, mjesta i zglobovi', () => {
     expect(xpZaTrup({ imaTrup: true, vecDanas: 0, trupVecDanas: true })).toEqual([]);
     expect(xpZaTrup({ imaTrup: false, vecDanas: 0, trupVecDanas: false })).toEqual([]);
     expect(xpZaTrup({ imaTrup: true, vecDanas: 290, trupVecDanas: false })).toEqual([{ tip: 'trup', xp: 10 }]);
+  });
+});
+
+describe('zgibovi s pomoći', () => {
+  const zgib = (treningId: number, ponavljanja: number, pomoc?: number, dan = 5): Serija =>
+    ({ treningId, vjezbaId: 'zgibovi', redni: 1, ponavljanja, pomoc, zagrijavanje: false, datum: `2026-01-0${dan}T10:00:00` });
+  const pv = { vjezbaId: 'zgibovi', serije: 3, repMin: 6, repMax: 10 };
+
+  it('serija s pomoći vrijedi kao zgibovi bez pomoći, a bez pomoći su to samo ponavljanja', () => {
+    expect(bezPomoci(8, 0, 85)).toBeCloseTo(8);
+    expect(bezPomoci(8, 15, 85)).toBeCloseTo(1.29, 1);
+    expect(bezPomoci(10, 40, 85)).toBeLessThan(0);
+    // Less help with the same reps is always more.
+    expect(bezPomoci(8, 12.5, 85)).toBeGreaterThan(bezPomoci(8, 15, 85));
+  });
+
+  it('manja pomoć je rekord, a rang dolazi tek kad vrijedi bar malo bez pomoći', () => {
+    const r = rekordiUTreningu(2, [zgib(1, 8, 15, 1), zgib(2, 8, 12.5)], mapa, 85);
+    expect(r.map((x) => x.vjezbaId)).toEqual(['zgibovi']);
+    const profil = { spol: 'm' as const, godinaRodjenja: 1995 };
+    const sada = new Date('2026-01-10T12:00:00');
+    expect(rangoviKategorija([zgib(1, 8, 15)], mapa, profil, 85, sada).vuca).toBeDefined();
+    expect(rangoviKategorija([zgib(1, 10, 40)], mapa, profil, 85, sada).vuca).toBeUndefined();
+    // Without bodyweight an assisted set can't be compared, so it counts for nothing.
+    expect(rangoviKategorija([zgib(1, 8, 15)], mapa, profil, null, sada).vuca).toBeUndefined();
+  });
+
+  it('prijedlog: pomoć pada kad su sve serije do vrha, pa bez pomoći', () => {
+    const tri = (pomoc: number, ponavljanja: number) => [1, 2, 3].map(() => ({ ponavljanja, pomoc }));
+    expect(prijedlog(v('zgibovi'), pv, tri(15, 10))).toMatchObject({ pomoc: 12.5, ponavljanja: 6 });
+    expect(prijedlog(v('zgibovi'), pv, tri(15, 8))).toMatchObject({ pomoc: 15, ponavljanja: 9 });
+    const bez = prijedlog(v('zgibovi'), pv, tri(2.5, 10));
+    expect(bez.pomoc).toBeUndefined();
+    expect(bez.poruka).toContain('bez pomoći');
+    expect(prijedlog(v('zgibovi'), pv, []).poruka).toContain('pomaže guma ili sprava');
+  });
+
+  it('serija s pomoći se tako i piše', () => {
+    expect(opisSerije({ ponavljanja: 8, pomoc: 12.5 }, v('zgibovi'))).toBe('8 pon., pomoć 12,5 kg');
+    expect(opisSerije({ ponavljanja: 8, pomoc: 12.5 }, v('zgibovi'), true)).toBe('8 (pomoć 12,5)');
+    expect(opisSerije({ ponavljanja: 8 }, v('zgibovi'), true)).toBe('8');
   });
 });

@@ -46,7 +46,7 @@ export function Kraj() {
     const uPoslije = ukupniRang(kPoslije);
     const ukupniPomak = uPoslije && (!uPrije || Math.floor(uPoslije.bodovi) > Math.floor(uPrije.bodovi)) ? ({ naziv: 'Ukupni rang', prije: uPrije, poslije: uPoslije } as Pomak) : null;
     return {
-      rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe),
+      rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
       pomaci,
       ukupniPomak,
       kPoslije,

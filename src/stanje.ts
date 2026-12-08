@@ -120,7 +120,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     strukPad: struk !== null && prviStruk !== null ? prviStruk - struk : null,
     omjerStrukVisina: struk !== null ? omjerStrukVisina(struk, p.profil.visina) : null,
     // Badges and the trophy name a lift, so only the lift itself counts here, not converted variants.
-    najbolje: najboljiStandardi(serijeZavrsenih, new Map([...p.vjezbe].filter(([, v]) => v.faktor === 1))),
+    najbolje: najboljiStandardi(serijeZavrsenih, new Map([...p.vjezbe].filter(([, v]) => v.faktor === 1)), undefined, kilaza),
     kilaza,
     najboljiTest,
     bodoviSnage: ukupno?.bodovi ?? null,
@@ -133,7 +133,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     kategorije,
     ukupno,
     najslabija: najslabija(kategorije),
-    dots: dotsBodovi(najboljiStandardi(serijeZavrsenih, p.vjezbe, od), kilaza, p.profil.spol),
+    dots: dotsBodovi(najboljiStandardi(serijeZavrsenih, p.vjezbe, od, kilaza), kilaza, p.profil.spol),
     kondicija,
     niz,
     staz: stazMjeseci(datumi, p.profil.stazPrijeMjeseci),
