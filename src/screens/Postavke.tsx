@@ -219,6 +219,15 @@ export function Postavke() {
         </label>
       </section>
 
+      <section className="kartica">
+        <h2 style={{ fontSize: 18 }}>Workout</h2>
+        <span className="sporedno mali">Rate each set by</span>
+        <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
+        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'After a set, tap how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
+        <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side</span>
+        <Cipovi oznaka="Barbell weight" opcije={[[20, '20 kg'], [15, '15 kg'], [10, '10 kg']]} vrijednost={prof.sipka ?? 20} onChange={(sipka) => azurirajProfil({ sipka })} />
+      </section>
+
       <section className="kartica" id="podaci">
         <h2 style={{ fontSize: 18 }}>Backup</h2>
         <span className="sporedno" style={{ fontSize: 14 }}>Everything is saved only on this device. A backup is one file: save it to Drive or send it to yourself, and it brings everything back on a new phone.</span>

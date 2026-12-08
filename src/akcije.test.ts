@@ -1,8 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu,
-  popraviSpojeneVjezbe, sakrijSavjet, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -272,5 +271,64 @@ describe('merged exercises', () => {
     const profil = (await db.profil.get('ja'))!;
     expect(profil.zamjene).toEqual({ lat_pull: 'zgibovi' });
     expect(profil.skriveniSavjeti).toEqual(['zgibovi']);
+  });
+});
+
+describe('programs, phases and percentages', () => {
+  it('a program becomes the plan, sets the days per week, and keeps them through edits and rebuilds', async () => {
+    await zapocniProgram('reddit_ppl');
+    let plan = (await db.plan.get('aktivni'))!;
+    expect(plan.programId).toBe('reddit_ppl');
+    expect(plan.dani.map((d) => d.naziv)).toEqual(['Pull', 'Push', 'Legs']);
+    expect((await db.profil.get('ja'))?.daniTjedno).toBe(6);
+    await spremiPlan(plan, {});
+    expect((await db.profil.get('ja'))?.daniTjedno).toBe(6);
+    // A new place rebuilds the same program with that equipment, keeping its start date.
+    const pocetak = plan.pocetak;
+    await azurirajProfil({ oprema: 'doma' }, true);
+    plan = (await db.plan.get('aktivni'))!;
+    expect(plan.programId).toBe('reddit_ppl');
+    expect(plan.pocetak).toBe(pocetak);
+  });
+
+  it('a workout takes this week of the wave, with the per-set percentages', async () => {
+    await zapocniProgram('bbb');
+    const plan = (await db.plan.get('aktivni'))!;
+    // Three weeks in: the 5/3/1 week.
+    await db.plan.put({ ...plan, pocetak: new Date(Date.now() - 15 * 864e5).toISOString() });
+    const id = await zapocniTrening(2);
+    const t = (await db.treninzi.get(id))!;
+    expect(t.vjezbe[0].setovi?.map((x) => [x.posto, x.ponavljanja])).toEqual([[67.5, 5], [76.5, 3], [85.5, 1]]);
+    expect(t.vjezbe[0].amrap).toBe(true);
+    expect(t.vjezbe[0].tjedni).toBeUndefined();
+    expect(t.tjedan).toBe(3);
+  });
+
+  it('a deload week halves the sets, and a rebuild keeps the phases', async () => {
+    const plan = (await db.plan.get('aktivni'))!;
+    await db.plan.put({ ...plan, faze: [{ naziv: 'Build', tjedana: 3 }, { naziv: 'Deload', tjedana: 1, serije: 0.5 }], pocetak: new Date(Date.now() - 22 * 864e5).toISOString() });
+    const id = await zapocniTrening(0);
+    const t = (await db.treninzi.get(id))!;
+    expect(t.faza).toBe('Deload');
+    expect(t.vjezbe.map((x) => x.serije)).toEqual(plan.dani[0].vjezbe.map((x) => Math.max(1, Math.round(x.serije * 0.5))));
+    await azurirajProfil({ cilj: 'snaga' }, true);
+    expect((await db.plan.get('aktivni'))?.faze?.map((f) => f.naziv)).toEqual(['Build', 'Deload']);
+  });
+
+  it('1RM, notes and RIR or RPE ratings are stored, and a rating sets the feel the progression reads', async () => {
+    await postaviMaks('bench', 100);
+    await spremiBiljesku('bench', '  Seat 4  ');
+    expect((await db.profil.get('ja'))?.maksimumi).toEqual({ bench: 100 });
+    expect((await db.profil.get('ja'))?.biljeske).toEqual({ bench: 'Seat 4' });
+    await postaviMaks('bench', undefined);
+    await spremiBiljesku('bench', '');
+    expect((await db.profil.get('ja'))?.maksimumi).toEqual({});
+    expect((await db.profil.get('ja'))?.biljeske).toEqual({});
+    const sid = await spremiSeriju({ treningId: await zapocniTrening(0), vjezbaId: 'bench', redni: 1, kg: 80, ponavljanja: 5, zagrijavanje: false });
+    await ocijeniNaporom(sid, { rir: 0 });
+    expect(await db.serije.get(sid)).toMatchObject({ rir: 0, ocjena: 'tesko' });
+    await ocijeniNaporom(sid, { rpe: 7 });
+    expect(await db.serije.get(sid)).toMatchObject({ rpe: 7, ocjena: 'lako' });
+    expect((await db.serije.get(sid))?.rir).toBeUndefined();
   });
 });

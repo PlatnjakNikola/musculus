@@ -1,6 +1,7 @@
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { spremiPlan } from '../akcije';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { postaviMaks, spremiPlan } from '../akcije';
+import { mjestoUPlanu, PREDLOSCI_FAZA } from '../lib/faze';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
@@ -10,7 +11,7 @@ import { parseBroj } from '../lib/format';
 import { misicVjezbe } from '../data/vjezbe';
 import { napraviPlan, rasponPonavljanja, SPLITOVI } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
-import type { Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
+import type { Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
 
 /** A plan day by position; 'trup' is the home core session. */
 type KljucDana = number | 'trup';
@@ -33,6 +34,14 @@ export function UrediPlan() {
   const [bira, setBira] = useState<{ dan: KljucDana; i?: number } | null>(null);
   const [vuce, setVuce] = useState<{ dan: KljucDana; i: number } | null>(null);
   const vuceRef = useRef<{ dan: KljucDana; i: number } | null>(null);
+
+  // The stored plan can arrive after the editor opens (straight after starting a program, the database
+  // has not told us yet). Without unsaved edits, the editor follows the stored plan.
+  useEffect(() => {
+    if (promijenjen) return;
+    setPlan(p.plan);
+    setZamjene(p.profil.zamjene ?? {});
+  }, [p.plan]);
 
   if (!plan) return null;
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
@@ -149,9 +158,14 @@ export function UrediPlan() {
 
       <label className="polje"><span>Weekly schedule</span>
         <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
+          {plan.programId && <option value={plan.splitId}>{plan.splitNaziv} (program)</option>}
           {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
         </select>
       </label>
+      <Link to="/programi" className="gumb mekan">Browse the program library</Link>
+
+      <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); setSpremljeno(false); }}
+        onIspocetka={() => { setPlan({ ...plan, pocetak: new Date().toISOString() }); setPromijenjen(true); setSpremljeno(false); }} />
 
       {dani.map(([k, d]) => (
         <section key={String(k)} className="kartica" style={{ gap: 6 }}>
@@ -178,7 +192,7 @@ export function UrediPlan() {
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
-                    <span className="sporedno mali" style={{ flex: 'none' }}>{x.serije} × {v?.tip === 'vrijeme' ? 'hold' : `${x.repMin}–${x.repMax}`}</span>
+                    <span className="sporedno mali" style={{ flex: 'none' }}>{x.tjedni ? `${x.tjedni.length}-week wave` : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span>
                   </button>
                 </li>
               );
@@ -206,6 +220,8 @@ export function UrediPlan() {
           prethodna={otvoren.i > 0 ? ime(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId) : undefined}
           istiMisic={otvoren.i > 0 && misicIsti(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId, otvorenaVjezba.vjezbaId)}
           naKilazu={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'kg'}
+          jedanRM={p.profil.maksimumi?.[otvorenaVjezba.vjezbaId]}
+          onJedanRM={(kg) => postaviMaks(otvorenaVjezba.vjezbaId, kg)}
           onMakni={() => { promijeni(otvoren.dan, (vs) => bezVeze(vs, otvoren.i).filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
           onZatvori={() => setOtvoren(null)}
         />
@@ -242,10 +258,16 @@ function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
 }
 
 /** Sets, reps, superset and drop set for one exercise in the plan, plus swap and remove. */
-function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, onPromijeni, onZamijeni, onMakni, onZatvori }: {
+function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, jedanRM, onJedanRM, onPromijeni, onZamijeni, onMakni, onZatvori }: {
   naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string; istiMisic?: boolean;
+  jedanRM?: number; onJedanRM: (kg: number | undefined) => void;
   onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
 }) {
+  const [odmor, setOdmor] = useState(pv.odmor ? String(pv.odmor) : '');
+  const [posto, setPosto] = useState(pv.posto ? String(pv.posto) : '');
+  const [rpe, setRpe] = useState(pv.rpe ? String(pv.rpe) : '');
+  const [amrap, setAmrap] = useState(!!pv.amrap);
+  const [rm, setRm] = useState(jedanRM ? String(jedanRM) : '');
   const [uz, setUz] = useState(!!pv.uz);
   const [dropset, setDropset] = useState(!!pv.dropset);
   const [serije, setSerije] = useState(String(pv.serije));
@@ -254,12 +276,19 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
   const s = parseBroj(serije);
   const a = parseBroj(od);
   const b = parseBroj(doo);
-  const valjano = !!s && s >= 1 && s <= 10 && (naVrijeme || (!!a && !!b && a >= 1 && b <= 50 && a <= b));
+  const o = parseBroj(odmor);
+  const pct = parseBroj(posto);
+  const r = parseBroj(rpe);
+  const naprednoValjano = (!odmor || (!!o && o >= 15 && o <= 600)) && (!posto || (!!pct && pct >= 20 && pct <= 105)) && (!rpe || (!!r && r >= 5 && r <= 10));
+  const valjano = !!s && s >= 1 && s <= 10 && (naVrijeme || (!!a && !!b && a >= 1 && b <= 50 && a <= b)) && naprednoValjano;
 
   function gotovo() {
     if (!valjano) return;
-    const promijenjeno = s !== pv.serije || uz !== !!pv.uz || dropset !== !!pv.dropset || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax));
-    if (promijenjeno) onPromijeni({ serije: s!, uz, dropset, ...(naVrijeme ? {} : { repMin: a!, repMax: b! }) });
+    const promijenjeno = s !== pv.serije || uz !== !!pv.uz || dropset !== !!pv.dropset || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax))
+      || o !== pv.odmor || pct !== pv.posto || r !== pv.rpe || amrap !== !!pv.amrap;
+    if (promijenjeno) onPromijeni({ serije: s!, uz, dropset, odmor: o, posto: naKilazu ? pct : undefined, rpe: r, amrap, ...(naVrijeme ? {} : { repMin: a!, repMax: b! }) });
+    const noviRM = parseBroj(rm);
+    if (naKilazu && noviRM !== jedanRM) onJedanRM(noviRM);
     onZatvori();
   }
 
@@ -294,9 +323,72 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           </span>
         </label>
       )}
+      <details>
+        <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Rest, % of 1RM, RPE</summary>
+        <div className="stup" style={{ gap: 10 }}>
+          <div className="mreza2">
+            <label className="polje"><span>Rest (seconds)</span><input inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+            <label className="polje"><span>Target RPE</span><input inputMode="decimal" value={rpe} placeholder="none" onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
+          </div>
+          {naKilazu && (
+            <div className="mreza2">
+              <label className="polje"><span>% of 1RM</span><input inputMode="decimal" value={posto} placeholder={pv.tjedni ? 'from the program' : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
+              <label className="polje"><span>Your 1RM (kg)</span><input inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
+            </div>
+          )}
+          {!naVrijeme && (
+            <label className="red" style={{ minHeight: 44 }}>
+              <input type="checkbox" checked={amrap} onChange={(e) => setAmrap(e.target.checked)} style={{ width: 22, height: 22 }} />
+              <span>Last set as many reps as possible</span>
+            </label>
+          )}
+          {pv.tjedni && <span className="sporedno mali">This exercise follows a {pv.tjedni.length}-week wave from the program; each week sets its own weights and reps.</span>}
+          <span className="sporedno mali">Empty rest uses 2.5 min for main lifts, 2 min for other compounds and 75 s for isolation work. With a % of 1RM every set gets its weight worked out.</span>
+        </div>
+      </details>
       <button type="button" className="gumb glavni" disabled={!valjano} onClick={gotovo}>Done</button>
       <button type="button" className="gumb" onClick={onZamijeni}>Change this exercise</button>
       <button type="button" className="gumb opasan" onClick={onMakni}>Remove from plan</button>
     </Sheet>
+  );
+}
+
+/** Weeks and phases: a ready layout or your own blocks, each with a length, a set multiplier and an effort target. */
+function Faze({ faze, plan, onPromijeni, onIspocetka }: { faze: Faza[]; plan: Plan; onPromijeni: (f: Faza[]) => void; onIspocetka: () => void }) {
+  const gdje = mjestoUPlanu(plan);
+  const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
+  const promijeni = (i: number, f: Partial<Faza>) => onPromijeni(faze.map((x, j) => (j === i ? { ...x, ...f } : x)));
+  return (
+    <section className="kartica" style={{ gap: 10 }}>
+      <div className="red razmak">
+        <h2 style={{ fontSize: 18 }}>Weeks and phases</h2>
+        <span className="sporedno mali">Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}` : ''}</span>
+      </div>
+      <div className="cipovi" role="group" aria-label="Phase layout">
+        {PREDLOSCI_FAZA.map((pr) => (
+          <button key={pr.id} type="button" className="cip" title={pr.opis} aria-pressed={JSON.stringify(pr.faze) === JSON.stringify(faze)} onClick={() => onPromijeni(pr.faze.map((f) => ({ ...f })))}>{pr.naziv}</button>
+        ))}
+      </div>
+      {faze.map((f, i) => (
+        <div key={i} className="stup" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
+          <div className="red" style={{ gap: 8 }}>
+            <label className="polje" style={{ flex: 2 }}><span>Phase</span><input value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
+            <label className="polje" style={{ flex: 1 }}><span>Weeks</span><input inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
+            <label className="polje" style={{ flex: 1 }}><span>Sets %</span><input inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
+          </div>
+          <div className="red" style={{ gap: 8, alignItems: 'flex-end' }}>
+            <label className="polje" style={{ flex: 1 }}><span>Effort</span><input value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
+            <button type="button" className="ikona-gumb" aria-label={`Remove ${f.naziv}`} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
+          </div>
+        </div>
+      ))}
+      <div className="red razmak">
+        <button type="button" className="tekst-gumb red" style={{ gap: 4 }} onClick={() => onPromijeni([...faze, { naziv: faze.length ? 'Deload' : 'Build', tjedana: faze.length ? 1 : 4, ...(faze.length ? { serije: 0.5 } : {}) }])}>
+          <Ikona ime="plus" velicina={16} />Add phase
+        </button>
+        <button type="button" className="tekst-gumb" onClick={onIspocetka}>Start from week 1</button>
+      </div>
+      <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'No phases: every week is the same and the weights climb with progression.'}</span>
+    </section>
   );
 }

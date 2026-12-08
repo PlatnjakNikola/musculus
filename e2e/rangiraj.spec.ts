@@ -210,7 +210,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('conditioning test: an impossible time is rejected, minutes are understood, the test is deleted', async () => {
-    await page.getByRole('tab', { name: 'Conditioning' }).click();
+    await page.getByRole('tab', { name: 'Cardio' }).click();
     await page.getByRole('button', { name: 'Add test' }).click();
     await page.getByRole('dialog').getByRole('tab', { name: '5 km' }).click();
     const vrijeme = page.getByRole('dialog').getByLabel('Time');
@@ -409,5 +409,87 @@ test('superset, finished sets move on, and the last one opens the finish', async
   const serije = (await tablica(page, 'serije'));
   expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
   expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
+  expect(greske, 'console without errors').toEqual([]);
+});
+
+test('a program from the library: 1RM, percentages, warm-up, plates, note and the muscle map', async ({ page }) => {
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
+  page.on('dialog', (d) => d.accept());
+  const kg = page.locator('label.unos:has-text("Weight") input');
+  const rep = page.locator('label.unos:has-text("Reps") input');
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Male', exact: true }).click();
+  await page.getByLabel('Year of birth').fill('1990');
+  await page.getByLabel('Height (cm)').fill('180');
+  await page.getByLabel('Bodyweight (kg)').fill('85');
+  await page.getByRole('button', { name: 'Next' }).click();
+  for (const r of ['Strength', 'Full body, 3 days', '60 minutes']) {
+    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  await page.getByRole('checkbox', { name: /At the gym/ }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('radio', { name: 'Two years' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Build my plan' }).click();
+
+  // The library: filter to four days, open 5/3/1 and start it.
+  await page.getByRole('link', { name: 'Browse the program library' }).click();
+  await page.getByRole('group', { name: 'Days per week' }).getByRole('button', { name: '4 days' }).click();
+  await expect(page.getByRole('button', { name: /StrongLifts/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /5\/3\/1 Boring But Big/ }).click();
+  await expect(page.getByRole('dialog').getByText('Press day')).toBeVisible();
+  await page.getByRole('button', { name: 'Start this program' }).click();
+  await page.waitForURL('**/plan');
+  await expect(page.getByRole('combobox', { name: 'Weekly schedule' })).toHaveValue('program:bbb');
+
+  await page.goto('/');
+  await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForURL('**/trening');
+  await expect(page.locator('h1').first()).toHaveText('Overhead Press (Barbell)');
+
+  // No history yet: the 1RM is asked for, then every set gets its weight. Week 1 opens at 58.5%.
+  await page.getByLabel('1RM (kg)').fill('60');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('Weights from your 1RM:')).toBeVisible();
+  await expect(kg).toHaveValue('35');
+  await expect(rep).toHaveValue('5');
+  await expect(page.getByText('Per side: 5 + 2.5')).toBeVisible();
+
+  // Warm-up ramp below the working weight, ticked one at a time.
+  await page.getByRole('button', { name: 'Add warm-up sets' }).click();
+  await page.getByRole('button', { name: 'Done: warm-up 20 × 10' }).click();
+  await page.getByRole('button', { name: 'Finish set' }).click();
+  await expect.soft(kg, 'the second set is 67.5%').toHaveValue('40');
+
+  // A note stays with the exercise.
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await page.getByLabel('Note', { exact: true }).fill('Grip one finger wider');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('📝 Grip one finger wider')).toBeVisible();
+
+  const serije = await tablica(page, 'serije');
+  expect.soft(serije.map((s) => [s.kg, s.ponavljanja, s.zagrijavanje])).toEqual([[20, 10, true], [35, 5, false]]);
+  const profil = (await tablica(page, 'profil'))[0];
+  expect.soft(profil.maksimumi).toEqual({ vojnicki: 60 });
+
+  // The finish sheet takes a note for the whole workout.
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByLabel('Workout note (optional)').fill('Short on time');
+  await page.getByLabel('Workout note (optional)').blur();
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/*');
+  await doSazetka(page);
+  expect.soft((await tablica(page, 'treninzi'))[0].biljeska).toBe('Short on time');
+
+  // The muscle map counts the one working set of the finished workout for the front delts.
+  await page.goto('/napredak');
+  await page.getByRole('tab', { name: 'Muscles' }).click();
+  await expect(page.getByRole('img', { name: /Front delts: 1 set,/ }).first()).toBeVisible();
   expect(greske, 'console without errors').toEqual([]);
 });

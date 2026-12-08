@@ -5,7 +5,13 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
+import { Sheet } from '../components/Sheet';
+import { NAZIV_MISICA } from '../data/vjezbe';
+import { mjestoUPlanu } from '../lib/faze';
+import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto } from '../lib/plan';
+import { pocetakTjedna } from '../lib/vrijeme';
+import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema } from '../types';
 import { mn } from '../lib/format';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
@@ -16,6 +22,14 @@ export function Danas() {
   const [dan, setDan] = useState(pr.sljedeciDan);
   const [biraDan, setBiraDan] = useState(false);
   const [krece, setKrece] = useState(false);
+  const [izvjestaj, setIzvjestaj] = useState(false);
+  const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
+  // The weekly report: this week from Sunday, last week on Monday.
+  const danas = new Date();
+  const tjedanIzvjestaja = danas.getDay() === 0 ? pocetakTjedna(danas) : danas.getDay() === 1 ? pocetakTjedna(new Date(danas.getTime() - 7 * 864e5)) : null;
+  const rep = useMemo(() => (tjedanIzvjestaja ? tjedniIzvjestaj(tjedanIzvjestaja, p.treninzi, p.serije, p.vjezbe, p.xp, prosjekKilaze(p.mjerenja)) : null),
+    [tjedanIzvjestaja?.getTime(), p]);
+  const gdje = p.plan && (p.plan.faze?.length || p.plan.dani.some((d) => d.vjezbe.some((v) => v.tjedni))) ? mjestoUPlanu(p.plan) : null;
   const prof = p.profil;
   const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
   const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
@@ -71,6 +85,7 @@ export function Danas() {
             </div>
             <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
             <span className="sporedno" style={{ fontSize: 14 }}>about {procjena} min · {mn(glavne.length, 'exercise')}{trup.length ? ' · core at the end' : ''}</span>
+            {gdje && <span className="sporedno" style={{ fontSize: 14 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}${gdje.faza.napor ? ` · ${gdje.faza.napor}` : ''}` : ''}</span>}
           </div>
           {prof.drugoMjesto && (
             <div className="cipovi" role="group" aria-label="Where are you today">
@@ -160,6 +175,42 @@ export function Danas() {
           <span className="sporedno mali">Leagues come with accounts</span>
         </Link>
       </div>
+
+      {rep && rep.treninga > 0 && (
+        <button type="button" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, textAlign: 'left' }} onClick={() => setIzvjestaj(true)}>
+          <span className="stup" style={{ gap: 2, flex: 1 }}>
+            <strong>Your week in review</strong>
+            <span className="sporedno mali">{mn(rep.treninga, 'workout')} · {rep.tonaza.toLocaleString('en')} kg lifted · {mn(rep.rekorda, 'PR')}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </button>
+      )}
+
+      {izvjestaj && rep && (
+        <Sheet naslov="Your week" onZatvori={() => setIzvjestaj(false)}>
+          <span className="sporedno">{formatDatum(rep.od)} to {formatDatum(new Date(rep.od.getTime() + 6 * 864e5))}</span>
+          <div className="mreza2">
+            {([['Workouts', String(rep.treninga)], ['Time', `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], ['Lifted', `${rep.tonaza.toLocaleString('en')} kg`], ['New PRs', String(rep.rekorda)], ['Streak', mn(rep.niz, 'week')], ['Points', `${rep.xp} XP`]] as const).map(([n, v]) => (
+              <section key={n} className="kartica uska" style={{ gap: 2 }}><span className="sporedno mali">{n}</span><span className="broj" style={{ fontSize: 22 }}>{v}</span></section>
+            ))}
+          </div>
+          {rep.misici.length > 0 && (
+            <section className="stup" style={{ gap: 6 }}>
+              <span className="sporedno mali">Muscles trained</span>
+              <span style={{ fontSize: 14 }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${Math.round(n * 2) / 2}`).join(' · ')}</span>
+            </section>
+          )}
+          <button type="button" className="gumb glavni" onClick={async () => {
+            setGreskaDijeljenja(false);
+            try {
+              await (await import('../lib/kartica')).podijeli({ naslov: `${mn(rep.treninga, 'workout')} this week`, podnaslov: `${rep.tonaza.toLocaleString('en')} kg lifted · ${mn(rep.rekorda, 'PR')}`, detalj: `${mn(rep.niz, 'week')} streak · ${rep.xp} XP` });
+            } catch {
+              setGreskaDijeljenja(true);
+            }
+          }}><Ikona ime="podijeli" velicina={18} />Share</button>
+          {greskaDijeljenja && <span role="alert" className="sporedno">Sharing didn't work. Try again.</span>}
+        </Sheet>
+      )}
 
       {podsjetnikKopije && (
         <Link to="/postavke#podaci" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

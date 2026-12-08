@@ -1,0 +1,83 @@
+import type { Faza, Plan, PlanVjezba } from '../types';
+
+export interface MjestoUPlanu {
+  /** Week of the plan, from 1, counting on through repeats. */
+  tjedan: number;
+  /** Week within the current cycle of phases, from 1. */
+  tjedanCiklusa: number;
+  ukupnoCiklus: number;
+  faza: Faza | null;
+  /** Week within the phase, from 1. */
+  tjedanFaze: number;
+}
+
+/** Where a date falls in the plan: which week, and which phase when the plan has phases (they repeat in order). */
+export function mjestoUPlanu(plan: Pick<Plan, 'faze' | 'pocetak'>, sada = new Date()): MjestoUPlanu {
+  const pocetak = plan.pocetak ? new Date(plan.pocetak) : sada;
+  const tjedan = Math.max(0, Math.floor((sada.getTime() - pocetak.getTime()) / (7 * 864e5))) + 1;
+  const faze = plan.faze?.filter((f) => f.tjedana > 0) ?? [];
+  const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
+  if (!ukupno) return { tjedan, tjedanCiklusa: tjedan, ukupnoCiklus: 0, faza: null, tjedanFaze: tjedan };
+  const uCiklusu = (tjedan - 1) % ukupno;
+  let prijeFaze = 0;
+  for (const faza of faze) {
+    if (uCiklusu < prijeFaze + faza.tjedana) return { tjedan, tjedanCiklusa: uCiklusu + 1, ukupnoCiklus: ukupno, faza, tjedanFaze: uCiklusu - prijeFaze + 1 };
+    prijeFaze += faza.tjedana;
+  }
+  return { tjedan, tjedanCiklusa: uCiklusu + 1, ukupnoCiklus: ukupno, faza: null, tjedanFaze: 1 };
+}
+
+/**
+ * The exercise as it is done this week: the wave's entry for the week (per-set targets, or sets and reps),
+ * then the phase's set multiplier (a deload halves the sets). Per-set waves already carry their own deload.
+ */
+export function vjezbaUTjednu(pv: PlanVjezba, tjedan: number, faza: Faza | null): PlanVjezba {
+  const val = pv.tjedni?.length ? pv.tjedni[(tjedan - 1) % pv.tjedni.length] : undefined;
+  const r: PlanVjezba = { ...pv };
+  delete r.tjedni;
+  if (val?.setovi?.length) {
+    r.setovi = val.setovi.map((s) => ({ ...s }));
+    r.serije = val.setovi.length;
+    const reps = val.setovi.map((s) => s.ponavljanja);
+    r.repMin = Math.min(...reps);
+    r.repMax = Math.max(...reps);
+    r.amrap = val.setovi.at(-1)?.amrap;
+    return r;
+  }
+  if (val) {
+    r.serije = val.serije ?? r.serije;
+    r.repMin = val.repMin ?? r.repMin;
+    r.repMax = val.repMax ?? r.repMax;
+    if (val.posto) r.posto = val.posto;
+  }
+  if (faza?.serije && faza.serije !== 1) r.serije = Math.max(1, Math.round(r.serije * faza.serije));
+  return r;
+}
+
+/** Ready-made phase layouts for the plan editor. */
+export const PREDLOSCI_FAZA: { id: string; naziv: string; opis: string; faze: Faza[] }[] = [
+  { id: 'bez', naziv: 'No phases', opis: 'Every week the same; the weights climb with progression.', faze: [] },
+  {
+    id: '3plus1', naziv: '3 weeks + deload', opis: 'Three building weeks, then a lighter week with half the sets.',
+    faze: [{ naziv: 'Build', tjedana: 3, napor: '1 to 2 reps in reserve' }, { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' }]
+  },
+  {
+    id: 'blokovi', naziv: 'Foundation, build, strength, cut', opis: 'Four blocks of 4 to 6 weeks with a deload between them.',
+    faze: [
+      { naziv: 'Foundation', tjedana: 4, napor: '2 to 3 reps in reserve' },
+      { naziv: 'Build', tjedana: 6, napor: '2 reps in reserve' },
+      { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' },
+      { naziv: 'Strength and size', tjedana: 6, napor: '1 to 2 reps in reserve' },
+      { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' },
+      { naziv: 'Cut', tjedana: 6, napor: '1 to 2 reps in reserve' }
+    ]
+  }
+];
+
+/** Rounds a weight to a step that exists, down, so a percentage never asks for a plate nobody has. */
+export const zaokruzi = (kg: number, korak: number) => Math.max(korak, Math.floor(kg / korak + 1e-9) * korak);
+
+/** Working weight for a percentage of 1RM, or null without a 1RM. */
+export function kilazaIzPostotka(posto: number, jedanRM: number | null | undefined, korak: number): number | null {
+  return jedanRM && jedanRM > 0 ? zaokruzi((jedanRM * posto) / 100, korak) : null;
+}

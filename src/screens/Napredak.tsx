@@ -1,11 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { Graf } from '../components/Graf';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
-import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { BOJA_VOLUMENA, TijeloKarta } from '../components/TijeloKarta';
+import { KATEGORIJE_NAZIVI, SKUPINE_MISICA } from '../data/vjezbe';
+import { serijeGotovih } from '../stanje';
+import { preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
 import { br, formatVrijeme, parseBroj } from '../lib/format';
@@ -13,6 +16,50 @@ import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { formatDatum } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
+
+/** Working sets per muscle over the last 7 days, on a body map and as bars against the weekly target. */
+function Misici() {
+  const { p } = useStanje();
+  const [dana, setDana] = useState(7);
+  const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, new Date(Date.now() - dana * 864e5)), [p, dana]);
+  const ukupno = Object.values(vrijednosti).reduce((a, b) => a + (b ?? 0), 0);
+  return (
+    <>
+      <section className="kartica" style={{ gap: 12 }}>
+        <div className="red razmak" style={{ flexWrap: 'wrap', gap: 8 }}>
+          <h2 style={{ fontSize: 18 }}>Sets per muscle</h2>
+          <div className="cipovi" role="group" aria-label="Period" style={{ flexWrap: 'nowrap' }}>
+            {[7, 30].map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{d} days</button>)}
+          </div>
+        </div>
+        <TijeloKarta vrijednosti={dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana]))} />
+        <span className="sporedno mali">
+          {ukupno ? `Main muscle counts 1 set, a muscle that helps in a compound lift counts half.${dana === 30 ? ' Colours show the weekly average.' : ''}` : 'No working sets in this period yet.'}
+        </span>
+      </section>
+      {SKUPINE_MISICA.map((g) => (
+        <section key={g.naziv} className="kartica" style={{ gap: 10 }}>
+          <h3 style={{ fontSize: 16 }}>{g.naziv}</h3>
+          {g.misici.map(([m, naziv]) => {
+            const n = vrijednosti[m] ?? 0;
+            const tjedno = (n * 7) / dana;
+            const [od, doo] = preporukaSerija(m);
+            const stanje = stanjeVolumena(m, tjedno);
+            return (
+              <div key={m} className="stup" style={{ gap: 4 }}>
+                <div className="red razmak" style={{ fontSize: 14 }}>
+                  <span>{naziv}</span>
+                  <span className="sporedno tablicni">{br(Math.round(n * 2) / 2)} {Math.round(n * 2) / 2 === 1 ? 'set' : 'sets'}{dana !== 7 ? ` · ${br(Math.round(tjedno * 2) / 2)}/week` : ''} · target {od}–{doo}/week</span>
+                </div>
+                <div className="traka"><span style={{ width: `${Math.min(100, (tjedno / doo) * 100)}%`, background: BOJA_VOLUMENA[stanje] }} /></div>
+              </div>
+            );
+          })}
+        </section>
+      ))}
+    </>
+  );
+}
 
 const PRIMJER: Record<string, string> = { noge: 'squats or goblet squats', kuk: 'deadlifts or Romanian deadlifts', potisak: 'bench or dumbbell press', iznad: 'overhead press', vuca: 'pull-ups or rows', trup: 'a plank' };
 
@@ -245,16 +292,18 @@ function Tijelo() {
 }
 
 export function Napredak() {
-  const [kartica, setKartica] = useState<'snaga' | 'kondicija' | 'tijelo'>('snaga');
+  const [kartica, setKartica] = useState<'snaga' | 'misici' | 'kondicija' | 'tijelo'>('snaga');
   return (
     <main className="ekran">
       <h1>Progress</h1>
       <div className="segmenti" role="tablist" aria-label="Progress type">
         <button type="button" role="tab" aria-selected={kartica === 'snaga'} onClick={() => setKartica('snaga')}>Strength</button>
-        <button type="button" role="tab" aria-selected={kartica === 'kondicija'} onClick={() => setKartica('kondicija')}>Conditioning</button>
+        <button type="button" role="tab" aria-selected={kartica === 'misici'} onClick={() => setKartica('misici')}>Muscles</button>
+        <button type="button" role="tab" aria-selected={kartica === 'kondicija'} onClick={() => setKartica('kondicija')}>Cardio</button>
         <button type="button" role="tab" aria-selected={kartica === 'tijelo'} onClick={() => setKartica('tijelo')}>Body</button>
       </div>
       {kartica === 'snaga' && <Snaga />}
+      {kartica === 'misici' && <Misici />}
       {kartica === 'kondicija' && <Kondicija />}
       {kartica === 'tijelo' && <Tijelo />}
     </main>

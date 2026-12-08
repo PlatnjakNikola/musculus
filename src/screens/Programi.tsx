@@ -1,0 +1,87 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { zapocniProgram } from '../akcije';
+import { Natrag } from '../components/Natrag';
+import { Sheet } from '../components/Sheet';
+import { MJESTA } from '../data/vjezbe';
+import { useStanje } from '../kontekst';
+import { mn } from '../lib/format';
+import { PROGRAMI, type Program, type Razina } from '../lib/programi';
+
+const RAZINE: Razina[] = ['Beginner', 'Intermediate', 'Advanced'];
+
+/**
+ * Well-known programs to start from: filter by level and days, look inside, and start one. It becomes the plan,
+ * fitted to the user's equipment and sore joints, and can be edited like any plan afterwards.
+ */
+export function Programi() {
+  const { p } = useStanje();
+  const navigate = useNavigate();
+  const [razina, setRazina] = useState<Razina | null>(null);
+  const [dani, setDani] = useState<number | null>(null);
+  const [otvoren, setOtvoren] = useState<Program | null>(null);
+  const [krece, setKrece] = useState(false);
+  const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  const popis = PROGRAMI.filter((pr) => (!razina || pr.razina === razina) && (!dani || pr.daniTjedno === dani));
+  const naziv = (pr: Program) => MJESTA.find(([m]) => m === pr.oprema)?.[1] ?? pr.oprema;
+
+  async function kreni(pr: Program) {
+    if ((p.plan?.uredjen || (p.plan?.programId && p.plan.programId !== pr.id)) && !confirm(`Start ${pr.naziv}? It replaces your current plan. Your history and ranks stay.`)) return;
+    setKrece(true);
+    await zapocniProgram(pr.id);
+    navigate('/plan', { replace: true });
+  }
+
+  return (
+    <main className="ekran">
+      <div className="red"><Natrag /><h1 style={{ fontSize: 24 }}>Program library</h1></div>
+      <p className="sporedno">Proven programs. Starting one makes it your plan, with each exercise fitted to your equipment and joints.</p>
+      <div className="cipovi" role="group" aria-label="Level">
+        <button type="button" className="cip" aria-pressed={!razina} onClick={() => setRazina(null)}>All levels</button>
+        {RAZINE.map((r) => <button key={r} type="button" className="cip" aria-pressed={razina === r} onClick={() => setRazina(r)}>{r}</button>)}
+      </div>
+      <div className="cipovi" role="group" aria-label="Days per week">
+        <button type="button" className="cip" aria-pressed={!dani} onClick={() => setDani(null)}>Any days</button>
+        {[3, 4, 5, 6].map((d) => <button key={d} type="button" className="cip" aria-pressed={dani === d} onClick={() => setDani(d)}>{d} days</button>)}
+      </div>
+      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+        {popis.map((pr) => (
+          <li key={pr.id}>
+            <button type="button" className="kartica uska" style={{ width: '100%', textAlign: 'left', gap: 4 }} onClick={() => setOtvoren(pr)}>
+              <span className="red razmak">
+                <strong style={{ fontSize: 16 }}>{pr.naziv}</strong>
+                {p.plan?.programId === pr.id && <span className="oznaka plava">Current</span>}
+              </span>
+              <span className="sporedno mali">{pr.razina} · {pr.daniTjedno} days a week · {pr.cilj} · {naziv(pr)}{pr.autor ? ` · ${pr.autor}` : ''}</span>
+              <span className="sporedno" style={{ fontSize: 14 }}>{pr.opis}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {!popis.length && <p className="sporedno">No program with those filters.</p>}
+
+      {otvoren && (
+        <Sheet naslov={otvoren.naziv} onZatvori={() => setOtvoren(null)}>
+          <span className="sporedno">{otvoren.razina} · {otvoren.daniTjedno} days a week · {otvoren.cilj}</span>
+          <p style={{ fontSize: 15 }}>{otvoren.opis}</p>
+          {otvoren.trebaMaks && <p className="sporedno" style={{ fontSize: 14 }}>Uses percentages of your 1RM. You enter each main lift's 1RM once, in the workout or the plan, and every set gets its weight.</p>}
+          {otvoren.dani.length < otvoren.daniTjedno && <p className="sporedno" style={{ fontSize: 14 }}>{mn(otvoren.dani.length, 'workout')} that rotate over {otvoren.daniTjedno} days a week.</p>}
+          {otvoren.dani.map((d) => (
+            <section key={d.naziv} className="stup" style={{ gap: 2 }}>
+              <strong style={{ fontSize: 14 }}>{d.naziv}</strong>
+              <ul className="popis" style={{ fontSize: 14 }}>
+                {d.vjezbe.map((st, i) => (
+                  <li key={i} className="red razmak" style={{ minHeight: 36 }}>
+                    <span>{st.uz ? '↳ ' : ''}{ime(st.izbor[0])}</span>
+                    <span className="sporedno mali">{st.tjedni ? '4-week wave' : `${st.serije} × ${st.repMin}${st.repMax && st.repMax !== st.repMin ? `–${st.repMax}` : ''}${st.amrap ? '+' : ''}`}{st.posto ? ` @ ${st.posto}%` : ''}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(otvoren)}>Start this program</button>
+        </Sheet>
+      )}
+    </main>
+  );
+}

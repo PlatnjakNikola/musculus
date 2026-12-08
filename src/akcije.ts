@@ -3,7 +3,10 @@ import { rekordiUTreningu } from './lib/analiza';
 import { prosjekKilaze } from './lib/tijelo';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
+import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
 import { napraviPlan, planZaMjesto } from './lib/plan';
+import { planIzPrograma, PROGRAMI } from './lib/programi';
+import { ocjenaIzRir, ocjenaIzRpe } from './lib/rpe';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
@@ -45,7 +48,47 @@ export async function spremiProfilIPlan(profil: Profil, splitId?: string): Promi
   const vlastite = await db.vlastiteVjezbe.toArray();
   await db.transaction('rw', db.profil, db.plan, async () => {
     await db.profil.put(profil);
-    await db.plan.put(napraviPlan(profil, vlastite, splitId));
+    await db.plan.put({ ...napraviPlan(profil, vlastite, splitId), pocetak: sad() });
+  });
+}
+
+/** Days per week a plan asks for: a program says it, a split has one workout per day of it. */
+const daniPlana = (plan: Plan) => PROGRAMI.find((p) => p.id === plan.programId)?.daniTjedno ?? plan.dani.length;
+
+/**
+ * Starts a program from the library as the plan: its exercises fitted to this user's equipment and joints.
+ * Phases already set stay, and the program's weeks count from today.
+ */
+export async function zapocniProgram(programId: string): Promise<void> {
+  const program = PROGRAMI.find((p) => p.id === programId);
+  if (!program) return;
+  await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
+    const profil = await db.profil.get('ja');
+    if (!profil) return;
+    const stari = await db.plan.get('aktivni');
+    const plan = planIzPrograma(program, profil, await db.vlastiteVjezbe.toArray());
+    await db.plan.put(plan.faze || !stari?.faze ? plan : { ...plan, faze: stari.faze });
+    await db.profil.update('ja', { daniTjedno: program.daniTjedno });
+  });
+}
+
+/** The 1RM a user enters for an exercise, for percentage-based work; empty clears it. */
+export async function postaviMaks(vjezbaId: string, kg: number | undefined): Promise<void> {
+  await db.transaction('rw', db.profil, async () => {
+    const maks = { ...(await db.profil.get('ja'))?.maksimumi };
+    if (kg && kg > 0) maks[vjezbaId] = kg;
+    else delete maks[vjezbaId];
+    await db.profil.update('ja', { maksimumi: maks });
+  });
+}
+
+/** A note that follows an exercise into every workout; empty removes it. */
+export async function spremiBiljesku(vjezbaId: string, tekst: string): Promise<void> {
+  await db.transaction('rw', db.profil, async () => {
+    const biljeske = { ...(await db.profil.get('ja'))?.biljeske };
+    if (tekst.trim()) biljeske[vjezbaId] = tekst.trim().slice(0, 200);
+    else delete biljeske[vjezbaId];
+    await db.profil.update('ja', { biljeske });
   });
 }
 
@@ -55,8 +98,8 @@ export async function spremiProfilIPlan(profil: Profil, splitId?: string): Promi
  */
 export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, async () => {
-    await db.profil.update('ja', { zamjene, daniTjedno: plan.dani.length });
-    await db.plan.put({ ...plan, uredjen: true });
+    await db.profil.update('ja', { zamjene, daniTjedno: daniPlana(plan) });
+    await db.plan.put({ ...plan, uredjen: true, pocetak: plan.pocetak ?? sad() });
   });
 }
 
@@ -68,8 +111,12 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
     const profil = { ...stari, ...promjene };
     await db.profil.put(profil);
     if (noviPlan) {
-      const split = splitId ?? (await db.plan.get('aktivni'))?.splitId;
-      await db.plan.put(napraviPlan(profil, await db.vlastiteVjezbe.toArray(), split));
+      // Phases and the start date belong to the plan, not to the exercises, so a rebuild keeps them.
+      const stari = await db.plan.get('aktivni');
+      const vlastite = await db.vlastiteVjezbe.toArray();
+      const program = !splitId && stari?.programId ? PROGRAMI.find((p) => p.id === stari.programId) : undefined;
+      const novi = program ? planIzPrograma(program, profil, vlastite) : napraviPlan(profil, vlastite, splitId ?? stari?.splitId);
+      await db.plan.put({ ...novi, pocetak: stari?.pocetak ?? sad(), ...(stari?.faze ? { faze: stari.faze } : {}) });
     }
   });
 }
@@ -109,12 +156,15 @@ export async function zapocniTrening(danIndex: number | 'trup' | null, mjesto?: 
         : drugdje ? planZaMjesto(profil!, await db.vlastiteVjezbe.toArray(), plan?.splitId, drugdje).dani[danIndex]
           : plan?.dani[danIndex];
     const trup = danIndex === 'trup' && !!dan;
+    // This week's version of each exercise: the wave's sets and the phase's deload.
+    const gdje = plan ? mjestoUPlanu(plan) : null;
     return (await db.treninzi.add({
       datum: sad(),
       danNaziv: dan?.naziv ?? 'Free workout',
       izPlana: !!dan,
       ...(trup ? { vrsta: 'trup' as const, mjesto: profil?.drugoMjesto } : drugdje ? { mjesto: drugdje } : {}),
-      vjezbe: dan ? dan.vjezbe.map((v) => ({ ...v })) : [],
+      vjezbe: dan ? dan.vjezbe.map((v) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null)) : [],
+      ...(dan && gdje && (gdje.faza || dan.vjezbe.some((v) => v.tjedni)) ? { tjedan: gdje.tjedan, ...(gdje.faza ? { faza: gdje.faza.naziv } : {}) } : {}),
       zagrijavanje: false,
       zglobovi: false,
       istezanje: false
@@ -136,7 +186,14 @@ export async function spremiSeriju(s: Omit<Serija, 'id' | 'datum'> & { id?: numb
 }
 
 export async function ocijeniSeriju(id: number, ocjena: Ocjena | undefined): Promise<void> {
-  await db.serije.update(id, { ocjena });
+  await db.serije.update(id, { ocjena, rir: undefined, rpe: undefined });
+}
+
+/** Rates a set as reps in reserve or RPE; the quick feel the progression reads is worked out from it. */
+export async function ocijeniNaporom(id: number, napor: { rir: number } | { rpe: number } | undefined): Promise<void> {
+  if (!napor) await db.serije.update(id, { ocjena: undefined, rir: undefined, rpe: undefined });
+  else if ('rir' in napor) await db.serije.update(id, { rir: napor.rir, rpe: undefined, ocjena: ocjenaIzRir(napor.rir) });
+  else await db.serije.update(id, { rpe: napor.rpe, rir: undefined, ocjena: ocjenaIzRpe(napor.rpe) });
 }
 
 export async function obrisiSeriju(id: number): Promise<void> {

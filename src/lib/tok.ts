@@ -67,3 +67,10 @@ export function kilazaDropa(kg: number, korak: number): number {
   const blizu = Math.round((kg * 0.8) / korak) * korak;
   return Math.max(korak, Math.min(blizu, kg - korak));
 }
+
+/** Rest when the plan doesn't say: heavy lifts that carry a rank 2.5 min, other compounds 2 min, isolation and core 75 s. */
+export function zadaniOdmor(v: Vjezba): number {
+  if (v.standard && (v.tip === 'kg' || v.pomoc)) return 150;
+  if (!v.raspon && v.kategorija !== 'ostalo' && v.kategorija !== 'trup' && v.tip !== 'vrijeme') return 120;
+  return 75;
+}

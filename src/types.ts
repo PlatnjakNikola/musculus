@@ -87,6 +87,14 @@ export interface Profil {
   zadnjaKopija?: string;
   /** Exercises whose joint tip the user chose to stop seeing. */
   skriveniSavjeti?: string[];
+  /** 1RM the user entered per exercise, for percentage-based programs. */
+  maksimumi?: Record<string, number>;
+  /** How sets are rated: quick feel (default), reps in reserve, or RPE. */
+  ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
+  /** Barbell weight for the plate calculator, kg. */
+  sipka?: number;
+  /** Notes per exercise that carry over to every workout (seat height, grip, which Smith machine). */
+  biljeske?: Record<string, string>;
 }
 
 export interface PlanVjezba {
@@ -98,6 +106,44 @@ export interface PlanVjezba {
   uz?: boolean;
   /** After the last set, one more with about 20 % less weight, to failure. */
   dropset?: boolean;
+  /** The last set goes for as many reps as possible. */
+  amrap?: boolean;
+  /** Working weight as a percentage of the exercise's 1RM. */
+  posto?: number;
+  /** Target effort per set, RPE 6 to 10. */
+  rpe?: number;
+  /** Rest after a set, seconds; without it heavy lifts get longer rests than isolation work. */
+  odmor?: number;
+  /** A weekly wave that repeats: week 1 uses the first entry, week 2 the second, and so on. */
+  tjedni?: TjedanVjezbe[];
+  /** Per-set targets for this workout, filled in from the week's wave when the workout starts. */
+  setovi?: CiljSerije[];
+}
+
+/** One set's target: a percentage of 1RM and reps, the last one maybe as many as possible. */
+export interface CiljSerije {
+  posto: number;
+  ponavljanja: number;
+  amrap?: boolean;
+}
+
+/** One week of a wave: per-set targets, or plain sets and reps (optionally at one percentage). */
+export interface TjedanVjezbe {
+  setovi?: CiljSerije[];
+  serije?: number;
+  repMin?: number;
+  repMax?: number;
+  posto?: number;
+}
+
+/** A block of weeks with one purpose: building, peaking, or a lighter deload week. */
+export interface Faza {
+  naziv: string;
+  tjedana: number;
+  /** Multiplies the sets of every exercise; 0.5 is a deload. */
+  serije?: number;
+  /** Effort to aim for, shown with the workout, e.g. "2 reps in reserve". */
+  napor?: string;
 }
 
 export interface PlanDan {
@@ -114,6 +160,12 @@ export interface Plan {
   trup?: PlanDan;
   /** Changed by hand in the plan editor; building it again from the profile loses those changes. */
   uredjen?: boolean;
+  /** Phases that repeat in order; without them every week is the same. */
+  faze?: Faza[];
+  /** When the plan started, for counting weeks and phases. */
+  pocetak?: string;
+  /** Set when the plan came from the program library. */
+  programId?: string;
 }
 
 export type Ocjena = 'lako' | 'taman' | 'tesko';
@@ -128,6 +180,11 @@ export interface Trening {
   mjesto?: Oprema;
   /** 'trup' is the short core session at home: small XP, not a workout for the weekly goal. */
   vrsta?: 'trup';
+  /** A note for this workout only. */
+  biljeska?: string;
+  /** Program week and phase this workout belongs to, for the header. */
+  tjedan?: number;
+  faza?: string;
   /** Exercises in the order they are done, after any swaps. */
   vjezbe: PlanVjezba[];
   zagrijavanje: boolean;
@@ -149,6 +206,9 @@ export interface Serija {
   zagrijavanje: boolean;
   /** The drop set after the last planned set: lighter, to failure, does not move the progression. */
   drop?: boolean;
+  /** Effort as reps in reserve or RPE, when the profile rates sets that way. */
+  rir?: number;
+  rpe?: number;
   ocjena?: Ocjena;
   datum: string;
 }

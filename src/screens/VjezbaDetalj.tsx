@@ -8,6 +8,7 @@ import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije } from '../lib/format';
+import { rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
 import type { RangKategorija, Serija } from '../types';
@@ -81,6 +82,28 @@ export function VjezbaDetalj() {
           <section className="kartica uska"><span className="sporedno mali">Total working sets</span><span className="broj" style={{ fontSize: 20 }}>{ukupnoSerija}</span></section>
         </div>
       )}
+
+      {v.tip === 'kg' && (() => {
+        const rekordi = rekordiPoPonavljanjima(serijeGotovih(p).filter((s) => s.vjezbaId === v.id));
+        if (!rekordi.length) return null;
+        return (
+          <section className="kartica" style={{ gap: 8 }}>
+            <span className="oznaka">Best weight by reps</span>
+            <table className="serije" style={{ fontSize: 14 }}>
+              <thead><tr><th>Reps</th><th>Best</th><th>Date</th></tr></thead>
+              <tbody>
+                {rekordi.map((r) => (
+                  <tr key={r.ponavljanja}>
+                    <td>{r.ponavljanja}</td>
+                    <td style={{ fontWeight: 600 }}>{br(r.kg, 2)} kg{!r.tocno && <span className="sporedno mali" style={{ fontWeight: 400 }}> · from a longer set</span>}</td>
+                    <td className="sporedno">{formatDatum(new Date(r.datum))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        );
+      })()}
 
       {treninzi.length > 0 && (
         <section className="kartica">

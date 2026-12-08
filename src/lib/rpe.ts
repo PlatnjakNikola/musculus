@@ -1,0 +1,28 @@
+import type { Ocjena } from '../types';
+
+/** How a set's effort is rated: a quick feel, reps in reserve, or RPE. */
+export type NacinOcjene = 'osjecaj' | 'rir' | 'rpe';
+
+export const RIR_OPCIJE: { v: number; naziv: string; opis: string }[] = [
+  { v: 0, naziv: '0', opis: 'Nothing left' },
+  { v: 1, naziv: '1', opis: '1 more rep' },
+  { v: 2, naziv: '2', opis: '2 more reps' },
+  { v: 3, naziv: '3', opis: '3 more reps' },
+  { v: 4, naziv: '4+', opis: '4 or more' }
+];
+
+export const RPE_OPCIJE: { v: number; opis: string }[] = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => ({
+  v,
+  opis: v === 10 ? 'Max effort' : v >= 9.5 ? 'Maybe 1 more' : `${Math.round(10 - v)} more rep${10 - v >= 1.5 ? 's' : ''}`
+}));
+
+/**
+ * Any rating comes down to the three the progression reads: 3 or more reps left is easy, 1 to 2 is about right,
+ * none left is hard. RPE is the same scale seen from the other side (RPE 8 = 2 reps left).
+ */
+export function ocjenaIzRir(rir: number): Ocjena {
+  if (rir >= 3) return 'lako';
+  return rir >= 1 ? 'taman' : 'tesko';
+}
+
+export const ocjenaIzRpe = (rpe: number): Ocjena => ocjenaIzRir(10 - rpe);
