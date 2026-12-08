@@ -1,9 +1,11 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest, obrisiTrening, spremiProfilIPlan, spremiSeriju, uvezi, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu,
+  spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
+import { procitajKopiju } from './lib/kopija';
 import { izracunajPregled, ucitajPodatke } from './stanje';
 import type { Profil } from './types';
 
@@ -16,6 +18,7 @@ const profil: Profil = {
 // A Wednesday at noon, so a workout started 40 minutes earlier is in the same week and day.
 vi.useFakeTimers({ toFake: ['Date'] });
 vi.setSystemTime(new Date('2026-12-09T12:00:00'));
+vi.stubGlobal('sessionStorage', { clear: () => undefined });
 afterAll(() => vi.useRealTimers());
 
 beforeEach(async () => {
@@ -130,5 +133,61 @@ describe('uvoz', () => {
     expect(await db.treninzi.count()).toBe(1);
     expect(await db.serije.count()).toBe(2);
     expect((await db.vlastiteVjezbe.toArray()).map((v) => v.naziv)).toEqual(['Neka sprava']);
+  });
+});
+
+describe('zamjena u planu', () => {
+  const uPlanu = async (id: string) => ((await db.plan.get('aktivni'))?.dani ?? []).some((d) => d.vjezbe.some((x) => x.vjezbaId === id));
+
+  it('zamjena ostaje kad se plan ponovno složi, može se promijeniti i vratiti', async () => {
+    await zamijeniUPlanu('bench', 'bucice_ravna');
+    expect(await uPlanu('bucice_ravna')).toBe(true);
+    await azurirajProfil({ cilj: 'snaga' }, true);
+    expect(await uPlanu('bucice_ravna')).toBe(true);
+    await zamijeniUPlanu('bucice_ravna', 'sprava_prsa');
+    expect((await db.profil.get('ja'))?.zamjene).toEqual({ bench: 'sprava_prsa' });
+    await zamijeniUPlanu('sprava_prsa', 'bench');
+    expect((await db.profil.get('ja'))?.zamjene).toEqual({});
+    expect(await uPlanu('bench')).toBe(true);
+  });
+
+  it('brisanje vlastite vježbe iz plana vraća izvornu', async () => {
+    await spremiVlastituVjezbu({ id: 'v_moj_potisak', naziv: 'Moj potisak', kategorija: 'potisak', tip: 'kg', oprema: 'bucice', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+    await zamijeniUPlanu('bench', 'v_moj_potisak');
+    expect(await uPlanu('v_moj_potisak')).toBe(true);
+    expect(await obrisiVlastituVjezbu('v_moj_potisak')).toBe(true);
+    expect(await uPlanu('bench')).toBe(true);
+    expect((await db.profil.get('ja'))?.zamjene).toEqual({});
+  });
+
+  it('promjena opreme zadrži split koji je odabran', async () => {
+    await azurirajProfil({ daniTjedno: 6 }, true, 'ppl6');
+    await azurirajProfil({ oprema: 'doma' }, true);
+    expect((await db.plan.get('aktivni'))?.splitId).toBe('ppl6');
+  });
+});
+
+describe('sigurnosna kopija', () => {
+  it('kopija pa vraćanje daju iste podatke', async () => {
+    await zavrsiTrening(await trening());
+    await dodajMjerenje({ datum: new Date().toISOString(), kg: 85 });
+    const prije = await Promise.all(db.tables.map((t) => t.toArray()));
+    const kopija = procitajKopiju(await (await napraviKopiju()).text());
+    await obrisiTrening((await db.treninzi.toArray())[0].id!);
+    await db.mjerenja.clear();
+    await vratiKopiju(kopija);
+    const poslije = await Promise.all(db.tables.map((t) => t.toArray()));
+    // The restored profile remembers the backup it came from; everything else is exactly as before.
+    const profil = db.tables.findIndex((t) => t.name === 'profil');
+    expect(poslije[profil][0].zadnjaKopija).toBe(kopija.napravljena);
+    poslije[profil] = poslije[profil].map(({ zadnjaKopija: _, ...p }) => p);
+    expect(poslije).toEqual(prije);
+  });
+
+  it('kriva datoteka se odbije prije nego išta obriše', () => {
+    expect(() => procitajKopiju('nije json')).toThrow('nije datoteka');
+    expect(() => procitajKopiju('{"aplikacija":"drugo","podaci":{}}')).toThrow('Rangiraj');
+    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":99,"podaci":{}}')).toThrow('novije verzije');
+    expect(() => procitajKopiju('{"aplikacija":"rangiraj","verzija":1,"podaci":{"profil":[]}}')).toThrow('oštećena');
   });
 });

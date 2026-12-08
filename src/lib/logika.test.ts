@@ -221,6 +221,15 @@ describe('plan', () => {
     const bez = napraviPlan({ ...osnova, oprema: 'bez' });
     expect(bez.dani.flatMap((d) => d.vjezbe).every((x) => v(x.vjezbaId).oprema === 'bez')).toBe(true);
   });
+  it('zamjena iz profila ide u plan, a kad ne odgovara opremi vraća se izvorna', () => {
+    const ima = (p: ReturnType<typeof napraviPlan>, id: string) => p.dani.some((d) => d.vjezbe.some((x) => x.vjezbaId === id));
+    const plan = napraviPlan({ ...osnova, zamjene: { bench: 'bucice_ravna' } });
+    expect(ima(plan, 'bench')).toBe(false);
+    expect(ima(plan, 'bucice_ravna')).toBe(true);
+    const doma = napraviPlan({ ...osnova, oprema: 'bez', zamjene: { sklekovi: 'bench' } });
+    expect(ima(doma, 'bench')).toBe(false);
+    expect(ima(doma, 'sklekovi')).toBe(true);
+  });
   it('slabo koljeno nikad ne dobije vježbu koja opterećuje koljeno, ni uz isključenja', () => {
     for (const oprema of ['teretana', 'doma', 'bez'] as const) {
       for (const dani of [2, 3, 4, 5, 6]) {
@@ -239,7 +248,7 @@ describe('plan', () => {
   });
   it('zamjena poštuje i zglobove iz profila', () => {
     const k = { oprema: 'teretana' as const, problemi: ['koljeno' as const], iskljucene: [], vlastite: [] };
-    for (const x of zamjene('cucanj_klupa', 'ledja', k, ['cucanj_klupa'])) {
+    for (const x of zamjene('cucanj_klupa', k, ['cucanj_klupa'], 'ledja')) {
       expect(x.opterecuje).not.toContain('koljeno');
       expect(x.opterecuje).not.toContain('ledja');
     }
@@ -248,7 +257,7 @@ describe('plan', () => {
     expect(napraviPlan({ ...osnova, daniTjedno: 6 }).dani.map((d) => d.naziv)).toEqual(['Push', 'Pull', 'Noge', 'Push B', 'Pull B', 'Noge B']);
   });
   it('zamjena za bolno koljeno ne opterećuje koljeno', () => {
-    const z = zamjene('cucanj', 'koljeno', { oprema: 'teretana', problemi: [], iskljucene: [], vlastite: [] }, ['cucanj']);
+    const z = zamjene('cucanj', { oprema: 'teretana', problemi: [], iskljucene: [], vlastite: [] }, ['cucanj'], 'koljeno');
     expect(z.length).toBeGreaterThan(0);
     expect(z.every((x) => !x.opterecuje.includes('koljeno') && x.kategorija === 'noge')).toBe(true);
   });

@@ -86,7 +86,7 @@ export function VjezbaDetalj() {
       )}
 
       {!v.vlastita && (
-        <button type="button" className="gumb" onClick={() => azurirajProfil({ iskljuceneVjezbe: iskljucena ? p.profil.iskljuceneVjezbe.filter((x) => x !== v.id) : [...p.profil.iskljuceneVjezbe, v.id] }, true, p.plan?.splitId)}>
+        <button type="button" className="gumb" onClick={() => azurirajProfil({ iskljuceneVjezbe: iskljucena ? p.profil.iskljuceneVjezbe.filter((x) => x !== v.id) : [...p.profil.iskljuceneVjezbe, v.id] }, true)}>
           {iskljucena ? 'Vrati u planove' : 'Ne želim ovu vježbu'}
         </button>
       )}

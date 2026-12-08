@@ -1,0 +1,46 @@
+# Every push and pull request: types, logic tests, build and a full run through the app in Chrome.
+# A red check means something broke; nothing reaches Vercel's production branch unnoticed.
+name: Provjera
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  provjera:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Tipovi
+        run: npm run typecheck
+
+      - name: Testovi logike i baze
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Chrome za prolaz kroz aplikaciju
+        run: npx playwright install --with-deps chromium
+
+      - name: Prolaz kroz aplikaciju
+        run: npm run e2e
+
+      - name: Izvještaj kad nešto padne
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-izvjestaj
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14

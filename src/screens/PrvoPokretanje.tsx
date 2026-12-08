@@ -1,8 +1,9 @@
-import { useState } from 'react';
-import { dodajMjerenje, spremiProfilIPlan } from '../akcije';
+import { useRef, useState } from 'react';
+import { dodajMjerenje, spremiProfilIPlan, vratiKopiju } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { RankIcon } from '../components/RankIcon';
 import { ZGLOBOVI } from '../data/vjezbe';
+import { procitajKopiju } from '../lib/kopija';
 import { RANGOVI } from '../lib/rang';
 import type { Cilj, Oprema, Profil, Spol, Zglob } from '../types';
 
@@ -60,6 +61,9 @@ export function PrvoPokretanje() {
     await spremiProfilIPlan(profil);
   }
 
+  const datotekaKopije = useRef<HTMLInputElement>(null);
+  const [greskaKopije, setGreskaKopije] = useState<string | null>(null);
+
   if (korak === -1) {
     return (
       <main className="ekran" style={{ minHeight: '100dvh', justifyContent: 'center', gap: 24 }}>
@@ -72,6 +76,19 @@ export function PrvoPokretanje() {
         <p style={{ fontSize: 17, color: 'var(--text2)' }}>Treniraj, skupljaj bodove i penji se od Bronze do Championa. Rang se računa prema tvojoj kilaži, spolu i dobi, pa je pošten za svakoga.</p>
         <p className="sporedno">Sedam kratkih pitanja i dobiješ svoj plan. Svi podaci ostaju na ovom uređaju.</p>
         <button type="button" className="gumb glavni" onClick={() => setKorak(0)}>Kreni</button>
+        {/* On a new phone the backup brings everything back, so there is nothing to answer. */}
+        <button type="button" className="tekst-gumb" onClick={() => datotekaKopije.current?.click()}>Imaš sigurnosnu kopiju? Vrati je</button>
+        <input ref={datotekaKopije} type="file" accept=".json,application/json" hidden onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          try {
+            await vratiKopiju(procitajKopiju(await f.text()));
+          } catch (greska) {
+            setGreskaKopije((greska as Error).message);
+          }
+        }} />
+        {greskaKopije && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greskaKopije}</p>}
       </main>
     );
   }

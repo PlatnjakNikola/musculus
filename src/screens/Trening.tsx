@@ -11,6 +11,7 @@ import { useJosUcitava, useStanje } from '../kontekst';
 import { br, mn, OCJENA_NAZIV, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
 import { zamjene } from '../lib/plan';
 import { prijedlog } from '../lib/progresija';
+import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
 
 const RAZGIBAVANJE = ['Vrat: polagani krugovi', 'Ramena: krugovi naprijed i natrag', 'Laktovi i zapešća: krugovi', 'Kukovi: krugovi u stoju', 'Koljena: lagani krugovi i polučučnjevi', 'Gležnjevi: krugovi'];
@@ -24,6 +25,30 @@ function useSat(): number {
   return t;
 }
 
+/** Keeps the screen on during the workout. The browser drops the lock when the app goes to the background, so take it again on return. */
+function useEkranUpaljen(): void {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let gotovo = false;
+    const uzmi = async () => {
+      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator)) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (gotovo) void lock.release();
+      } catch {
+        // Battery saver or no support: the screen just follows the phone's own setting.
+      }
+    };
+    void uzmi();
+    document.addEventListener('visibilitychange', uzmi);
+    return () => {
+      gotovo = true;
+      document.removeEventListener('visibilitychange', uzmi);
+      void lock?.release().catch(() => undefined);
+    };
+  }, []);
+}
+
 /** What the inputs show, as typed. */
 interface Unos { kg: string; rep: string; sek: string }
 
@@ -35,6 +60,7 @@ export function Trening() {
   const { p, pr } = useStanje();
   const navigate = useNavigate();
   const josUcitava = useJosUcitava();
+  useEkranUpaljen();
   const t = p.aktivni;
   const sada = useSat();
   const [idx, setIdx] = useState(0);
@@ -80,10 +106,10 @@ export function Trening() {
   }, [t?.id, idx, pv?.vjezbaId]);
 
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
-  // A short buzz when the rest is over.
+  const zvuk = p.profil.zvukOdmora !== false;
   useEffect(() => {
-    if (odmorPreostalo === 0) navigator.vibrate?.(300);
-  }, [odmorPreostalo]);
+    if (odmorPreostalo === 0 && zvuk) zvukKrajaOdmora();
+  }, [odmorPreostalo, zvuk]);
 
   if (!t) return josUcitava ? null : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
@@ -112,6 +138,8 @@ export function Trening() {
   async function spremi() {
     const vrijednosti = procitaj();
     if (!pv || !v || !vrijednosti || spremam) return;
+    // Sound has to be unlocked inside the tap itself, before anything is awaited.
+    if (zvuk && !zag && !uredi) pripremiZvuk();
     setSpremam(true);
     const uredjena = ove.find((x) => x.id === uredi);
     const id = await spremiSeriju({
@@ -363,7 +391,7 @@ export function Trening() {
             {ZGLOBOVI.map(([z, n]) => <button key={z} type="button" className="cip" aria-pressed={bolZglob === z} onClick={() => setBolZglob(z)}>{n}</button>)}
           </div>
           {bolZglob && (() => {
-            const opcije = zamjene(v.id, bolZglob, kontekst, t.vjezbe.map((x) => x.vjezbaId));
+            const opcije = zamjene(v.id, kontekst, t.vjezbe.map((x) => x.vjezbaId), bolZglob).slice(0, 4);
             const neOpterecuje = !v.opterecuje.includes(bolZglob);
             return opcije.length ? (<>
               {neOpterecuje && <p className="sporedno">{v.naziv} inače ne opterećuje to mjesto puno. Ako boli i ovdje, smanji kilažu ili preskoči vježbu.</p>}

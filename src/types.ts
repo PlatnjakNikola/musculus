@@ -52,6 +52,12 @@ export interface Profil {
   tema: Tema;
   sakrijKilazu: boolean;
   kreirano: string;
+  /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
+  zamjene?: Record<string, string>;
+  /** Sound and vibration when a rest ends. On unless turned off. */
+  zvukOdmora?: boolean;
+  /** When the last backup file was made. */
+  zadnjaKopija?: string;
 }
 
 export interface PlanVjezba {

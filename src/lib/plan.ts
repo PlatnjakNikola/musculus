@@ -99,6 +99,8 @@ export interface Kontekst {
   problemi: Zglob[];
   iskljucene: string[];
   vlastite: Vjezba[];
+  /** The user's own swaps in the plan: original id → chosen id. */
+  zamjene?: Record<string, string>;
 }
 
 export function sveVjezbe(vlastite: Vjezba[]): Vjezba[] {
@@ -114,14 +116,16 @@ const opterecuje = (v: Vjezba, zglobovi: Zglob[]) => v.opterecuje.some((z) => zg
  */
 export function odaberi(izbor: string[], k: Kontekst, iskoristene: Set<string>): Vjezba | null {
   const sve = sveVjezbe(k.vlastite);
+  // A swap the user chose comes first; if it no longer fits (other equipment, a sore joint), the original takes its place.
   return izbor
+    .flatMap((id) => (k.zamjene?.[id] ? [k.zamjene[id], id] : [id]))
     .map((id) => sve.find((v) => v.id === id))
     .find((v): v is Vjezba => !!v && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.has(v.id) && !opterecuje(v, k.problemi)) ?? null;
 }
 
-export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe'>, vlastite: Vjezba[] = [], splitId?: string): Plan {
+export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene'>, vlastite: Vjezba[] = [], splitId?: string): Plan {
   const split = SPLITOVI.find((s) => s.id === splitId) ?? splitZaDane(p.daniTjedno);
-  const k: Kontekst = { oprema: p.oprema, problemi: p.problemi, iskljucene: p.iskljuceneVjezbe, vlastite };
+  const k: Kontekst = { oprema: p.oprema, problemi: p.problemi, iskljucene: p.iskljuceneVjezbe, vlastite, zamjene: p.zamjene };
   const n = brojVjezbi(p.trajanje);
   const dani: PlanDan[] = split.dani.map((d) => {
     const iskoristene = new Set<string>();
@@ -147,15 +151,18 @@ export function napraviPlan(p: Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' |
   return { id: 'aktivni', splitId: split.id, splitNaziv: split.naziv, dani };
 }
 
-/** Alternatives for "Nešto boli?": same category, spares the sore joint and the ones in the profile, fits the equipment. */
-export function zamjene(vjezbaId: string, zglob: Zglob, k: Kontekst, uTreningu: string[]): Vjezba[] {
+/**
+ * Exercises that can stand in for another: same group, fit the equipment, not excluded, not already in use,
+ * and easy on the joints in the profile (plus the one that hurts right now, if any). Rank-carrying ones first.
+ */
+export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bolniZglob?: Zglob): Vjezba[] {
   const sve = sveVjezbe(k.vlastite);
   const izvorna = sve.find((v) => v.id === vjezbaId);
   if (!izvorna) return [];
+  const izbjegni = bolniZglob ? [bolniZglob, ...k.problemi] : k.problemi;
   return sve
     .filter((v) => v.id !== vjezbaId && v.kategorija === izvorna.kategorija)
-    .filter((v) => dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !uTreningu.includes(v.id))
-    .filter((v) => !opterecuje(v, [zglob, ...k.problemi]))
-    .sort((a, b) => Number(b.standard !== null) - Number(a.standard !== null))
-    .slice(0, 4);
+    .filter((v) => dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.includes(v.id))
+    .filter((v) => !opterecuje(v, izbjegni))
+    .sort((a, b) => Number(b.standard !== null) - Number(a.standard !== null));
 }

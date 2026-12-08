@@ -1,6 +1,7 @@
 import { db } from './db';
 import { rekordiUTreningu } from './lib/analiza';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
+import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { napraviPlan } from './lib/plan';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaTrening } from './lib/xp';
@@ -19,15 +20,30 @@ export async function spremiProfilIPlan(profil: Profil): Promise<void> {
   });
 }
 
+/** Changes the profile; with noviPlan the plan is built again, keeping the current split unless another is given. */
 export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false, splitId?: string): Promise<void> {
-  const stari = await db.profil.get('ja');
-  if (!stari) return;
-  const profil = { ...stari, ...promjene };
-  await db.profil.put(profil);
-  if (noviPlan) {
-    const vlastite = await db.vlastiteVjezbe.toArray();
-    await db.plan.put(napraviPlan(profil, vlastite, splitId));
-  }
+  await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
+    const stari = await db.profil.get('ja');
+    if (!stari) return;
+    const profil = { ...stari, ...promjene };
+    await db.profil.put(profil);
+    if (noviPlan) {
+      const split = splitId ?? (await db.plan.get('aktivni'))?.splitId;
+      await db.plan.put(napraviPlan(profil, await db.vlastiteVjezbe.toArray(), split));
+    }
+  });
+}
+
+/**
+ * Swaps an exercise in the plan for good, on every day it appears. The swap is stored under the original exercise,
+ * so it survives a new plan, and choosing the original again undoes it.
+ */
+export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<void> {
+  const zamjene = { ...(await db.profil.get('ja'))?.zamjene };
+  const izvorna = Object.keys(zamjene).find((k) => zamjene[k] === trenutna) ?? trenutna;
+  if (nova === izvorna) delete zamjene[izvorna];
+  else zamjene[izvorna] = nova;
+  await azurirajProfil({ zamjene }, true);
 }
 
 /** Opens a workout, or returns the one already open, so a double tap never makes two. */
@@ -193,13 +209,46 @@ export async function spremiVlastituVjezbu(v: Vjezba): Promise<void> {
 
 /** Only exercises that no set or open workout uses can go, so nothing ever points at a missing exercise. */
 export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
-  return db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, async () => {
+  const obrisana = await db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, async () => {
     const uSerijama = await db.serije.where('vjezbaId').equals(id).count();
     const uTreningu = await db.treninzi.filter((t) => !t.zavrseno && t.vjezbe.some((v) => v.vjezbaId === id)).count();
     if (uSerijama || uTreningu) return false;
     await db.vlastiteVjezbe.delete(id);
     return true;
   });
+  // A plan swap to this exercise goes back to the original.
+  const zamjene = (await db.profil.get('ja'))?.zamjene ?? {};
+  if (obrisana && Object.values(zamjene).includes(id)) {
+    await azurirajProfil({ zamjene: Object.fromEntries(Object.entries(zamjene).filter(([, v]) => v !== id)) }, true);
+  }
+  return obrisana;
+}
+
+/** Everything on this device in one file. */
+export async function napraviKopiju(): Promise<Blob> {
+  const podaci = Object.fromEntries(await Promise.all(TABLICE.map(async (t) => [t, await db.table(t).toArray()])));
+  const napravljena = sad();
+  // The profile inside the file already knows about this backup, so a phone restored from it doesn't ask for one.
+  podaci.profil = podaci.profil.map((p: Profil) => ({ ...p, zadnjaKopija: napravljena }));
+  const kopija: Kopija = { aplikacija: 'rangiraj', verzija: VERZIJA_KOPIJE, napravljena, podaci };
+  return new Blob([JSON.stringify(kopija)], { type: 'application/json' });
+}
+
+/** Remembers when the user last saved a backup, for the reminder on Danas. */
+export async function oznaciKopiju(): Promise<void> {
+  await db.profil.update('ja', { zadnjaKopija: sad() });
+}
+
+/** Replaces everything on this device with a backup that procitajKopiju already checked. */
+export async function vratiKopiju(k: Kopija): Promise<void> {
+  await db.transaction('rw', db.tables, async () => {
+    for (const t of TABLICE) {
+      await db.table(t).clear();
+      await db.table(t).bulkAdd(k.podaci[t]);
+    }
+  });
+  // Workout ids may repeat with different workouts, so forget which rank-ups were already shown.
+  sessionStorage.clear();
 }
 
 /** Bring in a Hevy or Strong history. Unknown exercises become custom ones (they never count for rank). */

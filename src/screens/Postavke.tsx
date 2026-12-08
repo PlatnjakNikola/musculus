@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { azurirajProfil, obrisiSve, obrisiVlastituVjezbu, spremiVlastituVjezbu, uvezi } from '../akcije';
+import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciKopiju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
+import { Sheet } from '../components/Sheet';
 import { KATEGORIJE_NAZIVI, MJESTA, OPREMA_NAZIVI, ZGLOBOVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { idVlastite, izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { lokalnoVrijeme, mn } from '../lib/format';
-import { preuzmi } from '../lib/preuzmi';
-import { SPLITOVI } from '../lib/plan';
-import type { Cilj, Kategorija, OpremaVjezbe, Tema, TipUnosa } from '../types';
+import { spremiDatoteku } from '../lib/datoteka';
+import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
+import { SPLITOVI, zamjene } from '../lib/plan';
+import { formatDatum } from '../lib/vrijeme';
+import type { Cilj, Kategorija, OpremaVjezbe, Tema, TipUnosa, Trening } from '../types';
 
 const CILJEVI: [Cilj, string][] = [['snaga', 'Snaga'], ['misici', 'Mišići'], ['mrsavljenje', 'Mršavljenje'], ['zdravlje', 'Zdravlje']];
 const TRAJANJA = [30, 45, 60, 75];
@@ -42,12 +45,17 @@ export function Postavke() {
   const [brisanje, setBrisanje] = useState(0);
   const [uvozim, setUvozim] = useState(false);
   const datoteka = useRef<HTMLInputElement>(null);
+  const datotekaKopije = useRef<HTMLInputElement>(null);
+  const [kopija, setKopija] = useState<Kopija | null>(null);
+  /** The plan exercise being swapped, with the other exercises of its day (they can't be picked twice). */
+  const [mijenjam, setMijenjam] = useState<{ vjezbaId: string; uDanu: string[] } | null>(null);
+  const zamijenjene = Object.entries(prof.zamjene ?? {});
 
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash]);
 
-  const plan = (promjene: Parameters<typeof azurirajProfil>[0], splitId?: string) => azurirajProfil(promjene, true, splitId ?? (promjene.daniTjedno ? undefined : p.plan?.splitId));
+  const plan = (promjene: Parameters<typeof azurirajProfil>[0], splitId?: string) => azurirajProfil(promjene, true, splitId);
 
   async function spremiOsnovno() {
     const g = Number(godina);
@@ -65,12 +73,29 @@ export function Postavke() {
     setUvoz(r);
   }
 
+  async function kopiraj() {
+    if (await spremiDatoteku(await napraviKopiju(), imeKopije())) {
+      await oznaciKopiju();
+      setPoruka('Kopija je napravljena. Čuvaj je izvan mobitela, na Driveu ili u e-mailu.', 'kopija');
+    }
+  }
+
+  async function ucitajKopiju(f: File) {
+    try {
+      setKopija(procitajKopiju(await f.text()));
+      setPoruka(null);
+    } catch (e) {
+      setKopija(null);
+      setPoruka((e as Error).message, 'kopija');
+    }
+  }
+
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
       serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena
     })));
-    preuzmi(new Blob([izveziCsv(redovi)], { type: 'text/csv;charset=utf-8' }), `rangiraj-${new Date().toISOString().slice(0, 10)}.csv`);
+    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `rangiraj-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
   return (
@@ -103,11 +128,21 @@ export function Postavke() {
         <Cipovi oznaka="Trajanje" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
         {p.plan && (
           <details>
-            <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Pogledaj vježbe u planu</summary>
+            <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Pogledaj i zamijeni vježbe</summary>
+            <span className="sporedno mali">Dodirni vježbu da je zamijeniš drugom iz iste skupine.</span>
             {p.plan.dani.map((d) => (
-              <div key={d.naziv} className="stup" style={{ gap: 2, marginBottom: 10 }}>
+              <div key={d.naziv} className="stup" style={{ gap: 0, marginTop: 10 }}>
                 <strong style={{ fontSize: 14 }}>{d.naziv}</strong>
-                <span className="sporedno mali">{d.vjezbe.map((v) => `${p.vjezbe.get(v.vjezbaId)?.naziv ?? v.vjezbaId} ${v.serije}×${v.repMin}–${v.repMax}`).join(' · ')}</span>
+                <ul className="popis">
+                  {d.vjezbe.map((x) => (
+                    <li key={x.vjezbaId}>
+                      <button type="button" className="popis-red" onClick={() => setMijenjam({ vjezbaId: x.vjezbaId, uDanu: d.vjezbe.map((y) => y.vjezbaId) })}>
+                        <span>{p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId}{zamijenjene.some(([, nova]) => nova === x.vjezbaId) && <span className="sporedno mali"> · tvoj izbor</span>}</span>
+                        <span className="sporedno mali">{x.serije}×{x.repMin}–{x.repMax}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             ))}
           </details>
@@ -133,6 +168,19 @@ export function Postavke() {
               </li>
             ))}
           </ul>
+        )}
+        {zamijenjene.length > 0 && (
+          <>
+            <span className="sporedno mali" style={{ marginTop: 8 }}>Zamijenjene u planu ({zamijenjene.length})</span>
+            <ul className="popis">
+              {zamijenjene.map(([izvorna, nova]) => (
+                <li key={izvorna} className="popis-red">
+                  <span>{p.vjezbe.get(izvorna)?.naziv ?? izvorna} → {p.vjezbe.get(nova)?.naziv ?? nova}</span>
+                  <button type="button" className="tekst-gumb" onClick={() => zamijeniUPlanu(nova, izvorna)}>Vrati</button>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
         <span className="sporedno mali" style={{ marginTop: 8 }}>Vlastite ({p.vlastite.length})</span>
         {p.vlastite.length > 0 && (
@@ -166,7 +214,7 @@ export function Postavke() {
                 {Object.entries(OPREMA_NAZIVI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
               </select>
             </label>
-            <span className="sporedno mali">Vlastite vježbe se prate i imaju graf, ali ne ulaze u rang, jer za njih nema poštene usporedbe.</span>
+            <span className="sporedno mali">Vlastite vježbe se prate i imaju graf, ali ne ulaze u rang, jer za njih nema poštene usporedbe. Možeš je staviti i u plan umjesto neke vježbe iz iste skupine.</span>
             <div className="red">
               <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
                 const id = idVlastite(nova.naziv.trim());
@@ -195,17 +243,43 @@ export function Postavke() {
       </section>
 
       <section className="kartica">
-        <h2 style={{ fontSize: 18 }}>Izgled</h2>
+        <h2 style={{ fontSize: 18 }}>Izgled i zvuk</h2>
         <Cipovi oznaka="Tema" opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
         <label className="red razmak" style={{ minHeight: 48 }}>
           <span className="stup" style={{ gap: 0 }}><span>Sakrij kilažu</span><span className="sporedno mali">Prikazuje ••• umjesto broja na ekranu Tijelo</span></span>
           <input type="checkbox" checked={prof.sakrijKilazu} onChange={(e) => azurirajProfil({ sakrijKilazu: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
+        <label className="red razmak" style={{ minHeight: 48 }}>
+          <span className="stup" style={{ gap: 0 }}><span>Zvuk kad istekne odmor</span><span className="sporedno mali">Dva kratka zvuka i vibracija (vibracija ne radi na iPhoneu)</span></span>
+          <input type="checkbox" checked={prof.zvukOdmora !== false} onChange={(e) => azurirajProfil({ zvukOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />
+        </label>
+      </section>
+
+      <section className="kartica" id="podaci">
+        <h2 style={{ fontSize: 18 }}>Sigurnosna kopija</h2>
+        <span className="sporedno" style={{ fontSize: 14 }}>Sve je spremljeno samo na ovom uređaju. Kopija je jedna datoteka: spremi je na Drive ili pošalji sebi, i s njom vratiš sve na novom mobitelu.</span>
+        <span className="sporedno mali">{prof.zadnjaKopija ? `Zadnja kopija: ${formatDatum(new Date(prof.zadnjaKopija))}` : 'Kopija još nije napravljena.'}</span>
+        <button type="button" className="gumb glavni" onClick={kopiraj}>Napravi kopiju</button>
+        <button type="button" className="gumb" onClick={() => datotekaKopije.current?.click()}>Vrati iz kopije</button>
+        <input ref={datotekaKopije} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajKopiju(f); e.target.value = ''; }} />
+        {kopija && (
+          <div className="stup" style={{ gap: 8 }}>
+            <span style={{ fontSize: 14 }}>
+              Kopija od {formatDatum(new Date(kopija.napravljena))}: {mn((kopija.podaci.treninzi as Trening[]).filter((t) => t.zavrseno).length, 'trening', 'treninga', 'treninga')}.
+              Zamijenit će sve što je sada na ovom uređaju.
+            </span>
+            <div className="red">
+              <button type="button" className="gumb opasan" style={{ flex: 1 }} onClick={async () => { await vratiKopiju(kopija); location.assign('/'); }}>Vrati kopiju</button>
+              <button type="button" className="gumb" onClick={() => setKopija(null)}>Odustani</button>
+            </div>
+          </div>
+        )}
+        {porukaZa('kopija')}
       </section>
 
       <section className="kartica">
-        <h2 style={{ fontSize: 18 }}>Podaci</h2>
-        <span className="sporedno" style={{ fontSize: 14 }}>Sve je spremljeno samo na ovom uređaju. Izvezi CSV s vremena na vrijeme kao kopiju.</span>
+        <h2 style={{ fontSize: 18 }}>Excel, Hevy i Strong</h2>
+        <span className="sporedno" style={{ fontSize: 14 }}>Sve serije kao tablica za Excel. Za seljenje na novi mobitel koristi sigurnosnu kopiju.</span>
         <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>Izvezi CSV</button>
         <span className="sporedno mali" style={{ marginTop: 8 }}>Uvoz povijesti iz Hevyja ili Stronga (Postavke → Izvoz podataka u toj aplikaciji)</span>
         <Cipovi oznaka="Jedinica u datoteci" opcije={[['kg', 'kg'], ['lbs', 'lbs']]} vrijednost={jedinica} onChange={setJedinica} />
@@ -240,6 +314,32 @@ export function Postavke() {
         }}>{brisanje === 0 ? 'Obriši sve podatke' : 'Stvarno obriši sve'}</button>
       </section>
       <p className="sporedno mali" style={{ textAlign: 'center' }}>Rangiraj · podaci samo lokalno</p>
+
+      {mijenjam && (() => {
+        const izvorna = zamijenjene.find(([, nova]) => nova === mijenjam.vjezbaId)?.[0];
+        const kontekst = { oprema: prof.oprema, problemi: prof.problemi, iskljucene: prof.iskljuceneVjezbe, vlastite: p.vlastite };
+        const opcije = zamjene(mijenjam.vjezbaId, kontekst, mijenjam.uDanu).filter((o) => o.id !== izvorna);
+        const zamijeni = async (nova: string) => { await zamijeniUPlanu(mijenjam.vjezbaId, nova); setMijenjam(null); };
+        return (
+          <Sheet naslov={`Umjesto: ${p.vjezbe.get(mijenjam.vjezbaId)?.naziv ?? ''}`} onZatvori={() => setMijenjam(null)}>
+            <p className="sporedno">Zamjena vrijedi u svim danima plana i ostaje kad promijeniš split, cilj ili trajanje. Nudim samo vježbe koje odgovaraju tvojoj opremi i zglobovima.</p>
+            <ul className="popis kartica" style={{ padding: '4px 16px' }}>
+              {izvorna && (
+                <li><button type="button" className="popis-red" onClick={() => zamijeni(izvorna)}><strong>Vrati: {p.vjezbe.get(izvorna)?.naziv ?? izvorna}</strong><Ikona ime="strelica" velicina={18} /></button></li>
+              )}
+              {opcije.map((o) => (
+                <li key={o.id}>
+                  <button type="button" className="popis-red" onClick={() => zamijeni(o.id)}>
+                    <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.vlastita ? 'Tvoja vježba' : o.standard ? 'Ulazi u rang' : 'Ne ulazi u rang'}</span></span>
+                    <Ikona ime="strelica" velicina={18} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!izvorna && opcije.length === 0 && <p className="sporedno">Za tvoju opremu nema druge vježbe iz te skupine.</p>}
+          </Sheet>
+        );
+      })()}
     </main>
   );
 }

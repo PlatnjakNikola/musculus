@@ -28,6 +28,10 @@ export function Danas() {
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
   const procjena = glavne.length * 8 + trup.length * 3 + 14;
 
+  // Everything lives only on this phone, so after a few workouts remind about a backup once a month.
+  const danaOdKopije = p.profil.zadnjaKopija ? Math.floor((Date.now() - new Date(p.profil.zadnjaKopija).getTime()) / 864e5) : null;
+  const podsjetnikKopije = p.treninzi.length >= 5 && (danaOdKopije === null || danaOdKopije > 30);
+
   return (
     <main className="ekran">
       <header className="red razmak" style={{ alignItems: 'flex-end' }}>
@@ -125,6 +129,16 @@ export function Danas() {
           <span className="sporedno mali">Liga stiže s računima</span>
         </Link>
       </div>
+
+      {podsjetnikKopije && (
+        <Link to="/postavke#podaci" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <span className="stup" style={{ gap: 2, flex: 1 }}>
+            <strong>Napravi sigurnosnu kopiju</strong>
+            <span className="sporedno mali">{danaOdKopije === null ? 'Treninzi su spremljeni samo na ovom mobitelu.' : `Zadnja je prije ${mn(danaOdKopije, 'dan', 'dana', 'dana')}.`}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
+      )}
     </main>
   );
 }

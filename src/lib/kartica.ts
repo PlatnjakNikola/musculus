@@ -1,7 +1,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { RankIcon } from '../components/RankIcon';
-import { preuzmi } from './preuzmi';
+import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
 
 export interface PodaciKartice {
@@ -71,17 +71,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('Slika se nije napravila'))), 'image/png'));
 }
 
-/** Share through the phone's share sheet; download when sharing files is not supported. */
+/** Share the card through the phone's share sheet, or download it. */
 export async function podijeli(k: PodaciKartice): Promise<void> {
-  const blob = await napraviKarticu(k);
-  const datoteka = new File([blob], 'rangiraj.png', { type: 'image/png' });
-  if (navigator.canShare?.({ files: [datoteka] })) {
-    try {
-      await navigator.share({ files: [datoteka], title: 'Rangiraj' });
-      return;
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return;
-    }
-  }
-  preuzmi(blob, 'rangiraj.png');
+  await spremiDatoteku(await napraviKarticu(k), 'rangiraj.png');
 }
