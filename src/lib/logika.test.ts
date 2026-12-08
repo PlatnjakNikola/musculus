@@ -502,3 +502,27 @@ describe('zgibovi s pomoći', () => {
     expect(opisSerije({ ponavljanja: 8 }, v('zgibovi'), true)).toBe('8');
   });
 });
+
+describe('superserije u predlošcima i zamjene po mišiću', () => {
+  const osnova = { daniTjedno: 5, trajanje: 75, cilj: 'misici' as const, oprema: 'teretana' as const, problemi: [], iskljuceneVjezbe: [] };
+  it('Push ima tri vježbe za biceps, dvije u superseriji, a superserija se broji kao jedna vježba', () => {
+    const push = napraviPlan(osnova, [], 'pplul5').dani[0].vjezbe;
+    const ids = push.map((x) => x.vjezbaId);
+    expect(ids).toEqual(expect.arrayContaining(['pregib_sprava', 'biceps_kosa', 'cekic']));
+    expect(push.find((x) => x.vjezbaId === 'pregib_sprava')?.uz).toBe(true);
+    expect(push[ids.indexOf('pregib_sprava') - 1].vjezbaId).toBe('letenje_sprava');
+    // 75 min is 6 blocks; two supersets make that 8 exercises.
+    expect(push.length).toBe(8);
+    expect(push[0].uz).toBeFalsy();
+  });
+  it('superserija se ne veže preko vježbe koje nema na toj opremi', () => {
+    for (const oprema of ['doma', 'bez'] as const) {
+      for (const d of napraviPlan({ ...osnova, oprema }, [], 'pplul5').dani) expect(d.vjezbe[0]?.uz).toBeFalsy();
+    }
+  });
+  it('zamjena nudi isti mišić: za biceps biceps, ne triceps', () => {
+    const z = zamjene('biceps', { oprema: 'teretana', problemi: [], iskljucene: [], vlastite: [] }, ['biceps']);
+    expect(z.length).toBeGreaterThan(0);
+    expect(z.every((x) => x.misic === 'biceps')).toBe(true);
+  });
+});

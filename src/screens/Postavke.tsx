@@ -4,7 +4,7 @@ import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciK
 import { NovaVjezba } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
-import { glavnoIDrugo, KATEGORIJE_NAZIVI, MJESTA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
+import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { lokalnoVrijeme, mn } from '../lib/format';
@@ -179,7 +179,7 @@ export function Postavke() {
           <ul className="popis">
             {p.vlastite.map((v) => (
               <li key={v.id} className="popis-red">
-                <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{KATEGORIJE_NAZIVI[v.kategorija]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
+                <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
                 <button type="button" className="ikona-gumb" aria-label={`Obriši ${v.naziv}`} onClick={async () => {
                   setPoruka(await obrisiVlastituVjezbu(v.id) ? `${v.naziv} obrisana.` : `${v.naziv} se već koristi u treninzima pa ostaje, da povijest ne izgubi podatke.`, 'vjezbe');
                 }}><Ikona ime="kanta" velicina={18} /></button>

@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { obrisiTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
-import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
 import { mn, najboljeTekst, OCJENA_NAZIV, opisSerije, trajanje } from '../lib/format';
@@ -82,7 +82,7 @@ export function Povijest() {
           {vjezbe.map(({ v, tekst }) => (
             <li key={v.id}>
               <Link to={`/vjezba/${v.id}`} className="popis-red" style={{ minHeight: 56 }}>
-                <span className="stup" style={{ gap: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{KATEGORIJE_NAZIVI[v.kategorija]}</span></span>
+                <span className="stup" style={{ gap: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
                 <span className="red" style={{ gap: 4 }}><span className="sporedno">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
               </Link>
             </li>

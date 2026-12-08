@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { VJEZBE } from '../data/vjezbe';
+import type { PlanVjezba } from '../types';
+import { grupa, kilazaDropa, nakonSerije, sljedecaSerija } from './tok';
+
+const v = (id: string) => VJEZBE.find((x) => x.id === id)!;
+const pv = (vjezbaId: string, serije: number, extra: Partial<PlanVjezba> = {}): PlanVjezba => ({ vjezbaId, serije, repMin: 8, repMax: 12, ...extra });
+
+/** Runs a whole workout by always following nakonSerije, and returns the order of sets and rests. */
+function odradi(vjezbe: PlanVjezba[]): string[] {
+  const radne = vjezbe.map(() => 0);
+  const drop = vjezbe.map(() => 0);
+  const sljedeca = (j: number) => sljedecaSerija(vjezbe[j], v(vjezbe[j].vjezbaId), { radne: radne[j], drop: drop[j] });
+  const put: string[] = [];
+  let i = 0;
+  for (let k = 0; k < 50; k++) {
+    if (sljedeca(i) === 'drop') drop[i]++;
+    else radne[i]++;
+    put.push(vjezbe[i].vjezbaId);
+    const d = nakonSerije(vjezbe, i, sljedeca);
+    if (d.odmor) put.push('odmor');
+    if (d.idx === 'kraj') return [...put, 'kraj'];
+    i = d.idx;
+  }
+  throw new Error('ne završava');
+}
+
+describe('tok treninga', () => {
+  it('superserija: jedna serija svake, pa odmor, i grupa se prepozna s obje strane', () => {
+    const plan = [pv('bench', 1), pv('letenje_sprava', 2), pv('pregib_sprava', 2, { uz: true }), pv('cekic', 1)];
+    expect(grupa(plan, 1)).toEqual([1, 2]);
+    expect(grupa(plan, 2)).toEqual([1, 2]);
+    expect(grupa(plan, 3)).toEqual([3]);
+    expect(odradi(plan)).toEqual([
+      'bench', 'odmor',
+      'letenje_sprava', 'pregib_sprava', 'odmor',
+      'letenje_sprava', 'pregib_sprava', 'odmor',
+      'cekic', 'kraj'
+    ]);
+  });
+
+  it('nakon planiranih serija ide dalje, bez novog reda; zadnja vodi na kraj', () => {
+    const plan = [pv('bench', 3), pv('cekic', 2)];
+    expect(odradi(plan)).toEqual(['bench', 'odmor', 'bench', 'odmor', 'bench', 'odmor', 'cekic', 'odmor', 'cekic', 'kraj']);
+  });
+
+  it('drop serija ide odmah nakon zadnje, bez odmora, i samo uz kilažu', () => {
+    const plan = [pv('lateralno_sprava', 2, { dropset: true }), pv('cekic', 1)];
+    expect(odradi(plan)).toEqual(['lateralno_sprava', 'odmor', 'lateralno_sprava', 'lateralno_sprava', 'odmor', 'cekic', 'kraj']);
+    expect(sljedecaSerija(pv('plank', 1, { dropset: true }), v('plank'), { radne: 1, drop: 0 })).toBeNull();
+  });
+
+  it('dodatna serija produži vježbu, a preskočena vježba se ne zaboravi', () => {
+    expect(sljedecaSerija(pv('bench', 3), v('bench'), { radne: 3, drop: 0 }, 1)).toBe('radna');
+    // Skipped the first exercise: after the last one, the first is still waiting.
+    const plan = [pv('bench', 1), pv('cekic', 1)];
+    const gotovo = [0, 1];
+    const d = nakonSerije(plan, 1, (j) => sljedecaSerija(plan[j], v(plan[j].vjezbaId), { radne: gotovo[j], drop: 0 }));
+    expect(d).toEqual({ idx: 0, odmor: true });
+  });
+
+  it('drop kilaža je oko 20 % manja, na korak koji postoji', () => {
+    expect(kilazaDropa(50, 2.5)).toBe(40);
+    expect(kilazaDropa(12, 2)).toBe(10);
+    expect(kilazaDropa(5, 2.5)).toBe(2.5);
+    expect(kilazaDropa(100, 5)).toBe(80);
+  });
+});

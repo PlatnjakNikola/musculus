@@ -4,7 +4,7 @@ import { azurirajProfil } from '../akcije';
 import { Graf } from '../components/Graf';
 import { Natrag } from '../components/Natrag';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
-import { KATEGORIJE_NAZIVI, OPREMA_NAZIVI } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije } from '../lib/format';
@@ -55,7 +55,7 @@ export function VjezbaDetalj() {
       <div className="red"><Natrag /></div>
       <div className="stup" style={{ gap: 4 }}>
         <h1>{v.naziv}</h1>
-        <span className="sporedno">{KATEGORIJE_NAZIVI[v.kategorija]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · ne ulazi u rang'}</span>
+        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · ne ulazi u rang'}</span>
       </div>
 
       {kat && (

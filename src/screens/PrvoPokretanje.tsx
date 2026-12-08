@@ -158,10 +158,10 @@ export function PrvoPokretanje() {
         <>
           <h1>Koliko traje trening?</h1>
           <Izbor vrijednost={o.trajanje} onChange={(trajanje) => postavi({ trajanje })} opcije={[
-            { v: 30, naziv: '30 minuta', opis: 'Do 3 vježbe i trup' },
-            { v: 45, naziv: '45 minuta', opis: 'Do 4 vježbe i trup' },
-            { v: 60, naziv: '60 minuta', opis: 'Do 5 vježbi i trup' },
-            { v: 75, naziv: '75 minuta i više', opis: 'Do 6 vježbi i trup' }
+            { v: 30, naziv: '30 minuta' },
+            { v: 45, naziv: '45 minuta' },
+            { v: 60, naziv: '60 minuta' },
+            { v: 75, naziv: '75 minuta i više' }
           ]} />
         </>
       )}

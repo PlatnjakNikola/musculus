@@ -68,9 +68,11 @@ export function UrediPlan() {
   function pomakni(k: KljucDana, od: number, na: number) {
     promijeni(k, (vs) => {
       if (na < 0 || na >= vs.length) return vs;
-      const novi = [...vs];
+      // A moved exercise leaves its superset, and nothing links to it by accident in the new spot.
+      const novi = bezVeze(vs, od);
       const [x] = novi.splice(od, 1);
-      novi.splice(na, 0, x);
+      novi.splice(na, 0, { ...x, uz: false });
+      if (novi[na + 1]?.uz) novi[na + 1] = { ...novi[na + 1], uz: false };
       return novi;
     });
   }
@@ -137,7 +139,7 @@ export function UrediPlan() {
       </div>
       <p className="sporedno">
         {prvi ? 'Ovo predlažem za tebe. Prihvati ga ovakvog ili ga prilagodi: ' : ''}
-        Dodirni vježbu da je promijeniš ili joj namjestiš serije, a za ručku je drži i povuci gore ili dolje.
+        Dodirni vježbu da je promijeniš, namjestiš serije, superseriju ili drop seriju. Za ručku je drži i povuci gore ili dolje.
       </p>
 
       <label className="polje"><span>Raspored po danima</span>
@@ -166,7 +168,9 @@ export function UrediPlan() {
                   </button>
                   <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setOtvoren({ dan: k, i })}>
                     <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                      {x.uz && <span className="mali" style={{ color: 'var(--primary)', fontWeight: 600 }}>↳ superserija s prethodnom</span>}
                       <span>{ime(x.vjezbaId)}</span>
+                      {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop serija na kraju</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
                     <span className="sporedno mali" style={{ flex: 'none' }}>{x.serije} × {v?.tip === 'vrijeme' ? 'drži' : `${x.repMin}–${x.repMax}`}</span>
@@ -194,7 +198,9 @@ export function UrediPlan() {
           naVrijeme={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'vrijeme'}
           onPromijeni={(promjene) => promijeni(otvoren.dan, (vs) => vs.map((x, j) => (j === otvoren.i ? { ...x, ...promjene } : x)))}
           onZamijeni={() => { setBira({ dan: otvoren.dan, i: otvoren.i }); setOtvoren(null); }}
-          onMakni={() => { promijeni(otvoren.dan, (vs) => vs.filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
+          prethodna={otvoren.i > 0 ? ime(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId) : undefined}
+          naKilazu={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'kg'}
+          onMakni={() => { promijeni(otvoren.dan, (vs) => bezVeze(vs, otvoren.i).filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
           onZatvori={() => setOtvoren(null)}
         />
       )}
@@ -221,10 +227,21 @@ export function UrediPlan() {
   );
 }
 
-/** Sets and reps for one exercise in the plan, plus swap and remove. */
-function PostavkeVjezbe({ naziv, pv, naVrijeme, onPromijeni, onZamijeni, onMakni, onZatvori }: {
-  naziv: string; pv: PlanVjezba; naVrijeme: boolean; onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
+/**
+ * Taking exercise i out of its place: the one after it, if it was linked to i as the head of a superset,
+ * would otherwise join the superset before. It stands alone instead.
+ */
+function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
+  return vs.map((x, j) => (j === i + 1 && x.uz && !vs[i].uz ? { ...x, uz: false } : x));
+}
+
+/** Sets, reps, superset and drop set for one exercise in the plan, plus swap and remove. */
+function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, onPromijeni, onZamijeni, onMakni, onZatvori }: {
+  naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string;
+  onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
 }) {
+  const [uz, setUz] = useState(!!pv.uz);
+  const [dropset, setDropset] = useState(!!pv.dropset);
   const [serije, setSerije] = useState(String(pv.serije));
   const [od, setOd] = useState(String(pv.repMin));
   const [doo, setDo] = useState(String(pv.repMax));
@@ -235,7 +252,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, onPromijeni, onZamijeni, onMakni
 
   function gotovo() {
     if (!valjano) return;
-    if (s !== pv.serije || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax))) onPromijeni(naVrijeme ? { serije: s! } : { serije: s!, repMin: a!, repMax: b! });
+    const promijenjeno = s !== pv.serije || uz !== !!pv.uz || dropset !== !!pv.dropset || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax));
+    if (promijenjeno) onPromijeni({ serije: s!, uz, dropset, ...(naVrijeme ? {} : { repMin: a!, repMax: b! }) });
     onZatvori();
   }
 
@@ -251,6 +269,24 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, onPromijeni, onZamijeni, onMakni
         )}
       </div>
       {!valjano && <span className="sporedno mali">Serije od 1 do 10, ponavljanja do 50, a "od" ne veći od "do".</span>}
+      {prethodna && (
+        <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
+          <span className="stup" style={{ gap: 2 }}>
+            <strong>Superserija s prethodnom</strong>
+            <span className="sporedno mali">{prethodna} pa odmah {naziv.toLowerCase()}, zatim odmor.</span>
+          </span>
+        </label>
+      )}
+      {naKilazu && (
+        <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
+          <span className="stup" style={{ gap: 2 }}>
+            <strong>Drop serija na kraju</strong>
+            <span className="sporedno mali">Odmah nakon zadnje serije još jedna s oko 20 % manje, do otkaza.</span>
+          </span>
+        </label>
+      )}
       <button type="button" className="gumb glavni" disabled={!valjano} onClick={gotovo}>Gotovo</button>
       <button type="button" className="gumb" onClick={onZamijeni}>Promijeni ovu vježbu</button>
       <button type="button" className="gumb opasan" onClick={onMakni}>Makni iz plana</button>

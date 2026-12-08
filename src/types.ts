@@ -7,6 +7,15 @@ export type Zglob = 'koljeno' | 'ledja' | 'kuk' | 'gleznjac' | 'rame' | 'lakat' 
 export type Problem = Zglob | 'koljeno_l' | 'koljeno_d';
 export type Tema = 'auto' | 'svijetla' | 'tamna';
 
+/** The muscle an exercise mainly works, for finding and grouping exercises. Rank still goes by movement (Kategorija). */
+export type Misic =
+  | 'prsa'
+  | 'lats' | 'gornja_ledja' | 'donja_ledja'
+  | 'prednje_rame' | 'bocno_rame' | 'straznje_rame'
+  | 'biceps' | 'triceps' | 'podlaktice'
+  | 'kvadriceps' | 'loza' | 'gluteus' | 'listovi' | 'aduktori' | 'abduktori'
+  | 'trbuh' | 'kosi';
+
 /** Six rank categories plus accessories that never count for rank. */
 export type Kategorija = 'noge' | 'kuk' | 'potisak' | 'iznad' | 'vuca' | 'trup' | 'ostalo';
 export type RangKategorija = Exclude<Kategorija, 'ostalo'>;
@@ -23,6 +32,8 @@ export interface Vjezba {
   id: string;
   naziv: string;
   kategorija: Kategorija;
+  /** Main muscle; custom exercises from before muscles existed fall back to their category. */
+  misic?: Misic;
   tip: TipUnosa;
   oprema: OpremaVjezbe;
   /** Joints the exercise loads heavily: the plan leaves it out for anyone sore there. */
@@ -83,6 +94,10 @@ export interface PlanVjezba {
   serije: number;
   repMin: number;
   repMax: number;
+  /** Done as a superset with the exercise before it: one set of each, then the rest. */
+  uz?: boolean;
+  /** After the last set, one more with about 20 % less weight, to failure. */
+  dropset?: boolean;
 }
 
 export interface PlanDan {
@@ -132,6 +147,8 @@ export interface Serija {
   /** Kilos of help on an assisted set (band or machine); less help is progress. */
   pomoc?: number;
   zagrijavanje: boolean;
+  /** The drop set after the last planned set: lighter, to failure, does not move the progression. */
+  drop?: boolean;
   ocjena?: Ocjena;
   datum: string;
 }

@@ -329,3 +329,74 @@ test('od prvog pokretanja do drugog treninga', async ({ page, context }, info) =
 
   expect(greske, 'konzola bez grešaka').toEqual([]);
 });
+
+test('superserija, gotove serije idu dalje, a zadnja otvara kraj', async ({ page }) => {
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
+  const kg = page.locator('label.unos:has-text("Kilaža") input');
+  const rep = page.locator('label.unos:has-text("Ponavljanja") input');
+  const naslov = page.locator('h1').first();
+  const serija = async (k: string, r: string) => {
+    await upisi(kg, k);
+    await upisi(rep, r);
+    await page.getByRole('button', { name: /^Završi (drop )?seriju$/ }).click();
+  };
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Kreni' }).click();
+  await page.getByRole('button', { name: 'Muško' }).click();
+  await page.getByLabel('Godina rođenja').fill('1990');
+  await page.getByLabel('Visina (cm)').fill('180');
+  await page.getByLabel('Kilaža (kg)').fill('85');
+  await page.getByRole('button', { name: 'Dalje' }).click();
+  for (const r of ['Mišići', 'Push, Pull, Noge + Gornji i Donji, 5 dana', '30 minuta']) {
+    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole('button', { name: 'Dalje' }).click();
+  }
+  await page.getByRole('checkbox', { name: /U teretani/ }).click();
+  await page.getByRole('button', { name: 'Dalje' }).click();
+  await page.getByRole('radio', { name: 'Dvije godine' }).click();
+  await page.getByRole('button', { name: 'Dalje' }).click();
+  await page.getByRole('button', { name: 'Složi moj plan' }).click();
+
+  // 30 minutes: three blocks, the third a superset of chest fly and the curl machine. Drop set on the side raise.
+  const push = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Push', exact: true }) });
+  await expect(push.getByText('↳ superserija s prethodnom')).toHaveCount(1);
+  await push.locator('li .popis-red', { hasText: 'Odručenje na spravi' }).click();
+  await page.getByLabel('Drop serija na kraju').check();
+  await page.getByRole('dialog').getByRole('button', { name: 'Gotovo' }).click();
+  await page.getByRole('button', { name: 'Spremi i kreni' }).click();
+  await page.locator('main').getByRole('button', { name: 'Kreni', exact: true }).click();
+  await page.waitForURL('**/trening');
+
+  await expect(naslov).toHaveText('Kosi potisak na Smithu');
+  for (let i = 0; i < 3; i++) await serija('30', '8');
+  await expect(naslov, 'nakon zadnje serije ide sljedeća vježba').toHaveText('Odručenje na spravi');
+  await serija('30', '15');
+  await serija('30', '15');
+  await serija('30', '14');
+  await expect(naslov, 'drop serija ostaje na istoj vježbi').toHaveText('Odručenje na spravi');
+  await expect.soft(kg, 'drop kreće s 20 % manje').toHaveValue('25');
+  await expect.soft(page.getByText(/odmora/)).toHaveCount(1);
+  await serija('25', '10');
+  await expect(naslov).toHaveText('Letenje na spravi (chest fly)');
+  await serija('40', '12');
+  await expect(naslov, 'superserija: odmah druga vježba').toHaveText('Pregib na spravi (arm curl, preacher)');
+  await serija('20', '12');
+  await expect(naslov, 'pa natrag na prvu').toHaveText('Letenje na spravi (chest fly)');
+  await serija('40', '12');
+  await serija('20', '11');
+
+  // The last set of the last exercise opens the finish, with stretching in it.
+  await expect(page.getByRole('dialog', { name: 'Završi trening?' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Istezanje 5 min')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Zatvori' }).click();
+  await expect(page.getByText('Sve serije su gotove.')).toBeVisible();
+  await page.getByRole('button', { name: 'Dodaj seriju' }).click();
+  await serija('20', '10');
+  const serije = (await tablica(page, 'serije'));
+  expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
+  expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
+  expect(greske, 'konzola bez grešaka').toEqual([]);
+});

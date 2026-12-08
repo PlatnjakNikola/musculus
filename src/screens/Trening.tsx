@@ -11,7 +11,8 @@ import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { br, mn, OCJENA_NAZIV, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
-import { prijedlog } from '../lib/progresija';
+import { korak, prijedlog } from '../lib/progresija';
+import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija } from '../lib/tok';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
@@ -76,12 +77,17 @@ export function Trening() {
   const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'popis' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
+  /** Sets added beyond the plan for the exercise on screen. */
+  const [dodatne, setDodatne] = useState(0);
 
   const ove = useMemo(() => (t ? p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!) : []), [p.serije, t]);
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const serijeVjezbe = pv ? ove.filter((s) => s.vjezbaId === pv.vjezbaId) : [];
   const radneVjezbe = serijeVjezbe.filter((s) => !s.zagrijavanje);
+  const normalne = radneVjezbe.filter((s) => !s.drop);
+  const dropovi = radneVjezbe.filter((s) => s.drop);
+  const iduca = pv ? sljedecaSerija(pv, v, { radne: normalne.length, drop: dropovi.length }, dodatne) : null;
 
   /** Working sets from the last finished workout that had this exercise. */
   const prosli = useMemo(() => {
@@ -93,17 +99,20 @@ export function Trening() {
     return [];
   }, [p.serije, p.treninzi, pv]);
 
-  const savjet = v && pv ? prijedlog(v, pv, prosli) : null;
+  const prosliNormalne = prosli.filter((s) => !s.drop);
+  const prosliDrop = prosli.filter((s) => s.drop);
+  // Drop sets are lighter on purpose, so they never move the progression.
+  const savjet = v && pv ? prijedlog(v, pv, prosliNormalne) : null;
   /** A new set starts from today's last working set, or from the suggestion based on last time. */
-  const pocetniUnos = () => unosIz(radneVjezbe.at(-1) ?? savjet);
+  const pocetniUnos = () => unosIz(normalne.at(-1) ?? savjet);
 
-  // Moving to another exercise (or swapping it) starts fresh.
+  // Moving to another exercise (or swapping it) starts fresh. The last set's rating stays offered.
   useEffect(() => {
     setUnos(pocetniUnos());
     setZag(false);
     setUredi(null);
-    setZadnjaId(null);
     setStoperica(null);
+    setDodatne(0);
   }, [t?.id, idx, pv?.vjezbaId]);
 
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
@@ -151,13 +160,15 @@ export function Trening() {
     if (zvuk && !zag && !uredi) pripremiZvuk();
     setSpremam(true);
     const uredjena = ove.find((x) => x.id === uredi);
+    const jeDrop = !uredjena && !zag && iduca === 'drop';
     const id = await spremiSeriju({
       id: uredjena?.id,
       treningId: t!.id!,
       vjezbaId: uredjena?.vjezbaId ?? pv.vjezbaId,
       redni: uredjena?.redni ?? Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1,
       ...vrijednosti,
-      zagrijavanje: zag
+      zagrijavanje: zag,
+      ...(jeDrop ? { drop: true } : {})
     });
     setSpremam(false);
     setStoperica(null);
@@ -167,10 +178,33 @@ export function Trening() {
     if (zag) setUnos(pocetniUnos());
     else if (!uredjena) {
       setZadnjaId(id);
-      const odmor = (v.tip === 'kg' || v.pomoc) && v.standard ? 120 : 75;
-      setOdmorUkupno(odmor);
-      setOdmorDo(Date.now() + odmor * 1000);
+      // The live data lags a moment behind the save, so count this set in by hand.
+      const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: jeDrop } as Serija];
+      const sljedeca = (j: number) => {
+        const x = t!.vjezbe[j];
+        return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId), j === idx ? dodatne : 0);
+      };
+      const dalje = nakonSerije(t!.vjezbe, idx, sljedeca);
+      if (dalje.odmor) {
+        const odmor = (v.tip === 'kg' || v.pomoc) && v.standard ? 120 : 75;
+        setOdmorUkupno(odmor);
+        setOdmorDo(Date.now() + odmor * 1000);
+      }
+      if (dalje.idx === 'kraj') setSheet('zavrsi');
+      else if (dalje.idx !== idx) setIdx(dalje.idx);
+      else if (sljedeca(idx) === 'drop' && vrijednosti.kg) setUnos({ ...unos, kg: br(kilazaDropa(vrijednosti.kg, korak(v)), 2), rep: '' });
     }
+  }
+
+  /** The next exercise with sets left, or the finish when everything is done. */
+  function dalje() {
+    const ostaje = (j: number) => {
+      const x = t!.vjezbe[j];
+      return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(ove, x.vjezbaId)) !== null;
+    };
+    const j = [...t!.vjezbe.keys()].slice(idx + 1).find(ostaje) ?? [...t!.vjezbe.keys()].find(ostaje);
+    if (j === undefined) setSheet('zavrsi');
+    else setIdx(j);
   }
 
   function urediSeriju(s: Serija) {
@@ -203,10 +237,37 @@ export function Trening() {
     navigate('/', { replace: true });
   }
 
-  const zadnjaOcjena = zadnjaId ? ove.find((x) => x.id === zadnjaId)?.ocjena : undefined;
-  const zadnjaUOvoj = zadnjaId && serijeVjezbe.some((s) => s.id === zadnjaId);
-  const brojRedova = Math.max(pv?.serije ?? 0, radneVjezbe.length + (uredi ? 0 : 1));
+  const zadnja = zadnjaId ? ove.find((x) => x.id === zadnjaId) : undefined;
+  const zadnjaOcjena = zadnja?.ocjena;
+  const zadnjaDrugdje = zadnja && zadnja.vjezbaId !== pv?.vjezbaId ? p.vjezbe.get(zadnja.vjezbaId)?.naziv : undefined;
+  const brojRedova = Math.max((pv?.serije ?? 0) + dodatne, normalne.length);
+  const dropRedovi: (Serija | undefined)[] = [...dropovi, ...(iduca === 'drop' ? [undefined] : [])];
+  const superserija = pv ? grupa(t.vjezbe, idx).filter((j) => j !== idx).map((j) => p.vjezbe.get(t.vjezbe[j].vjezbaId)?.naziv) : [];
+  const sveGotovo = t.vjezbe.every((x) => sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(ove, x.vjezbaId)) === null);
+  const unosVidljiv = !!uredi || iduca !== null;
   const pripremaGotova = t.zagrijavanje && t.zglobovi;
+
+  /** One row of the sets table: done (tap to edit), the one being typed, or a planned one still to come. */
+  const redSerije = (s: Serija | undefined, prosla: Serija | undefined, oznaka: string, uredi_: string, cekaUnos: boolean) => {
+    const aktivna = !s && cekaUnos && !uredi;
+    return (
+      <tr key={s?.id ?? `${oznaka}-novi`} className={aktivna || (s && s.id === uredi) ? 'aktivna' : ''}>
+        <td style={{ fontWeight: aktivna ? 700 : 400, color: aktivna ? 'var(--text)' : 'var(--text2)' }}>{oznaka}</td>
+        <td className="sporedno">{prosla ? opisSerije(prosla, v!, true) : '–'}</td>
+        <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined }}>
+          {s ? (
+            <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
+              {opisSerije(s, v!, true)}{s.ocjena && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {OCJENA_NAZIV[s.ocjena]}</span>}
+            </button>
+          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v!.tip === 'ponavljanja' ? `${unos.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (pomoć ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
+        </td>
+        <td style={{ textAlign: 'right' }}>
+          {s ? <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
+            : <span style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--muted)' }} />}
+        </td>
+      </tr>
+    );
+  };
 
   return (
     <main className="ekran bez-nav" style={{ gap: 14 }}>
@@ -274,6 +335,8 @@ export function Trening() {
                 </span>
               )}
             </div>
+            {superserija.length > 0 && <span className="oznaka plava">Superserija s: {superserija.join(', ')}</span>}
+            {imaDrop(pv, v) && <span className="sporedno" style={{ fontSize: 14 }}>Nakon zadnje serije ide drop serija: oko 20 % manje, do otkaza.</span>}
             {savjet && <p className="sporedno">{savjet.poruka}</p>}
           </section>
 
@@ -298,34 +361,14 @@ export function Trening() {
                   <td style={{ textAlign: 'right' }}><span className="sporedno mali">zagr.</span></td>
                 </tr>
               ))}
-              {Array.from({ length: brojRedova }, (_, i) => {
-                const s = radneVjezbe[i];
-                const pr0 = prosli[i];
-                const aktivna = !s && i === radneVjezbe.length && !uredi;
-                return (
-                  <tr key={i} className={aktivna || (s && s.id === uredi) ? 'aktivna' : ''}>
-                    <td style={{ fontWeight: aktivna ? 700 : 400, color: aktivna ? 'var(--text)' : 'var(--text2)' }}>{i + 1}</td>
-                    <td className="sporedno">{pr0 ? opisSerije(pr0, v, true) : '–'}</td>
-                    <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined }}>
-                      {s ? (
-                        <button type="button" onClick={() => urediSeriju(s)} aria-label={`Uredi seriju ${i + 1}`} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
-                          {opisSerije(s, v, true)}{s.ocjena && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {OCJENA_NAZIV[s.ocjena]}</span>}
-                        </button>
-                      ) : aktivna ? (v.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || '–'}` : v.tip === 'ponavljanja' ? `${unos.rep || '–'}${v.pomoc && parseBroj(unos.pomoc) ? ` (pomoć ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`) : ''}
-                    </td>
-                    <td style={{ textAlign: 'right' }}>
-                      {s ? <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
-                        : <span style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--muted)' }} />}
-                    </td>
-                  </tr>
-                );
-              })}
+              {Array.from({ length: brojRedova }, (_, i) => redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Uredi seriju ${i + 1}`, iduca === 'radna' && i === normalne.length))}
+              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Uredi drop seriju', !x))}
             </tbody>
           </table>
 
-          {zadnjaUOvoj && !uredi && (
-            <div className="red" role="group" aria-label="Kako je bilo?" style={{ gap: 6 }}>
-              <span className="sporedno" style={{ marginRight: 4 }}>Kako je bilo?</span>
+          {zadnja && !uredi && (
+            <div className="red" role="group" aria-label="Kako je bilo?" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <span className="sporedno" style={{ marginRight: 4 }}>Kako je bilo{zadnjaDrugdje ? ` (${zadnjaDrugdje})` : ''}?</span>
               {(['lako', 'taman', 'tesko'] as Ocjena[]).map((o) => (
                 <button key={o} type="button" className="cip" aria-pressed={zadnjaOcjena === o} onClick={() => ocijeni(o)}>
                   {o === 'lako' ? 'Lako' : o === 'taman' ? 'Taman' : 'Teško'}
@@ -334,6 +377,15 @@ export function Trening() {
             </div>
           )}
 
+          {!unosVidljiv && (
+            <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
+              <span style={{ flex: 1 }}>Sve serije su gotove.</span>
+              <button type="button" className="gumb mali" onClick={() => setDodatne(dodatne + 1)}><Ikona ime="plus" velicina={16} />Dodaj seriju</button>
+            </section>
+          )}
+
+          {unosVidljiv && (<>
           <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Pomoć (kg)</span>
@@ -362,14 +414,17 @@ export function Trening() {
             )}
           </div>
           <div className="red razmak">
-            <label className="red" style={{ minHeight: 44 }}>
-              <input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} style={{ width: 20, height: 20 }} />
-              <span>Zagrijavajuća serija <span className="sporedno">(ne ulazi u rang)</span></span>
-            </label>
+            {(iduca === 'radna' || uredi) ? (
+              <label className="red" style={{ minHeight: 44 }}>
+                <input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} style={{ width: 20, height: 20 }} />
+                <span>Zagrijavajuća serija <span className="sporedno">(ne ulazi u rang)</span></span>
+              </label>
+            ) : <span className="sporedno">Drop serija: lakše i do otkaza.</span>}
             {uredi && (
               <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Obriši</button>
             )}
           </div>
+          </>)}
 
           {odmorPreostalo !== null && !uredi && (
             <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} aria-live="polite">
@@ -389,23 +444,21 @@ export function Trening() {
               : <button type="button" className="gumb mali" onClick={() => setIdx(idx + 1)}>Sljedeća<Ikona ime="strelica" velicina={16} /></button>}
           </div>
 
-          {zadnjaVjezba && (
-            <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
-              <input type="checkbox" checked={t.istezanje} onChange={(e) => azurirajTrening(t.id!, { istezanje: e.target.checked })} style={{ width: 22, height: 22 }} />
-              <span><strong>Istezanje 5 min</strong> <span className="sporedno">na kraju, polako</span></span>
-            </label>
-          )}
         </>
       )}
 
       {v && (
         <div className="dno">
-          <button type="button" className="gumb glavni" disabled={!valjano || spremam} onClick={spremi}>
-            {uredi ? 'Spremi promjenu' : zag ? 'Spremi zagrijavajuću seriju' : 'Završi seriju'}
-          </button>
+          {unosVidljiv ? (
+            <button type="button" className="gumb glavni" disabled={!valjano || spremam} onClick={spremi}>
+              {uredi ? 'Spremi promjenu' : zag ? 'Spremi zagrijavajuću seriju' : iduca === 'drop' ? 'Završi drop seriju' : 'Završi seriju'}
+            </button>
+          ) : (
+            <button type="button" className="gumb glavni" onClick={dalje}>{sveGotovo ? 'Završi trening' : 'Sljedeća vježba'}</button>
+          )}
           <span className="sporedno" style={{ textAlign: 'center' }}>
             {uredi ? <button type="button" className="tekst-gumb" onClick={prekiniUredivanje}>Odustani od uređivanja</button>
-              : sljedeca ? `Sljedeće: ${sljedeca.naziv}` : 'Zadnja vježba. Kad završiš, stisni Završi gore.'}
+              : sljedeca ? `Sljedeće: ${sljedeca.naziv}` : 'Zadnja vježba. Nakon zadnje serije otvara se kraj treninga.'}
           </span>
         </div>
       )}
@@ -476,7 +529,11 @@ export function Trening() {
             </>
           ) : (
             <>
-              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'radna serija', 'radne serije', 'radnih serija')} u {formatVrijeme(proteklo)}.{!t.istezanje && ' Istezanje nije označeno.'}</p>
+              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'radna serija', 'radne serije', 'radnih serija')} u {formatVrijeme(proteklo)}.</p>
+              <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56 }}>
+                <input type="checkbox" checked={t.istezanje} onChange={(e) => azurirajTrening(t.id!, { istezanje: e.target.checked })} style={{ width: 22, height: 22 }} />
+                <span><strong>Istezanje 5 min</strong> <span className="sporedno">prednji dio kuka, stražnja loža, prsa</span></span>
+              </label>
               <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Završi i pogledaj bodove</button>
               <button type="button" className="gumb opasan" onClick={() => { if (confirm('Obrisati cijeli trening sa svim serijama?')) obrisi(); }}>Obriši trening</button>
             </>

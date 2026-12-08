@@ -1,4 +1,4 @@
-import { VJEZBE, dostupna, zglobProblema } from '../data/vjezbe';
+import { VJEZBE, dostupna, misicVjezbe, zglobProblema } from '../data/vjezbe';
 import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Problem, Profil, Vjezba, Zglob } from '../types';
 
 export type Uloga = 'glavna' | 'pomocna' | 'trup';
@@ -9,7 +9,12 @@ interface Slot {
   uloga: Uloga;
   /** Sets, when the template wants other than 3 (heavy first lift 4, side delts 3, high-frequency splits 2). */
   serije?: number;
+  /** Superset with the slot before it; together they take the time of one exercise. */
+  uz?: boolean;
 }
+
+/** The slot done as a superset with the one before it. */
+const sa = (s: Slot): Slot => ({ ...s, uz: true });
 
 const gl = (izbor: string[], serije?: number): Slot => ({ izbor, uloga: 'glavna', serije });
 const po = (izbor: string[], serije?: number): Slot => ({ izbor, uloga: 'pomocna', serije });
@@ -80,29 +85,30 @@ const FB_C: PredlozakDana = {
 
 // Push, Pull, Legs, Upper and Lower: Nikola's own split. A heavy first lift for 4 sets, the rest 2 hard sets,
 // side delts 3 sets with many reps, calves between sets, core on leg days.
+const BICEPS_SPRAVA = ['pregib_sprava', 'biceps', 'cekic'];
 const PUSH: PredlozakDana = {
   naziv: 'Push',
-  slotovi: [gl(SMITH_KOSI, 3), po(ODRUCENJE_SPRAVA, 3), po(LETENJE, 2), po(IZNAD_SPRAVA, 2), po(BICEPS_KOSA, 2), po(CEKIC, 2), po(LIST)],
+  slotovi: [gl(SMITH_KOSI, 3), po(ODRUCENJE_SPRAVA, 3), po(LETENJE, 2), sa(po(BICEPS_SPRAVA, 2)), po(IZNAD_SPRAVA, 2), sa(po(BICEPS_KOSA, 2)), po(CEKIC, 2), po(LIST)],
   trup: []
 };
 const PULL: PredlozakDana = {
   naziv: 'Pull',
-  slotovi: [gl(ZGIBOVI, 3), po(VESLANJE_OSLONAC, 2), po(LAT, 2), po(STRAZNJE_RAME, 2), po(TRICEPS, 2), po(TRICEPS_IZNAD, 2), po(ODRUCENJE_SPRAVA, 3), po(VIS, 3), po(LIST)],
+  slotovi: [gl(ZGIBOVI, 3), po(VESLANJE_OSLONAC, 2), po(LAT, 2), po(STRAZNJE_RAME, 2), sa(po(TRICEPS, 2)), po(TRICEPS_IZNAD, 2), po(ODRUCENJE_SPRAVA, 3), po(VIS, 3), po(LIST)],
   trup: []
 };
 const NOGE_30: PredlozakDana = {
   naziv: 'Noge i trbuh',
-  slotovi: [gl(HACK, 4), po(EKSTENZIJA, 2), po(STRAZNJA, 2), po(['adukcija'], 2)],
+  slotovi: [gl(HACK, 4), po(EKSTENZIJA, 2), sa(po(STRAZNJA, 2)), po(['adukcija'], 2)],
   trup: [tr(['podizanje_nogu', 'podizanje_koljena', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
 };
 const GORNJI: PredlozakDana = {
   naziv: 'Gornji dio',
-  slotovi: [gl(BENCH, 4), po(ZGIBOVI, 3), po(KOSI, 2), po(VESLANJE_SAJLA, 2), po(ODRUCENJE_SPRAVA, 3), po(CEKIC, 3), po(FACE_PULL, 2), po(BICEPS_KOSA, 2), po(TRICEPS_IZNAD, 2)],
+  slotovi: [gl(BENCH, 4), po(ZGIBOVI, 3), po(KOSI, 2), po(VESLANJE_SAJLA, 2), po(ODRUCENJE_SPRAVA, 3), sa(po(CEKIC, 3)), po(FACE_PULL, 2), po(BICEPS_KOSA, 2), sa(po(TRICEPS_IZNAD, 2))],
   trup: []
 };
 const DONJI: PredlozakDana = {
   naziv: 'Donji dio i trbuh',
-  slotovi: [gl(RDL, 4), po(EKSTENZIJA, 2), po(STRAZNJA, 2), po(LIST_SJEDECI, 3), po(VIS, 2)],
+  slotovi: [gl(RDL, 4), po(EKSTENZIJA, 2), sa(po(STRAZNJA, 2)), po(LIST_SJEDECI, 3), po(VIS, 2)],
   trup: [tr(['trbusnjaci_sprava', 'dead_bug']), tr(['podizanje_koljena', 'podizanje_nogu', 'obrnuti_trbusnjaci']), tr(['rotacija_kabel', 'pallof', 'bocni_plank'])]
 };
 
@@ -267,13 +273,20 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
   const dani: PlanDan[] = split.dani.map((d) => {
     const iskoristene = new Set<string>();
     const vjezbe: PlanVjezba[] = [];
+    // The session length counts blocks: a superset pair takes the time of one exercise.
+    // A superset partner only links when the slot before it made it into the day.
+    let blokova = 0;
+    let prethodni = false;
     for (const slot of d.slotovi) {
-      if (vjezbe.length >= n) break;
+      const spojen = !!slot.uz && prethodni;
+      if (!spojen && blokova >= n) break;
       const v = odaberi(slot.izbor, k, iskoristene);
+      prethodni = !!v;
       if (!v) continue;
       iskoristene.add(v.id);
+      if (!spojen) blokova++;
       const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga, v);
-      vjezbe.push({ vjezbaId: v.id, serije: slot.serije ?? 3, repMin, repMax });
+      vjezbe.push({ vjezbaId: v.id, serije: slot.serije ?? 3, repMin, repMax, ...(spojen ? { uz: true } : {}) });
     }
     const trupSlotova = !sTrupom ? 0 : p.trajanje <= 30 ? 1 : d.trup.length;
     for (const slot of d.trup.slice(0, trupSlotova)) {
@@ -289,7 +302,7 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
 }
 
 /**
- * Exercises that can stand in for another: same group, fit the equipment, not excluded, not already in use,
+ * Exercises that can stand in for another: same muscle (or movement group), fit the equipment, not excluded, not already in use,
  * and easy on the joints in the profile (plus the one that hurts right now, if any). Rank-carrying ones first.
  */
 export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bolniZglob?: Zglob): Vjezba[] {
@@ -297,9 +310,12 @@ export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bo
   const izvorna = sve.find((v) => v.id === vjezbaId);
   if (!izvorna) return [];
   const izbjegni = bolniZglob ? [bolniZglob, ...k.problemi] : k.problemi;
-  return sve
-    .filter((v) => v.id !== vjezbaId && v.kategorija === izvorna.kategorija)
+  const moguce = sve
+    .filter((v) => v.id !== vjezbaId)
     .filter((v) => dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.includes(v.id))
-    .filter((v) => !opterecuje(v, izbjegni))
+    .filter((v) => !opterecuje(v, izbjegni));
+  // The same muscle is the real stand-in; the same movement group only when no exercise for that muscle fits.
+  const isti = moguce.filter((v) => misicVjezbe(v) === misicVjezbe(izvorna));
+  return (isti.length ? isti : moguce.filter((v) => v.kategorija === izvorna.kategorija))
     .sort((a, b) => Number(b.standard !== null) - Number(a.standard !== null));
 }
