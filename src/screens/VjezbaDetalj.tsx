@@ -1,3 +1,4 @@
+import { KakoSeRadi } from '../components/KakoSeRadi';
 import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { azurirajProfil } from '../akcije';
@@ -58,6 +59,13 @@ export function VjezbaDetalj() {
         <h1>{v.naziv}</h1>
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
+
+      {!v.vlastita && (
+        <section className="kartica" style={{ gap: 10 }}>
+          <span className="oznaka">How to do it</span>
+          <KakoSeRadi vjezbaId={v.id} />
+        </section>
+      )}
 
       {kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -11,6 +11,7 @@ import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
 import { formatDatum } from '../lib/vrijeme';
+import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../lib/zagrijavanje';
 import type { Cilj, Tema, TipUnosa, Trening } from '../types';
 
 const CILJEVI: [Cilj, string][] = [['snaga', 'Strength'], ['misici', 'Muscle'], ['mrsavljenje', 'Weight loss'], ['zdravlje', 'Health']];
@@ -217,6 +218,28 @@ export function Postavke() {
           <span className="stup" style={{ gap: 0 }}><span>Sound when rest ends</span><span className="sporedno mali">Two short beeps and a vibration (vibration doesn't work on iPhone)</span></span>
           <input type="checkbox" checked={prof.zvukOdmora !== false} onChange={(e) => azurirajProfil({ zvukOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
+      </section>
+
+      <section className="kartica" id="zagrijavanje">
+        <h2 style={{ fontSize: 18 }}>Warm-up</h2>
+        <span className="sporedno mali">What you do before the first set. The app suggests one; write your own if you warm up differently.</span>
+        <label className="polje" style={{ marginTop: 6 }}>
+          <span>General warm-up</span>
+          <input key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
+            onBlur={(e) => { const t = e.target.value.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
+        </label>
+        <label className="polje">
+          <span>Joint mobility, one step per line</span>
+          <textarea style={{ padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} defaultValue={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
+            onBlur={(e) => {
+              const koraci = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
+              void azurirajProfil({ razgibavanje: koraci.length && koraci.join('|') !== PREDLOZENO_RAZGIBAVANJE.join('|') ? koraci : undefined });
+            }} />
+        </label>
+        {(prof.zagrijavanje || prof.razgibavanje) && (
+          <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => azurirajProfil({ zagrijavanje: undefined, razgibavanje: undefined })}>Back to the suggested warm-up</button>
+        )}
+        <span className="sporedno mali">Compound lifts (bench, every squat, deadlifts, presses, rows, leg press) always get three warm-up sets before the first working set, worked out from that day's working weight.</span>
       </section>
 
       <section className="kartica">

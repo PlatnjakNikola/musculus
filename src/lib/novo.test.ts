@@ -12,7 +12,7 @@ import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
 import { sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
-import { zagrijavajuce } from './zagrijavanje';
+import { obaveznoZagrijavanje, zagrijavajuce } from './zagrijavanje';
 import { tjedniIzvjestaj } from './izvjestaj';
 
 const mapa = new Map<string, Vjezba>(VJEZBE.map((v) => [v.id, v]));
@@ -260,5 +260,31 @@ describe('rank per muscle', () => {
     expect(r.listovi?.info.rang).toBe('gold');
     // Dips have no published women's numbers yet, so they rank nothing for her.
     expect(rangoviMisica([serija('triceps_dip', undefined, 20)], mapa, { ...ja, spol: 'z' }, 60, sada).triceps).toBeUndefined();
+  });
+});
+
+describe('warm-up sets before compound lifts', () => {
+  const x = (id: string) => mapa.get(id)!;
+  it('every compound lift with weight, every squat type included; not isolation or bodyweight', () => {
+    for (const id of ['bench', 'bench_kosi', 'cucanj', 'prednji_cucanj', 'leg_press', 'mrtvo', 'vojnicki', 'veslanje_sipka']) expect(obaveznoZagrijavanje(x(id)), id).toBe(true);
+    for (const id of ['lateralno', 'zgibovi', 'ekstenzija_nogu']) expect(obaveznoZagrijavanje(x(id)), id).toBe(false);
+  });
+});
+
+describe('how to do every exercise', () => {
+  it('every built-in exercise has three or four plain steps and a key point, and videos point at real ids', async () => {
+    const { OPISI, VIDEI } = await import('../data/opisi');
+    for (const v of VJEZBE) {
+      const o = OPISI[v.id];
+      expect(o, v.id).toBeDefined();
+      expect(o.koraci.length, v.id).toBeGreaterThanOrEqual(3);
+      expect(o.koraci.length, v.id).toBeLessThanOrEqual(4);
+      expect([...o.koraci, o.savjet].join(' '), v.id).not.toMatch(/[–—]/);
+    }
+    expect(Object.keys(OPISI).filter((id) => !mapa.has(id))).toEqual([]);
+    for (const [id, url] of Object.entries(VIDEI)) {
+      expect(mapa.has(id), id).toBe(true);
+      expect(url, id).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
+    }
   });
 });

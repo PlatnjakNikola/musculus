@@ -99,6 +99,10 @@ export interface Profil {
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
   /** Barbell weight for the plate calculator, kg. */
   sipka?: number;
+  /** Own general warm-up, in place of the suggested one. */
+  zagrijavanje?: string;
+  /** Own joint mobility routine, one step per line, in place of the suggested one. */
+  razgibavanje?: string[];
   /** Notes per exercise that carry over to every workout (seat height, grip, which Smith machine). */
   biljeske?: Record<string, string>;
 }
