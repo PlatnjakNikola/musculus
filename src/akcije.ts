@@ -7,12 +7,12 @@ import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
 import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
-import { ocjenaIzRir, ocjenaIzRpe } from './lib/rpe';
+import { poljaNapora, type Napor } from './lib/rpe';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
-import type { Mjerenje, Ocjena, Oprema, Plan, PlanDan, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Mjerenje, Oprema, Plan, PlanDan, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
@@ -190,15 +190,9 @@ export async function spremiSeriju(s: Omit<Serija, 'id' | 'datum'> & { id?: numb
   return (await db.serije.add({ ...podaci, datum: sad() })) as number;
 }
 
-export async function ocijeniSeriju(id: number, ocjena: Ocjena | undefined): Promise<void> {
-  await db.serije.update(id, { ocjena, rir: undefined, rpe: undefined });
-}
-
-/** Rates a set as reps in reserve or RPE; the quick feel the progression reads is worked out from it. */
-export async function ocijeniNaporom(id: number, napor: { rir: number } | { rpe: number } | undefined): Promise<void> {
-  if (!napor) await db.serije.update(id, { ocjena: undefined, rir: undefined, rpe: undefined });
-  else if ('rir' in napor) await db.serije.update(id, { rir: napor.rir, rpe: undefined, ocjena: ocjenaIzRir(napor.rir) });
-  else await db.serije.update(id, { rpe: napor.rpe, rir: undefined, ocjena: ocjenaIzRpe(napor.rpe) });
+/** Rates a saved set; reps in reserve and RPE also set the quick feel the progression reads. */
+export async function ocijeniNaporom(id: number, napor: Napor | undefined): Promise<void> {
+  await db.serije.update(id, napor ? poljaNapora(napor) : { ocjena: undefined, rir: undefined, rpe: undefined });
 }
 
 export async function obrisiSeriju(id: number): Promise<void> {

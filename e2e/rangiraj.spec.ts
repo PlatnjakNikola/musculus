@@ -40,6 +40,13 @@ async function upisi(polje: Locator, tekst: string) {
   await polje.pressSequentially(tekst, { delay: 30 });
 }
 
+/** A new set is rated with its weight and reps (the middle option), then finished. Timed holds have no rating. */
+async function zavrsiSet(page: Page, naziv: string | RegExp = 'Finish set') {
+  const ocjene = page.locator('.napor-kutija .cip');
+  if (await ocjene.count()) await ocjene.nth(1).click();
+  await page.getByRole('button', { name: naziv }).click();
+}
+
 /** Compound lifts start with their warm-up sets: tick them off with the main button until it asks for a working set. */
 async function zagrijavanje(page: Page) {
   const glavni = page.locator('.dno .gumb.glavni');
@@ -131,11 +138,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('warm-up, sets and typed entries', async () => {
-    await page.locator('label:has-text("Warm-up 5 min") input').click();
-    await page.locator('label:has-text("Joint mobility") input').click();
+    // The warm-up opens as a readable list and is ticked from there.
+    await page.getByRole('button', { name: /^Joint mobility/ }).click();
+    await expect(page.getByRole('dialog').locator('.priprema-popis li')).toHaveCount(6);
+    await page.getByRole('dialog').getByRole('button', { name: 'Done, let\'s go' }).click();
     // Both ticked: the card says so for a moment and folds away.
     await expect(page.getByText("Warmed up. Let's go")).toBeVisible();
-    await expect(page.locator('label:has-text("Warm-up 5 min")')).toHaveCount(0);
+    await expect(page.getByRole('checkbox', { name: 'Warm-up done' })).toHaveCount(0);
     await page.locator('label:has-text("Warm-up set") input').check();
     await upisi(kg, '40');
     await upisi(rep, '10');
@@ -148,12 +157,12 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByRole('button', { name: 'Finish warm-up 37.5 × 5' })).toBeVisible();
     await page.getByRole('button', { name: 'Finish warm-up 37.5 × 5' }).click();
     await page.getByRole('button', { name: 'Finish warm-up 50 × 3' }).click();
-    await expect(page.getByRole('button', { name: 'Finish set' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^(Finish set|Pick how it felt)$/ })).toBeVisible();
     for (const [k, r] of [['62,5', '8'], ['62,5', '8'], ['61,25', '7']]) {
       await upisi(kg, k);
       await upisi(rep, r);
-      await page.getByRole('button', { name: 'Finish set' }).click();
-      await expect(page.getByRole('button', { name: 'Finish set' })).toBeVisible();
+      await zavrsiSet(page);
+      await expect(page.getByRole('button', { name: /^(Finish set|Pick how it felt)$/ })).toBeVisible();
     }
     await expect.soft(kg, 'two decimals stay, typed with a comma and shown with a point').toHaveValue('61.25');
     const serije = (await tablica(page, 'serije')).filter((s) => s.treningId === prviTrening.id);
@@ -167,7 +176,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('dialog').getByRole('button', { name: 'Shoulders' }).click();
     await page.getByRole('dialog').locator('.popis-red').first().click();
     await expect(page.locator('h1').first()).not.toHaveText(prije);
-    await expect.soft(page.getByRole('button', { name: 'Finish set' })).toHaveCount(1);
+    await expect.soft(page.getByRole('button', { name: /^(Finish set|Pick how it felt)$/ })).toHaveCount(1);
   });
 
   await test.step('search in the sheet keeps every letter', async () => {
@@ -324,15 +333,15 @@ test('from the first launch to the second workout', async ({ page, context }, in
       await upisi(kg, k);
       await upisi(rep, r);
       await zagrijavanje(page);
-      await page.getByRole('button', { name: 'Finish set' }).click();
-      await expect(page.getByRole('button', { name: 'Finish set' })).toBeVisible();
+      await zavrsiSet(page);
+      await expect(page.getByRole('button', { name: /^(Finish set|Pick how it felt)$/ })).toBeVisible();
     }
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.locator('h1').first()).toHaveText('Pull-Up');
     await upisi(page.getByLabel('Assistance (kg)'), '15');
     await upisi(rep, '8');
     await expect.soft(page.locator('table.serije tr.aktivna')).toContainText('8 (assist 15)');
-    await page.getByRole('button', { name: 'Finish set' }).click();
+    await zavrsiSet(page);
     await expect.poll(async () => (await tablica(page, 'serije')).filter((s) => s.vjezbaId === 'zgibovi').map((s) => s.pomoc)).toEqual([15]);
     await page.clock.fastForward('45:00');
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
@@ -379,7 +388,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
     await upisi(kg, k);
     await upisi(rep, r);
     await zagrijavanje(page);
-    await page.getByRole('button', { name: /^Finish (drop )?set$/ }).click();
+    await zavrsiSet(page, /^Finish (drop )?set$/);
   };
 
   await page.goto('/');
@@ -499,10 +508,12 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   // A compound lift: its warm-up ramp is there by itself, and the main button goes through it first.
   await page.getByRole('button', { name: 'Done: warm-up 20 × 10' }).click();
   await page.getByRole('button', { name: 'Finish warm-up 27.5 × 3' }).click();
+  // Rated with the weight and reps, in the way Settings says, and needed like them.
+  await expect(page.getByText('How did it feel')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Pick reps in reserve' })).toBeDisabled();
+  await page.getByRole('group', { name: 'How many reps in reserve?' }).getByRole('button', { name: /^1 RIR/ }).click();
   await page.getByRole('button', { name: 'Finish set' }).click();
   await expect.soft(kg, 'the second set is 67.5%').toHaveValue('40');
-  await expect(page.getByText('How did it feel')).toHaveCount(0);
-  await page.getByRole('group', { name: 'How many reps in reserve?' }).getByRole('button', { name: /^1 RIR/ }).click();
   await expect(page.getByText('· 1 RIR')).toBeVisible();
 
   // A note stays with the exercise.

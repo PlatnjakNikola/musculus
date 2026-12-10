@@ -1,4 +1,4 @@
-import type { Ocjena } from '../types';
+import type { Ocjena, Serija } from '../types';
 
 /** How a set's effort is rated: a quick feel, reps in reserve, or RPE. */
 export type NacinOcjene = 'osjecaj' | 'rir' | 'rpe';
@@ -26,3 +26,20 @@ export function ocjenaIzRir(rir: number): Ocjena {
 }
 
 export const ocjenaIzRpe = (rpe: number): Ocjena => ocjenaIzRir(10 - rpe);
+
+/** One rating of a set, in the way the user rates: the quick feel, reps in reserve, or RPE. */
+export type Napor = { ocjena: Ocjena } | { rir: number } | { rpe: number };
+
+/** What a set stores for a rating: reps in reserve and RPE also set the quick feel the progression reads. */
+export function poljaNapora(n: Napor): Pick<Serija, 'ocjena' | 'rir' | 'rpe'> {
+  if ('rir' in n) return { rir: n.rir, rpe: undefined, ocjena: ocjenaIzRir(n.rir) };
+  if ('rpe' in n) return { rpe: n.rpe, rir: undefined, ocjena: ocjenaIzRpe(n.rpe) };
+  return { ocjena: n.ocjena, rir: undefined, rpe: undefined };
+}
+
+/** The rating a saved set has, in the way it was given. */
+export function naporSerije(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): Napor | null {
+  if (s.rir !== undefined) return { rir: s.rir };
+  if (s.rpe !== undefined) return { rpe: s.rpe };
+  return s.ocjena ? { ocjena: s.ocjena } : null;
+}

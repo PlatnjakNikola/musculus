@@ -288,3 +288,15 @@ describe('how to do every exercise', () => {
     }
   });
 });
+
+describe('rating a set', () => {
+  it('stores the rating the way it was given, with the feel the progression reads, and reads it back', async () => {
+    const { naporSerije, poljaNapora } = await import('./rpe');
+    expect(poljaNapora({ rir: 1 })).toEqual({ rir: 1, rpe: undefined, ocjena: 'taman' });
+    expect(poljaNapora({ rpe: 10 })).toEqual({ rpe: 10, rir: undefined, ocjena: 'tesko' });
+    expect(poljaNapora({ ocjena: 'lako' })).toEqual({ ocjena: 'lako', rir: undefined, rpe: undefined });
+    expect(naporSerije({ rir: 0, ocjena: 'tesko' })).toEqual({ rir: 0 });
+    expect(naporSerije({ ocjena: 'taman' })).toEqual({ ocjena: 'taman' });
+    expect(naporSerije({})).toBeNull();
+  });
+});

@@ -11,12 +11,12 @@ const RAMPA = [[0.4, 10], [0.6, 5], [0.8, 3]] as const;
 /** The general warm-up and joint mobility the app suggests; each user can write their own in Settings. */
 export const PREDLOZENO_ZAGRIJAVANJE = '5 min on a bike, treadmill or brisk walk';
 export const PREDLOZENO_RAZGIBAVANJE = [
-  'Neck: slow circles',
-  'Shoulders: circles forward and back',
-  'Elbows and wrists: circles',
-  'Hips: standing circles',
-  'Knees: gentle circles and half squats',
-  'Ankles: circles'
+  'Neck: slow circles, 5 each way',
+  'Shoulders: big arm circles, 10 forward and 10 back',
+  'Elbows and wrists: circles, 10 each way',
+  'Hips: standing hip circles, 10 each way',
+  'Knees: gentle circles, then 10 slow half squats',
+  'Ankles: circles, 10 each way on each foot'
 ];
 
 /**
