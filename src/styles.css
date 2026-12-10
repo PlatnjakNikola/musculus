@@ -5,7 +5,10 @@
   --reward: #B05109; --reward-soft: #FFF1DE; --danger: #C0262D;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
   --platinum: #0F7780; --platinum-fill: #2FA6B0; --emerald: #0E7C53; --diamond: #6B4BE0; --champion: #C2410C;
+  --ss: #7C3AED; --ss-soft: #F1EAFE; --on-ss: #FFFFFF;
   --radius: 20px;
+  /* A strong ease-out: quick to start, soft to land. For everything that moves in everyday use. */
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light;
 }
 :root[data-theme='tamna'] {
@@ -15,6 +18,7 @@
   --reward: #FFB35C; --reward-soft: rgba(255, 179, 92, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --emerald: #3DCB8B; --diamond: #A893FF; --champion: #FF8A5C;
+  --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B1220;
   color-scheme: dark;
 }
 
@@ -32,7 +36,8 @@ h1, h2, h3 { margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-
 h1 { font-size: 28px; }
 h2 { font-size: 20px; }
 h3 { font-size: 15px; font-family: 'Inter', sans-serif; }
-p { margin: 0; }
+h1, h2 { text-wrap: balance; }
+p { margin: 0; text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; }
@@ -59,6 +64,9 @@ p { margin: 0; }
 .gumb.opasan { color: var(--danger); }
 .gumb.mali { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
+/* Buttons give under the finger. */
+.gumb, .cip, .ikona-gumb { transition: transform .12s var(--ease-out), background-color .2s, opacity .2s; }
+.gumb:not(:disabled):active, .cip:active, .ikona-gumb:active { transform: scale(0.96); }
 .ikona-gumb { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .tekst-gumb { background: none; border: 0; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0 4px; }
 
@@ -109,6 +117,49 @@ p { margin: 0; }
 
 .sheet-pozadina { position: fixed; inset: 0; background: rgba(5, 10, 20, 0.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; }
+/* Sheets come up quickly and land softly; the page behind dims. */
+.sheet-pozadina { animation: sheetPozadina .2s ease-out both; }
+.sheet { animation: sheetUlaz .28s var(--ease-out) both; }
+@keyframes sheetPozadina { from { background: rgba(5, 10, 20, 0); } }
+@keyframes sheetUlaz { from { transform: translateY(40%); opacity: 0; } }
+
+/* Moving to another exercise: the new one slides in from the side it comes from. Short, it happens many times a workout. */
+.vjezba-prijelaz { display: flex; flex-direction: column; gap: 14px; }
+.vjezba-prijelaz.naprijed { animation: vjezbaNaprijed .28s var(--ease-out) backwards; }
+.vjezba-prijelaz.natrag { animation: vjezbaNatrag .28s var(--ease-out) backwards; }
+@keyframes vjezbaNaprijed { from { opacity: 0; transform: translateX(36px); } }
+@keyframes vjezbaNatrag { from { opacity: 0; transform: translateX(-36px); } }
+
+/* A superset: its exercises side by side, the one being done filled in. */
+.superserija { border: 1.5px solid var(--ss); background: var(--ss-soft); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.superserija-oznaka { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ss); padding: 0 4px; }
+.superserija-koraci { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.superserija-koraci button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 0; background: var(--surface); text-align: left; color: var(--text2); transition: background-color .25s var(--ease-out), color .25s var(--ease-out); }
+.superserija-koraci button.aktivan { background: var(--ss); color: var(--on-ss); }
+.superserija-broj { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; flex: none; }
+.superserija-naziv { font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+/* In the bottom bar during a superset: which of its exercises is on now. */
+.ss-sada { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--ss); color: var(--on-ss); }
+.ss-sada.naprijed { animation: vjezbaNaprijed .28s var(--ease-out) backwards; }
+.ss-sada.natrag { animation: vjezbaNatrag .28s var(--ease-out) backwards; }
+.ss-sada-naziv { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ss-sada-oznaka { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .85; flex: none; }
+.ss-znak { display: inline-block; min-width: 26px; padding: 1px 5px; margin-right: 8px; border-radius: 6px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
+
+/* Rest: big and always in sight, just above the main button. */
+.odmor { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border-radius: 16px; background: var(--primary-soft); }
+.odmor-oznaka { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
+.odmor-broj { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--primary); }
+.odmor .gumb { min-width: 96px; }
+.odmor-traka { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.odmor-traka span { display: block; height: 100%; background: var(--primary); transform-origin: left; transition: transform 1s linear; }
+.odmor.gotov { background: var(--reward-soft); animation: odmorGotov .5s var(--ease-out); }
+.odmor.gotov .odmor-broj { color: var(--reward); }
+@keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
+
+/* A finished set: its tick pops once. */
+.kvacica.puls { animation: kvacicaPuls .4s var(--ease-out); }
+@keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
 .dan-kruzic { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; }
 .dan-kruzic.gotov { background: var(--primary); color: var(--on-primary); }

@@ -313,6 +313,15 @@ export function Postavke() {
           location.assign('/');
         }}>{brisanje === 0 ? 'Delete all data' : 'Really delete everything'}</button>
       </section>
+      <section className="kartica" id="privatnost">
+        <h2 style={{ fontSize: 18 }}>Privacy and health</h2>
+        <ul className="stup" style={{ margin: 0, paddingLeft: 18, gap: 8, fontSize: 14 }}>
+          <li>Everything you enter stays on this phone. There is no account, no tracking, no ads and no cookies, and nothing is sent anywhere.</li>
+          <li>A backup is a file you save yourself; whoever has that file can read it.</li>
+          <li>Plans, exercise steps, ranks and standards are general guidance, not medical advice. Stop an exercise that hurts, and see a doctor or physiotherapist about pain or an injury.</li>
+          <li>Videos open on YouTube and belong to their creators.</li>
+        </ul>
+      </section>
       <p className="sporedno mali" style={{ textAlign: 'center' }}>From mouse to gorilla · your data stays on this device</p>
 
     </main>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
@@ -166,6 +166,7 @@ export function Trening() {
   useEffect(() => {
     setUnos(pocetniUnos());
     setNapor(null);
+    setUpravoId(null);
     setZag(false);
     setUredi(null);
     setStoperica(null);
@@ -173,6 +174,16 @@ export function Trening() {
     setZagPlan([]);
     setMijenjamRM(false);
   }, [t?.id, idx, pv?.vjezbaId]);
+
+  // Which way the workout moved, so the next exercise slides in from that side.
+  const prosliIdx = useRef(idx);
+  const smjer = useRef<'naprijed' | 'natrag' | ''>('');
+  if (prosliIdx.current !== idx) {
+    smjer.current = idx > prosliIdx.current ? 'naprijed' : 'natrag';
+    prosliIdx.current = idx;
+  }
+  // The set just saved, so its tick can pop once.
+  const [upravoId, setUpravoId] = useState<number | null>(null);
 
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
   const zvuk = p.profil.zvukOdmora !== false;
@@ -223,7 +234,7 @@ export function Trening() {
     setSpremam(true);
     const uredjena = ove.find((x) => x.id === uredi);
     const jeDrop = !uredjena && !zag && iduca === 'drop';
-    await spremiSeriju({
+    const spremljena = await spremiSeriju({
       id: uredjena?.id,
       treningId: t!.id!,
       vjezbaId: uredjena?.vjezbaId ?? pv.vjezbaId,
@@ -241,6 +252,7 @@ export function Trening() {
     setZag(false);
     if (zag) setUnos(pocetniUnos());
     else if (!uredjena) {
+      setUpravoId(spremljena);
       // The live data lags a moment behind the save, so count this set in by hand.
       const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: jeDrop } as Serija];
       const sljedeca = (j: number) => {
@@ -252,6 +264,9 @@ export function Trening() {
         const odmor = pv.odmor ?? zadaniOdmor(v);
         setOdmorUkupno(odmor);
         setOdmorDo(Date.now() + odmor * 1000);
+      } else {
+        // Straight on (the next exercise of a superset, or the drop set): an older rest no longer applies.
+        setOdmorDo(null);
       }
       if (dalje.idx === 'kraj') setSheet('zavrsi');
       else if (dalje.idx !== idx) setIdx(dalje.idx);
@@ -314,9 +329,33 @@ export function Trening() {
 
   const brojRedova = Math.max((pv?.serije ?? 0) + dodatne, normalne.length);
   const dropRedovi: (Serija | undefined)[] = [...dropovi, ...(iduca === 'drop' ? [undefined] : [])];
-  const superserija = pv ? grupa(t.vjezbe, idx).filter((j) => j !== idx).map((j) => p.vjezbe.get(t.vjezbe[j].vjezbaId)?.naziv) : [];
+  // Supersets are lettered A, B, C in the order they come; their exercises are A1, A2.
+  const slovoSuperserije = (j: number) => {
+    let n = 0;
+    for (let k = 0; k <= j; k++) if (!t.vjezbe[k].uz && t.vjezbe[k + 1]?.uz) n++;
+    return String.fromCharCode(64 + n);
+  };
+  const oznakaUSuperseriji = (j: number) => {
+    const g = grupa(t.vjezbe, j);
+    return g.length > 1 ? `${slovoSuperserije(g[0])}${g.indexOf(j) + 1}` : null;
+  };
+  const clanoviSuperserije = pv ? grupa(t.vjezbe, idx) : [];
   const sveGotovo = t.vjezbe.every((x) => sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(ove, x.vjezbaId)) === null);
   const unosVidljiv = !!uredi || iduca !== null;
+  const odmorVidljiv = odmorPreostalo !== null && !uredi;
+  // Where this set leads, for the line under the main button: the same flow the save follows.
+  const poslije = pv && iduca !== null && !uredi ? (() => {
+    const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: iduca === 'drop' } as Serija];
+    const iducaZa = (j: number) => {
+      const x = t.vjezbe[j];
+      return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId), j === idx ? dodatne : 0);
+    };
+    return { ...nakonSerije(t.vjezbe, idx, iducaZa), drop: iducaZa(idx) === 'drop' };
+  })() : null;
+  const opisPoslije = !poslije ? null
+    : poslije.idx === 'kraj' ? 'Last set of the workout.'
+    : poslije.idx === idx ? (poslije.drop ? 'Then the drop set, straight away.' : 'Then rest, and the next set.')
+    : `Up next: ${oznakaUSuperseriji(poslije.idx) ? `${oznakaUSuperseriji(poslije.idx)} ` : ''}${p.vjezbe.get(t.vjezbe[poslije.idx].vjezbaId)?.naziv}${poslije.odmor ? ', after rest' : ', no rest'}`;
   const pripremaGotova = t.zagrijavanje && t.zglobovi;
   const zagrijavanjeOpis = p.profil.zagrijavanje || PREDLOZENO_ZAGRIJAVANJE;
   const razgibavanje = p.profil.razgibavanje?.length ? p.profil.razgibavanje : PREDLOZENO_RAZGIBAVANJE;
@@ -356,7 +395,7 @@ export function Trening() {
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${br(cilj.kg, 2)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
         <td style={{ textAlign: 'right' }}>
-          {s ? <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
+          {s ? <span className={`kvacica${s.id === upravoId ? ' puls' : ''}`}><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
             : <span style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--muted)' }} />}
         </td>
       </tr>
@@ -364,7 +403,7 @@ export function Trening() {
   };
 
   return (
-    <main className="ekran bez-nav" style={{ gap: 14 }}>
+    <main className="ekran bez-nav" style={{ gap: 14, paddingBottom: 140 + (odmorVidljiv ? 110 : 0) + (clanoviSuperserije.length > 1 ? 50 : 0) }}>
       <header className="red razmak">
         <button type="button" className="ikona-gumb" aria-label="Back to Today, the workout stays open" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={20} /></button>
         <div className="stup" style={{ alignItems: 'center', gap: 0 }}>
@@ -379,7 +418,8 @@ export function Trening() {
           style={{ display: 'grid', gridTemplateColumns: `repeat(${t.vjezbe.length}, minmax(0, 1fr))`, gap: 4, background: 'none', border: 0, padding: '20px 0', margin: '-14px 0' }}>
           {t.vjezbe.map((x, i) => {
             const gotova = ove.some((s) => s.vjezbaId === x.vjezbaId && !s.zagrijavanje);
-            return <span key={i} style={{ height: 4, borderRadius: 2, background: i === idx ? 'var(--primary)' : gotova ? 'var(--primary)' : 'var(--track)', opacity: i === idx || !gotova ? 1 : 0.45 }} />;
+            const sa = t.vjezbe[i + 1]?.uz;
+            return <span key={i} style={{ height: 4, borderRadius: 2, marginRight: sa ? -4 : 0, background: i === idx ? 'var(--primary)' : gotova ? 'var(--primary)' : x.uz || sa ? 'var(--ss)' : 'var(--track)', opacity: i === idx || !gotova ? (x.uz || sa) && i !== idx && !gotova ? 0.35 : 1 : 0.45 }} />;
           })}
         </button>
       )}
@@ -422,6 +462,23 @@ export function Trening() {
         </section>
       ) : (
         <>
+          {clanoviSuperserije.length > 1 && (
+            <div className="superserija" role="group" aria-label={`Superset ${slovoSuperserije(clanoviSuperserije[0])}`}>
+              <div className="red razmak">
+                <span className="superserija-oznaka">Superset {slovoSuperserije(clanoviSuperserije[0])}</span>
+                <span className="sporedno mali">One set of each, rest after the last</span>
+              </div>
+              <div className="superserija-koraci">
+                {clanoviSuperserije.map((j) => (
+                  <button key={j} type="button" className={j === idx ? 'aktivan' : ''} aria-current={j === idx ? 'step' : undefined} onClick={() => setIdx(j)}>
+                    <span className="superserija-broj">{oznakaUSuperseriji(j)}</span>
+                    <span className="superserija-naziv">{p.vjezbe.get(t.vjezbe[j].vjezbaId)?.naziv}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div key={`${idx}-${pv.vjezbaId}`} className={`vjezba-prijelaz ${smjer.current}`}>
           <section className="stup" style={{ gap: 6 }}>
             <div className="red razmak">
               <span className="sporedno">Exercise {idx + 1} of {t.vjezbe.length}</span>
@@ -450,7 +507,6 @@ export function Trening() {
                 Week {t.tjedan}{t.faza ? ` · ${t.faza}` : ''}{(() => { const n = p.plan?.faze?.find((f) => f.naziv === t.faza)?.napor; return n ? ` · ${n}` : ''; })()}
               </span>
             )}
-            {superserija.length > 0 && <span className="oznaka plava">Superset with: {superserija.join(', ')}</span>}
             {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
             {imaDrop(pv, v) && <span className="sporedno" style={{ fontSize: 14 }}>After the last set comes a drop set: about 20% lighter, to failure.</span>}
             {savjet && !naPostotku && <p className="sporedno">{savjet.poruka}</p>}
@@ -608,29 +664,37 @@ export function Trening() {
           </div>
           </>)}
 
-          {odmorPreostalo !== null && !uredi && (
-            <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }} aria-live="polite">
-              <span style={{ color: 'var(--primary)' }}><Ikona ime="stoperica" /></span>
-              <div className="stup" style={{ flex: 1, gap: 6 }}>
-                <span>{odmorPreostalo > 0 ? <><strong className="tablicni">{formatVrijeme(odmorPreostalo)}</strong> <span className="sporedno">rest</span></> : <strong>Rest's over, let's go</strong>}</span>
-                <div className="traka"><span style={{ width: `${odmorPreostalo > 0 ? (odmorPreostalo / odmorUkupno) * 100 : 0}%` }} /></div>
-              </div>
-              <button type="button" className="gumb mali" onClick={() => setOdmorDo(null)}>{odmorPreostalo > 0 ? 'Skip' : 'Close'}</button>
-            </section>
-          )}
-
           <div className="red razmak">
             <button type="button" className="gumb mali" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={16} />Previous</button>
             {zadnjaVjezba
               ? <button type="button" className="gumb mali" onClick={() => setSheet('dodaj')}><Ikona ime="plus" velicina={16} />Add exercise</button>
               : <button type="button" className="gumb mali" onClick={() => setIdx(idx + 1)}>Next<Ikona ime="strelica" velicina={16} /></button>}
           </div>
-
+          </div>
         </>
       )}
 
       {v && (
         <div className="dno">
+          {clanoviSuperserije.length > 1 && v && (
+            <div key={`ss-${idx}`} className={`ss-sada ${smjer.current}`}>
+              <span className="superserija-broj">{oznakaUSuperseriji(idx)}</span>
+              <span className="ss-sada-naziv">{v.naziv}</span>
+              <span className="ss-sada-oznaka">Superset {slovoSuperserije(clanoviSuperserije[0])}</span>
+            </div>
+          )}
+          {odmorVidljiv && (
+            <div className={`odmor${odmorPreostalo === 0 ? ' gotov' : ''}`} aria-live="polite">
+              <div className="red razmak">
+                <div className="stup" style={{ gap: 0 }}>
+                  <span className="odmor-oznaka">{odmorPreostalo! > 0 ? 'Rest' : 'Rest is over'}</span>
+                  <span className="odmor-broj" aria-label={odmorPreostalo! > 0 ? `Rest ${formatVrijeme(odmorPreostalo!)}` : 'Rest is over'}>{odmorPreostalo! > 0 ? formatVrijeme(odmorPreostalo!) : 'Go'}</span>
+                </div>
+                <button type="button" className="gumb" onClick={() => setOdmorDo(null)}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
+              </div>
+              <div className="odmor-traka"><span style={{ transform: `scaleX(${odmorPreostalo! > 0 ? odmorPreostalo! / odmorUkupno : 0})` }} /></div>
+            </div>
+          )}
           {unosVidljiv && naZagrijavanju ? (
             <button type="button" className="gumb glavni" disabled={spremam} onClick={() => odradiZagrijavanje(zagRedovi[0])}>
               Finish warm-up {br(zagRedovi[0].kg, 2)} × {zagRedovi[0].ponavljanja}
@@ -644,7 +708,7 @@ export function Trening() {
           )}
           <span className="sporedno" style={{ textAlign: 'center' }}>
             {uredi ? <button type="button" className="tekst-gumb" onClick={prekiniUredivanje}>Cancel editing</button>
-              : sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise. Its last set opens the end of the workout.'}
+              : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise. Its last set opens the end of the workout.')}
           </span>
         </div>
       )}
@@ -685,7 +749,7 @@ export function Trening() {
               return (
                 <li key={i}>
                   <button type="button" className="popis-red" onClick={() => { setIdx(i); setSheet(null); }} aria-current={i === idx ? 'step' : undefined}>
-                    <span style={{ fontWeight: i === idx ? 700 : 500 }}>{p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId}</span>
+                    <span style={{ fontWeight: i === idx ? 700 : 500 }}>{oznakaUSuperseriji(i) && <span className="ss-znak">{oznakaUSuperseriji(i)}</span>}{p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId}</span>
                     <span className="sporedno">{gotove}/{x.serije}</span>
                   </button>
                 </li>

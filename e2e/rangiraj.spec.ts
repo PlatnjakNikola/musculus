@@ -426,9 +426,13 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await serija('30', '14');
   await expect(naslov, 'the drop set stays on the same exercise').toHaveText('Lateral Raise (Machine)');
   await expect.soft(kg, 'the drop starts 20% lighter').toHaveValue('25');
-  await expect.soft(page.getByText(/^rest$/)).toHaveCount(1);
+  await expect.soft(page.getByText(/^Rest$/), 'the drop set comes straight away, no rest').toHaveCount(0);
   await serija('25', '10');
   await expect(naslov).toHaveText('Pec Deck Fly (Machine)');
+  // A superset is marked above the exercise and in the bottom bar, which also says where the set leads.
+  await expect(page.getByRole('group', { name: 'Superset A' }).getByRole('button')).toHaveText(['A1Pec Deck Fly (Machine)', 'A2Preacher Curl (Machine)']);
+  await expect(page.locator('.ss-sada')).toContainText('A1');
+  await expect(page.locator('.dno')).toContainText('Up next: A2 Preacher Curl (Machine), no rest');
   await serija('40', '12');
   await expect(naslov, 'superset: straight to the second exercise').toHaveText('Preacher Curl (Machine)');
   await serija('20', '12');
