@@ -167,6 +167,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(kg, 'two decimals stay, typed with a comma and shown with a point').toHaveValue('61.25');
     const serije = (await tablica(page, 'serije')).filter((s) => s.treningId === prviTrening.id);
     expect.soft(serije.map((s) => [s.redni, s.zagrijavanje])).toEqual([[1, true], [2, true], [3, true], [4, false], [5, false], [6, false]]);
+    // When the rest runs out, the reps go blank for the next set.
+    await page.clock.fastForward('03:00');
+    await expect(rep).toHaveValue('');
+    await expect(rep).toHaveAttribute('placeholder', '7');
   });
 
   await test.step('swapping the exercise stops editing', async () => {
@@ -519,6 +523,12 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: 'Finish set' }).click();
   await expect.soft(kg, 'the second set is 67.5%').toHaveValue('40');
   await expect(page.getByText('· 1 RIR')).toBeVisible();
+  // Skipping the rest starts the next set fresh: reps blank, the last number as a grey hint, the weight kept.
+  await expect(rep).toHaveValue('5');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(rep).toHaveValue('');
+  await expect(rep).toHaveAttribute('placeholder', '5');
+  await expect(kg).toHaveValue('40');
 
   // A note stays with the exercise.
   await page.getByRole('button', { name: 'Add note' }).click();

@@ -167,6 +167,7 @@ export function Trening() {
     setUnos(pocetniUnos());
     setNapor(null);
     setUpravoId(null);
+    setRepNaslov(null);
     setZag(false);
     setUredi(null);
     setStoperica(null);
@@ -185,11 +186,24 @@ export function Trening() {
   // The set just saved, so its tick can pop once.
   const [upravoId, setUpravoId] = useState<number | null>(null);
 
+  // When the rest ends (or is skipped) the reps go blank, so the next set clearly starts fresh. The last
+  // number stays as a grey hint. Reps typed during the rest are kept.
+  const [repTipkan, setRepTipkan] = useState(false);
+  const [repNaslov, setRepNaslov] = useState<string | null>(null);
+  function novaSerija() {
+    if (uredi || repTipkan || !unos.rep) return;
+    setRepNaslov(unos.rep);
+    setUnos({ ...unos, rep: '' });
+  }
+
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
   const zvuk = p.profil.zvukOdmora !== false;
   useEffect(() => {
-    if (odmorPreostalo === 0 && zvuk) zvukKrajaOdmora();
-  }, [odmorPreostalo, zvuk]);
+    if (odmorPreostalo !== 0) return;
+    if (zvuk) zvukKrajaOdmora();
+    novaSerija();
+    // Only the moment the rest reaches zero.
+  }, [odmorPreostalo === 0]);
 
   if (!t) return josUcitava ? null : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
@@ -245,6 +259,7 @@ export function Trening() {
       ...(jeDrop ? { drop: true } : {})
     });
     setNapor(null);
+    setRepNaslov(null);
     setSpremam(false);
     setStoperica(null);
     setUredi(null);
@@ -264,6 +279,7 @@ export function Trening() {
         const odmor = pv.odmor ?? zadaniOdmor(v);
         setOdmorUkupno(odmor);
         setOdmorDo(Date.now() + odmor * 1000);
+        setRepTipkan(false);
       } else {
         // Straight on (the next exercise of a superset, or the drop set): an older rest no longer applies.
         setOdmorDo(null);
@@ -382,7 +398,7 @@ export function Trening() {
         <td className="sporedno">
           {/* Tapping last time's set copies it into today's inputs. */}
           {prosla && !s ? (
-            <button type="button" onClick={() => { setUnos(unosIz(prosla)); setZag(false); }} aria-label={`Use last time: ${opisSerije(prosla, v!, true)}`}
+            <button type="button" onClick={() => { setUnos(unosIz(prosla)); setZag(false); setRepTipkan(true); }} aria-label={`Use last time: ${opisSerije(prosla, v!, true)}`}
               style={{ background: 'none', border: 0, padding: 0, color: 'inherit', minHeight: 44, textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>{opisSerije(prosla, v!, true)}</button>
           ) : prosla ? opisSerije(prosla, v!, true) : '–'}
         </td>
@@ -607,7 +623,7 @@ export function Trening() {
             )}
             {v.tip !== 'vrijeme' && (
               <label className="unos"><span>Reps</span>
-                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder="0" onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
+                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={repNaslov ?? '0'} onChange={(e) => { setRepTipkan(true); setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) }); }} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
               </label>
             )}
             {v.tip === 'vrijeme' && (
@@ -690,7 +706,7 @@ export function Trening() {
                   <span className="odmor-oznaka">{odmorPreostalo! > 0 ? 'Rest' : 'Rest is over'}</span>
                   <span className="odmor-broj" aria-label={odmorPreostalo! > 0 ? `Rest ${formatVrijeme(odmorPreostalo!)}` : 'Rest is over'}>{odmorPreostalo! > 0 ? formatVrijeme(odmorPreostalo!) : 'Go'}</span>
                 </div>
-                <button type="button" className="gumb" onClick={() => setOdmorDo(null)}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
+                <button type="button" className="gumb" onClick={() => { if (odmorPreostalo! > 0) novaSerija(); setOdmorDo(null); }}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
               </div>
               <div className="odmor-traka"><span style={{ transform: `scaleX(${odmorPreostalo! > 0 ? odmorPreostalo! / odmorUkupno : 0})` }} /></div>
             </div>
