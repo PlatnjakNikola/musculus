@@ -316,7 +316,11 @@ describe('rating a set', () => {
 describe('quote of the day', () => {
   it('every quote has an author, a source and a gym line, with no long dashes', async () => {
     const { CITATI } = await import('../data/citati');
-    expect(CITATI.length).toBeGreaterThanOrEqual(30);
+    expect(CITATI.length, 'one for each day of the year').toBe(365);
+    for (const c of CITATI) {
+      expect(c.tekst.length, c.tekst).toBeLessThanOrEqual(170);
+      expect(c.prijevod.length, c.prijevod).toBeLessThanOrEqual(70);
+    }
     for (const c of CITATI) {
       for (const polje of [c.tekst, c.autor, c.izvor, c.prijevod]) {
         expect(polje.trim().length, c.tekst).toBeGreaterThan(0);
@@ -326,11 +330,16 @@ describe('quote of the day', () => {
     expect(new Set(CITATI.map((c) => c.tekst)).size).toBe(CITATI.length);
   });
   it('the same quote all day, the next one tomorrow', async () => {
-    const { CITATI, citatDana, danasKljuc } = await import('../data/citati');
+    const { CITATI, citatDana } = await import('../data/citati');
+    const { danasKljuc } = await import('./vrijeme');
     expect(danasKljuc(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
     const jutro = citatDana(new Date(2026, 11, 11, 7, 0));
     expect(citatDana(new Date(2026, 11, 11, 23, 59))).toBe(jutro);
     const sutra = citatDana(new Date(2026, 11, 12, 0, 1));
     expect(CITATI.indexOf(sutra)).toBe((CITATI.indexOf(jutro) + 1) % CITATI.length);
+    // Every date of a year gets a different quote, and the same date next year the same one.
+    const godina = new Set(Array.from({ length: 365 }, (_, d) => citatDana(new Date(2027, 0, 1 + d))));
+    expect(godina.size).toBe(365);
+    expect(citatDana(new Date(2028, 6, 4))).toBe(citatDana(new Date(2027, 6, 4)));
   });
 });

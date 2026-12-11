@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
-import { danasKljuc } from './data/citati';
+import { danasKljuc } from './lib/vrijeme';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { StanjeKontekst } from './kontekst';

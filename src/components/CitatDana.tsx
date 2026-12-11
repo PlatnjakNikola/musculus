@@ -1,15 +1,21 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { citatDana } from '../data/citati';
+import type { Citat } from '../data/citati';
 
 const DAN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /**
  * The first opening of the day starts with today's quote: a real line from a philosopher, then the same idea in gym
  * terms a beat later. A tap anywhere (or Enter, or Escape) goes on into the app.
+ * The 365 quotes load only now (they are the bulk of it), so they don't slow down every other start of the app.
  */
 export function CitatDana({ onDalje }: { onDalje: () => void }) {
-  const c = citatDana();
-  const rijeci = c.tekst.split(' ');
+  const [c, setC] = useState<Citat | null>(null);
+  useEffect(() => {
+    let vazi = true;
+    import('../data/citati').then((m) => { if (vazi) setC(m.citatDana()); }).catch(() => { if (vazi) onDalje(); });
+    return () => { vazi = false; };
+  }, []);
+  const rijeci = c ? c.tekst.split(' ') : [];
   // After the last word has appeared, the gym line follows.
   const poslije = 0.5 + rijeci.length * 0.045 + 0.5;
   const [odlazi, setOdlazi] = useState(false);
@@ -34,6 +40,8 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
   return (
     <div ref={okvir} tabIndex={-1} className={`citat${odlazi ? ' odlazi' : ''}`} role="dialog" aria-modal="true" aria-labelledby="citat-oznaka" onClick={dalje}>
       <div className="citat-pozadina" aria-hidden="true"><span className="a" /><span className="b" /><span className="dd-zrno" /></div>
+      {/* The paper is up at once; the words follow as soon as the quotes are in (from the phone's own cache). */}
+      {c && (<>
       <div className="citat-sadrzaj">
         <span className="citat-oznaka" id="citat-oznaka">Quote of the day<span aria-hidden="true"> · </span><span className="citat-datum">{DAN.format(new Date())}</span></span>
         <span className="citat-navodnik" aria-hidden="true">“</span>
@@ -53,6 +61,7 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
         <button type="button" className="citat-gumb" onClick={(e) => { e.stopPropagation(); dalje(); }}>Let&apos;s go</button>
         <span>or tap anywhere</span>
       </div>
+      </>)}
     </div>
   );
 }

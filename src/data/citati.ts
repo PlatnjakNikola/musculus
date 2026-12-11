@@ -1,8 +1,14 @@
 /**
  * Quote of the day: real lines from philosophers and writers (old enough to be public domain, with the author and
- * the work they come from), each with a short line that says the same thing in gym terms.
- * Nothing here is invented and nothing is attributed to someone who didn't say it.
+ * the work they come from), each with a short line that says the same thing in gym terms. 365 of them, checked one by
+ * one against the author and the work. Nothing here is invented and nothing is attributed to someone who didn't say it.
  */
+import { CITATI_1 } from './citati-1';
+import { CITATI_2 } from './citati-2';
+import { CITATI_3 } from './citati-3';
+import { CITATI_4 } from './citati-4';
+import { CITATI_5 } from './citati-5';
+
 export interface Citat {
   tekst: string;
   autor: string;
@@ -12,7 +18,7 @@ export interface Citat {
   prijevod: string;
 }
 
-export const CITATI: Citat[] = [
+const PRVI: Citat[] = [
   { tekst: 'It is not that we have a short time to live, but that we waste a lot of it.', autor: 'Seneca', izvor: 'On the Shortness of Life', prijevod: 'Put the phone down between sets.' },
   { tekst: 'We suffer more often in imagination than in reality.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: 'The first set is never as heavy as the thought of it.' },
   { tekst: 'While we are postponing, life speeds by.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: '"From Monday" was three Mondays ago.' },
@@ -50,11 +56,21 @@ export const CITATI: Citat[] = [
   { tekst: 'Life is like riding a bicycle. To keep your balance you must keep moving.', autor: 'Albert Einstein', izvor: 'letter to his son Eduard', prijevod: 'Einstein, cardio enjoyer.' }
 ];
 
-/** Today as a key ("2026-12-11", local time): the quote shows once per key. */
-export const danasKljuc = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/**
+ * All 365, one for each day of the year. The collections are by era (Stoics and Romans, Greek and Eastern,
+ * Renaissance and Enlightenment, 19th century, early 20th century); taking one from each in turn means the same
+ * author or era doesn't come several days running.
+ */
+const ZBIRKE = [PRVI, CITATI_1, CITATI_2, CITATI_3, CITATI_4, CITATI_5];
+export const CITATI: Citat[] = Array.from({ length: Math.max(...ZBIRKE.map((z) => z.length)) }, (_, i) => ZBIRKE.flatMap((z) => (i < z.length ? [z[i]] : []))).flat();
 
-/** The same quote all day, a different one the next day; local days, so it turns over at midnight. */
+/**
+ * Day of the year by date, 0 for 1 January, counted as in a year without 29 February (local time), so a date has the
+ * same quote every year. 29 February borrows 1 March's.
+ */
+const danUGodini = (d: Date) => Math.round((Date.UTC(2001, d.getMonth(), d.getDate()) - Date.UTC(2001, 0, 1)) / 864e5);
+
+/** Each date of the year has its own quote, the same all day and the same every year. */
 export function citatDana(datum = new Date()): Citat {
-  const dan = Math.floor(Date.UTC(datum.getFullYear(), datum.getMonth(), datum.getDate()) / 864e5);
-  return CITATI[dan % CITATI.length];
+  return CITATI[danUGodini(datum) % CITATI.length];
 }

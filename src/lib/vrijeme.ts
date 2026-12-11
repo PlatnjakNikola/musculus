@@ -79,3 +79,6 @@ export function formatDatum(d: Date, sDanom = false): string {
 
 /** "8 Dec", for tight spaces like chart labels. */
 export const kratkiDatum = (d: Date): string => `${d.getDate()} ${MJESECI[d.getMonth()].slice(0, 3)}`;
+
+/** Today as a key ("2026-12-11", local time): the quote of the day shows once per key. */
+export const danasKljuc = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
