@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
 import { Sheet } from '../components/Sheet';
+import { SveSpremno } from '../components/SveSpremno';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
@@ -18,6 +19,9 @@ import { mn } from '../lib/format';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
 export function Danas() {
+  const lokacija = useLocation();
+  // Right after the first plan is accepted: the setup ends on a small celebration, once.
+  const dobrodoslica = (lokacija.state as { dobrodoslica?: boolean } | null)?.dobrodoslica === true;
   const { p, pr } = useStanje();
   const navigate = useNavigate();
   const [dan, setDan] = useState(pr.sljedeciDan);
@@ -75,6 +79,7 @@ export function Danas() {
 
   return (
     <main className="ekran">
+      {dobrodoslica && <SveSpremno onZatvori={() => navigate('/', { replace: true, state: null })} />}
       <header className="red razmak" style={{ alignItems: 'flex-end' }}>
         <div className="stup" style={{ gap: 2 }}>
           <span className="sporedno">{formatDatum(new Date(), true)}</span>

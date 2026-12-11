@@ -4,6 +4,7 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { Medalja } from '../components/Medalja';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
+import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
@@ -114,7 +115,7 @@ export function Kraj() {
     return () => satovi.forEach(clearTimeout);
   }, [naSazetku, znackaRedni, izracun, pomak, brojGotovih]);
 
-  if (!t || !izracun) return josUcitava ? null : <Navigate to="/" replace />;
+  if (!t || !izracun) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
   const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, koraci, minuta, kPoslije } = izracun;
   const glavniPomak = ukupniPomak ?? [...pomaci].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
   const prviRekord = rekordi[0];

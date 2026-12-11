@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { TabBar } from './components/TabBar';
+import { Ucitavanje } from './components/Ucitavanje';
 import { StanjeKontekst } from './kontekst';
 import { Danas } from './screens/Danas';
 import { Kraj } from './screens/Kraj';
@@ -29,6 +30,12 @@ function useTema(tema: Tema | undefined) {
   useEffect(() => {
     document.documentElement.dataset.theme = tamna ? 'tamna' : 'svijetla';
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tamna ? '#0B1220' : '#F4F6FA');
+    // index.html reads it before the first paint next time.
+    try {
+      localStorage.setItem('tema-tamna', tamna ? '1' : '0');
+    } catch {
+      // Private mode: the system theme is used at start.
+    }
   }, [tamna]);
 }
 
@@ -48,7 +55,7 @@ export function App() {
   useTema(p?.profil.tema);
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
 
-  if (podaci === null) return <div className="app" aria-busy="true" />;
+  if (podaci === null) return <Ucitavanje />;
   if (podaci === 'nema-profila' || !p || !pregled) {
     return <div className="app"><PrvoPokretanje /></div>;
   }

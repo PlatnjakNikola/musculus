@@ -40,6 +40,24 @@ h1, h2 { text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
+.uvodni { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; opacity: .9; }
+.uvodni img { width: 72px; height: 72px; animation: uvodniPuls 1.4s ease-in-out infinite; }
+@keyframes uvodniPuls { 50% { transform: scale(.94); opacity: .75; } }
+/* The end of the first setup: a tick that draws itself and what they just set up. */
+.sve-spremno { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px 24px calc(env(safe-area-inset-bottom) + 32px); max-width: 520px; margin: 0 auto; animation: sheetPozadina .25s ease-out both; }
+.sve-spremno h1 { text-align: center; animation: vjezbaNaprijed .4s var(--ease-out) .55s backwards; }
+.sve-spremno-kvacica circle { fill: none; stroke: var(--primary); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .6s var(--ease-out) .1s forwards; transform: rotate(-90deg); transform-origin: center; }
+.sve-spremno-kvacica path { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .35s var(--ease-out) .55s forwards; }
+.sve-spremno-kvacica { animation: kontrolaPop .5s cubic-bezier(.3, 1.6, .5, 1) .5s both; }
+@keyframes crtaj { to { stroke-dashoffset: 0; } }
+.sve-spremno-popis { list-style: none; margin: 0; padding: 6px 18px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); animation: vjezbaNaprijed .4s var(--ease-out) .7s backwards; }
+.sve-spremno > p, .sve-spremno > .gumb { animation: vjezbaNaprijed .4s var(--ease-out) .85s backwards; }
+.sve-spremno-popis li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.sve-spremno-popis li + li { border-top: 1px solid var(--border); }
+.sve-spremno-popis span { color: var(--text2); }
+.sve-spremno-popis strong { text-align: right; }
+@media (prefers-reduced-motion: reduce) { .sve-spremno-kvacica circle, .sve-spremno-kvacica path { stroke-dashoffset: 0; } }
+.kostur { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: uvodniPuls 1.2s ease-in-out infinite; }
 .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; }
 .ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
@@ -79,7 +97,7 @@ p { margin: 0; text-wrap: pretty; }
 .cip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 
 .traka { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.traka > span { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+.traka > span { display: block; height: 100%; border-radius: 3px; background: var(--primary); transition: width .4s var(--ease-out); }
 
 .polje { display: flex; flex-direction: column; gap: 6px; }
 .polje > span { font-size: 13px; color: var(--text2); }

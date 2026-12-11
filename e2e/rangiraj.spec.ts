@@ -114,6 +114,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.mouse.up();
     expect(await imena()).toEqual([prije[1], prije[0], ...prije.slice(2)]);
     await page.getByRole('button', { name: 'Save and start' }).click();
+    // The setup ends on a short celebration that sums up the plan, shown once.
+    const kraj = page.getByRole('dialog', { name: /You're all set/ });
+    await expect(kraj).toContainText('First up');
+    await kraj.getByRole('button', { name: "Let's go" }).click();
+    await expect(kraj).toHaveCount(0);
     await expect(page.getByText("Today's workout")).toBeVisible();
     const plan = (await tablica(page, 'plan'))[0];
     expect.soft(plan.uredjen).toBe(true);
@@ -419,6 +424,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByLabel('Drop set at the end').check();
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
   await page.waitForURL('**/trening');
 
@@ -582,6 +588,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Build my plan' }).click();
   await page.getByRole('button', { name: 'Accept plan' }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
 

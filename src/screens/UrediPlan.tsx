@@ -102,7 +102,7 @@ export function UrediPlan() {
   async function spremi() {
     if (promijenjen) await spremiPlan(plan!, zamjene);
     setPromijenjen(false);
-    if (prvi) navigate('/', { replace: true });
+    if (prvi) navigate('/', { replace: true, state: { dobrodoslica: true } });
     else setSpremljeno(true);
   }
 

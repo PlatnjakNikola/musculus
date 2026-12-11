@@ -8,6 +8,7 @@ import { KakoSeRadi } from '../components/KakoSeRadi';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
+import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { br, mn, oznakaNapora, opisSerije, parseBroj, formatVrijeme } from '../lib/format';
@@ -205,7 +206,7 @@ export function Trening() {
     // Only the moment the rest reaches zero.
   }, [odmorPreostalo === 0]);
 
-  if (!t) return josUcitava ? null : <Navigate to="/" replace />;
+  if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
   // A day moved to the second place swaps and adds with that place's equipment.
   const mjesto = t.mjesto ?? p.profil.oprema;

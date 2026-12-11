@@ -11,9 +11,27 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>From mouse to gorilla</title>
+    <script>
+      // The theme the app last used, before the first paint, so a dark app never flashes white.
+      try {
+        var t = localStorage.getItem('tema-tamna');
+        var tamna = t === null ? matchMedia('(prefers-color-scheme: dark)').matches : t === '1';
+        document.documentElement.setAttribute('data-theme', tamna ? 'tamna' : 'svijetla');
+        if (tamna) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B1220');
+      } catch (e) {}
+    </script>
+    <style>
+      /* Shown the moment the app opens, until it has loaded; the app's own styles take over after. */
+      body { margin: 0; background: #F4F6FA; color: #0F1A2E; }
+      html[data-theme='tamna'] body { background: #0B1220; color: #EAF0FB; }
+      .uvodni { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font: 600 15px/1.3 system-ui, -apple-system, sans-serif; opacity: .9; }
+      .uvodni img { width: 72px; height: 72px; animation: uvodniPuls 1.4s ease-in-out infinite; }
+      @keyframes uvodniPuls { 50% { transform: scale(.94); opacity: .75; } }
+      @media (prefers-reduced-motion: reduce) { .uvodni img { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="uvodni" aria-busy="true"><img src="/favicon.svg" alt="" />From mouse to gorilla</div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

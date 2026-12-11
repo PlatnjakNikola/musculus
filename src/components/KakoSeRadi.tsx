@@ -16,7 +16,9 @@ export function KakoSeRadi({ vjezbaId }: { vjezbaId: string }) {
       vazi = false;
     };
   }, [vjezbaId]);
-  if (!u?.opis) return null;
+  // Something on screen at once while the descriptions load (a moment, the first time only).
+  if (!u) return <div className="stup" aria-busy="true" style={{ gap: 8 }}>{[92, 80, 86].map((w) => <span key={w} className="kostur" style={{ width: `${w}%` }} />)}</div>;
+  if (!u.opis) return null;
   return (
     <div className="stup" style={{ gap: 10 }}>
       <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
