@@ -1,11 +1,10 @@
 import { useRef, useState } from 'react';
 import { dodajMjerenje, spremiProfilIPlan, vratiKopiju } from '../akcije';
 import { Ikona } from '../components/Ikona';
-import { RankIcon } from '../components/RankIcon';
+import { Dobrodoslica } from '../components/Dobrodoslica';
 import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { procitajKopiju } from '../lib/kopija';
 import { SPLITOVI } from '../lib/plan';
-import { RANGOVI } from '../lib/rang';
 import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
 
 interface Odgovori {
@@ -79,18 +78,8 @@ export function PrvoPokretanje() {
 
   if (korak === -1) {
     return (
-      <main className="ekran" style={{ minHeight: '100dvh', justifyContent: 'center', gap: 24 }}>
-        <div className="red" style={{ gap: 4 }}>
-          {RANGOVI.map((r, i) => (
-            <span key={r} className="pop" style={{ animationDelay: `${0.1 + i * 0.08}s` }}><RankIcon rang={r} size={42} /></span>
-          ))}
-        </div>
-        <h1 style={{ fontSize: 36, lineHeight: 1.1 }}>Your journey from mouse to gorilla.</h1>
-        <p style={{ fontSize: 17, color: 'var(--text2)' }}>Train, earn points and climb from Bronze to Champion. Your rank is based on your bodyweight, sex and age, so it's fair for everyone.</p>
-        <p className="sporedno">Seven quick questions and you get your plan. All your data stays on this device.</p>
-        <button type="button" className="gumb glavni" onClick={() => setKorak(0)}>Start</button>
-        {/* On a new phone the backup brings everything back, so there is nothing to answer. */}
-        <button type="button" className="tekst-gumb" onClick={() => datotekaKopije.current?.click()}>Have a backup? Restore it</button>
+      <>
+        <Dobrodoslica onStart={() => setKorak(0)} onKopija={() => datotekaKopije.current?.click()} greska={greskaKopije} />
         <input ref={datotekaKopije} type="file" accept=".json,application/json" hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
@@ -101,8 +90,7 @@ export function PrvoPokretanje() {
             setGreskaKopije((greska as Error).message);
           }
         }} />
-        {greskaKopije && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greskaKopije}</p>}
-      </main>
+      </>
     );
   }
 

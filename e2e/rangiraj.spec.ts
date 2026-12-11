@@ -47,6 +47,13 @@ async function zavrsiSet(page: Page, naziv: string | RegExp = 'Finish set') {
   await page.getByRole('button', { name: naziv }).click();
 }
 
+// The quote of the day opens the app once per session. Most checks start past it; the last test turns it back on.
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => {
+    if (!localStorage.getItem('test-citat')) sessionStorage.setItem('citat-dana', '1');
+  });
+});
+
 /** The setup step that asks how sets are rated: nothing is picked for you. */
 async function ocjenjivanje(page: Page, naziv = 'By feel') {
   await expect(page.getByRole('heading', { name: 'How do you want to rate your sets?' })).toBeVisible();
@@ -218,7 +225,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     if (await page.getByText('New rank').count()) {
       const preuzeto = page.waitForEvent('download');
       await page.getByRole('button', { name: 'Share' }).click();
-      expect((await preuzeto).suggestedFilename()).toBe('gorila.png');
+      expect((await preuzeto).suggestedFilename()).toBe('musculus.png');
       await page.getByRole('button', { name: 'Continue' }).click();
     }
     await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
@@ -628,4 +635,16 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.getByRole('status').filter({ hasText: 'Plan saved.' })).toBeVisible();
   await page.goto('/plan');
   await expect(faze.getByLabel('This week is week')).toHaveValue('12');
+
+  // Opening the app starts with the quote of the day: a real author and source, then on into the app. Once per session.
+  await page.evaluate(() => { localStorage.setItem('test-citat', '1'); sessionStorage.removeItem('citat-dana'); });
+  await page.goto('/');
+  const citat = page.getByRole('dialog', { name: /Quote of the day/ });
+  await expect(citat.locator('.citat-autor strong')).not.toBeEmpty();
+  await expect(citat.locator('.citat-prijevod')).toContainText('In plain gym');
+  await citat.getByRole('button', { name: "Let's go" }).click();
+  await expect(citat).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(citat).toHaveCount(0);
 });

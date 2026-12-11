@@ -10,8 +10,9 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'From mouse to gorilla',
-        short_name: 'Gorila',
+        // Latin for muscle, literally "little mouse": where every gorilla starts.
+        name: 'Musculus',
+        short_name: 'Musculus',
         description: 'Workouts with ranks, points and badges',
         lang: 'en',
         theme_color: '#2257E8',

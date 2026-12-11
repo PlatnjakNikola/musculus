@@ -95,6 +95,8 @@ export interface Profil {
   splitBrojiOd?: string;
   /** A week off after eight weeks of training in a row; on unless turned off. */
   tjedanOdmora?: boolean;
+  /** A quote of the day when the app opens; on unless turned off. */
+  citatDana?: boolean;
   /** How sets are rated: quick feel (default), reps in reserve, or RPE. */
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
   /** Barbell weight for the plate calculator, kg. */

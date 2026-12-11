@@ -28,4 +28,4 @@ export function procitajKopiju(tekst: string): Kopija {
   return k as Kopija;
 }
 
-export const imeKopije = (datum = new Date()) => `gorila-backup-${datum.toISOString().slice(0, 10)}.json`;
+export const imeKopije = (datum = new Date()) => `musculus-backup-${datum.toISOString().slice(0, 10)}.json`;

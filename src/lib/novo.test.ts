@@ -312,3 +312,24 @@ describe('rating a set', () => {
     expect(naporSerije({})).toBeNull();
   });
 });
+
+describe('quote of the day', () => {
+  it('every quote has an author, a source and a gym line, with no long dashes', async () => {
+    const { CITATI } = await import('../data/citati');
+    expect(CITATI.length).toBeGreaterThanOrEqual(30);
+    for (const c of CITATI) {
+      for (const polje of [c.tekst, c.autor, c.izvor, c.prijevod]) {
+        expect(polje.trim().length, c.tekst).toBeGreaterThan(0);
+        expect(polje, c.tekst).not.toMatch(/[–—]/);
+      }
+    }
+    expect(new Set(CITATI.map((c) => c.tekst)).size).toBe(CITATI.length);
+  });
+  it('the same quote all day, the next one tomorrow', async () => {
+    const { CITATI, citatDana } = await import('../data/citati');
+    const jutro = citatDana(new Date(2026, 11, 11, 7, 0));
+    expect(citatDana(new Date(2026, 11, 11, 23, 59))).toBe(jutro);
+    const sutra = citatDana(new Date(2026, 11, 12, 0, 1));
+    expect(CITATI.indexOf(sutra)).toBe((CITATI.indexOf(jutro) + 1) % CITATI.length);
+  });
+});

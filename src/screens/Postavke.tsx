@@ -100,7 +100,7 @@ export function Postavke() {
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
       serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena && OCJENA_NAZIV[s.ocjena]
     })));
-    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `gorila-${new Date().toISOString().slice(0, 10)}.csv`);
+    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `musculus-${new Date().toISOString().slice(0, 10)}.csv`);
   }
 
   return (
@@ -218,6 +218,10 @@ export function Postavke() {
           <span className="stup" style={{ gap: 0 }}><span>Sound when rest ends</span><span className="sporedno mali">Two short beeps and a vibration (vibration doesn't work on iPhone)</span></span>
           <input type="checkbox" checked={prof.zvukOdmora !== false} onChange={(e) => azurirajProfil({ zvukOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
+        <label className="red razmak" style={{ minHeight: 48 }}>
+          <span className="stup" style={{ gap: 0 }}><span>Quote of the day</span><span className="sporedno mali">A short line from a philosopher when you open the app (never in the middle of a workout)</span></span>
+          <input type="checkbox" checked={prof.citatDana !== false} onChange={(e) => azurirajProfil({ citatDana: e.target.checked })} style={{ width: 22, height: 22 }} />
+        </label>
       </section>
 
       <section className="kartica" id="zagrijavanje">
@@ -322,7 +326,7 @@ export function Postavke() {
           <li>Videos open on YouTube and belong to their creators.</li>
         </ul>
       </section>
-      <p className="sporedno mali" style={{ textAlign: 'center' }}>From mouse to gorilla · your data stays on this device</p>
+      <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse" · your data stays on this device</p>
 
     </main>
   );

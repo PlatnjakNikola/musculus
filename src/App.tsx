@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { CitatDana } from './components/CitatDana';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { StanjeKontekst } from './kontekst';
@@ -54,6 +55,27 @@ export function App() {
   const p = podaci && podaci !== 'nema-profila' ? podaci : null;
   useTema(p?.profil.tema);
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
+  // Today's quote, decided once when the data is in: once per opening of the app, never on the very first launch
+  // and never when the app opens straight into a workout.
+  const citatOdluka = useRef<boolean | null>(null);
+  const [citatGotov, setCitatGotov] = useState(false);
+  if (citatOdluka.current === null && podaci) {
+    let vidjen = false;
+    try {
+      vidjen = sessionStorage.getItem('citat-dana') === '1';
+    } catch {
+      // Storage blocked: show it, it's only a quote.
+    }
+    citatOdluka.current = podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && !/^\/(trening|kraj)/.test(location.pathname);
+  }
+  function zatvoriCitat() {
+    try {
+      sessionStorage.setItem('citat-dana', '1');
+    } catch {
+      // Then it may come again after a reload; harmless.
+    }
+    setCitatGotov(true);
+  }
 
   if (podaci === null) return <Ucitavanje />;
   if (podaci === 'nema-profila' || !p || !pregled) {
@@ -64,6 +86,7 @@ export function App() {
     <StanjeKontekst.Provider value={{ p, pr: pregled }}>
       <BrowserRouter>
         <div className="app">
+          {citatOdluka.current && !citatGotov && <CitatDana onDalje={zatvoriCitat} />}
           <Routes>
             <Route path="/" element={<Danas />} />
             <Route path="/trening" element={<Trening />} />
