@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
 import { BOJA_RANGA, RankIcon } from './RankIcon';
 
 // The ring around the emblem: one flat segment per rank, in the rank's own colour once the sweep reaches it.
@@ -11,7 +12,7 @@ const ODSJECAK = OPSEG / RANGOVI.length - RAZMAK;
 const ZADNJI = RANGOVI.length - 1;
 // The climb: a short pause, then one smooth sweep that starts gently and lands softly on Champion.
 const KASNI = 500;
-const TRAJANJE = 4200;
+const TRAJANJE = 5000;
 // Ease-in-out on a sine: gentle at both ends without rushing the middle ranks.
 const glatko = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
 // How much of a segment the turn of the medal takes; it starts the moment the sweep hits the end of a segment.
@@ -79,6 +80,36 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
   const udarci = useRef<(SVGGElement | null)[]>([]);
   const trzaj = useRef<HTMLSpanElement>(null);
   const bljesak = useRef<HTMLSpanElement>(null);
+  // Sound: on where the browser allows it from the start, otherwise from the speaker button (which replays the climb).
+  const zvuk = useRef<ZvukPenjanja | null>(null);
+  const zvukUkljucen = useRef(false);
+  const [saZvukom, setSaZvukom] = useState(false);
+  const ispocetka = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    if (mirno) return;
+    const z = napraviZvukPenjanja();
+    zvuk.current = z;
+    void z?.ukljuci().then((ok) => {
+      if (ok && zvuk.current === z) { zvukUkljucen.current = true; setSaZvukom(true); }
+    });
+    return () => { z?.utisaj(); z?.zatvori(); zvuk.current = null; };
+  }, [mirno]);
+
+  async function prebaciZvuk() {
+    const z = zvuk.current;
+    if (!z) return;
+    if (zvukUkljucen.current) {
+      zvukUkljucen.current = false;
+      setSaZvukom(false);
+      z.utisaj();
+      return;
+    }
+    if (!(await z.ukljuci())) return;
+    zvukUkljucen.current = true;
+    setSaZvukom(true);
+    ispocetka.current();
+  }
 
   // Drawn frame by frame straight onto the elements (no re-render per frame). The ring fills in one sweep with a
   // spark at its tip; at each border between ranks the medal turns over like a real one (darker edge-on, its shadow
@@ -109,7 +140,6 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       if (broj.current) broj.current.textContent = `${rang + 1} of ${RANGOVI.length}`;
     };
     if (mirno) { postavi(1); return; }
-    postavi(0);
     // Restarts a CSS animation on an element (remove the class, let the browser notice, add it back).
     const ponovi = (el: Element | null | undefined, klasa: string) => {
       if (!el) return;
@@ -125,17 +155,35 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       const x = Math.min(1, Math.max(0, (t - pocetak - KASNI) / TRAJANJE));
       const p = glatko(x);
       postavi(p);
+      const z = zvukUkljucen.current ? zvuk.current : null;
+      if (z && x > 0 && udareno < UDARCI.length) {
+        const k = Math.min(ZADNJI, Math.floor(p * RANGOVI.length));
+        z.puni(k, p * RANGOVI.length - k);
+      }
       // Each segment the sweep has just filled: the hit at its end, and the medal takes the knock.
       while (udareno < UDARCI.length && p >= UDARCI[udareno].p) {
         ponovi(udarci.current[udareno], 'aktivan');
         ponovi(trzaj.current, UDARCI[udareno].zadnji ? 'veliki-trzaj' : 'trzaj');
         ponovi(bljesak.current, 'aktivan');
+        z?.udarac(udareno, UDARCI[udareno].zadnji);
         udareno += 1;
       }
       if (x < 1) id = requestAnimationFrame(okvir);
-      else setGotovo(true);
+      else { setGotovo(true); z?.utisaj(); }
     };
-    id = requestAnimationFrame(okvir);
+    // From the top: everything back to the start, then the climb again (also for the speaker button).
+    const pokreni = () => {
+      cancelAnimationFrame(id);
+      udareno = 0;
+      pocetak = 0;
+      for (const u of udarci.current) u?.classList.remove('aktivan');
+      trzaj.current?.classList.remove('trzaj', 'veliki-trzaj');
+      setGotovo(false);
+      postavi(0);
+      id = requestAnimationFrame(okvir);
+    };
+    ispocetka.current = pokreni;
+    pokreni();
     return () => cancelAnimationFrame(id);
   }, [mirno]);
 
@@ -152,8 +200,9 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       </header>
       <p className="dd-latinski"><span className="dd-rijec">mus·cu·lus</span> <i>Latin.</i> A muscle. Literally: a little mouse.</p>
 
-      <div className="dd-scena" aria-hidden="true">
-        <svg className="dd-prsten" viewBox="0 0 180 180">
+      {/* The stage is decoration, piece by piece, so the speaker button in it stays reachable. */}
+      <div className="dd-scena">
+        <svg className="dd-prsten" viewBox="0 0 180 180" aria-hidden="true">
           <defs>
             <mask id="dd-maska" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="180">
               <circle ref={maska} cx="90" cy="90" r={R} fill="none" stroke="#fff" strokeWidth="14" strokeDasharray={OPSEG}
@@ -190,10 +239,18 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
             <circle r="1.8" fill="#fff" />
           </g>
         </svg>
-        {gotovo && !mirno && <span className="dd-val" />}
-        <span ref={sjena} className="dd-sjena" />
-        <span ref={bljesak} className="dd-bljesak" />
-        <span ref={trzaj} className="dd-trzaj">
+        {gotovo && !mirno && <span className="dd-val" aria-hidden="true" />}
+        {!mirno && (
+          <button type="button" className="dd-zvuk" aria-pressed={saZvukom} aria-label={saZvukom ? 'Sound off' : 'Play with sound'} onClick={prebaciZvuk}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+              {saZvukom ? <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /> : <path d="M16 9.5l5 5M21 9.5l-5 5" />}
+            </svg>
+          </button>
+        )}
+        <span ref={sjena} className="dd-sjena" aria-hidden="true" />
+        <span ref={bljesak} className="dd-bljesak" aria-hidden="true" />
+        <span ref={trzaj} className="dd-trzaj" aria-hidden="true">
           <span className={`dd-grbovi${gotovo && !mirno ? ' prvak' : ''}`}>
             {RANGOVI.map((r, n) => (
               <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={100} /></span>
