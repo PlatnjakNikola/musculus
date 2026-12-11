@@ -14,25 +14,53 @@ const KASNI = 500;
 const TRAJANJE = 4200;
 // Ease-in-out on a sine: gentle at both ends without rushing the middle ranks.
 const glatko = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
-// How much of each segment the turn of the medal takes, centred on the border between two ranks.
-const OKRET = 0.32;
+// How much of a segment the turn of the medal takes; it starts the moment the sweep hits the end of a segment.
+const OKRET = 0.42;
 // Height of one rank name in the rolling counter.
 const RED = 20;
 const smooth = (q: number) => q * q * (3 - 2 * q);
 
-/** Where the climb is at sweep p: which rank shows, how far the medal has turned, and how far the name has rolled. */
+/**
+ * Where the sweep hits the end of each segment, like a bullet hitting a wall: a white flash and debris thrown back
+ * against the direction of the sweep. p is the point of the sweep (0 to 1) at the end of segment k.
+ */
+const UDARCI = RANGOVI.map((_, k) => {
+  const p = ((k + 1) * (ODSJECAK + RAZMAK) - RAZMAK / 2) / OPSEG;
+  const kut = p * 2 * Math.PI - Math.PI / 2;
+  // The sweep runs clockwise, so debris flies back the way it came and out to both sides.
+  const natrag = Math.atan2(-Math.cos(kut), Math.sin(kut));
+  const zadnji = k === RANGOVI.length - 1;
+  const slucaj = (i: number, n: number) => { const x = Math.sin((k + 1) * 97.13 + i * 41.7 + n * 13.3) * 43758.5453; return x - Math.floor(x); };
+  const krhotine = Array.from({ length: zadnji ? 18 : 12 }, (_, i) => {
+    const smjer = natrag + (slucaj(i, 1) - 0.5) * (zadnji ? Math.PI * 2 : Math.PI * 1.4);
+    const daleko = (zadnji ? 20 : 12) + slucaj(i, 2) * (zadnji ? 26 : 18);
+    return { dx: Math.cos(smjer) * daleko, dy: Math.sin(smjer) * daleko, r: 0.8 + slucaj(i, 3) * (zadnji ? 1.7 : 1.3), t: 300 + slucaj(i, 4) * 300, boja: slucaj(i, 5) < 0.25 ? BOJE[k] : '#fff' };
+  });
+  // Sparks: short streaks flying out along their own path, like the ones off a bullet hitting a wall.
+  const iskre = Array.from({ length: zadnji ? 9 : 6 }, (_, i) => {
+    const smjer = natrag + (slucaj(i + 50, 1) - 0.5) * (zadnji ? Math.PI * 2 : Math.PI * 1.1);
+    const daleko = (zadnji ? 22 : 15) + slucaj(i + 50, 2) * (zadnji ? 22 : 14);
+    return { dx: Math.cos(smjer) * daleko, dy: Math.sin(smjer) * daleko, duzina: 0.28 + slucaj(i + 50, 3) * 0.2, t: 220 + slucaj(i + 50, 4) * 160 };
+  });
+  return { p, x: 90 + R * Math.cos(kut), y: 90 + R * Math.sin(kut), zadnji, krhotine, iskre };
+});
+
+/**
+ * Where the climb is at sweep p: which rank shows, how far the medal has turned, and how far the name has rolled.
+ * The medal holds still through its segment; when the sweep hits the segment's end it is knocked over to the next.
+ */
 function stanje(p: number) {
-  const r = Math.min(ZADNJI, Math.max(0, p * RANGOVI.length - 0.5));
-  const k = Math.floor(r);
-  const d = r - (k + 0.5);
-  if (r >= ZADNJI) return { rang: ZADNJI, kut: 0, kotrlja: ZADNJI };
-  if (Math.abs(d) < OKRET) {
-    const q = smooth((d + OKRET) / (2 * OKRET));
-    // First half: the old medal turns edge-on; second half: the next one turns in from the other side.
-    return q < 0.5 ? { rang: k, kut: q * 180, kotrlja: k + q } : { rang: k + 1, kut: (q - 1) * 180, kotrlja: k + q };
+  const r = p * RANGOVI.length;
+  const k = Math.floor(r) - 1;
+  if (k < 0) return { rang: 0, kut: 0, kotrlja: 0 };
+  if (k >= ZADNJI) return { rang: ZADNJI, kut: 0, kotrlja: ZADNJI };
+  const e = r - (k + 1);
+  if (e < OKRET) {
+    // Quick off the hit, easing as it lands: the old medal turns edge-on, then the next turns in from the other side.
+    const q = 1 - (1 - e / OKRET) ** 2;
+    return q < 0.5 ? { rang: k, kut: q * 180, kotrlja: k + smooth(q) } : { rang: k + 1, kut: (q - 1) * 180, kotrlja: k + smooth(q) };
   }
-  const rang = d < 0 ? k : k + 1;
-  return { rang, kut: 0, kotrlja: rang };
+  return { rang: k + 1, kut: 0, kotrlja: k + 1 };
 }
 
 /**
@@ -48,6 +76,9 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
   const sjena = useRef<HTMLSpanElement>(null);
   const imena = useRef<HTMLSpanElement>(null);
   const broj = useRef<HTMLSpanElement>(null);
+  const udarci = useRef<(SVGGElement | null)[]>([]);
+  const trzaj = useRef<HTMLSpanElement>(null);
+  const bljesak = useRef<HTMLSpanElement>(null);
 
   // Drawn frame by frame straight onto the elements (no re-render per frame). The ring fills in one sweep with a
   // spark at its tip; at each border between ranks the medal turns over like a real one (darker edge-on, its shadow
@@ -79,12 +110,28 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
     };
     if (mirno) { postavi(1); return; }
     postavi(0);
+    // Restarts a CSS animation on an element (remove the class, let the browser notice, add it back).
+    const ponovi = (el: Element | null | undefined, klasa: string) => {
+      if (!el) return;
+      el.classList.remove(klasa);
+      void (el as HTMLElement).getBoundingClientRect();
+      el.classList.add(klasa);
+    };
+    let udareno = 0;
     let pocetak = 0;
     let id = 0;
     const okvir = (t: number) => {
       if (!pocetak) pocetak = t;
       const x = Math.min(1, Math.max(0, (t - pocetak - KASNI) / TRAJANJE));
-      postavi(glatko(x));
+      const p = glatko(x);
+      postavi(p);
+      // Each segment the sweep has just filled: the hit at its end, and the medal takes the knock.
+      while (udareno < UDARCI.length && p >= UDARCI[udareno].p) {
+        ponovi(udarci.current[udareno], 'aktivan');
+        ponovi(trzaj.current, UDARCI[udareno].zadnji ? 'veliki-trzaj' : 'trzaj');
+        ponovi(bljesak.current, 'aktivan');
+        udareno += 1;
+      }
       if (x < 1) id = requestAnimationFrame(okvir);
       else setGotovo(true);
     };
@@ -123,6 +170,19 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
               ))}
             </g>
           ))}
+          {UDARCI.map((u, k) => (
+            <g key={k} ref={(el) => { udarci.current[k] = el; }} className={`dd-udar${u.zadnji ? ' zadnji' : ''}`} transform={`translate(${u.x.toFixed(2)} ${u.y.toFixed(2)})`} style={{ color: BOJE[k] }}>
+              <g className="dd-udar-bljesak"><circle className="dd-sjaj-udarca" r={u.zadnji ? 9 : 7} fill="#fff" filter="url(#dd-mekano)" /><circle r={u.zadnji ? 4 : 3} fill="#fff" /></g>
+              {u.iskre.map((c, i) => (
+                <line key={`i${i}`} className="dd-iskra-udarca" x1="0" y1="0" x2={(c.dx * c.duzina).toFixed(1)} y2={(c.dy * c.duzina).toFixed(1)}
+                  style={{ '--dx': c.dx.toFixed(1), '--dy': c.dy.toFixed(1), '--t': `${Math.round(c.t)}ms` } as CSSProperties} />
+              ))}
+              {u.krhotine.map((c, i) => (
+                <circle key={i} className={`dd-krhotina${c.boja === '#fff' ? ' bijela' : ''}`} r={c.r.toFixed(2)} fill={c.boja}
+                  style={{ '--dx': c.dx.toFixed(1), '--dy': c.dy.toFixed(1), '--t': `${Math.round(c.t)}ms` } as CSSProperties} />
+              ))}
+            </g>
+          ))}
           {/* The spark at the tip of the sweep, in the colour of the rank it is crossing. */}
           <g ref={vrh} style={{ opacity: 0 }}>
             <circle r="6.5" fill="currentColor" filter="url(#dd-mekano)" />
@@ -132,10 +192,13 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
         </svg>
         {gotovo && !mirno && <span className="dd-val" />}
         <span ref={sjena} className="dd-sjena" />
-        <span className={`dd-grbovi${gotovo && !mirno ? ' prvak' : ''}`}>
-          {RANGOVI.map((r, n) => (
-            <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={100} /></span>
-          ))}
+        <span ref={bljesak} className="dd-bljesak" />
+        <span ref={trzaj} className="dd-trzaj">
+          <span className={`dd-grbovi${gotovo && !mirno ? ' prvak' : ''}`}>
+            {RANGOVI.map((r, n) => (
+              <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={100} /></span>
+            ))}
+          </span>
         </span>
       </div>
       <div className="dd-rang" aria-hidden="true">

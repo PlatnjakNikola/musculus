@@ -322,6 +322,29 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 /* A soft shadow under the medal; it narrows as the medal turns edge-on. */
 .dd-sjena { align-self: end; width: 70px; height: 10px; margin-bottom: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); will-change: transform; }
 :root[data-theme='tamna'] .dd-sjena { background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
+/* The hit at the end of each segment: a white flash and debris thrown back, then gone. */
+.dd-udar-bljesak, .dd-krhotina, .dd-iskra-udarca { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.dd-iskra-udarca { stroke: #fff; stroke-width: 1.3; stroke-linecap: round; }
+:root:not([data-theme='tamna']) .dd-iskra-udarca { stroke: currentColor; }
+.dd-udar.aktivan .dd-iskra-udarca { animation: ddIskraUdarca var(--t) cubic-bezier(.1, .8, .3, 1) both; }
+@keyframes ddIskraUdarca { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(calc(var(--dx) * .8px), calc(var(--dy) * .8px)); } }
+.dd-udar.aktivan .dd-udar-bljesak { animation: ddUdarBljesak .34s cubic-bezier(.2, .8, .3, 1) both; }
+.dd-udar.zadnji.aktivan .dd-udar-bljesak { animation-duration: .5s; }
+@keyframes ddUdarBljesak { 0% { opacity: 1; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(2.6); } }
+.dd-udar.aktivan .dd-krhotina { animation: ddKrhotina var(--t) cubic-bezier(.12, .75, .3, 1) both; }
+@keyframes ddKrhotina { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px)) scale(.35); } }
+/* On paper white would vanish: there the glow and the white debris take the colour of the rank. */
+:root:not([data-theme='tamna']) .dd-krhotina.bijela, :root:not([data-theme='tamna']) .dd-sjaj-udarca { fill: currentColor; }
+/* The medal takes the knock: a short jolt, and a white flash behind it. */
+.dd-trzaj { display: grid; place-items: center; }
+.dd-trzaj.trzaj { animation: ddTrzaj .38s cubic-bezier(.3, .7, .4, 1) both; }
+.dd-trzaj.veliki-trzaj { animation: ddTrzaj .55s cubic-bezier(.3, .7, .4, 1) both; }
+@keyframes ddTrzaj { 0% { transform: none; } 15% { transform: translate(-3px, 1.5px) scale(1.09); } 35% { transform: translate(2.5px, -1px) scale(1.04); } 58% { transform: translate(-1px, .5px) scale(1.015); } 100% { transform: none; } }
+.dd-bljesak { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); opacity: 0; pointer-events: none; }
+.dd-bljesak.aktivan { animation: ddBljesakGrba .36s ease-out both; }
+@keyframes ddBljesakGrba { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .55; } 100% { opacity: 0; transform: scale(1.15); } }
+:root[data-theme='tamna'] .dd-bljesak.aktivan { animation-name: ddBljesakGrbaTamno; }
+@keyframes ddBljesakGrbaTamno { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .35; } 100% { opacity: 0; transform: scale(1.15); } }
 /* After the climb, Champion settles with one soft bounce. */
 .dd-grbovi.prvak { animation: ddSlijeganje .8s cubic-bezier(.3, 1.6, .4, 1) both; }
 @keyframes ddSlijeganje { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
