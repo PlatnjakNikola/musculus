@@ -317,16 +317,21 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dd-scena > * { grid-area: 1 / 1; }
 .dd-prsten { width: 100%; height: 100%; animation: ddUp .6s ease .3s both; }
 .dd-prsten-unutra { stroke: currentColor; stroke-opacity: .14; stroke-width: 1.5; stroke-dasharray: 2 5; }
-.dd-grbovi { display: grid; place-items: center; }
-.dd-grbovi > .dd-grb { grid-area: 1 / 1; will-change: opacity, transform; }
+.dd-grbovi { display: grid; place-items: center; perspective: 520px; }
+.dd-grbovi > .dd-grb { grid-area: 1 / 1; will-change: transform, opacity, filter; backface-visibility: hidden; }
+/* A soft shadow under the medal; it narrows as the medal turns edge-on. */
+.dd-sjena { align-self: end; width: 70px; height: 10px; margin-bottom: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); will-change: transform; }
+:root[data-theme='tamna'] .dd-sjena { background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
 /* After the climb, Champion settles with one soft bounce. */
-.dd-grbovi.prvak { animation: ddSlijeganje .7s cubic-bezier(.3, 1.6, .4, 1) both; }
+.dd-grbovi.prvak { animation: ddSlijeganje .8s cubic-bezier(.3, 1.6, .4, 1) both; }
 @keyframes ddSlijeganje { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
 .dd-val { width: 152px; height: 152px; border-radius: 50%; border: 2px solid var(--c-zar); animation: ddVal 1s cubic-bezier(.1, .7, .2, 1) both; }
 @keyframes ddVal { from { transform: scale(.7); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
-.dd-rang { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-top: 4px; height: 20px; font: 400 16px/1 Anton, Impact, sans-serif; letter-spacing: .24em; text-transform: uppercase; }
-.dd-rang-imena { display: inline-grid; justify-items: center; }
-.dd-rang-imena > span { grid-area: 1 / 1; will-change: opacity, transform; }
+.dd-rang { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; height: 20px; font: 400 16px/1 Anton, Impact, sans-serif; letter-spacing: .24em; text-transform: uppercase; }
+/* The rank name rolls like a counter: one line visible, the others above and below, softly faded at the edges. */
+.dd-rang-okno { display: inline-block; height: 20px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
+.dd-rang-imena { display: flex; flex-direction: column; align-items: center; will-change: transform; }
+.dd-rang-imena > span { display: block; height: 20px; line-height: 20px; }
 .dd-rang-br { font: 500 11px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: none; color: var(--c-tinta2); font-variant-numeric: tabular-nums; }
 
 .dd-naslov { margin: auto 0 0; padding-top: 24px; display: flex; flex-direction: column; font: 400 clamp(44px, 14.6vw, 70px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
