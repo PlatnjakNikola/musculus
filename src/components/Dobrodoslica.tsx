@@ -1,13 +1,19 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import { BOJA_RANGA, RankIcon } from './RankIcon';
 
-// The ring around the emblem: one flat segment per rank, in the rank's own colour once it is reached.
+// The ring around the emblem: one flat segment per rank, in the rank's own colour once the sweep reaches it.
 const BOJE = ['#CD8550', '#B9C3D0', '#F2C230', '#66CDD6', '#2DBE7E', '#8B79FF', '#E0384F'];
 const R = 76;
 const OPSEG = 2 * Math.PI * R;
 const RAZMAK = 8;
 const ODSJECAK = OPSEG / RANGOVI.length - RAZMAK;
+const ZADNJI = RANGOVI.length - 1;
+// The climb: a short pause, then one smooth sweep that starts gently and lands softly on Champion.
+const KASNI = 450;
+const TRAJANJE = 3000;
+// Ease-in-out on a sine: gentle at both ends without rushing the middle ranks.
+const glatko = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
 
 /**
  * The very first screen, in the app's paper, ink and ember: what the name means, a big emblem climbing the seven
@@ -15,25 +21,45 @@ const ODSJECAK = OPSEG / RANGOVI.length - RAZMAK;
  */
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [i, setI] = useState(mirno ? RANGOVI.length - 1 : 0);
+  const [gotovo, setGotovo] = useState(mirno);
+  const maska = useRef<SVGCircleElement>(null);
+  const grbovi = useRef<(HTMLSpanElement | null)[]>([]);
+  const imena = useRef<(HTMLSpanElement | null)[]>([]);
+  const broj = useRef<HTMLSpanElement>(null);
 
+  // Drawn frame by frame straight onto the elements (no re-render per frame): the ring fills in one sweep, and each
+  // emblem and rank name fades and grows into the next one as the sweep crosses its segment.
   useEffect(() => {
-    if (mirno) return;
-    let n = 0;
-    let t: number;
-    const korak = () => {
-      n += 1;
-      setI(n);
-      // Each rank a little slower than the last, so the climb lands on Champion with weight.
-      if (n < RANGOVI.length - 1) t = window.setTimeout(korak, 190 + n * 40);
+    const postavi = (p: number) => {
+      maska.current?.style.setProperty('stroke-dashoffset', String(OPSEG * (1 - p)));
+      const r = Math.min(ZADNJI, Math.max(0, p * RANGOVI.length - 0.5));
+      for (let k = 0; k <= ZADNJI; k++) {
+        const o = Math.max(0, 1 - Math.abs(r - k));
+        const g = grbovi.current[k];
+        if (g) { g.style.opacity = String(o); g.style.transform = `scale(${0.82 + 0.18 * o})`; }
+        const n = imena.current[k];
+        // Names hand over faster than the emblems, so two words never sit on top of each other for long.
+        if (n) { n.style.opacity = String(Math.max(0, 1 - Math.abs(r - k) * 2)); n.style.transform = `translateY(${(k - r) * 10}px)`; }
+      }
+      if (broj.current) broj.current.textContent = `${Math.round(r) + 1} of ${RANGOVI.length}`;
     };
-    t = window.setTimeout(korak, 600);
-    return () => clearTimeout(t);
+    if (mirno) { postavi(1); return; }
+    postavi(0);
+    let pocetak = 0;
+    let id = 0;
+    const okvir = (t: number) => {
+      if (!pocetak) pocetak = t;
+      const x = Math.min(1, Math.max(0, (t - pocetak - KASNI) / TRAJANJE));
+      postavi(glatko(x));
+      if (x < 1) id = requestAnimationFrame(okvir);
+      else setGotovo(true);
+    };
+    id = requestAnimationFrame(okvir);
+    return () => cancelAnimationFrame(id);
   }, [mirno]);
 
-  const rang = RANGOVI[i];
-  const prvak = i === RANGOVI.length - 1;
   const k = (n: number) => ({ '--k': n }) as CSSProperties;
+  const pocetno = (n: number) => ({ opacity: n === (mirno ? ZADNJI : 0) ? 1 : 0 });
 
   return (
     <main className="dd">
@@ -47,19 +73,36 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
 
       <div className="dd-scena" aria-hidden="true">
         <svg className="dd-prsten" viewBox="0 0 180 180">
+          <defs>
+            <mask id="dd-maska" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="180">
+              <circle ref={maska} cx="90" cy="90" r={R} fill="none" stroke="#fff" strokeWidth="14" strokeDasharray={OPSEG}
+                strokeDashoffset={mirno ? 0 : OPSEG} transform="rotate(-90 90 90)" />
+            </mask>
+          </defs>
           <circle cx="90" cy="90" r="60" fill="none" className="dd-prsten-unutra" />
-          {RANGOVI.map((r, n) => (
-            <circle key={r} cx="90" cy="90" r={R} fill="none" stroke={n <= i ? BOJE[n] : 'currentColor'} strokeOpacity={n <= i ? 1 : 0.12} strokeWidth="7"
-              strokeDasharray={`${ODSJECAK} ${OPSEG - ODSJECAK}`} strokeDashoffset={-(n * (ODSJECAK + RAZMAK)) + OPSEG / 4 - RAZMAK / 2}
-              style={{ transition: 'stroke .2s ease, stroke-opacity .2s ease' }} />
+          {[false, true].map((upaljen) => (
+            <g key={String(upaljen)} mask={upaljen ? 'url(#dd-maska)' : undefined}>
+              {RANGOVI.map((r, n) => (
+                <circle key={r} cx="90" cy="90" r={R} fill="none" stroke={upaljen ? BOJE[n] : 'currentColor'} strokeOpacity={upaljen ? 1 : 0.12} strokeWidth="7"
+                  strokeDasharray={`${ODSJECAK} ${OPSEG - ODSJECAK}`} strokeDashoffset={-(n * (ODSJECAK + RAZMAK)) + OPSEG / 4 - RAZMAK / 2} />
+              ))}
+            </g>
           ))}
         </svg>
-        {prvak && !mirno && <span className="dd-val" />}
-        <span key={rang} className={`dd-grb${prvak ? ' prvak' : ''}`}><RankIcon rang={rang} size={100} /></span>
+        {gotovo && !mirno && <span className="dd-val" />}
+        <span className={`dd-grbovi${gotovo && !mirno ? ' prvak' : ''}`}>
+          {RANGOVI.map((r, n) => (
+            <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={100} /></span>
+          ))}
+        </span>
       </div>
       <div className="dd-rang" aria-hidden="true">
-        <span key={rang} className="dd-rang-ime" style={{ color: BOJA_RANGA[rang] }}>{RANG_NAZIVI[rang]}</span>
-        <span className="dd-rang-br">{i + 1} of {RANGOVI.length}</span>
+        <span className="dd-rang-imena">
+          {RANGOVI.map((r, n) => (
+            <span key={r} ref={(el) => { imena.current[n] = el; }} style={{ ...pocetno(n), color: BOJA_RANGA[r] }}>{RANG_NAZIVI[r]}</span>
+          ))}
+        </span>
+        <span ref={broj} className="dd-rang-br">{mirno ? RANGOVI.length : 1} of {RANGOVI.length}</span>
       </div>
 
       <h1 className="dd-naslov">
