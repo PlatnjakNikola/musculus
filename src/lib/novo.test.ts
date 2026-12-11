@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { misicVjezbe, VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
-import { kilazaIzPostotka, mjestoUPlanu, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
+import { kilazaIzPostotka, mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
 import { ploceZaKilazu } from './ploce';
 import { planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
@@ -103,6 +103,26 @@ describe('phases, waves and percentages', () => {
     expect([deload.tjedan, deload.faza?.naziv]).toEqual([4, 'Deload']);
     expect(mjestoUPlanu({ faze: blokovi, pocetak }, new Date('2027-01-05')).faza?.naziv).toBe('Build');
     expect(mjestoUPlanu({ pocetak }, new Date('2027-01-05')).faza).toBeNull();
+  });
+  it('"this week is week 12" lines the phases up from a Monday, rest weeks not counted', () => {
+    // Nikola's own plan: foundation 4, build 6, strength and size 6, deload 1, cut 6. Friday 11 Dec 2026 is week 12.
+    const faze = [
+      { naziv: 'Foundation', tjedana: 4 }, { naziv: 'Build', tjedana: 6 }, { naziv: 'Strength and size', tjedana: 6 },
+      { naziv: 'Deload', tjedana: 1, serije: 0.5 }, { naziv: 'Cut', tjedana: 6 }
+    ];
+    const sada = new Date(2026, 11, 11, 9, 30);
+    const pocetak = pocetakZaTjedan(12, sada);
+    expect(new Date(pocetak).getDay()).toBe(1);
+    const m = mjestoUPlanu({ faze, pocetak }, sada);
+    expect([m.tjedan, m.faza?.naziv, m.tjedanFaze]).toEqual([12, 'Strength and size', 2]);
+    expect(mjestoUPlanu({ faze, pocetak }, new Date(2027, 0, 13)).faza?.naziv).toBe('Deload');
+    expect(mjestoUPlanu({ faze, pocetak }, new Date(2027, 0, 18)).faza?.naziv).toBe('Cut');
+    // A rest week in between: the start moves a week further back and this is still week 12.
+    const odmor = ['2026-11-16'];
+    const s2 = pocetakZaTjedan(12, sada, odmor);
+    expect(mjestoUPlanu({ faze, pocetak: s2 }, sada, odmor).tjedan).toBe(12);
+    expect(new Date(s2).getTime()).toBeLessThan(new Date(pocetak).getTime());
+    expect(mjestoUPlanu({ faze, pocetak: pocetakZaTjedan(1, sada) }, sada).tjedan).toBe(1);
   });
   it('a deload halves the sets, a wave sets each set and its reps', () => {
     expect(vjezbaUTjednu({ vjezbaId: 'bench', serije: 4, repMin: 6, repMax: 8 }, 4, blokovi[1]).serije).toBe(2);

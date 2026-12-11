@@ -614,4 +614,17 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.getByText(/\d of 3 · streak/)).toBeVisible();
   expect((await tablica(page, 'profil'))[0].daniTjedno).toBe(3);
   expect((await tablica(page, 'plan'))[0].splitId).toBe('fb3');
+
+  // Phases of a plan already some weeks in, set by hand: drop the first deload and say this is week 12.
+  await page.goto('/plan');
+  const faze = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Weeks and phases' }) });
+  await faze.getByRole('group', { name: 'Phase layout' }).getByRole('button', { name: 'Foundation, build, strength, cut' }).click();
+  await faze.getByRole('button', { name: 'Remove Deload' }).first().click();
+  await upisi(faze.getByLabel('This week is week'), '12');
+  await expect(faze).toContainText('Week 12 · Strength and size');
+  await expect(faze.getByText('Weeks 11 to 16 · this week')).toBeVisible();
+  await expect(faze.getByText('Turn it off in Settings', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await page.goto('/plan');
+  await expect(faze.getByLabel('This week is week')).toHaveValue('12');
 });

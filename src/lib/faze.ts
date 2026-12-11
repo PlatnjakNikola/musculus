@@ -1,5 +1,5 @@
 import type { Faza, Plan, PlanVjezba } from '../types';
-import { kljucTjedna } from './vrijeme';
+import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
 
 export interface MjestoUPlanu {
   /** Week of the plan, from 1, counting on through repeats. */
@@ -28,6 +28,21 @@ export function mjestoUPlanu(plan: Pick<Plan, 'faze' | 'pocetak'>, sada = new Da
     prijeFaze += faza.tjedana;
   }
   return { tjedan, tjedanCiklusa: uCiklusu + 1, ukupnoCiklus: ukupno, faza: null, tjedanFaze: 1 };
+}
+
+/**
+ * The plan's start that makes this week the given week: a Monday, so weeks turn over with the calendar.
+ * Rest weeks in between do not count, so each one moves the start a week further back.
+ */
+export function pocetakZaTjedan(tjedan: number, sada = new Date(), tjedniOdmora: string[] = []): string {
+  const ovaj = pocetakTjedna(sada);
+  let unatrag = tjedan - 1;
+  for (let i = 0; i < 60; i++) {
+    const n = mjestoUPlanu({ pocetak: dodajDane(ovaj, -7 * unatrag).toISOString() }, sada, tjedniOdmora).tjedan;
+    if (n >= tjedan) break;
+    unatrag += tjedan - n;
+  }
+  return dodajDane(ovaj, -7 * unatrag).toISOString();
 }
 
 /**

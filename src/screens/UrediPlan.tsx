@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { postaviMaks, spremiPlan } from '../akcije';
-import { mjestoUPlanu, PREDLOSCI_FAZA } from '../lib/faze';
+import { mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA } from '../lib/faze';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
@@ -165,7 +165,7 @@ export function UrediPlan() {
       <Link to="/programi" className="gumb mekan">Browse the program library</Link>
 
       <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); setSpremljeno(false); }}
-        onIspocetka={() => { setPlan({ ...plan, pocetak: new Date().toISOString() }); setPromijenjen(true); setSpremljeno(false); }} />
+        onTjedan={(pocetak) => { setPlan({ ...plan, pocetak }); setPromijenjen(true); setSpremljeno(false); }} />
 
       {dani.map(([k, d]) => (
         <section key={String(k)} className="kartica" style={{ gap: 6 }}>
@@ -354,11 +354,15 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
 }
 
 /** Weeks and phases: a ready layout or your own blocks, each with a length, a set multiplier and an effort target. */
-function Faze({ faze, plan, onPromijeni, onIspocetka }: { faze: Faza[]; plan: Plan; onPromijeni: (f: Faza[]) => void; onIspocetka: () => void }) {
-  const { pr } = useStanje();
+function Faze({ faze, plan, onPromijeni, onTjedan }: { faze: Faza[]; plan: Plan; onPromijeni: (f: Faza[]) => void; onTjedan: (pocetak: string) => void }) {
+  const { p, pr } = useStanje();
   const gdje = mjestoUPlanu(plan, new Date(), pr.odmor.tjedniOdmora);
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   const promijeni = (i: number, f: Partial<Faza>) => onPromijeni(faze.map((x, j) => (j === i ? { ...x, ...f } : x)));
+  // While typing, the box keeps what was typed; otherwise it shows the week the plan is on.
+  const [tjedanUnos, setTjedanUnos] = useState<string | null>(null);
+  const imaDeload = faze.some((f) => f.tjedana > 0 && (f.serije ?? 1) < 1);
+  let prije = 0;
   return (
     <section className="kartica" style={{ gap: 10 }}>
       <div className="red razmak">
@@ -370,26 +374,46 @@ function Faze({ faze, plan, onPromijeni, onIspocetka }: { faze: Faza[]; plan: Pl
           <button key={pr.id} type="button" className="cip" title={pr.opis} aria-pressed={JSON.stringify(pr.faze) === JSON.stringify(faze)} onClick={() => onPromijeni(pr.faze.map((f) => ({ ...f })))}>{pr.naziv}</button>
         ))}
       </div>
-      {faze.map((f, i) => (
+      {faze.map((f, i) => {
+        const od = prije + 1;
+        prije += f.tjedana;
+        const sada = f.tjedana > 0 && gdje.tjedanCiklusa >= od && gdje.tjedanCiklusa <= prije;
+        return (
         <div key={i} className="stup" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-          <div className="red" style={{ gap: 8 }}>
-            <label className="polje" style={{ flex: 2 }}><span>Phase</span><input value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
-            <label className="polje" style={{ flex: 1 }}><span>Weeks</span><input inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
-            <label className="polje" style={{ flex: 1 }}><span>Sets %</span><input inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
-          </div>
+          <span className="sporedno mali" style={sada ? { color: 'var(--primary)', fontWeight: 600 } : undefined}>
+            {f.tjedana ? (f.tjedana === 1 ? `Week ${od}` : `Weeks ${od} to ${prije}`) : 'No weeks yet'}{sada ? ' · this week' : ''}
+          </span>
+          {/* Name and delete, then the numbers side by side, then the effort: fits a narrow phone without anything cut off. */}
           <div className="red" style={{ gap: 8, alignItems: 'flex-end' }}>
-            <label className="polje" style={{ flex: 1 }}><span>Effort</span><input value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
             <button type="button" className="ikona-gumb" aria-label={`Remove ${f.naziv}`} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
           </div>
+          <div className="red" style={{ gap: 8 }}>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Weeks</span><input inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Sets %</span><input inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
+          </div>
+          <label className="polje"><span>Effort</span><input value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
         </div>
-      ))}
+        );
+      })}
       <div className="red razmak">
         <button type="button" className="tekst-gumb red" style={{ gap: 4 }} onClick={() => onPromijeni([...faze, { naziv: faze.length ? 'Deload' : 'Build', tjedana: faze.length ? 1 : 4, ...(faze.length ? { serije: 0.5 } : {}) }])}>
           <Ikona ime="plus" velicina={16} />Add phase
         </button>
-        <button type="button" className="tekst-gumb" onClick={onIspocetka}>Start from week 1</button>
       </div>
+      {/* Already some weeks into a plan (on paper, or with a coach)? Say which week this is and the phases line up. */}
+      <label className="polje"><span>This week is week</span>
+        <input inputMode="numeric" value={tjedanUnos ?? String(gdje.tjedan)} onBlur={() => setTjedanUnos(null)} onChange={(e) => {
+          const s = e.target.value.replace(/\D/g, '').slice(0, 3);
+          setTjedanUnos(s);
+          const n = Number(s);
+          if (n >= 1 && n <= 200) onTjedan(pocetakZaTjedan(n, new Date(), pr.odmor.tjedniOdmora));
+        }} />
+      </label>
       <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'No phases: every week is the same and the weights climb with progression.'}</span>
+      {imaDeload && p.profil.tjedanOdmora !== false && (
+        <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke">Turn it off in Settings</Link> if you go by the phases.</span>
+      )}
     </section>
   );
 }
