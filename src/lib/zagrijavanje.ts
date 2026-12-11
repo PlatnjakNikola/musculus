@@ -1,4 +1,3 @@
-import type { Vjezba } from '../types';
 
 export interface ZagrijavajucaSerija {
   kg: number;
@@ -33,9 +32,3 @@ export function zagrijavajuce(radnaKg: number, korak: number, najmanje = korak):
   }
   return serije;
 }
-
-/**
- * Every compound lift with weight (bench, every squat, deadlifts, presses, rows, leg press) gets its warm-up sets
- * before the first working set, every time, even when an earlier lift already worked the same muscles.
- */
-export const obaveznoZagrijavanje = (v: Vjezba): boolean => !!v.standard && v.tip === 'kg';

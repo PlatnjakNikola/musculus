@@ -19,7 +19,7 @@ import { ploceZaKilazu } from '../lib/ploce';
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
-import { obaveznoZagrijavanje, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
+import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
@@ -64,6 +64,11 @@ interface Unos { kg: string; rep: string; sek: string; pomoc: string }
 const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number } | null): Unos => ({
   kg: br(s?.kg, 2), rep: s?.ponavljanja ? String(s.ponavljanja) : '', sek: s?.sekunde ? String(s.sekunde) : '', pomoc: br(s?.pomoc, 2)
 });
+/**
+ * A new set starts with empty weight and reps: the suggestion (today's last set, the progression or a
+ * percentage) only shows in grey, so every set is typed in on purpose. Assistance is a machine setting, so it carries over.
+ */
+const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
 export function Trening() {
   const { p, pr } = useStanje();
@@ -74,6 +79,7 @@ export function Trening() {
   const sada = useSat();
   const [idx, setIdx] = useState(0);
   const [unos, setUnos] = useState<Unos>(unosIz());
+  const [naslov, setNaslov] = useState<Unos>(unosIz());
   const [zag, setZag] = useState(false);
   // Warm-up and mobility just ticked: the card shows it for a moment, then folds away.
   const [pripremaSkuplja, setPripremaSkuplja] = useState(false);
@@ -145,7 +151,7 @@ export function Trening() {
   const prviPut = !!t && t.vjezbe.length > 0 && !p.serije.some((s) => s.treningId !== t.id && t.vjezbe.some((x) => x.vjezbaId === s.vjezbaId));
   // Drop sets are lighter on purpose, so they never move the progression.
   const savjet = v && pv ? prijedlog(v, pv, prosliNormalne) : null;
-  /** A new set starts from today's last working set, or from the suggestion based on last time. */
+  /** The suggestion for a new set: today's last working set, or the progression from last time. */
   const pocetniUnos = () => {
     const c = ciljReda(normalne.length);
     // A percentage gives the weight; an all-out set leaves the reps to be typed.
@@ -153,22 +159,20 @@ export function Trening() {
     return unosIz(normalne.at(-1) ?? savjet);
   };
 
-  // Compound lifts need warm-up sets before the first working set, worked out from today's working weight
-  // (last time's suggestion, the percentage of 1RM, or what was typed in). They come first, one tap each.
-  const obavezno = !!v && normalne.length === 0 && obaveznoZagrijavanje(v);
-  const radnaKg = parseBroj(unos.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
+  // Warm-up sets are never added on their own (often the muscles are already warm). Ticking "Warm-up set"
+  // makes one by hand; "Add warm-up sets" works out a ramp from today's working weight, finished one tap at a time.
+  const radnaKg = parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
   const najlaksaKg = v ? (v.oprema === 'sipka' ? p.profil.sipka ?? 20 : korak(v)) : 0;
-  const zagRedovi = obavezno
-    ? (radnaKg ? zagrijavajuce(radnaKg, korak(v!), najlaksaKg) : []).slice(serijeVjezbe.filter((s) => s.zagrijavanje).length)
-    : zagPlan;
-  const naZagrijavanju = obavezno && zagRedovi.length > 0 && !uredi && !zag;
+  const zagRedovi = zagPlan;
+  const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
 
   // Moving to another exercise (or swapping it) starts fresh.
   useEffect(() => {
-    setUnos(pocetniUnos());
+    const n = pocetniUnos();
+    setNaslov(n);
+    setUnos(prazanUnos(n));
     setNapor(null);
     setUpravoId(null);
-    setRepNaslov(null);
     setZag(false);
     setUredi(null);
     setStoperica(null);
@@ -187,24 +191,11 @@ export function Trening() {
   // The set just saved, so its tick can pop once.
   const [upravoId, setUpravoId] = useState<number | null>(null);
 
-  // When the rest ends (or is skipped) the reps go blank, so the next set clearly starts fresh. The last
-  // number stays as a grey hint. Reps typed during the rest are kept.
-  const [repTipkan, setRepTipkan] = useState(false);
-  const [repNaslov, setRepNaslov] = useState<string | null>(null);
-  function novaSerija() {
-    if (uredi || repTipkan || !unos.rep) return;
-    setRepNaslov(unos.rep);
-    setUnos({ ...unos, rep: '' });
-  }
-
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
   const zvuk = p.profil.zvukOdmora !== false;
   useEffect(() => {
-    if (odmorPreostalo !== 0) return;
-    if (zvuk) zvukKrajaOdmora();
-    novaSerija();
-    // Only the moment the rest reaches zero.
-  }, [odmorPreostalo === 0]);
+    if (odmorPreostalo === 0 && zvuk) zvukKrajaOdmora();
+  }, [odmorPreostalo, zvuk]);
 
   if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
@@ -260,14 +251,20 @@ export function Trening() {
       ...(jeDrop ? { drop: true } : {})
     });
     setNapor(null);
-    setRepNaslov(null);
     setSpremam(false);
     setStoperica(null);
     setUredi(null);
     // Warm-up is ticked per set: the next set is a working set again and starts from the plan, not the warm-up weight.
     setZag(false);
-    if (zag) setUnos(pocetniUnos());
-    else if (!uredjena) {
+    // The next set starts blank; what was just done (or the plan's next step) shows in grey.
+    const sljedeciNaslov = (n: Unos) => {
+      setNaslov(n);
+      setUnos(prazanUnos(n));
+    };
+    if (zag) sljedeciNaslov(pocetniUnos());
+    else if (uredjena) sljedeciNaslov(naslov);
+    else {
+      sljedeciNaslov({ ...unosIz(vrijednosti), pomoc: unos.pomoc });
       setUpravoId(spremljena);
       // The live data lags a moment behind the save, so count this set in by hand.
       const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: jeDrop } as Serija];
@@ -280,18 +277,17 @@ export function Trening() {
         const odmor = pv.odmor ?? zadaniOdmor(v);
         setOdmorUkupno(odmor);
         setOdmorDo(Date.now() + odmor * 1000);
-        setRepTipkan(false);
       } else {
         // Straight on (the next exercise of a superset, or the drop set): an older rest no longer applies.
         setOdmorDo(null);
       }
       if (dalje.idx === 'kraj') setSheet('zavrsi');
       else if (dalje.idx !== idx) setIdx(dalje.idx);
-      else if (sljedeca(idx) === 'drop' && vrijednosti.kg) setUnos({ ...unos, kg: br(kilazaDropa(vrijednosti.kg, korak(v)), 2), rep: '' });
+      else if (sljedeca(idx) === 'drop' && vrijednosti.kg) sljedeciNaslov({ ...unosIz(), kg: br(kilazaDropa(vrijednosti.kg, korak(v)), 2) });
       else {
         // The next set of a wave has its own weight and reps.
         const c = jeDrop ? null : ciljReda(normalne.length + 1);
-        if (c?.kg) setUnos(unosIz({ kg: c.kg, ponavljanja: c.amrap ? undefined : c.ponavljanja }));
+        if (c?.kg) sljedeciNaslov(unosIz({ kg: c.kg, ponavljanja: c.amrap ? undefined : c.ponavljanja }));
       }
     }
   }
@@ -317,7 +313,7 @@ export function Trening() {
 
   function prekiniUredivanje() {
     setUredi(null);
-    setUnos(pocetniUnos());
+    setUnos(prazanUnos(naslov));
     setNapor(null);
     setZag(false);
   }
@@ -399,16 +395,17 @@ export function Trening() {
         <td className="sporedno">
           {/* Tapping last time's set copies it into today's inputs. */}
           {prosla && !s ? (
-            <button type="button" onClick={() => { setUnos(unosIz(prosla)); setZag(false); setRepTipkan(true); }} aria-label={`Use last time: ${opisSerije(prosla, v!, true)}`}
+            <button type="button" onClick={() => { setUnos(unosIz(prosla)); setZag(false); }} aria-label={`Use last time: ${opisSerije(prosla, v!, true)}`}
               style={{ background: 'none', border: 0, padding: 0, color: 'inherit', minHeight: 44, textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>{opisSerije(prosla, v!, true)}</button>
           ) : prosla ? opisSerije(prosla, v!, true) : '–'}
         </td>
-        <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined }}>
+        {/* Until something is typed, the row shows the suggestion as faintly as the empty boxes do. */}
+        <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined, opacity: aktivna && !s && !unos.kg && !unos.rep && !unos.sek && !stoperica ? 0.5 : undefined }}>
           {s ? (
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
             </button>
-          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || '–'} × ${unos.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || '–'} s`)
+          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : `${stoperica ? sekundeStoperice() : unos.sek || naslov.sek || '–'} s`)
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${br(cilj.kg, 2)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
         <td style={{ textAlign: 'right' }}>
@@ -530,12 +527,11 @@ export function Trening() {
             <div className="red" style={{ gap: 16, flexWrap: 'wrap' }}>
               {!v.vlastita && <button type="button" className="tekst-gumb mali" onClick={() => setSheet('kako')}>How to do it</button>}
               <button type="button" className="tekst-gumb mali" onClick={() => setSheet('biljeska')}>{p.profil.biljeske?.[v.id] ? 'Edit note' : 'Add note'}</button>
-              {!obavezno && v.tip === 'kg' && normalne.length === 0 && zagPlan.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && (() => {
+              {v.tip === 'kg' && normalne.length === 0 && zagPlan.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && (() => {
                 const plan = radnaKg ? zagrijavajuce(radnaKg, korak(v), najlaksaKg) : [];
                 return plan.length ? <button type="button" className="tekst-gumb mali" onClick={() => setZagPlan(plan)}>Add warm-up sets</button> : null;
               })()}
             </div>
-            {obavezno && !radnaKg && <span className="sporedno" style={{ fontSize: 14 }}>Type your working weight below and your warm-up sets appear here.</span>}
           </section>
 
           {naPostotku && (
@@ -555,7 +551,7 @@ export function Trening() {
                       setMijenjamRM(false);
                       const c = ciljReda(normalne.length);
                       const kg = (c && (pv.setovi?.[normalne.length]?.posto ?? pv.posto)) ? kilazaIzPostotka(pv.setovi?.[normalne.length]?.posto ?? pv.posto!, parseBroj(rmUnos), korak(v)) : null;
-                      if (kg && c) setUnos(unosIz({ kg, ponavljanja: c.amrap ? undefined : c.ponavljanja }));
+                      if (kg && c) setNaslov(unosIz({ kg, ponavljanja: c.amrap ? undefined : c.ponavljanja }));
                     }}>Save</button>
                   </div>
                 </>
@@ -619,18 +615,18 @@ export function Trening() {
             )}
             {v.tip === 'kg' && (
               <label className="unos"><span>Weight (kg{v.poRuci ? ', per dumbbell' : ''})</span>
-                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder="0" onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={naslov.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
             {v.tip !== 'vrijeme' && (
               <label className="unos"><span>Reps</span>
-                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={repNaslov ?? '0'} onChange={(e) => { setRepTipkan(true); setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) }); }} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
+                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={naslov.rep || '0'} onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
               </label>
             )}
             {v.tip === 'vrijeme' && (
               <div className="red" style={{ alignItems: 'stretch' }}>
                 <label className="unos" style={{ flex: 1 }}><span>Seconds</span>
-                  <input type="text" inputMode="numeric" autoComplete="off" value={stoperica ? String(sekundeStoperice()) : unos.sek} readOnly={!!stoperica} placeholder="0" onChange={(e) => setUnos({ ...unos, sek: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
+                  <input type="text" inputMode="numeric" autoComplete="off" value={stoperica ? String(sekundeStoperice()) : unos.sek} readOnly={!!stoperica} placeholder={naslov.sek || '0'} onChange={(e) => setUnos({ ...unos, sek: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
                 </label>
                 <button type="button" className="gumb mekan" style={{ minWidth: 110 }} onClick={() => {
                   if (stoperica) { setUnos({ ...unos, sek: String(sekundeStoperice()) }); setStoperica(null); } else setStoperica(Date.now());
@@ -638,10 +634,10 @@ export function Trening() {
               </div>
             )}
           </div>
-          {v.tip === 'kg' && v.oprema === 'sipka' && (parseBroj(unos.kg) ?? 0) > 0 && (() => {
+          {v.tip === 'kg' && v.oprema === 'sipka' && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (() => {
             // What goes on each side of the bar, so nobody does plate maths between sets.
             const sipka = p.profil.sipka ?? 20;
-            const kg = parseBroj(unos.kg)!;
+            const kg = (parseBroj(unos.kg) ?? parseBroj(naslov.kg))!;
             const u = ploceZaKilazu(kg, sipka);
             return (
               <span className="sporedno" style={{ fontSize: 14 }}>
@@ -707,7 +703,7 @@ export function Trening() {
                   <span className="odmor-oznaka">{odmorPreostalo! > 0 ? 'Rest' : 'Rest is over'}</span>
                   <span className="odmor-broj" aria-label={odmorPreostalo! > 0 ? `Rest ${formatVrijeme(odmorPreostalo!)}` : 'Rest is over'}>{odmorPreostalo! > 0 ? formatVrijeme(odmorPreostalo!) : 'Go'}</span>
                 </div>
-                <button type="button" className="gumb" onClick={() => { if (odmorPreostalo! > 0) novaSerija(); setOdmorDo(null); }}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
+                <button type="button" className="gumb" onClick={() => setOdmorDo(null)}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
               </div>
               <div className="odmor-traka"><span style={{ transform: `scaleX(${odmorPreostalo! > 0 ? odmorPreostalo! / odmorUkupno : 0})` }} /></div>
             </div>
@@ -808,7 +804,7 @@ export function Trening() {
                 return <li key={k}>{ostalo.length ? <><strong>{dio}:</strong>{ostalo.join(':')}</> : k}</li>;
               })}
             </ol>
-            <span className="sporedno mali">Slow and controlled, never into pain. Then the warm-up sets of your first lift.</span>
+            <span className="sporedno mali">Slow and controlled, never into pain.</span>
           </section>
           <button type="button" className="gumb glavni" onClick={() => { oznaciPripremu({ zagrijavanje: true, zglobovi: true }); setSheet(null); }}>Done, let&apos;s go</button>
           <Link to="/postavke#zagrijavanje" className="tekst-gumb mali" style={{ alignSelf: 'center' }}>Change your warm-up in Settings</Link>

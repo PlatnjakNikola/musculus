@@ -21,9 +21,10 @@ interface Odgovori {
   trupDoma: boolean;
   stazPrijeMjeseci: number | null;
   problemi: Problem[];
+  ocjenjivanje: NonNullable<Profil['ocjenjivanje']> | null;
 }
 
-const KORACI = 7;
+const KORACI = 8;
 
 /** Big tappable cards: one answer, or several when `vise` is set. */
 function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }: { opcije: { v: T; naziv: string; opis?: string }[]; vrijednost: T | T[] | null; onChange: (v: T) => void; vise?: boolean }) {
@@ -45,14 +46,14 @@ const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'at the gym', doma: 'at
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [] });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
   const [sprema, setSprema] = useState(false);
   const postavi = (p: Partial<Odgovori>) => setO((s) => ({ ...s, ...p }));
   const godina = new Date().getFullYear();
 
   const valjan: boolean[] = [
     !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && Number(o.kilaza.replace(',', '.')) >= 30 && Number(o.kilaza.replace(',', '.')) <= 250,
-    !!o.cilj, !!o.splitId, !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, true
+    !!o.cilj, !!o.splitId, !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
   ];
 
   const mjesta = glavnoIDrugo(o.mjesta);
@@ -64,7 +65,7 @@ export function PrvoPokretanje() {
     const profil: Profil = {
       id: 'ja', ime: o.ime.trim(), spol: o.spol!, godinaRodjenja: Number(o.godinaRodjenja), visina: Number(o.visina),
       cilj: o.cilj!, daniTjedno: SPLITOVI.find((s) => s.id === o.splitId)!.dani.length, trajanje: o.trajanje!, ...mjesta, ...(mozeTrupDoma && o.trupDoma ? { trupDoma: true } : {}),
-      problemi: o.problemi, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
+      problemi: o.problemi, ocjenjivanje: o.ocjenjivanje!, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
       kreirano: new Date().toISOString()
     };
     await dodajMjerenje({ datum: new Date().toISOString(), kg: Number(o.kilaza.replace(',', '.')) });
@@ -205,6 +206,18 @@ export function PrvoPokretanje() {
       )}
 
       {korak === 6 && (
+        <>
+          <h1>How do you want to rate your sets?</h1>
+          <p className="sporedno">With every set you note how hard it was, next to the weight and reps. That's how the app knows when to add weight. You can change this later in Settings.</p>
+          <Izbor vrijednost={o.ocjenjivanje} onChange={(ocjenjivanje) => postavi({ ocjenjivanje })} opcije={[
+            { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. The simplest way, good for starting out.' },
+            { v: 'rir', naziv: 'Reps in reserve (RIR)', opis: 'How many more reps you could have done: 0, 1, 2, 3 or 4+.' },
+            { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two. Working sets land between 6 and 10, so you pick from those.' }
+          ]} />
+        </>
+      )}
+
+      {korak === 7 && (
         <>
           <h1>Anything bothering you?</h1>
           <p className="sporedno">The plan avoids exercises that are hard on that spot. For those with a lighter load you get a short tip on how to do them, and during a workout there's always a "Something hurts?" button.</p>

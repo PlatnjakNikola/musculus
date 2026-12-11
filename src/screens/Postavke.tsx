@@ -239,14 +239,14 @@ export function Postavke() {
         {(prof.zagrijavanje || prof.razgibavanje) && (
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => azurirajProfil({ zagrijavanje: undefined, razgibavanje: undefined })}>Back to the suggested warm-up</button>
         )}
-        <span className="sporedno mali">Compound lifts (bench, every squat, deadlifts, presses, rows, leg press) always get three warm-up sets before the first working set, worked out from that day's working weight.</span>
+        <span className="sporedno mali">Warm-up sets for a lift are up to you: tick "Warm-up set" under the weight, or tap "Add warm-up sets" for a ramp worked out from that day's working weight.</span>
       </section>
 
       <section className="kartica">
         <h2 style={{ fontSize: 18 }}>Workout</h2>
         <span className="sporedno mali">Rate each set by</span>
         <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
-        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'After a set, tap how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
+        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'With each set, pick how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
         <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side</span>
         <Cipovi oznaka="Barbell weight" opcije={[[20, '20 kg'], [15, '15 kg'], [10, '10 kg']]} vrijednost={prof.sipka ?? 20} onChange={(sipka) => azurirajProfil({ sipka })} />
         <label className="red razmak" style={{ minHeight: 48, marginTop: 6 }}>
