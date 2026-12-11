@@ -625,6 +625,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(faze.getByText('Weeks 11 to 16 · this week')).toBeVisible();
   await expect(faze.getByText('Turn it off in Settings', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Plan saved.' })).toBeVisible();
   await page.goto('/plan');
   await expect(faze.getByLabel('This week is week')).toHaveValue('12');
 });
