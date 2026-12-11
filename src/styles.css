@@ -1,10 +1,12 @@
 :root {
-  --bg: #F4F6FA; --surface: #FFFFFF; --border: #E2E8F1; --chip: #EEF2F8; --track: #E6EBF3; --nav: #FFFFFF;
-  --text: #0F1A2E; --text2: #5B6B82; --muted: #A3AFC2;
-  --primary: #2257E8; --primary-soft: #E8EFFE; --on-primary: #FFFFFF;
-  --reward: #B05109; --reward-soft: #FFF1DE; --danger: #C0262D;
+  /* Paper, ink and ember: the same look as the first screen and the quote of the day. Main buttons are ink, ember is the accent, rewards are gold. */
+  --bg: #F2EDE3; --surface: #FFFCF7; --border: #E4DBCC; --chip: #EBE4D8; --track: #E4DCCE; --nav: #FFFCF7;
+  --text: #1C1712; --text2: #6E6458; --muted: #ABA092;
+  --primary: #C2410C; --primary-soft: #FBE6DA; --on-primary: #FFFFFF;
+  --cta: #1C1712; --on-cta: #F2EDE3;
+  --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
-  --platinum: #0F7780; --platinum-fill: #2FA6B0; --emerald: #0E7C53; --diamond: #6B4BE0; --champion: #C2410C;
+  --platinum: #0F7780; --platinum-fill: #2FA6B0; --emerald: #0E7C53; --diamond: #6B4BE0; --champion: #B4233A;
   --ss: #7C3AED; --ss-soft: #F1EAFE; --on-ss: #FFFFFF;
   --radius: 20px;
   /* A strong ease-out: quick to start, soft to land. For everything that moves in everyday use. */
@@ -12,13 +14,14 @@
   color-scheme: light;
 }
 :root[data-theme='tamna'] {
-  --bg: #0B1220; --surface: #121B2D; --border: #1F2B42; --chip: #1A2538; --track: #1E2A40; --nav: #0E1626;
-  --text: #EAF0FB; --text2: #93A3BD; --muted: #56657F;
-  --primary: #5B95FF; --primary-soft: rgba(91, 149, 255, 0.14); --on-primary: #0B1220;
-  --reward: #FFB35C; --reward-soft: rgba(255, 179, 92, 0.14); --danger: #FF7A80;
+  --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
+  --text: #F2EEE6; --text2: #A89E91; --muted: #6E655A;
+  --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --on-primary: #0B0A09;
+  --cta: #F2EEE6; --on-cta: #0B0A09;
+  --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
-  --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --emerald: #3DCB8B; --diamond: #A893FF; --champion: #FF8A5C;
-  --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B1220;
+  --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --emerald: #3DCB8B; --diamond: #A893FF; --champion: #FF6B7D;
+  --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B0A09;
   color-scheme: dark;
 }
 
@@ -77,7 +80,7 @@ p { margin: 0; text-wrap: pretty; }
 .tablicni { font-variant-numeric: tabular-nums; }
 
 .gumb { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.gumb.glavni { background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 700; font-size: 17px; min-height: 56px; }
+.gumb.glavni { background: var(--cta); color: var(--on-cta); border-color: transparent; font-weight: 700; font-size: 17px; min-height: 56px; }
 .gumb.mekan { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .gumb.opasan { color: var(--danger); }
 .gumb.mali { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
@@ -302,29 +305,26 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 .dd-vrh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--c-tinta); animation: ddUp .6s ease both; }
 .dd-ime { display: flex; align-items: center; gap: 10px; font: 400 19px/1 Anton, Impact, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
-.dd-ime img { border-radius: 8px; }
+.dd-ime img { border-radius: 9px; }
 .dd-naljepnica { padding: 7px 10px 8px; border-radius: 9px; background: var(--c-zar); color: var(--c-na-zaru); font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .16em; text-transform: uppercase; transform: rotate(2.5deg); animation: ddNaljepnica .6s cubic-bezier(.2, 1.5, .35, 1) .35s both; }
 @keyframes ddNaljepnica { from { opacity: 0; transform: rotate(14deg) scale(.6); } }
 
-.dd-rjecnik { margin-top: 22px; }
-.dd-natuknica { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
-.dd-rijec { font: 400 52px/1 'Instrument Serif', Georgia, serif; letter-spacing: -.01em; }
-.dd-rijec span { display: inline-block; animation: citatRijec .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.15s + var(--k) * .12s); }
-.dd-vrsta { font: italic 400 18px/1 'Instrument Serif', Georgia, serif; color: var(--c-tinta2); animation: ddUp .5s ease .55s both; }
-.dd-znacenja { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font: 400 21px/1.25 'Instrument Serif', Georgia, serif; }
-.dd-znacenja li { display: flex; align-items: baseline; gap: 10px; animation: ddUp .5s ease both; animation-delay: calc(.6s + var(--k) * .15s); }
-.dd-znacenja b { width: 12px; font: 400 13px/1 Anton, Impact, sans-serif; font-weight: 400; color: var(--c-zar); }
-.dd-znacenja em { margin-right: -.05em; color: var(--c-tinta2); }
+.dd-latinski { margin: 12px 0 0; font: 400 17px/1.3 'Instrument Serif', Georgia, serif; color: var(--c-tinta2); animation: ddUp .6s ease .2s both; }
+.dd-latinski .dd-rijec { font-size: 22px; color: var(--c-tinta); letter-spacing: -.005em; }
+.dd-latinski i { color: var(--c-zar); }
 
-.dd-ljestve { margin-top: 26px; animation: ddUp .5s ease .5s both; }
-.dd-stitovi, .dd-ravnalo { display: grid; grid-template-columns: repeat(7, 1fr); }
-.dd-stit { justify-self: center; opacity: .16; filter: grayscale(1); transition: opacity .2s, filter .2s, transform .4s cubic-bezier(.2, 1.6, .3, 1); }
-.dd-stit.da { opacity: 1; filter: none; }
-.dd-stit.sad { transform: translateY(-5px) scale(1.16); }
-.dd-ravnalo { position: relative; margin-top: 8px; border-top: 1.5px solid var(--c-tinta); }
-.dd-ravnalo span { justify-self: center; width: 1.5px; height: 7px; background: var(--c-tinta); }
-.dd-ravnalo i { position: absolute; top: 11px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--c-zar); transition: left .3s var(--ease-out), opacity .2s; }
-.dd-ljestve-oznake { display: flex; justify-content: space-between; margin-top: 14px; font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--c-tinta2); }
+.dd-scena { position: relative; width: 196px; height: 196px; margin: 18px auto 0; display: grid; place-items: center; flex: none; color: var(--c-tinta); }
+.dd-scena > * { grid-area: 1 / 1; }
+.dd-prsten { width: 100%; height: 100%; animation: ddUp .6s ease .3s both; }
+.dd-prsten-unutra { stroke: currentColor; stroke-opacity: .14; stroke-width: 1.5; stroke-dasharray: 2 5; }
+.dd-grb { position: relative; animation: ddGrb .4s cubic-bezier(.2, .9, .25, 1.35) both; }
+.dd-grb.prvak { animation: ddGrb .55s cubic-bezier(.2, .9, .25, 1.45) both; }
+@keyframes ddGrb { from { transform: scale(.55) translateY(10px); opacity: 0; } }
+.dd-val { width: 152px; height: 152px; border-radius: 50%; border: 2px solid var(--c-zar); animation: ddVal 1s cubic-bezier(.1, .7, .2, 1) both; }
+@keyframes ddVal { from { transform: scale(.7); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
+.dd-rang { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-top: 4px; height: 20px; font: 400 16px/1 Anton, Impact, sans-serif; letter-spacing: .24em; text-transform: uppercase; }
+.dd-rang-ime { animation: ddUp .25s ease both; }
+.dd-rang-br { font: 500 11px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: none; color: var(--c-tinta2); font-variant-numeric: tabular-nums; }
 
 .dd-naslov { margin: auto 0 0; padding-top: 24px; display: flex; flex-direction: column; font: 400 clamp(44px, 14.6vw, 70px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
 .dd-red { display: block; overflow: hidden; padding: .02em 0 .06em; margin-bottom: -.06em; }
@@ -349,7 +349,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }
 @keyframes ddDim { to { transform: translate(10vmax, -8vmax) scale(1.12); } }
-@media (max-height: 700px) { .dd-rijec { font-size: 44px; } .dd-ljestve { margin-top: 18px; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
+@media (max-height: 700px) { .dd-scena { width: 160px; height: 160px; margin-top: 10px; } .dd-scena .dd-grb svg { width: 80px; height: 80px; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
 .dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }

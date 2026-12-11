@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'Musculus',
         description: 'Workouts with ranks, points and badges',
         lang: 'en',
-        theme_color: '#2257E8',
-        background_color: '#F4F6FA',
+        theme_color: '#16120E',
+        background_color: '#16120E',
         display: 'standalone',
         start_url: '/',
         icons: [

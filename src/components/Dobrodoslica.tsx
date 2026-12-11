@@ -1,69 +1,71 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { RANGOVI } from '../lib/rang';
-import { RankIcon } from './RankIcon';
+import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { BOJA_RANGA, RankIcon } from './RankIcon';
+
+// The ring around the emblem: one flat segment per rank, in the rank's own colour once it is reached.
+const BOJE = ['#CD8550', '#B9C3D0', '#F2C230', '#66CDD6', '#2DBE7E', '#8B79FF', '#E0384F'];
+const R = 76;
+const OPSEG = 2 * Math.PI * R;
+const RAZMAK = 8;
+const ODSJECAK = OPSEG / RANGOVI.length - RAZMAK;
 
 /**
- * The very first screen, set like a printed poster in the same paper-and-ink look as the quote of the day: what the
- * name means, the seven ranks lighting up one after another, and the line that stays with you.
- * Without motion (reduced motion) it opens with every rank lit.
+ * The very first screen, in the app's paper, ink and ember: what the name means, a big emblem climbing the seven
+ * ranks inside a ring, and the line that stays with you. Without motion (reduced motion) it opens on Champion.
  */
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [i, setI] = useState(mirno ? RANGOVI.length - 1 : -1);
+  const [i, setI] = useState(mirno ? RANGOVI.length - 1 : 0);
 
   useEffect(() => {
     if (mirno) return;
-    let n = -1;
+    let n = 0;
     let t: number;
     const korak = () => {
       n += 1;
       setI(n);
       // Each rank a little slower than the last, so the climb lands on Champion with weight.
-      if (n < RANGOVI.length - 1) t = window.setTimeout(korak, 170 + n * 35);
+      if (n < RANGOVI.length - 1) t = window.setTimeout(korak, 190 + n * 40);
     };
-    t = window.setTimeout(korak, 650);
+    t = window.setTimeout(korak, 600);
     return () => clearTimeout(t);
   }, [mirno]);
 
-  const red = (k: number) => ({ '--k': k }) as CSSProperties;
+  const rang = RANGOVI[i];
+  const prvak = i === RANGOVI.length - 1;
+  const k = (n: number) => ({ '--k': n }) as CSSProperties;
 
   return (
     <main className="dd">
       <div className="citat-pozadina" aria-hidden="true"><span className="a" /><span className="b" /><span className="dd-zrno" /></div>
 
       <header className="dd-vrh">
-        <span className="dd-ime"><img src="/favicon.svg" alt="" width="30" height="30" />Musculus</span>
+        <span className="dd-ime"><img src="/favicon.svg" alt="" width="34" height="34" />Musculus</span>
         <span className="dd-naljepnica">No account needed</span>
       </header>
+      <p className="dd-latinski"><span className="dd-rijec">mus·cu·lus</span> <i>Latin.</i> A muscle. Literally: a little mouse.</p>
 
-      <section className="dd-rjecnik" aria-label="Musculus: Latin, noun. 1. A muscle. 2. Literally, a little mouse.">
-        <p className="dd-natuknica" aria-hidden="true">
-          <span className="dd-rijec">{['mus', 'cu', 'lus'].map((s, k) => <span key={s} style={red(k)}>{k ? '·' : ''}{s}</span>)}</span>
-          <span className="dd-vrsta">Latin, noun</span>
-        </p>
-        <ol className="dd-znacenja" aria-hidden="true">
-          <li style={red(0)}><b>1</b><span>a muscle.</span></li>
-          <li style={red(1)}><b>2</b><span><em>literally:</em> a little mouse.</span></li>
-        </ol>
-      </section>
-
-      <div className="dd-ljestve" aria-hidden="true">
-        <div className="dd-stitovi">
-          {RANGOVI.map((r, k) => (
-            <span key={r} className={`dd-stit${k <= i ? ' da' : ''}${k === i ? ' sad' : ''}`}><RankIcon rang={r} size={34} /></span>
+      <div className="dd-scena" aria-hidden="true">
+        <svg className="dd-prsten" viewBox="0 0 180 180">
+          <circle cx="90" cy="90" r="60" fill="none" className="dd-prsten-unutra" />
+          {RANGOVI.map((r, n) => (
+            <circle key={r} cx="90" cy="90" r={R} fill="none" stroke={n <= i ? BOJE[n] : 'currentColor'} strokeOpacity={n <= i ? 1 : 0.12} strokeWidth="7"
+              strokeDasharray={`${ODSJECAK} ${OPSEG - ODSJECAK}`} strokeDashoffset={-(n * (ODSJECAK + RAZMAK)) + OPSEG / 4 - RAZMAK / 2}
+              style={{ transition: 'stroke .2s ease, stroke-opacity .2s ease' }} />
           ))}
-        </div>
-        <div className="dd-ravnalo">
-          {RANGOVI.map((r) => <span key={r} />)}
-          <i style={{ left: `${((Math.max(i, 0) + 0.5) / RANGOVI.length) * 100}%`, opacity: i < 0 ? 0 : 1 }} />
-        </div>
-        <div className="dd-ljestve-oznake"><span>Bronze</span><span>Seven ranks</span><span>Champion</span></div>
+        </svg>
+        {prvak && !mirno && <span className="dd-val" />}
+        <span key={rang} className={`dd-grb${prvak ? ' prvak' : ''}`}><RankIcon rang={rang} size={100} /></span>
+      </div>
+      <div className="dd-rang" aria-hidden="true">
+        <span key={rang} className="dd-rang-ime" style={{ color: BOJA_RANGA[rang] }}>{RANG_NAZIVI[rang]}</span>
+        <span className="dd-rang-br">{i + 1} of {RANGOVI.length}</span>
       </div>
 
       <h1 className="dd-naslov">
-        <span className="dd-red"><span style={red(0)}>Heavy things</span></span>
-        <span className="dd-red"><span style={red(1)}>don&apos;t lift</span></span>
-        <span className="dd-red"><span className="dd-zar" style={red(2)}>themselves.</span></span>
+        <span className="dd-red"><span style={k(0)}>Heavy things</span></span>
+        <span className="dd-red"><span style={k(1)}>don&apos;t lift</span></span>
+        <span className="dd-red"><span className="dd-zar" style={k(2)}>themselves.</span></span>
       </h1>
       <p className="dd-punch">We checked.<svg viewBox="0 0 150 14" aria-hidden="true"><path d="M3 9c28-5 62-7 96-5 14 1 31 2 48 4" /></svg></p>
 

@@ -27,11 +27,12 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   c.height = 1920;
   const g = c.getContext('2d')!;
   // Canvas only uses a web font that is already loaded, so load the ones the card needs first.
-  await Promise.all(['700 128px "Space Grotesk"', '700 44px Inter', '600 56px Inter', '500 44px Inter'].map((f) => document.fonts?.load(f).catch(() => null)));
+  await Promise.all(['700 128px "Space Grotesk"', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
 
-  g.fillStyle = '#0B1220';
+  // Ink, ember and bone, like the app.
+  g.fillStyle = '#0B0A09';
   g.fillRect(0, 0, 1080, 1920);
-  g.fillStyle = 'rgba(91,149,255,0.16)';
+  g.fillStyle = 'rgba(255,106,51,0.14)';
   g.beginPath(); g.arc(540, 820, 420, 0, Math.PI * 2); g.fill();
   g.strokeStyle = 'rgba(233,190,74,0.5)'; g.lineWidth = 6;
   g.beginPath(); g.arc(540, 820, 330, 0, Math.PI * 2); g.stroke();
@@ -40,17 +41,17 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     const svg = renderToStaticMarkup(createElement(RankIcon, { rang: k.rang, size: 520 })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     g.drawImage(await slika(svg), 280, 560, 520, 520);
   } else {
-    g.fillStyle = '#FFB35C';
+    g.fillStyle = '#FF6A33';
     g.font = '700 260px "Space Grotesk", sans-serif';
     g.textAlign = 'center';
     g.fillText('PR', 540, 910);
   }
 
   g.textAlign = 'center';
-  g.fillStyle = '#FFB35C';
+  g.fillStyle = '#FF6A33';
   g.font = '700 44px Inter, sans-serif';
   g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
-  g.fillStyle = '#FFFFFF';
+  g.fillStyle = '#F2EEE6';
   // Long titles ("102.5 kg × 10") shrink until they fit the card.
   let velicina = 128;
   g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
@@ -61,11 +62,13 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.fillText(k.naslov, 540, 1460);
   g.font = '600 56px Inter, sans-serif';
   g.fillText(k.podnaslov, 540, 1550);
-  g.fillStyle = '#93A3BD';
+  g.fillStyle = '#A89E91';
   g.font = '500 44px Inter, sans-serif';
   g.fillText(k.detalj, 540, 1630);
-  g.fillStyle = '#5B95FF';
-  g.font = '700 52px "Space Grotesk", sans-serif';
+  g.fillStyle = '#F2EEE6';
+  g.font = '400 56px Anton, "Space Grotesk", sans-serif';
+  // Spaced capitals like the wordmark, where the browser can space canvas text.
+  if ('letterSpacing' in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '12px';
   g.fillText('MUSCULUS', 540, 1800);
 
   return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('The image could not be created'))), 'image/png'));

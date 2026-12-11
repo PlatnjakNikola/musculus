@@ -30,7 +30,7 @@ function useTema(tema: Tema | undefined) {
   const tamna = tema === 'tamna' || ((tema ?? 'auto') === 'auto' && sustavTamna);
   useEffect(() => {
     document.documentElement.dataset.theme = tamna ? 'tamna' : 'svijetla';
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tamna ? '#0B1220' : '#F4F6FA');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', tamna ? '#0B0A09' : '#F2EDE3');
     // index.html reads it before the first paint next time.
     try {
       localStorage.setItem('tema-tamna', tamna ? '1' : '0');

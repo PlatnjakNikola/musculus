@@ -400,7 +400,7 @@ export function Trening() {
           ) : prosla ? opisSerije(prosla, v!, true) : '–'}
         </td>
         {/* Until something is typed, the row shows the suggestion as faintly as the empty boxes do. */}
-        <td style={{ fontWeight: 600, color: aktivna ? 'var(--primary)' : undefined, opacity: aktivna && !s && !unos.kg && !unos.rep && !unos.sek && !stoperica ? 0.5 : undefined }}>
+        <td style={{ fontWeight: 600, color: !aktivna ? undefined : !s && !unos.kg && !unos.rep && !unos.sek && !stoperica ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'var(--primary)' }}>
           {s ? (
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
