@@ -295,83 +295,70 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .traka.xp-traka span { transition: width 1.2s cubic-bezier(.2, .8, .25, 1); background: linear-gradient(90deg, var(--reward), #FFD27A, var(--reward)); background-size: 200% 100%; animation: traka 1.6s linear infinite; }
 @keyframes traka { to { background-position: -200% 0; } }
 
-/* ---------- First screen: a stage under a spotlight ---------- */
-.dd {
-  --dd-bg: #09090B; --dd-kost: #F2EEE6; --dd-kost2: rgba(242, 238, 230, .62); --dd-zar: #FF5B24;
-  position: relative; isolation: isolate; min-height: 100dvh; overflow-x: clip;
-  display: flex; flex-direction: column;
-  padding: max(26px, env(safe-area-inset-top)) 24px max(22px, env(safe-area-inset-bottom));
-  background: var(--dd-bg); color: var(--dd-kost);
-}
-.dd-pozadina { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.dd-reflektor { position: absolute; left: 50%; top: -40px; width: 340px; height: 520px; transform: translateX(-50%); transform-origin: 50% 0;
-  background: linear-gradient(to bottom, rgba(255, 238, 214, .30), rgba(255, 238, 214, .07) 55%, transparent 80%);
-  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); filter: blur(16px); animation: ddReflektor 6s ease-in-out infinite alternate; }
-.dd-reflektor::after { content: ''; position: absolute; left: 50%; top: 300px; width: 260px; height: 60px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 238, 214, .22), transparent); }
-@keyframes ddReflektor { from { transform: translateX(-50%) rotate(-2.5deg); opacity: .85 } to { transform: translateX(-50%) rotate(2.5deg); opacity: 1 } }
-.dd-dim { position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%; filter: blur(60px); }
-.dd-dim.a { left: -50vmax; bottom: -55vmax; background: radial-gradient(closest-side, rgba(255, 91, 36, .55), transparent); animation: ddDim 16s ease-in-out infinite alternate; }
-.dd-dim.b { right: -60vmax; top: 18%; background: radial-gradient(closest-side, rgba(92, 64, 255, .32), transparent); animation: ddDim 21s ease-in-out infinite alternate-reverse; }
-@keyframes ddDim { to { transform: translate(10vmax, -8vmax) scale(1.12); } }
-.dd-iskra { position: absolute; bottom: -8px; left: var(--x); width: 3px; height: 3px; border-radius: 50%; background: #FFC59E; box-shadow: 0 0 8px 1px #FF6A2C; opacity: 0; animation: ddIskra var(--t) linear var(--d) infinite; }
-@keyframes ddIskra { 0% { transform: translate(0, 0) } 12% { opacity: .9 } 70% { opacity: .5 } 100% { transform: translate(24px, -80vh); opacity: 0 } }
-.dd-zrno { position: absolute; inset: -60%; opacity: .1; mix-blend-mode: overlay; pointer-events: none;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-  animation: ddZrno .9s steps(3) infinite; }
-@keyframes ddZrno { 33% { transform: translate(-4%, 3%) } 66% { transform: translate(3%, -2%) } }
+/* ---------- First screen: a printed poster, in the same paper and ink as the quote of the day ---------- */
+.dd { position: relative; isolation: isolate; min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column;
+  padding: max(22px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); background: var(--c-bg); color: var(--c-tinta); }
+.dd-zrno { position: absolute; inset: 0; opacity: .1; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.dd-vrh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--c-tinta); animation: ddUp .6s ease both; }
+.dd-ime { display: flex; align-items: center; gap: 10px; font: 400 19px/1 Anton, Impact, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+.dd-ime img { border-radius: 8px; }
+.dd-naljepnica { padding: 7px 10px 8px; border-radius: 9px; background: var(--c-zar); color: var(--c-na-zaru); font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .16em; text-transform: uppercase; transform: rotate(2.5deg); animation: ddNaljepnica .6s cubic-bezier(.2, 1.5, .35, 1) .35s both; }
+@keyframes ddNaljepnica { from { opacity: 0; transform: rotate(14deg) scale(.6); } }
 
-.dd-scena { position: relative; width: 184px; height: 184px; margin: 4px auto 0; display: grid; place-items: center; flex: none; }
-.dd-scena > * { grid-area: 1 / 1; }
-.dd-prsten { width: 100%; height: 100%; animation: ddUp .7s ease .15s both; }
-.dd-sjaj { width: 124px; height: 124px; border-radius: 50%; background: radial-gradient(closest-side, var(--boja), transparent); opacity: .5; filter: blur(14px); transition: background .3s, width .4s, height .4s; animation: ddDisanje 2.4s ease-in-out infinite; }
-.dd-sjaj.prvak { width: 170px; height: 170px; opacity: .65; }
-@keyframes ddDisanje { 50% { transform: scale(1.12); } }
-.dd-grb { position: relative; filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .65)); animation: ddGrb .42s cubic-bezier(.2, .9, .25, 1.3) both; }
-.dd-sjaj.prvak ~ .dd-grb { animation: ddGrb .55s cubic-bezier(.2, .9, .25, 1.4) both, ddLebdi 3.4s ease-in-out .6s infinite; }
-@keyframes ddGrb { from { transform: scale(.5) translateY(12px); opacity: 0; } }
-@keyframes ddLebdi { 50% { transform: translateY(-6px); } }
-.dd-val { width: 150px; height: 150px; border-radius: 50%; border: 2px solid #E0384F; animation: ddVal 1.2s cubic-bezier(.1, .7, .2, 1) both; }
-.dd-val::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 1px solid #F2C230; animation: ddVal 1.4s cubic-bezier(.1, .7, .2, 1) .12s both; }
-@keyframes ddVal { from { transform: scale(.55); opacity: 1 } to { transform: scale(2); opacity: 0 } }
-.dd-rang { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin-top: 2px; height: 20px; font: 400 15px/1 Anton, 'Space Grotesk', sans-serif; letter-spacing: .24em; text-transform: uppercase; }
-.dd-rang-ime { animation: ddUp .25s ease both; text-shadow: 0 0 18px currentColor; }
-.dd-rang-br { font: 500 11px/1 Inter, sans-serif; letter-spacing: .1em; color: rgba(242, 238, 230, .45); font-variant-numeric: tabular-nums; }
+.dd-rjecnik { margin-top: 22px; }
+.dd-natuknica { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; }
+.dd-rijec { font: 400 52px/1 'Instrument Serif', Georgia, serif; letter-spacing: -.01em; }
+.dd-rijec span { display: inline-block; animation: citatRijec .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.15s + var(--k) * .12s); }
+.dd-vrsta { font: italic 400 18px/1 'Instrument Serif', Georgia, serif; color: var(--c-tinta2); animation: ddUp .5s ease .55s both; }
+.dd-znacenja { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font: 400 21px/1.25 'Instrument Serif', Georgia, serif; }
+.dd-znacenja li { display: flex; align-items: baseline; gap: 10px; animation: ddUp .5s ease both; animation-delay: calc(.6s + var(--k) * .15s); }
+.dd-znacenja b { width: 12px; font: 400 13px/1 Anton, Impact, sans-serif; font-weight: 400; color: var(--c-zar); }
+.dd-znacenja em { margin-right: -.05em; color: var(--c-tinta2); }
 
-.dd-naslov { margin: auto 0 0; padding-top: 22px; display: flex; flex-direction: column; font: 400 clamp(46px, 15.4vw, 74px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; letter-spacing: .005em; color: var(--dd-kost); }
+.dd-ljestve { margin-top: 26px; animation: ddUp .5s ease .5s both; }
+.dd-stitovi, .dd-ravnalo { display: grid; grid-template-columns: repeat(7, 1fr); }
+.dd-stit { justify-self: center; opacity: .16; filter: grayscale(1); transition: opacity .2s, filter .2s, transform .4s cubic-bezier(.2, 1.6, .3, 1); }
+.dd-stit.da { opacity: 1; filter: none; }
+.dd-stit.sad { transform: translateY(-5px) scale(1.16); }
+.dd-ravnalo { position: relative; margin-top: 8px; border-top: 1.5px solid var(--c-tinta); }
+.dd-ravnalo span { justify-self: center; width: 1.5px; height: 7px; background: var(--c-tinta); }
+.dd-ravnalo i { position: absolute; top: 11px; margin-left: -6px; border: 6px solid transparent; border-top: 0; border-bottom-color: var(--c-zar); transition: left .3s var(--ease-out), opacity .2s; }
+.dd-ljestve-oznake { display: flex; justify-content: space-between; margin-top: 14px; font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--c-tinta2); }
+
+.dd-naslov { margin: auto 0 0; padding-top: 24px; display: flex; flex-direction: column; font: 400 clamp(44px, 14.6vw, 70px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
 .dd-red { display: block; overflow: hidden; padding: .02em 0 .06em; margin-bottom: -.06em; }
-.dd-red > span { display: block; animation: ddRed 1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.55s + var(--k) * .13s); }
-@keyframes ddRed { from { transform: translateY(108%) skewY(6deg); } }
-.dd-obrub { color: transparent; -webkit-text-stroke: 1.6px var(--dd-zar); }
-.dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--dd-zar); transform-origin: 0 60%; animation: ddPunch .7s cubic-bezier(.2, 1.5, .3, 1) 1.75s both; }
+.dd-red > span { display: block; animation: ddRed 1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(1.05s + var(--k) * .12s); }
+@keyframes ddRed { from { transform: translateY(108%); } }
+.dd-zar { color: var(--c-zar); }
+.dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 0 60%; animation: ddPunch .7s cubic-bezier(.2, 1.5, .3, 1) 2s both; }
 .dd-punch svg { position: absolute; left: 0; bottom: -9px; width: 100%; height: 12px; overflow: visible; }
-.dd-punch path { fill: none; stroke: var(--dd-zar); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s ease-out 2.2s both; }
+.dd-punch path { fill: none; stroke: var(--c-zar); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s ease-out 2.45s both; }
 @keyframes ddPunch { from { opacity: 0; transform: translateY(10px) rotate(-7deg) scale(.85); } }
 @keyframes ddPotez { from { stroke-dashoffset: 160; } }
-.dd-opis { margin: 22px 0 0; max-width: 36ch; font-size: 15px; line-height: 1.5; color: var(--dd-kost2); text-wrap: pretty; animation: ddUp .8s ease 2s both; }
-.dd-dno { margin-top: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: ddUp .8s ease 2.15s both; }
-.dd-start { position: relative; overflow: hidden; width: 100%; height: 60px; border: 0; border-radius: 18px; background: var(--dd-kost); color: #0B0A09; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; gap: 10px; font: 400 22px/1 Anton, Impact, sans-serif; letter-spacing: .1em; text-transform: uppercase;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 20px 44px -14px rgba(255, 91, 36, .7); transition: transform .15s var(--ease-out); }
-.dd-start::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .85) 50%, transparent 65%); transform: translateX(-130%); animation: ddBljesak 3.6s ease-in-out 3s infinite; }
-@keyframes ddBljesak { 0%, 62% { transform: translateX(-130%) } 100% { transform: translateX(130%) } }
+.dd-opis { margin: 22px 0 0; max-width: 36ch; font-size: 15px; line-height: 1.5; color: var(--c-tinta2); text-wrap: pretty; animation: ddUp .7s ease 2.2s both; }
+.dd-dno { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: ddUp .7s ease 2.3s both; }
+.dd-start { width: 100%; height: 58px; border: 0; border-radius: 16px; background: var(--c-tinta); color: var(--c-bg); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 10px; font: 400 21px/1 Anton, Impact, sans-serif; letter-spacing: .1em; text-transform: uppercase; transition: transform .15s var(--ease-out); }
 .dd-start svg { transition: transform .2s var(--ease-out); }
 .dd-start:hover svg { transform: translateX(4px); }
 .dd-start:active { transform: scale(.975); }
-.dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--dd-zar, #FF5B24); outline-offset: 3px; }
-.dd-sitno { font-size: 12.5px; color: rgba(242, 238, 230, .45); text-align: center; }
-.dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--dd-kost2); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(242, 238, 230, .3); cursor: pointer; }
-.dd-greska { margin: 0; color: #FF8A80; font-size: 14px; text-align: center; }
+.dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 3px; }
+.dd-sitno { font-size: 12.5px; color: var(--c-tinta2); text-align: center; }
+.dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
+.dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }
-@media (max-height: 720px) { .dd-scena { width: 150px; height: 150px; } .dd-scena .dd-grb svg { width: 84px; height: 84px; } .dd-naslov { font-size: clamp(42px, 13.5vw, 64px); } .dd-opis { margin-top: 16px; } }
+@keyframes ddDim { to { transform: translate(10vmax, -8vmax) scale(1.12); } }
+@media (max-height: 700px) { .dd-rijec { font-size: 44px; } .dd-ljestve { margin-top: 18px; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
+.dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
+:root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .58); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
 .citat {
-  --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF;
   position: fixed; inset: 0; z-index: 100; isolation: isolate; overflow-y: auto; cursor: pointer;
   display: flex; flex-direction: column; padding: max(30px, env(safe-area-inset-top)) 28px max(22px, env(safe-area-inset-bottom));
   background: var(--c-bg); color: var(--c-tinta); animation: citatUlaz .35s ease both;
 }
-:root[data-theme='tamna'] .citat { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .58); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
 .citat:focus { outline: none; }
 .citat.odlazi { animation: citatOdlaz .32s ease forwards; pointer-events: none; }
 @keyframes citatUlaz { from { opacity: 0; } }
@@ -380,8 +367,8 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .citat-pozadina .a, .citat-pozadina .b { position: absolute; border-radius: 50%; filter: blur(50px); }
 .citat-pozadina .a { width: 80vmax; height: 80vmax; right: -45vmax; top: -40vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--c-zar) 30%, transparent), transparent); animation: ddDim 18s ease-in-out infinite alternate; }
 .citat-pozadina .b { width: 70vmax; height: 70vmax; left: -40vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(242, 194, 48, .22), transparent); animation: ddDim 23s ease-in-out infinite alternate-reverse; }
-.citat .dd-zrno { opacity: .16; }
-:root[data-theme='tamna'] .citat .dd-zrno { opacity: .1; }
+:is(.dd, .citat) .dd-zrno { opacity: .16; }
+:root[data-theme='tamna'] :is(.dd, .citat) .dd-zrno { opacity: .1; }
 .citat-sadrzaj { margin: auto 0; display: flex; flex-direction: column; max-width: 560px; }
 .citat-oznaka { font: 400 13px/1 Anton, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--c-tinta2); animation: ddUp .6s ease .05s both; }
 .citat-datum { color: var(--c-zar); }
@@ -403,6 +390,3 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .citat-gumb:active { transform: scale(.975); }
 .citat-dno > span { font-size: 12.5px; color: var(--c-tinta2); }
 @media (min-width: 600px) { .citat { align-items: center; } }
-.dd-vrh { display: flex; justify-content: space-between; align-items: center; gap: 12px; animation: ddUp .7s ease both; }
-.dd-ime { font: 400 20px/1 Anton, Impact, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
-.dd-lat { font: italic 400 15px/1.15 'Instrument Serif', Georgia, serif; color: rgba(242, 238, 230, .55); text-align: right; }
