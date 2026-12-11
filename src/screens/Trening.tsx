@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
-  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
+  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { KakoSeRadi } from '../components/KakoSeRadi';
@@ -93,7 +93,6 @@ export function Trening() {
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
   /** Sets added beyond the plan for the exercise on screen. */
-  const [dodatne, setDodatne] = useState(0);
   /** Warm-up sets generated for this exercise, still to be done. */
   const [zagPlan, setZagPlan] = useState<ZagrijavajucaSerija[]>([]);
   const [mijenjamRM, setMijenjamRM] = useState(false);
@@ -106,7 +105,7 @@ export function Trening() {
   const radneVjezbe = serijeVjezbe.filter((s) => !s.zagrijavanje);
   const normalne = radneVjezbe.filter((s) => !s.drop);
   const dropovi = radneVjezbe.filter((s) => s.drop);
-  const iduca = pv ? sljedecaSerija(pv, v, { radne: normalne.length, drop: dropovi.length }, dodatne) : null;
+  const iduca = pv ? sljedecaSerija(pv, v, { radne: normalne.length, drop: dropovi.length }) : null;
 
   /** The best estimated 1RM in the history of this exercise, for percentage work when none was entered. */
   const procjenaRM = useMemo(() => {
@@ -176,7 +175,6 @@ export function Trening() {
     setZag(false);
     setUredi(null);
     setStoperica(null);
-    setDodatne(0);
     setZagPlan([]);
     setMijenjamRM(false);
   }, [t?.id, idx, pv?.vjezbaId]);
@@ -270,7 +268,7 @@ export function Trening() {
       const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: jeDrop } as Serija];
       const sljedeca = (j: number) => {
         const x = t!.vjezbe[j];
-        return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId), j === idx ? dodatne : 0);
+        return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId));
       };
       const dalje = nakonSerije(t!.vjezbe, idx, sljedeca);
       if (dalje.odmor) {
@@ -340,7 +338,10 @@ export function Trening() {
     navigate('/', { replace: true });
   }
 
-  const brojRedova = Math.max((pv?.serije ?? 0) + dodatne, normalne.length);
+  const brojRedova = Math.max(pv?.serije ?? 0, normalne.length);
+  // Sets of this exercise today: one more when there's time and energy, one fewer when there isn't.
+  const najmanjeSerija = Math.max(1, normalne.length);
+  const promijeniBrojSerija = (promjena: number) => promijeniSerije(t!.id!, idx, promjena, najmanjeSerija);
   const dropRedovi: (Serija | undefined)[] = [...dropovi, ...(iduca === 'drop' ? [undefined] : [])];
   // Supersets are lettered A, B, C in the order they come; their exercises are A1, A2.
   const slovoSuperserije = (j: number) => {
@@ -361,7 +362,7 @@ export function Trening() {
     const sve = [...ove, { vjezbaId: pv.vjezbaId, zagrijavanje: false, drop: iduca === 'drop' } as Serija];
     const iducaZa = (j: number) => {
       const x = t.vjezbe[j];
-      return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId), j === idx ? dodatne : 0);
+      return sljedecaSerija(x, p.vjezbe.get(x.vjezbaId), napravljeno(sve, x.vjezbaId));
     };
     return { ...nakonSerije(t.vjezbe, idx, iducaZa), drop: iducaZa(idx) === 'drop' };
   })() : null;
@@ -597,12 +598,23 @@ export function Trening() {
               {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x))}
             </tbody>
           </table>
+          <div className="red razmak">
+            <span className="stup" style={{ gap: 0 }}>
+              <span style={{ fontSize: 14, fontWeight: 600 }}>Sets today</span>
+              <span className="sporedno mali">Only this workout, the plan stays the same</span>
+            </span>
+            <span className="red" style={{ gap: 2 }}>
+              <button type="button" className="ikona-gumb" aria-label="Remove a set" disabled={pv.serije <= najmanjeSerija} onClick={() => promijeniBrojSerija(-1)}><Ikona ime="minus" velicina={18} /></button>
+              <span className="broj" aria-live="polite" aria-label={`${pv.serije} sets`} style={{ minWidth: 30, textAlign: 'center', fontSize: 20 }}>{pv.serije}</span>
+              <button type="button" className="ikona-gumb" aria-label="Add a set" disabled={pv.serije >= 12} onClick={() => promijeniBrojSerija(1)}><Ikona ime="plus" velicina={18} /></button>
+            </span>
+          </div>
 
           {!unosVidljiv && (
             <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
               <span style={{ flex: 1 }}>All sets done.</span>
-              <button type="button" className="gumb mali" onClick={() => setDodatne(dodatne + 1)}><Ikona ime="plus" velicina={16} />Add set</button>
+              <button type="button" className="gumb mali" onClick={() => promijeniBrojSerija(1)}><Ikona ime="plus" velicina={16} />Add set</button>
             </section>
           )}
 

@@ -205,6 +205,20 @@ export async function zamijeniVjezbu(t: Trening, staraId: string, novaId: string
   await db.treninzi.update(t.id!, { vjezbe });
 }
 
+/**
+ * More or fewer sets of one exercise, for this workout only (the plan stays as it is). Read and written in one go,
+ * so quick taps all count; never fewer than the sets already done, never more than 12.
+ */
+export async function promijeniSerije(treningId: number, i: number, promjena: number, najmanje: number): Promise<void> {
+  await db.transaction('rw', db.treninzi, async () => {
+    const t = await db.treninzi.get(treningId);
+    const v = t?.vjezbe[i];
+    if (!t || !v) return;
+    const serije = Math.min(12, Math.max(najmanje, 1, v.serije + promjena));
+    if (serije !== v.serije) await db.treninzi.update(treningId, { vjezbe: t.vjezbe.map((x, j) => (j === i ? { ...x, serije } : x)) });
+  });
+}
+
 export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string, [repMin, repMax]: [number, number] = [8, 12]): Promise<void> {
   await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: 3, repMin, repMax }] });
 }

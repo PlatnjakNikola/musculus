@@ -51,7 +51,9 @@ describe('workout flow', () => {
   });
 
   it('an extra set extends the exercise, and a skipped exercise is not forgotten', () => {
-    expect(sljedecaSerija(pv('bench', 3), v('bench'), { radne: 3, drop: 0 }, 1)).toBe('radna');
+    // An extra set is one more planned set of this workout's copy of the exercise.
+    expect(sljedecaSerija(pv('bench', 4), v('bench'), { radne: 3, drop: 0 })).toBe('radna');
+    expect(sljedecaSerija(pv('bench', 2), v('bench'), { radne: 2, drop: 0 })).toBeNull();
     // Skipped the first exercise: after the last one, the first is still waiting.
     const plan = [pv('bench', 1), pv('cekic', 1)];
     const gotovo = [0, 1];

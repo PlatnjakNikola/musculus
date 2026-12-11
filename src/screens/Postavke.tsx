@@ -219,7 +219,7 @@ export function Postavke() {
           <input type="checkbox" checked={prof.zvukOdmora !== false} onChange={(e) => azurirajProfil({ zvukOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
         <label className="red razmak" style={{ minHeight: 48 }}>
-          <span className="stup" style={{ gap: 0 }}><span>Quote of the day</span><span className="sporedno mali">A short line from a philosopher when you open the app (never in the middle of a workout)</span></span>
+          <span className="stup" style={{ gap: 0 }}><span>Quote of the day</span><span className="sporedno mali">A short line from a philosopher, once a day the first time you open the app (never in the middle of a workout)</span></span>
           <input type="checkbox" checked={prof.citatDana !== false} onChange={(e) => azurirajProfil({ citatDana: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
       </section>

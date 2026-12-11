@@ -50,6 +50,9 @@ export const CITATI: Citat[] = [
   { tekst: 'Life is like riding a bicycle. To keep your balance you must keep moving.', autor: 'Albert Einstein', izvor: 'letter to his son Eduard', prijevod: 'Einstein, cardio enjoyer.' }
 ];
 
+/** Today as a key ("2026-12-11", local time): the quote shows once per key. */
+export const danasKljuc = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
 /** The same quote all day, a different one the next day; local days, so it turns over at midnight. */
 export function citatDana(datum = new Date()): Citat {
   const dan = Math.floor(Date.UTC(datum.getFullYear(), datum.getMonth(), datum.getDate()) / 864e5);

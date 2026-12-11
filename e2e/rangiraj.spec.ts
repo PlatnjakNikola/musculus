@@ -47,10 +47,13 @@ async function zavrsiSet(page: Page, naziv: string | RegExp = 'Finish set') {
   await page.getByRole('button', { name: naziv }).click();
 }
 
-// The quote of the day opens the app once per session. Most checks start past it; the last test turns it back on.
+// The quote of the day opens the app once a day. Most checks start past it (marked as seen today); the last test
+// turns it back on.
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => {
-    if (!localStorage.getItem('test-citat')) sessionStorage.setItem('citat-dana', '1');
+    const d = new Date();
+    const danas = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (!localStorage.getItem('test-citat')) localStorage.setItem('citat-dana', danas);
   });
 });
 
@@ -432,8 +435,24 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.waitForURL('**/trening');
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
-  for (let i = 0; i < 3; i++) await serija('30', '8');
-  await expect(naslov, 'after the last set comes the next exercise').toHaveText('Lateral Raise (Machine)');
+  // Sets change during the workout, for today only: one more, then two fewer.
+  const broj = page.getByLabel(/^\d+ sets$/);
+  await expect(broj).toHaveText('3');
+  await page.getByRole('button', { name: 'Add a set' }).click();
+  await expect(broj).toHaveText('4');
+  await page.getByRole('button', { name: 'Remove a set' }).click();
+  await page.getByRole('button', { name: 'Remove a set' }).click();
+  await expect(broj).toHaveText('2');
+  await serija('30', '8');
+  // Short on time: one fewer and the exercise is done. A set already done can't be taken away.
+  await page.getByRole('button', { name: 'Remove a set' }).click();
+  await expect(broj).toHaveText('1');
+  await expect(page.getByRole('button', { name: 'Remove a set' })).toBeDisabled();
+  await expect(page.getByText('All sets done.')).toBeVisible();
+  await page.getByRole('button', { name: 'Next exercise' }).click();
+  await expect(naslov, 'on to the next exercise').toHaveText('Lateral Raise (Machine)');
+  expect.soft((await tablica(page, 'treninzi'))[0].vjezbe[0].serije, 'only this workout changed').toBe(1);
+  expect.soft((await tablica(page, 'plan'))[0].dani[0].vjezbe[0].serije, 'the plan stays the same').toBe(3);
   await serija('30', '15');
   await serija('30', '15');
   await serija('30', '14');
@@ -636,8 +655,8 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.goto('/plan');
   await expect(faze.getByLabel('This week is week')).toHaveValue('12');
 
-  // Opening the app starts with the quote of the day: a real author and source, then on into the app. Once per session.
-  await page.evaluate(() => { localStorage.setItem('test-citat', '1'); sessionStorage.removeItem('citat-dana'); });
+  // The first opening of the day starts with the quote: a real author and source, then on into the app. Once a day.
+  await page.evaluate(() => { localStorage.setItem('test-citat', '1'); localStorage.removeItem('citat-dana'); });
   await page.goto('/');
   const citat = page.getByRole('dialog', { name: /Quote of the day/ });
   await expect(citat.locator('.citat-autor strong')).not.toBeEmpty();

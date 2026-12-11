@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
+import { danasKljuc } from './data/citati';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { StanjeKontekst } from './kontekst';
@@ -55,24 +56,25 @@ export function App() {
   const p = podaci && podaci !== 'nema-profila' ? podaci : null;
   useTema(p?.profil.tema);
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
-  // Today's quote, decided once when the data is in: once per opening of the app, never on the very first launch
-  // and never when the app opens straight into a workout.
+  // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
+  // when the data is in; never on the very first launch and never when the app opens straight into a workout.
   const citatOdluka = useRef<boolean | null>(null);
   const [citatGotov, setCitatGotov] = useState(false);
   if (citatOdluka.current === null && podaci) {
     let vidjen = false;
     try {
-      vidjen = sessionStorage.getItem('citat-dana') === '1';
+      vidjen = localStorage.getItem('citat-dana') === danasKljuc();
     } catch {
       // Storage blocked: show it, it's only a quote.
     }
     citatOdluka.current = podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && !/^\/(trening|kraj)/.test(location.pathname);
   }
   function zatvoriCitat() {
+    // Marked as seen only once it is closed, so a reload while it is up (a new version arriving) shows it again.
     try {
-      sessionStorage.setItem('citat-dana', '1');
+      localStorage.setItem('citat-dana', danasKljuc());
     } catch {
-      // Then it may come again after a reload; harmless.
+      // Then it may come again later today; harmless.
     }
     setCitatGotov(true);
   }

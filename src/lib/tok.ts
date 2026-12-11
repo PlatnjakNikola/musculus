@@ -19,8 +19,8 @@ export interface Napravljeno {
 }
 
 /** What the next set of one exercise is: a planned one, the drop set, or nothing (done). */
-export function sljedecaSerija(pv: PlanVjezba, v: Vjezba | undefined, n: Napravljeno, dodatne = 0): 'radna' | 'drop' | null {
-  if (n.radne < pv.serije + dodatne) return 'radna';
+export function sljedecaSerija(pv: PlanVjezba, v: Vjezba | undefined, n: Napravljeno): 'radna' | 'drop' | null {
+  if (n.radne < pv.serije) return 'radna';
   if (imaDrop(pv, v) && n.drop === 0) return 'drop';
   return null;
 }

@@ -326,7 +326,8 @@ describe('quote of the day', () => {
     expect(new Set(CITATI.map((c) => c.tekst)).size).toBe(CITATI.length);
   });
   it('the same quote all day, the next one tomorrow', async () => {
-    const { CITATI, citatDana } = await import('../data/citati');
+    const { CITATI, citatDana, danasKljuc } = await import('../data/citati');
+    expect(danasKljuc(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
     const jutro = citatDana(new Date(2026, 11, 11, 7, 0));
     expect(citatDana(new Date(2026, 11, 11, 23, 59))).toBe(jutro);
     const sutra = citatDana(new Date(2026, 11, 12, 0, 1));

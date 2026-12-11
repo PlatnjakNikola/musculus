@@ -4,8 +4,8 @@ import { citatDana } from '../data/citati';
 const DAN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
 /**
- * Opening the app starts with today's quote: a real line from a philosopher, then the same idea in gym terms a beat
- * later. A tap anywhere (or Enter, or Escape) goes on into the app.
+ * The first opening of the day starts with today's quote: a real line from a philosopher, then the same idea in gym
+ * terms a beat later. A tap anywhere (or Enter, or Escape) goes on into the app.
  */
 export function CitatDana({ onDalje }: { onDalje: () => void }) {
   const c = citatDana();
