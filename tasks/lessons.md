@@ -33,3 +33,4 @@
 - Nikoli "wow" ne znači neon, sjaj i čestice (to izgleda kao AI). Radi tipografija, papir i tinta, jedan naglasak (žar), naljepnica, šala u tekstu.
 - Logo i slične stvari ukusa: ne pogađati treći put, nego pokazati nekoliko smjerova na slici, pa po njegovom izboru raditi varijante (dizajn, pa boje).
 - Animacije bez "štekanja": ne mijenjati stanje u koracima (setTimeout + key remount), nego jedan glatki napredak (requestAnimationFrame, easing) i pretapanje. Provjeriti snimkom (CDP screencast + ffmpeg), ne samo slikama.
+- Ekran koji se učitava na zahtjev (React.lazy): react-router navigira u tranziciji, pa stari ekran ostaje dok novi ne stigne. U e2e prvo čekati naslov novog ekrana, pa tek onda dirati elemente koje imaju oba (file input).
