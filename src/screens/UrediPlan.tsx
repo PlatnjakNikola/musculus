@@ -9,7 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { parseBroj } from '../lib/format';
 import { misicVjezbe } from '../data/vjezbe';
-import { napraviPlan, rasponPonavljanja, SPLITOVI } from '../lib/plan';
+import { napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import type { Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
 
@@ -152,17 +152,20 @@ export function UrediPlan() {
         <h1 style={{ fontSize: 26 }}>{prvi ? 'Your plan' : 'Edit plan'}</h1>
       </div>
       <p className="sporedno">
-        {prvi ? 'Here\'s what I suggest for you. Accept it as it is or adjust it. ' : ''}
+        {prvi ? (plan.splitId === UVEZENO ? 'Here\'s your own plan, brought in. Accept it as it is or adjust it. ' : 'Here\'s what I suggest for you. Accept it as it is or adjust it. ') : ''}
         Tap an exercise to change it or set its sets, superset or drop set. Hold the handle and drag it up or down to move it.
       </p>
 
       <label className="polje"><span>Weekly schedule</span>
         <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
-          {plan.programId && <option value={plan.splitId}>{plan.splitNaziv} (program)</option>}
+          {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
           {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
         </select>
       </label>
-      <Link to="/programi" className="gumb mekan">Browse the program library</Link>
+      <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
+        <Link to="/programi" className="gumb mekan" style={{ flex: '1 1 160px' }}>Program library</Link>
+        <Link to={prvi ? '/uvoz?prvi=1' : '/uvoz'} className="gumb mekan" style={{ flex: '1 1 160px' }}>Import your own</Link>
+      </div>
 
       <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); setSpremljeno(false); }}
         onTjedan={(pocetak) => { setPlan({ ...plan, pocetak }); setPromijenjen(true); setSpremljeno(false); }} />

@@ -105,6 +105,8 @@ p { margin: 0; text-wrap: pretty; }
 .polje { display: flex; flex-direction: column; gap: 6px; }
 .polje > span { font-size: 13px; color: var(--text2); }
 .polje input, .polje select, .polje textarea { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; }
+.polje textarea.uvoz-tekst { min-height: 220px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+.polje textarea.uvoz-tekst::placeholder { color: var(--text2); opacity: .7; }
 .polje input:focus, .polje select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
 .unos { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; cursor: text; }

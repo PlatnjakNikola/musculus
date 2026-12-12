@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
 import { danasKljuc } from './lib/vrijeme';
@@ -19,6 +19,9 @@ import { UrediPlan } from './screens/UrediPlan';
 import { VjezbaDetalj } from './screens/VjezbaDetalj';
 import { izracunajPregled, usePodaci } from './stanje';
 import type { Tema } from './types';
+
+// Bringing in a plan is rare, so its reader loads only when it opens.
+const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
 
 function useTema(tema: Tema | undefined) {
   const [sustavTamna, setSustavTamna] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -47,7 +50,7 @@ function SaNavigacijom() {
   useEffect(() => {
     if (!hash) window.scrollTo(0, 0);
   }, [pathname, hash]);
-  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan');
+  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan') || pathname.startsWith('/uvoz');
   return skrij ? null : <TabBar />;
 }
 
@@ -102,6 +105,7 @@ export function App() {
             <Route path="/postavke" element={<Postavke />} />
             <Route path="/plan" element={<UrediPlan />} />
             <Route path="/programi" element={<Programi />} />
+            <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <SaNavigacijom />

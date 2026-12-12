@@ -201,3 +201,21 @@ Tri neovisna pregleda (logika, podaci, ekrani) plus moj. Svaki nalaz provjeren u
 - [x] Udarac na kraju svakog dijela koluta: bijeli bljesak, krhotine i iskre unatrag kao metak u zid (u svijetloj temi u boji ranga), grb dobije trzaj i bljesak pa se tek tada okrene na sljedeći rang; na Championu veći udarac
 - [x] Penjanje sporije (5 s), grb se na udarac jače trese (bačen u stranu pa se prigušeno smiri; na Championu najjače)
 - [x] Zvuk penjanja (Web Audio, bez datoteka): punjenje koje raste kroz svaki dio i rang, udarac (tup udar, prasak, zvon medalje), na Championu veći udarac i akord; kratka vibracija na udarac gdje mobitel podržava. Gdje preglednik ne da zvuk bez dodira, zvučnik u kutu ga uključi i ponovi penjanje
+
+## Šesnaesti krug: uvoz vlastitog plana (12. 12. 2026.)
+- [x] `src/lib/uvozPlana.ts`: iz zalijepljenog teksta ili datoteke napravi dane i vježbe
+  - [x] Tekst iz bilješki: zaglavlja dana ("Day 1", "Push", "Ponedjeljak:"), "Bench press 4x8-10", "3 sets of 12", "12, 10, 8", "Plank 3x30s", odmor, RPE/RIR, postotak, A1/A2 superset; "Bench press" pa u idućem redu "4x8"
+  - [x] Hevy i Strong tekst kad podijeliš trening ("Set 1: 60 kg x 10")
+  - [x] Tablica iz Excela / Google Sheetsa (zalijepljene ćelije su tabovi) i CSV, sa zaglavljem ili bez, dan koji se ne ponavlja u svakom redu
+  - [x] Hevy i Strong CSV: plan iz zadnjih treninga (svaki naziv treninga je dan), uz to i povijest
+  - [x] Zagrijavanje i istezanje iz teksta se preskaču (app ima svoje), samo prvi tjedan ako ih ima više, ništa se ne gubi potiho (popis preskočenih redova)
+  - [x] Prepoznavanje vježbi: točan naziv, kratice (db, bb, ohp, rdl) i hrvatski nazivi (čučanj, mrtvo dizanje, zgibovi, veslanje, bučice, sajla...), pa sličnost riječi; nesigurne označene
+- [x] Ekran `/uvoz`: zalijepi ili odaberi datoteku, upute za svaki izvor (PDF i slika: kopiraj tekst pa zalijepi), pregled po danima s pogođenim vježbama, promjena vježbe biračem, nepoznate postaju tvoje vježbe, "Use this plan"
+- [x] Ulazi: na ekranu "Your plan" nakon prvih pitanja i u Postavkama (Plan)
+- [x] Testovi za parser i prepoznavanje, e2e: zalijepi plan → pregled → plan spremljen
+- [x] Provjera: tsc, vitest, build, Playwright, slike ekrana
+
+### Rezultat
+- Parser čita tekst (EN i HR), Hevy/Strong podijeljeni tekst, tablice (tabovi i CSV, sa zaglavljem i bez), Hevy/Strong CSV (plan iz zadnjih 5 tjedana + povijest); 340 vježbi iz knjižnice prepoznaje i po hrvatskim nazivima i kraticama, bugarski samo kad piše
+- Ekran za uvoz učitava se tek kad se otvori (12 kB gzip), glavni paket ostao iste veličine
+- Provjera: tsc čist, vitest 153 (20 novih), Playwright 5/5 (novi: hrvatske bilješke → ispravak pogotka → plan; Hevy CSV iz Postavki s poviješću), slike ekrana obje teme

@@ -108,6 +108,20 @@ export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): P
   });
 }
 
+/**
+ * Makes a plan someone brought from elsewhere the plan: the exercises the app doesn't know become their own,
+ * phases already set stay, and its weeks count from today.
+ */
+export async function uveziPlan(plan: Plan, nove: Vjezba[]): Promise<void> {
+  await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
+    const postojece = new Set((await db.vlastiteVjezbe.toArray()).map((v) => v.id));
+    await db.vlastiteVjezbe.bulkPut(nove.filter((v) => !postojece.has(v.id)).map((v) => ({ ...v, vlastita: true })));
+    const stari = await db.plan.get('aktivni');
+    await db.plan.put({ ...plan, uredjen: true, pocetak: sad(), ...(stari?.faze ? { faze: stari.faze } : {}) });
+    await db.profil.update('ja', daniOd(await db.profil.get('ja'), plan.dani.length));
+  });
+}
+
 /** Changes the profile; with noviPlan the plan is built again, keeping the current split unless another is given. */
 export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false, splitId?: string): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
