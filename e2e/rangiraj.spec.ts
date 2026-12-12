@@ -747,6 +747,8 @@ Farmer walk 3x40m`);
     await page.goto('/postavke');
     await page.getByRole('link', { name: /Import your own workout/ }).click();
     await page.waitForURL('**/uvoz');
+    // The screen loads on demand; Settings stays up (with its own file input) until it is there.
+    await expect(page.getByRole('heading', { name: 'Import your workout' })).toBeVisible();
     const red = (title: string, start: string, ex: string, i: number, type: string, kg: string, reps: string) =>
       `"${title}","${start}","${start}","","${ex}","","","${i}","${type}","${kg}","${reps}","","",""`;
     const csv = [
@@ -755,7 +757,7 @@ Farmer walk 3x40m`);
       red('Upper', '25 Nov 2024, 18:00', 'Bench Press (Barbell)', 1, 'normal', '80', '7'),
       red('Lower', '27 Nov 2024, 18:00', 'Squat (Barbell)', 0, 'normal', '100', '5')
     ].join('\n');
-    await page.locator('input[type=file]').setInputFiles({ name: 'workouts.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.locator('main', { has: page.getByRole('heading', { name: 'Import your workout' }) }).locator('input[type=file]').setInputFiles({ name: 'workouts.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
     await expect(page.getByRole('heading', { name: 'Check your plan' })).toBeVisible();
     await expect(page.getByLabel('Plan name')).toHaveValue('Hevy routine');
     await expect(page.getByText('This replaces your current plan. Your history and ranks stay.')).toBeVisible();
