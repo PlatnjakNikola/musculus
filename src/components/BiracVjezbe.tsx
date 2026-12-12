@@ -1,19 +1,22 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
-import { useStanje } from '../kontekst';
+import { StanjeKontekst } from '../kontekst';
 import { idVlastite } from '../lib/csv';
-import type { Misic, Oprema, OpremaVjezbe, TipUnosa, Vjezba } from '../types';
+import type { Misic, Oprema, OpremaVjezbe, Problem, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
 
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
 
 /** Form for a new custom exercise. Saves it and hands it back. */
-export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', onSpremljena, onOdustani }: {
+export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vjezbe, onSpremljena, onOdustani }: {
   naziv?: string; misic?: Misic; oprema?: OpremaVjezbe; onSpremljena: (v: Vjezba) => void; onOdustani: () => void;
+  /** The exercises to check the name against, where there is no app state yet (the first questions). */
+  vjezbe?: Map<string, Vjezba>;
 }) {
-  const { p } = useStanje();
+  const stanje = useContext(StanjeKontekst);
+  const sveVjezbe = vjezbe ?? stanje?.p.vjezbe ?? new Map<string, Vjezba>();
   const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: naziv.slice(0, 40), misic, tip: 'kg', oprema });
   const [greska, setGreska] = useState<string | null>(null);
   return (
@@ -43,7 +46,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', on
       <div className="red">
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
           const id = idVlastite(nova.naziv.trim());
-          if (p.vjezbe.has(id)) { setGreska('An exercise with that name already exists.'); return; }
+          if (sveVjezbe.has(id)) { setGreska('An exercise with that name already exists.'); return; }
           const v: Vjezba = { id, naziv: nova.naziv.trim(), kategorija: KATEGORIJA_MISICA[nova.misic], misic: nova.misic, tip: nova.tip, oprema: nova.oprema, opterecuje: [], standard: null, faktor: 1, vlastita: true };
           await spremiVlastituVjezbu(v);
           onSpremljena(v);
@@ -59,19 +62,24 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', on
  * muscle first, for the equipment at hand. Exercises that load a sore joint stay pickable but say so.
  * "Add your own exercise" makes a new one on the spot.
  */
-export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv }: {
+export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv, vjezbe, problemi }: {
   naslov: string; trenutna?: Vjezba; oprema: Oprema; iskoristene: string[]; onOdaberi: (v: Vjezba) => void; onZatvori: () => void;
   /** Starts "Add your own exercise" with this name, for an exercise brought from elsewhere. */
   noviNaziv?: string;
+  /** Where there is no app state yet (the first questions): the exercises and sore spots to use. */
+  vjezbe?: Map<string, Vjezba>;
+  problemi?: Problem[];
 }) {
-  const { p } = useStanje();
+  const stanje = useContext(StanjeKontekst);
+  const sveVjezbe = vjezbe ?? stanje?.p.vjezbe ?? new Map<string, Vjezba>();
+  const iskljucene = stanje?.p.profil.iskljuceneVjezbe ?? [];
   const [trazi, setTrazi] = useState('');
   const [nova, setNova] = useState(false);
   const [skupina, setSkupina] = useState<string | null>(null);
-  const bolni = new Set(p.profil.problemi.map(zglobProblema));
+  const bolni = new Set((problemi ?? stanje?.p.profil.problemi ?? []).map(zglobProblema));
   const upit = trazi.trim().toLowerCase();
-  const sve = [...p.vjezbe.values()]
-    .filter((x) => dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !p.profil.iskljuceneVjezbe.includes(x.id))
+  const sve = [...sveVjezbe.values()]
+    .filter((x) => dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !iskljucene.includes(x.id))
     .filter((x) => x.naziv.toLowerCase().includes(upit));
   const moj = trenutna ? misicVjezbe(trenutna) : undefined;
   const misici = SKUPINE_MISICA
@@ -87,7 +95,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   return (
     <Sheet naslov={naslov} onZatvori={onZatvori}>
       {nova ? (
-        <NovaVjezba naziv={noviNaziv} misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
+        <NovaVjezba naziv={noviNaziv} vjezbe={sveVjezbe} misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
       ) : (
         <>
           <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>

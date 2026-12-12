@@ -110,15 +110,17 @@ export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): P
 
 /**
  * Makes a plan someone brought from elsewhere the plan: the exercises the app doesn't know become their own,
- * phases already set stay, and its weeks count from today.
+ * phases already set stay, and its weeks count from today. From the first questions the profile comes along,
+ * saved in the same step so the app never opens with a profile and no plan.
  */
-export async function uveziPlan(plan: Plan, nove: Vjezba[]): Promise<void> {
+export async function uveziPlan(plan: Plan, nove: Vjezba[], noviProfil?: Profil): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
     const postojece = new Set((await db.vlastiteVjezbe.toArray()).map((v) => v.id));
     await db.vlastiteVjezbe.bulkPut(nove.filter((v) => !postojece.has(v.id)).map((v) => ({ ...v, vlastita: true })));
     const stari = await db.plan.get('aktivni');
+    if (noviProfil) await db.profil.put({ ...noviProfil, daniTjedno: plan.dani.length, splitBrojiOd: sad() });
     await db.plan.put({ ...plan, uredjen: true, pocetak: sad(), ...(stari?.faze ? { faze: stari.faze } : {}) });
-    await db.profil.update('ja', daniOd(await db.profil.get('ja'), plan.dani.length));
+    if (!noviProfil) await db.profil.update('ja', daniOd(await db.profil.get('ja'), plan.dani.length));
   });
 }
 

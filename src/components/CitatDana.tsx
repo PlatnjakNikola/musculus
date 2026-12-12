@@ -29,7 +29,7 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
   }
 
   // Focus moves into the dialog (for screen readers and keys) without a focus ring on the button.
-  useEffect(() => okvir.current?.focus({ preventScroll: true }), []);
+  useEffect(() => { okvir.current?.focus({ preventScroll: true }); }, []);
 
   useEffect(() => {
     const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' || e.key === 'Enter') dalje(); };
