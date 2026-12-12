@@ -1,6 +1,9 @@
 import { VJEZBE, dostupna, misicVjezbe, zglobProblema } from '../data/vjezbe';
 import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Problem, Profil, Vjezba, Zglob } from '../types';
 
+/** The split id of a plan brought in from elsewhere (notes, a sheet, another app). */
+export const UVEZENO = 'uvezeno';
+
 export type Uloga = 'glavna' | 'pomocna' | 'trup';
 
 interface Slot {

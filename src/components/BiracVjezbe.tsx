@@ -10,11 +10,11 @@ import { Sheet } from './Sheet';
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
 
 /** Form for a new custom exercise. Saves it and hands it back. */
-export function NovaVjezba({ misic = 'biceps', oprema = 'bucice', onSpremljena, onOdustani }: {
-  misic?: Misic; oprema?: OpremaVjezbe; onSpremljena: (v: Vjezba) => void; onOdustani: () => void;
+export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', onSpremljena, onOdustani }: {
+  naziv?: string; misic?: Misic; oprema?: OpremaVjezbe; onSpremljena: (v: Vjezba) => void; onOdustani: () => void;
 }) {
   const { p } = useStanje();
-  const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: '', misic, tip: 'kg', oprema });
+  const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: naziv.slice(0, 40), misic, tip: 'kg', oprema });
   const [greska, setGreska] = useState<string | null>(null);
   return (
     <div className="stup" style={{ gap: 10 }}>
@@ -59,8 +59,10 @@ export function NovaVjezba({ misic = 'biceps', oprema = 'bucice', onSpremljena, 
  * muscle first, for the equipment at hand. Exercises that load a sore joint stay pickable but say so.
  * "Add your own exercise" makes a new one on the spot.
  */
-export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori }: {
+export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv }: {
   naslov: string; trenutna?: Vjezba; oprema: Oprema; iskoristene: string[]; onOdaberi: (v: Vjezba) => void; onZatvori: () => void;
+  /** Starts "Add your own exercise" with this name, for an exercise brought from elsewhere. */
+  noviNaziv?: string;
 }) {
   const { p } = useStanje();
   const [trazi, setTrazi] = useState('');
@@ -85,7 +87,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   return (
     <Sheet naslov={naslov} onZatvori={onZatvori}>
       {nova ? (
-        <NovaVjezba misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
+        <NovaVjezba naziv={noviNaziv} misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
       ) : (
         <>
           <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>

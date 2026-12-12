@@ -16,7 +16,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
     return () => clearTimeout(sat);
   }, []);
   const plan = p.plan;
-  const naziv = PROGRAMI.find((x) => x.id === plan?.programId)?.naziv ?? SPLITOVI.find((x) => x.id === plan?.splitId)?.naziv ?? 'Your plan';
+  const naziv = PROGRAMI.find((x) => x.id === plan?.programId)?.naziv ?? SPLITOVI.find((x) => x.id === plan?.splitId)?.naziv ?? plan?.splitNaziv ?? 'Your plan';
   const prvi = plan?.dani[0];
   return (
     <div className="sve-spremno" role="dialog" aria-modal="true" aria-labelledby="sve-spremno-naslov">

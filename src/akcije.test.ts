@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -132,6 +132,24 @@ describe('import', () => {
     expect(await db.treninzi.count()).toBe(1);
     expect(await db.serije.count()).toBe(2);
     expect((await db.vlastiteVjezbe.toArray()).map((v) => v.naziv)).toEqual(['Neka sprava']);
+  });
+});
+
+describe('importing a plan', () => {
+  it('becomes the plan with its own exercises, keeps the phases, and sets the days per week', async () => {
+    const plan = await db.plan.get('aktivni');
+    await db.plan.put({ ...plan!, faze: [{ naziv: 'Volume', tjedana: 4 }] });
+    const nova = { id: 'v_sled_drag', naziv: 'Sled drag', kategorija: 'ostalo' as const, tip: 'kg' as const, oprema: 'bez' as const, opterecuje: [], standard: null, faktor: 1, vlastita: true };
+    const dani = ['A', 'B', 'C'].map((naziv) => ({ naziv, vjezbe: [{ vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 10 }, { vjezbaId: 'v_sled_drag', serije: 2, repMin: 8, repMax: 12 }] }));
+    await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Coach plan', dani }, [nova]);
+    await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Coach plan', dani }, [nova]);
+    const spremljen = await db.plan.get('aktivni');
+    expect(spremljen).toMatchObject({ splitId: 'uvezeno', splitNaziv: 'Coach plan', uredjen: true, faze: [{ naziv: 'Volume', tjedana: 4 }] });
+    expect(spremljen?.pocetak).toBeTruthy();
+    expect(await db.vlastiteVjezbe.toArray()).toMatchObject([{ id: 'v_sled_drag', vlastita: true }]);
+    expect((await db.profil.get('ja'))?.daniTjedno).toBe(3);
+    const id = await zapocniTrening(1);
+    expect((await db.treninzi.get(id))?.vjezbe.map((v) => v.vjezbaId)).toEqual(['bench', 'v_sled_drag']);
   });
 });
 

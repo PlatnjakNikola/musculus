@@ -119,6 +119,13 @@ export function Postavke() {
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
+        <Link to="/uvoz" className="popis-red">
+          <span className="stup" style={{ gap: 0 }}>
+            <strong style={{ color: 'var(--primary)' }}>Import your own workout</strong>
+            <span className="sporedno mali">From notes, Excel or Sheets, Hevy or Strong, a PDF or a photo</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
         <span className="sporedno mali">Goal</span>
         <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.cilj} onChange={(cilj) => plan({ cilj })} />
         <span className="sporedno mali">Workout length</span>

@@ -1,0 +1,278 @@
+import { useMemo, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { uvezi, uveziPlan } from '../akcije';
+import { BiracVjezbe } from '../components/BiracVjezbe';
+import { Ikona } from '../components/Ikona';
+import { Natrag } from '../components/Natrag';
+import { useStanje } from '../kontekst';
+import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
+import type { Vjezba } from '../types';
+
+type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
+
+const IZVORI: [Izvor, string][] = [['biljeske', 'Notes or a message'], ['tablica', 'Excel or Sheets'], ['aplikacija', 'Another app'], ['slika', 'PDF or photo']];
+
+const SAVJETI: Record<Izvor, string> = {
+  biljeske: 'Copy it from Notes, WhatsApp, an email or a doc and paste it below. One exercise per line reads best, like "Squat 4x6-8", with each day\'s name on its own line.',
+  tablica: 'Select the cells with the exercises, the header row too if there is one, then copy and paste them below. Or download the sheet as CSV and choose the file.',
+  aplikacija: 'Hevy or Strong: export your data as CSV in that app\'s settings and choose the file. Your latest workouts become the plan, and your history can come along. Other apps: share a workout as text and paste it, or try their CSV.',
+  slika: 'iPhone: open the photo or PDF, press and hold on the text, tap Select All, then Copy. Android: open it with Google Lens, tap Text, select all and copy. Then paste it below.'
+};
+
+const PRIMJER = `Day 1 Push
+Bench press 4x8-10
+Incline dumbbell press 3x10-12
+Lateral raise 3x15
+
+Day 2 Pull
+Pull-ups 4x6-8
+Barbell row 3x8`;
+
+interface Red {
+  kljuc: number;
+  stavka: StavkaPlana;
+  vjezbaId: string | null;
+  sigurnost: number;
+}
+
+interface Dan {
+  kljuc: number;
+  naziv: string;
+  redovi: Red[];
+}
+
+const shema = (s: StavkaPlana, naVrijeme: boolean) =>
+  `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
+
+/**
+ * Brings in a plan someone already has: pasted text or a file is read into days and exercises, each matched to
+ * the library, and nothing changes until they've checked it. Opened from the plan screen after the first
+ * questions (?prvi=1) and from Settings.
+ */
+export function UvozPlana() {
+  const { p } = useStanje();
+  const navigate = useNavigate();
+  const [parametri] = useSearchParams();
+  const prvi = parametri.has('prvi');
+  const datoteka = useRef<HTMLInputElement>(null);
+  const [izvor, setIzvor] = useState<Izvor>('biljeske');
+  const [tekst, setTekst] = useState('');
+  const [imeDatoteke, setImeDatoteke] = useState<string | undefined>();
+  const [jedinica, setJedinica] = useState<'kg' | 'lbs'>('kg');
+  const [greska, setGreska] = useState<string | null>(null);
+  const [procitan, setProcitan] = useState<ProcitaniPlan | null>(null);
+  const [dani, setDani] = useState<Dan[]>([]);
+  const [naziv, setNaziv] = useState('');
+  const [sPovijesti, setSPovijesti] = useState(true);
+  const [bira, setBira] = useState<{ dan: number; red: number } | null>(null);
+  const [spremam, setSpremam] = useState(false);
+  const sve = useMemo(() => [...p.vjezbe.values()], [p.vjezbe]);
+
+  function procitaj(t: string, ime?: string, j = jedinica) {
+    setGreska(null);
+    const r = procitajPlan(t, sve, { datoteka: ime, jedinica: j });
+    if (r.dani.length === 0) {
+      setGreska('I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
+      return;
+    }
+    const izAplikacije = r.izvor === 'Hevy' || r.izvor === 'Strong';
+    let k = 0;
+    setDani(r.dani.map((d) => ({
+      kljuc: k++,
+      naziv: d.naziv,
+      redovi: d.vjezbe.map((s) => {
+        const pg = izAplikacije ? vjezbaIzAplikacije(s.naziv, sve) : pronadiVjezbu(s.naziv, sve);
+        return { kljuc: k++, stavka: s, vjezbaId: pg.vjezba?.id ?? null, sigurnost: pg.sigurnost };
+      })
+    })));
+    setNaziv(izAplikacije ? `${r.izvor} routine` : ime ? ime.replace(/\.[a-z]+$/i, '').slice(0, 40) : 'My plan');
+    setProcitan(r);
+    window.scrollTo(0, 0);
+  }
+
+  async function ucitaj(f: File) {
+    setGreska(null);
+    const pocetak = new Uint8Array(await f.slice(0, 5).arrayBuffer());
+    const zaglavlje = String.fromCharCode(...pocetak);
+    if (f.type.startsWith('image/') || zaglavlje.startsWith('%PDF')) {
+      setGreska('I can\'t read a PDF or a photo directly. Open it, copy the text out of it (see "PDF or photo" above) and paste it here.');
+      return;
+    }
+    if (zaglavlje.startsWith('PK')) {
+      setGreska('That\'s an Excel file. Open it, select the cells and copy them here, or save it as CSV and choose that.');
+      return;
+    }
+    const t = await f.text();
+    setTekst(t);
+    setImeDatoteke(f.name);
+    procitaj(t, f.name);
+  }
+
+  function promijeniRed(d: number, i: number, f: (r: Red) => Red | null) {
+    setDani((ds) => ds.map((x, j) => (j !== d ? x : { ...x, redovi: x.redovi.flatMap((r, n) => (n !== i ? [r] : (f(r) ?? []))) })));
+  }
+
+  async function spremi() {
+    setSpremam(true);
+    const nove = new Map<string, Vjezba>();
+    const plan = uPlan(naziv, dani.map((d) => ({
+      naziv: d.naziv,
+      vjezbe: d.redovi.map((r) => {
+        if (r.vjezbaId) return { stavka: r.stavka, vjezbaId: r.vjezbaId };
+        const v = novaVjezba(r.stavka);
+        if (!p.vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
+        return { stavka: r.stavka, vjezbaId: v.id };
+      })
+    })));
+    if (plan.dani.length === 0) { setSpremam(false); return; }
+    await uveziPlan(plan, [...nove.values()]);
+    if (procitan?.povijest && sPovijesti) await uvezi(procitan.povijest);
+    navigate(prvi ? '/plan?prvi=1' : '/plan', { replace: true });
+  }
+
+  if (procitan) {
+    const redova = dani.reduce((s, d) => s + d.redovi.length, 0);
+    const provjeri = dani.reduce((s, d) => s + d.redovi.filter((r) => !r.vjezbaId || r.sigurnost < SIGURNO).length, 0);
+    const povijest = procitan.povijest;
+    const odabraniRed = bira ? dani[bira.dan]?.redovi[bira.red] : undefined;
+    return (
+      <main className="ekran bez-nav">
+        <div className="red">
+          <button type="button" className="ikona-gumb" aria-label="Back to the text" onClick={() => setProcitan(null)}><Ikona ime="natrag" velicina={20} /></button>
+          <h1 style={{ fontSize: 26 }}>Check your plan</h1>
+        </div>
+        <p className="sporedno">
+          {dani.length} {dani.length === 1 ? 'day' : 'days'}, {redova} {redova === 1 ? 'exercise' : 'exercises'}.
+          {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it. Sets, reps and order can be changed on the next screen too.
+        </p>
+        <label className="polje"><span>Plan name</span><input value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
+
+        {(procitan.samoPrviTjedan || procitan.skraceno) && (
+          <p className="sporedno mali kartica" style={{ padding: 12 }}>
+            {procitan.samoPrviTjedan ? 'Your plan has more than one week written out. I took the first; how it changes week to week can be set under Phases. ' : ''}
+            {procitan.skraceno ? 'A plan here has at most 7 days and 15 exercises a day, so the rest was left out.' : ''}
+          </p>
+        )}
+
+        {dani.map((d, di) => (
+          <section key={d.kljuc} className="kartica" style={{ gap: 6 }}>
+            <div className="red razmak">
+              <input aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
+                onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
+                style={{ fontSize: 18, fontWeight: 700, border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0, fontFamily: "'Space Grotesk', 'Inter', sans-serif" }} />
+              <span className="sporedno mali" style={{ flex: 'none' }}>Day {di + 1}</span>
+            </div>
+            <ul className="popis">
+              {d.redovi.map((r, ri) => {
+                const v = r.vjezbaId ? p.vjezbe.get(r.vjezbaId) : undefined;
+                const nesigurno = !!v && r.sigurnost < SIGURNO;
+                const ime = v?.naziv ?? r.stavka.naziv;
+                return (
+                  <li key={r.kljuc} className="red" style={{ gap: 4 }}>
+                    <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setBira({ dan: di, red: ri })}>
+                      <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                        {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--primary)', fontWeight: 600 }}>↳ superset with previous</span>}
+                        <span>{ime}</span>
+                        {v && v.naziv.toLowerCase() !== r.stavka.naziv.toLowerCase() && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>“{r.stavka.naziv}”</span>}
+                        {!v && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>New: added as your own exercise</span>}
+                        {nesigurno && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Best guess, tap to check</span>}
+                        {r.stavka.zadano && <span className="sporedno mali">No sets written, starts at 3 × 8–12</span>}
+                      </span>
+                      <span className="sporedno mali" style={{ flex: 'none' }}>{shema(r.stavka, v?.tip === 'vrijeme')}</span>
+                    </button>
+                    <button type="button" className="ikona-gumb" aria-label={`Remove ${ime}`} style={{ color: 'var(--text2)', flex: 'none', border: 0, background: 'transparent' }}
+                      onClick={() => promijeniRed(di, ri, () => null)}>
+                      <Ikona ime="zatvori" velicina={18} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {d.redovi.length === 0 && <span className="sporedno mali">Empty days are left out.</span>}
+            <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }}
+              onClick={() => setDani((ds) => ds.filter((_, j) => j !== di))}>Remove this day</button>
+          </section>
+        ))}
+
+        {povijest && (
+          <section className="kartica" style={{ gap: 8 }}>
+            <label className="red" style={{ gap: 10, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', marginTop: 2 }} />
+              <span className="stup" style={{ gap: 2 }}>
+                <span>Bring in my history too</span>
+                <span className="sporedno mali">
+                  {povijest.treninzi.length} {povijest.treninzi.length === 1 ? 'workout' : 'workouts'}, {povijest.treninzi.reduce((s, t) => s + t.serije.length, 0)} sets from {procitan.izvor}. Your ranks and weights start from your real numbers.
+                </span>
+              </span>
+            </label>
+            {procitan.izvor === 'Strong' && (
+              <div className="cipovi" role="group" aria-label="Unit in the file">
+                {(['kg', 'lbs'] as const).map((u) => (
+                  <button key={u} type="button" className="cip" aria-pressed={jedinica === u} onClick={() => { setJedinica(u); procitaj(tekst, imeDatoteke, u); }}>{u === 'kg' ? 'Weights in kg' : 'Weights in lbs'}</button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {procitan.preskoceno.length > 0 && (
+          <details className="kartica" style={{ padding: '12px 16px' }}>
+            <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines I left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
+            <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {procitan.preskoceno.map((l, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{l}</li>)}
+            </ul>
+          </details>
+        )}
+
+        <div className="dno">
+          <button type="button" className="gumb glavni" disabled={spremam || redova === 0} onClick={spremi}>Use this plan</button>
+          {!prvi && <span className="sporedno mali" style={{ textAlign: 'center' }}>This replaces your current plan. Your history and ranks stay.</span>}
+        </div>
+
+        {bira && odabraniRed && (
+          <BiracVjezbe
+            naslov={`Instead of: ${odabraniRed.stavka.naziv}`}
+            trenutna={odabraniRed.vjezbaId ? p.vjezbe.get(odabraniRed.vjezbaId) : undefined}
+            oprema="teretana"
+            iskoristene={[]}
+            noviNaziv={odabraniRed.stavka.naziv}
+            onZatvori={() => setBira(null)}
+            onOdaberi={(v) => {
+              promijeniRed(bira.dan, bira.red, (r) => ({ ...r, vjezbaId: v.id, sigurnost: 1 }));
+              setBira(null);
+            }}
+          />
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <main className="ekran bez-nav">
+      <div className="red">
+        <Natrag />
+        <h1 style={{ fontSize: 26 }}>Import your workout</h1>
+      </div>
+      <p className="sporedno">Already have a plan? Bring it here. I read the days, exercises, sets and reps, and you check it all before it becomes your plan.</p>
+
+      <span className="sporedno mali">Where is it now?</span>
+      <div className="cipovi" role="group" aria-label="Where it is now">
+        {IZVORI.map(([k, n]) => <button key={k} type="button" className="cip" aria-pressed={izvor === k} onClick={() => setIzvor(k)}>{n}</button>)}
+      </div>
+      <p className="sporedno" style={{ fontSize: 14 }}>{SAVJETI[izvor]}</p>
+
+      <label className="polje"><span>Your workout</span>
+        <textarea className="uvoz-tekst" value={tekst} placeholder={PRIMJER} spellCheck={false} autoCapitalize="sentences"
+          onChange={(e) => { setTekst(e.target.value); setImeDatoteke(undefined); setGreska(null); }} />
+      </label>
+      <input ref={datoteka} type="file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" hidden
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
+      <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose a file (.txt or .csv)</button>
+      {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
+
+      <div className="dno">
+        <button type="button" className="gumb glavni" disabled={!tekst.trim()} onClick={() => procitaj(tekst, imeDatoteke)}>Read my workout</button>
+      </div>
+    </main>
+  );
+}
