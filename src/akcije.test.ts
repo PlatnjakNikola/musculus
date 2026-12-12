@@ -151,6 +151,14 @@ describe('importing a plan', () => {
     const id = await zapocniTrening(1);
     expect((await db.treninzi.get(id))?.vjezbe.map((v) => v.vjezbaId)).toEqual(['bench', 'v_sled_drag']);
   });
+
+  it('from the first questions, saves the profile with it in one step', async () => {
+    const profil = { ...(await db.profil.get('ja'))!, daniTjedno: 5 };
+    await db.profil.clear();
+    await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Mine', dani: [{ naziv: 'A', vjezbe: [{ vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 10 }] }] }, [], profil);
+    expect(await db.profil.get('ja')).toMatchObject({ daniTjedno: 1 });
+    expect(await db.plan.get('aktivni')).toMatchObject({ splitNaziv: 'Mine', uredjen: true });
+  });
 });
 
 describe('swap in the plan', () => {

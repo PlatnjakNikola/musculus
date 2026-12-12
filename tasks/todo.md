@@ -219,3 +219,10 @@ Tri neovisna pregleda (logika, podaci, ekrani) plus moj. Svaki nalaz provjeren u
 - Parser čita tekst (EN i HR), Hevy/Strong podijeljeni tekst, tablice (tabovi i CSV, sa zaglavljem i bez), Hevy/Strong CSV (plan iz zadnjih 5 tjedana + povijest); 340 vježbi iz knjižnice prepoznaje i po hrvatskim nazivima i kraticama, bugarski samo kad piše
 - Ekran za uvoz učitava se tek kad se otvori (12 kB gzip), glavni paket ostao iste veličine
 - Provjera: tsc čist, vitest 153 (20 novih), Playwright 5/5 (novi: hrvatske bilješke → ispravak pogotka → plan; Hevy CSV iz Postavki s poviješću), slike ekrana obje teme
+
+## Sedamnaesti krug: uvoz odmah u prvim pitanjima (12. 12. 2026.)
+- [x] "How do you want to train?" ima zadnju opciju "I already have my own plan"; idući korak (4 od 8) je uvoz umjesto trajanja treninga
+- [x] Uvoz radi bez profila (UvozTijek: vježbe i bolna mjesta kao props, birač vježbi bez konteksta); ostaje skriven kad ideš dalje, pa Back pokaže provjereni plan
+- [x] Na kraju "Save my plan": povijest (Hevy/Strong) prva, pa profil i plan u jednoj transakciji; dani tjedno iz plana, trajanje procijenjeno (oko 2,5 min po seriji)
+- [x] Svaki korak počinje na vrhu ekrana
+- [x] Provjera: tsc, vitest 155, Playwright 5/5, slika ekrana

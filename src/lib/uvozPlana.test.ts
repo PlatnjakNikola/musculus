@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { VJEZBE } from '../data/vjezbe';
+import { trajanjePlana } from './plan';
 import { novaVjezba, procitajPlan, procitajRed, pronadiVjezbu, SIGURNO, uPlan } from './uvozPlana';
 
 const id = (naziv: string) => {
@@ -270,5 +271,13 @@ Podizanje nogu u visu 3x10`);
     const ids = r.dani.flatMap((d) => d.vjezbe.map((v) => pogodak(v.naziv).vjezba?.id));
     expect(ids).toEqual([id('Bench Press (Barbell)'), id('Shoulder Press (Dumbbell)'), id('Pull-Up'), id('Squat (Barbell)'), id('Romanian Deadlift (Barbell)'), id('Hanging Leg Raise')]);
     expect(r.dani[1].vjezbe[0].odmor).toBe(120);
+  });
+
+  it('guesses the workout length from the sets: about two and a half minutes each', () => {
+    const dan = (...serije: number[]) => ({ naziv: 'D', vjezbe: serije.map((n) => ({ vjezbaId: 'bench', serije: n, repMin: 8, repMax: 8 })) });
+    expect(trajanjePlana({ dani: [dan(3, 3, 3)] })).toBe(30);
+    expect(trajanjePlana({ dani: [dan(4, 4, 3, 3, 3), dan(4, 3, 3, 3, 3)] })).toBe(45);
+    expect(trajanjePlana({ dani: [dan(4, 4, 4, 3, 3, 3, 3)] })).toBe(60);
+    expect(trajanjePlana({ dani: [dan(5, 5, 4, 4, 4, 4, 4, 3)] })).toBe(75);
   });
 });

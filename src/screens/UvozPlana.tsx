@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { uvezi, uveziPlan } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
-import { Natrag } from '../components/Natrag';
 import { useStanje } from '../kontekst';
+import type { RezultatUvoza } from '../lib/csv';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
-import type { Vjezba } from '../types';
+import type { Plan, Problem, Vjezba } from '../types';
 
 type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
 
@@ -41,19 +41,51 @@ interface Dan {
   redovi: Red[];
 }
 
+/** A checked plan, ready to save: the exercises the app doesn't know yet, and a Hevy or Strong history if it comes along. */
+export interface UvezenPlan {
+  plan: Plan;
+  nove: Vjezba[];
+  povijest?: RezultatUvoza;
+}
+
 const shema = (s: StavkaPlana, naVrijeme: boolean) =>
   `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
 
 /**
- * Brings in a plan someone already has: pasted text or a file is read into days and exercises, each matched to
- * the library, and nothing changes until they've checked it. Opened from the plan screen after the first
- * questions (?prvi=1) and from Settings.
+ * Opened from the plan screen after the first questions (?prvi=1) and from Settings: saves the checked plan over
+ * the current one.
  */
 export function UvozPlana() {
   const { p } = useStanje();
   const navigate = useNavigate();
   const [parametri] = useSearchParams();
   const prvi = parametri.has('prvi');
+  return (
+    <UvozTijek vjezbe={p.vjezbe} problemi={p.profil.problemi} onNatrag={() => navigate(-1)}
+      napomena={prvi ? undefined : 'This replaces your current plan. Your history and ranks stay.'}
+      onGotovo={async (u) => {
+        await uveziPlan(u.plan, u.nove);
+        if (u.povijest) await uvezi(u.povijest);
+        navigate(prvi ? '/plan?prvi=1' : '/plan', { replace: true });
+      }} />
+  );
+}
+
+/**
+ * Brings in a plan someone already has: pasted text or a file is read into days and exercises, each matched to
+ * the library, and nothing is saved here: the checked plan goes to onGotovo. Works without a profile, so the
+ * first questions can offer it as their own step.
+ */
+export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo }: {
+  vjezbe: Map<string, Vjezba>;
+  problemi?: Problem[];
+  /** Replaces the back button row, given what back does right now (the first questions show their progress here). */
+  vrh?: (natrag: () => void) => ReactNode;
+  /** Back from the paste step. */
+  onNatrag: () => void;
+  napomena?: string;
+  onGotovo: (u: UvezenPlan) => Promise<void> | void;
+}) {
   const datoteka = useRef<HTMLInputElement>(null);
   const [izvor, setIzvor] = useState<Izvor>('biljeske');
   const [tekst, setTekst] = useState('');
@@ -66,7 +98,19 @@ export function UvozPlana() {
   const [sPovijesti, setSPovijesti] = useState(true);
   const [bira, setBira] = useState<{ dan: number; red: number } | null>(null);
   const [spremam, setSpremam] = useState(false);
-  const sve = useMemo(() => [...p.vjezbe.values()], [p.vjezbe]);
+  const sve = useMemo(() => [...vjezbe.values()], [vjezbe]);
+
+  const zaglavlje = (natrag: () => void, naslov: string) => (vrh ? (
+    <>
+      {vrh(natrag)}
+      <h1>{naslov}</h1>
+    </>
+  ) : (
+    <div className="red">
+      <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
+      <h1 style={{ fontSize: 26 }}>{naslov}</h1>
+    </div>
+  ));
 
   function procitaj(t: string, ime?: string, j = jedinica) {
     setGreska(null);
@@ -120,14 +164,15 @@ export function UvozPlana() {
       vjezbe: d.redovi.map((r) => {
         if (r.vjezbaId) return { stavka: r.stavka, vjezbaId: r.vjezbaId };
         const v = novaVjezba(r.stavka);
-        if (!p.vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
+        if (!vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
         return { stavka: r.stavka, vjezbaId: v.id };
       })
     })));
-    if (plan.dani.length === 0) { setSpremam(false); return; }
-    await uveziPlan(plan, [...nove.values()]);
-    if (procitan?.povijest && sPovijesti) await uvezi(procitan.povijest);
-    navigate(prvi ? '/plan?prvi=1' : '/plan', { replace: true });
+    try {
+      if (plan.dani.length) await onGotovo({ plan, nove: [...nove.values()], ...(procitan?.povijest && sPovijesti ? { povijest: procitan.povijest } : {}) });
+    } finally {
+      setSpremam(false);
+    }
   }
 
   if (procitan) {
@@ -137,10 +182,7 @@ export function UvozPlana() {
     const odabraniRed = bira ? dani[bira.dan]?.redovi[bira.red] : undefined;
     return (
       <main className="ekran bez-nav">
-        <div className="red">
-          <button type="button" className="ikona-gumb" aria-label="Back to the text" onClick={() => setProcitan(null)}><Ikona ime="natrag" velicina={20} /></button>
-          <h1 style={{ fontSize: 26 }}>Check your plan</h1>
-        </div>
+        {zaglavlje(() => setProcitan(null), 'Check your plan')}
         <p className="sporedno">
           {dani.length} {dani.length === 1 ? 'day' : 'days'}, {redova} {redova === 1 ? 'exercise' : 'exercises'}.
           {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it. Sets, reps and order can be changed on the next screen too.
@@ -164,7 +206,7 @@ export function UvozPlana() {
             </div>
             <ul className="popis">
               {d.redovi.map((r, ri) => {
-                const v = r.vjezbaId ? p.vjezbe.get(r.vjezbaId) : undefined;
+                const v = r.vjezbaId ? vjezbe.get(r.vjezbaId) : undefined;
                 const nesigurno = !!v && r.sigurnost < SIGURNO;
                 const ime = v?.naziv ?? r.stavka.naziv;
                 return (
@@ -226,15 +268,17 @@ export function UvozPlana() {
 
         <div className="dno">
           <button type="button" className="gumb glavni" disabled={spremam || redova === 0} onClick={spremi}>Use this plan</button>
-          {!prvi && <span className="sporedno mali" style={{ textAlign: 'center' }}>This replaces your current plan. Your history and ranks stay.</span>}
+          {napomena && <span className="sporedno mali" style={{ textAlign: 'center' }}>{napomena}</span>}
         </div>
 
         {bira && odabraniRed && (
           <BiracVjezbe
             naslov={`Instead of: ${odabraniRed.stavka.naziv}`}
-            trenutna={odabraniRed.vjezbaId ? p.vjezbe.get(odabraniRed.vjezbaId) : undefined}
+            trenutna={odabraniRed.vjezbaId ? vjezbe.get(odabraniRed.vjezbaId) : undefined}
             oprema="teretana"
             iskoristene={[]}
+            vjezbe={vjezbe}
+            problemi={problemi}
             noviNaziv={odabraniRed.stavka.naziv}
             onZatvori={() => setBira(null)}
             onOdaberi={(v) => {
@@ -249,10 +293,7 @@ export function UvozPlana() {
 
   return (
     <main className="ekran bez-nav">
-      <div className="red">
-        <Natrag />
-        <h1 style={{ fontSize: 26 }}>Import your workout</h1>
-      </div>
+      {zaglavlje(onNatrag, 'Import your workout')}
       <p className="sporedno">Already have a plan? Bring it here. I read the days, exercises, sets and reps, and you check it all before it becomes your plan.</p>
 
       <span className="sporedno mali">Where is it now?</span>

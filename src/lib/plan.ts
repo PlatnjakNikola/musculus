@@ -4,6 +4,12 @@ import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Problem, Profil, Vjezba, 
 /** The split id of a plan brought in from elsewhere (notes, a sheet, another app). */
 export const UVEZENO = 'uvezeno';
 
+/** Workout length a plan takes, for a plan that wasn't built from one: about two and a half minutes a set. */
+export function trajanjePlana(plan: Pick<Plan, 'dani'>): number {
+  const serija = plan.dani.reduce((s, d) => s + d.vjezbe.reduce((a, v) => a + v.serije, 0), 0) / Math.max(1, plan.dani.length);
+  return [30, 45, 60, 75].reduce((a, b) => (Math.abs(b - serija * 2.5) < Math.abs(a - serija * 2.5) ? b : a));
+}
+
 export type Uloga = 'glavna' | 'pomocna' | 'trup';
 
 interface Slot {

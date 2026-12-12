@@ -668,7 +668,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(citat).toHaveCount(0);
 });
 
-test('bringing in your own plan: pasted notes, a guess fixed, a Hevy export with its history', async ({ page }) => {
+test('bringing in your own plan: from the first questions, a guess fixed, a Hevy export with its history', async ({ page }) => {
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
@@ -680,28 +680,20 @@ test('bringing in your own plan: pasted notes, a guess fixed, a Hevy export with
   await page.getByLabel('Height (cm)').fill('180');
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
-  for (const r of ['Muscle', 'Push, Pull, Legs + Upper and Lower, 5 days', '30 minutes']) {
-    await page.getByRole('radio', { name: r }).click();
-    await page.getByRole('button', { name: 'Next' }).click();
-  }
-  await page.getByRole('checkbox', { name: /At the gym/ }).click();
+  await page.getByRole('radio', { name: 'Muscle' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('radio', { name: 'Two years' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await ocjenjivanje(page);
-  await page.getByRole('button', { name: 'Build my plan' }).click();
 
-  await test.step('the plan screen after the first questions offers an import', async () => {
-    await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
-    await page.getByRole('link', { name: 'Import your own' }).click();
-    await page.waitForURL('**/uvoz?prvi=1');
+  await test.step('"How do you want to train?" offers your own plan, read right there as the next step', async () => {
+    await page.getByRole('radio', { name: /I already have my own plan/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
     await expect(page.getByRole('heading', { name: 'Import your workout' })).toBeVisible();
+    await expect(page.getByText('4 of 8')).toBeVisible();
     await page.getByRole('button', { name: 'PDF or photo' }).click();
     await expect(page.getByText(/press and hold on the text, tap Select All/)).toBeVisible();
   });
 
-  await test.step('notes in Croatian become days, with a new exercise and a guess to check', async () => {
-    await page.getByLabel('Your workout').fill(`Ponedjeljak – gornji
+  await test.step('notes in Croatian become days, with a new exercise and a guess to fix', async () => {
+    await page.getByRole('textbox', { name: 'Your workout' }).fill(`Ponedjeljak – gornji
 Potisak s klupe 4x8
 Zgibovi 3x max
 Jumping jacks 3x30
@@ -724,11 +716,30 @@ Farmer walk 3x40m`);
     await page.getByRole('button', { name: 'Save exercise' }).click();
     await expect(page.getByText('Best guess, tap to check')).toHaveCount(0);
     await expect(page.locator('li .popis-red', { hasText: 'Farmer walk' })).toBeVisible();
-
     await page.getByRole('button', { name: 'Use this plan' }).click();
+  });
+
+  await test.step('the rest of the questions, and back shows what was checked', async () => {
+    await expect(page.getByRole('heading', { name: 'Where do you train?' })).toBeVisible();
+    await expect(page.locator('main:visible').getByText('5 of 8')).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('heading', { name: 'Check your plan' })).toBeVisible();
+    await expect(page.locator('li .popis-red', { hasText: 'Farmer walk' })).toBeVisible();
+    await page.getByRole('button', { name: 'Use this plan' }).click();
+    await page.getByRole('checkbox', { name: /At the gym/ }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('radio', { name: 'Two years' }).click();
+    await page.getByRole('button', { name: 'Next' }).click();
+    await ocjenjivanje(page);
+    await expect(page.getByText(/Exercises in your plan that are hard on that spot/)).toBeVisible();
+    await page.getByRole('button', { name: 'Save my plan' }).click();
+  });
+
+  await test.step('the app opens on that plan', async () => {
     await page.waitForURL('**/plan?prvi=1');
     await expect(page.getByText(/Here's your own plan, brought in/)).toBeVisible();
     await expect(page.getByLabel('Weekly schedule')).toHaveValue('uvezeno');
+    await expect(page.getByRole('link', { name: 'Import your own' })).toBeVisible();
     const dan = (n: string) => page.locator('section.kartica', { has: page.getByRole('heading', { name: n }) });
     await expect(dan('Ponedjeljak – gornji').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Bench Press (Barbell)', 'Pull-Up', 'Jumping jacks']);
     await expect(dan('Petak – noge').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Squat (Barbell)', 'Farmer walk']);
@@ -738,7 +749,8 @@ Farmer walk 3x40m`);
       ['cucanj 4x6-8 120s', 'v_farmer_walk 3x8-12']
     ]);
     expect((await tablica(page, 'vlastiteVjezbe')).map((v) => v.id).sort()).toEqual(['v_farmer_walk', 'v_jumping_jacks']);
-    expect((await tablica(page, 'profil'))[0].daniTjedno).toBe(2);
+    const [profil] = await tablica(page, 'profil');
+    expect([profil.daniTjedno, profil.trajanje]).toEqual([2, 30]);
     await page.getByRole('button', { name: 'Accept plan' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
   });
