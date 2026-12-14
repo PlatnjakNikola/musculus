@@ -374,13 +374,18 @@ export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
   return obrisana;
 }
 
+/** Everything on this device as one backup. Read in one transaction, so a set saved meanwhile is in or out whole. */
+export async function sadrzajKopije(): Promise<Kopija> {
+  const podaci = await db.transaction('r', db.tables, async () =>
+    Object.fromEntries(await Promise.all(TABLICE.map(async (t) => [t, await db.table(t).toArray()]))) as Kopija['podaci']);
+  return { aplikacija: 'rangiraj', verzija: VERZIJA_KOPIJE, napravljena: sad(), podaci };
+}
+
 /** Everything on this device in one file. */
 export async function napraviKopiju(): Promise<Blob> {
-  const podaci = Object.fromEntries(await Promise.all(TABLICE.map(async (t) => [t, await db.table(t).toArray()])));
-  const napravljena = sad();
+  const kopija = await sadrzajKopije();
   // The profile inside the file already knows about this backup, so a phone restored from it doesn't ask for one.
-  podaci.profil = podaci.profil.map((p: Profil) => ({ ...p, zadnjaKopija: napravljena }));
-  const kopija: Kopija = { aplikacija: 'rangiraj', verzija: VERZIJA_KOPIJE, napravljena, podaci };
+  kopija.podaci.profil = (kopija.podaci.profil as Profil[]).map((p) => ({ ...p, zadnjaKopija: kopija.napravljena }));
   return new Blob([JSON.stringify(kopija)], { type: 'application/json' });
 }
 

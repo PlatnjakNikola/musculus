@@ -18,6 +18,11 @@ export function procitajKopiju(tekst: string): Kopija {
   } catch {
     throw new Error('This isn\'t a backup file.');
   }
+  return provjeriKopiju(k);
+}
+
+/** The same checks for a backup that is already an object (the cloud copy). */
+export function provjeriKopiju(k: Partial<Kopija> | null): Kopija {
   if (!k || k.aplikacija !== 'rangiraj' || typeof k.podaci !== 'object' || k.podaci === null) throw new Error('This isn\'t a backup from this app.');
   if (typeof k.verzija !== 'number' || k.verzija > VERZIJA_KOPIJE) throw new Error('This backup is from a newer version of the app. Refresh the app and try again.');
   const podaci = k.podaci as Record<string, unknown>;

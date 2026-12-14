@@ -377,7 +377,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
     await page.getByRole('button', { name: 'Delete all data' }).click();
     await page.getByRole('button', { name: 'Really delete everything' }).click();
-    await page.getByRole('button', { name: 'Have a backup? Restore it' }).waitFor();
+    await page.getByRole('button', { name: 'Have a backup file? Restore it' }).waitFor();
     await page.locator('input[type=file]').setInputFiles(datoteka);
     await expect(page.getByText("Today's workout")).toBeVisible();
     expect((await tablica(page, 'treninzi')).length).toBe(treninga);

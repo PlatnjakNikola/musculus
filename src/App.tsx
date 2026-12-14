@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
+import { trebaOblak, ucitajOblak } from './lib/racun';
 import { danasKljuc } from './lib/vrijeme';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
@@ -22,8 +23,6 @@ import type { Tema } from './types';
 
 // Bringing in a plan is rare, so its reader loads only when it opens.
 const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
-// A hidden page to try Google sign-in on real phones; its client loads only there.
-const PrijavaTest = lazy(() => import('./screens/PrijavaTest').then((m) => ({ default: m.PrijavaTest })));
 
 function useTema(tema: Tema | undefined) {
   const [sustavTamna, setSustavTamna] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -60,6 +59,10 @@ export function App() {
   const podaci = usePodaci();
   const p = podaci && podaci !== 'nema-profila' ? podaci : null;
   useTema(p?.profil.tema);
+  // The account code loads only for someone signed in here, or coming back from Google's sign-in page.
+  useEffect(() => {
+    if (trebaOblak()) void ucitajOblak().then((m) => m.pokreni());
+  }, []);
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
   // when the data is in; never on the very first launch and never when the app opens straight into a workout.
@@ -86,8 +89,6 @@ export function App() {
 
   if (podaci === null) return <Ucitavanje />;
   if (podaci === 'nema-profila' || !p || !pregled) {
-    // The sign-in test also opens on a phone that never went through the first questions (Safari next to the app).
-    if (location.pathname === '/prijava-test') return <div className="app"><Suspense fallback={null}><PrijavaTest /></Suspense></div>;
     return <div className="app"><PrvoPokretanje /></div>;
   }
 
@@ -110,7 +111,6 @@ export function App() {
             <Route path="/plan" element={<UrediPlan />} />
             <Route path="/programi" element={<Programi />} />
             <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
-            <Route path="/prijava-test" element={<Suspense fallback={null}><PrijavaTest /></Suspense>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <SaNavigacijom />
