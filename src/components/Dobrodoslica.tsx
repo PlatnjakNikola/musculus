@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import { useRacun } from '../lib/racun';
+import { PrijavaGumb } from './PrijavaGumb';
 import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
 import { BOJA_RANGA, RankIcon } from './RankIcon';
 
 // Google's button and the account code load only after someone asks to sign in.
-const GoogleGumb = lazy(() => import('./GoogleGumb').then((m) => ({ default: m.GoogleGumb })));
 
 // The ring around the emblem: one flat segment per rank, in the rank's own colour once the sweep reaches it.
 const BOJE = ['#CD8550', '#B9C3D0', '#F2C230', '#66CDD6', '#2DBE7E', '#8B79FF', '#E0384F'];
@@ -75,7 +75,6 @@ function stanje(p: number) {
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const racun = useRacun();
-  const [prijava, setPrijava] = useState(false);
   const [gotovo, setGotovo] = useState(mirno);
   const maska = useRef<SVGCircleElement>(null);
   const vrh = useRef<SVGGElement>(null);
@@ -291,9 +290,10 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
           ? `Signed in as ${racun.email}. There's no backup in this account yet, so start here; everything you log is backed up.`
           : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
-        {!racun.email && (prijava
-          ? <Suspense fallback={<span className="dd-sitno">Loading…</span>}><GoogleGumb /></Suspense>
-          : <button type="button" className="dd-kopija" onClick={() => setPrijava(true)}>Already have an account? Sign in</button>)}
+        {!racun.email && (
+          <PrijavaGumb className="dd-kopija" ikona={false} tekst="Already have an account? Sign in" naslov="Welcome back"
+            uvod="Use the Google account you signed in with before, and everything comes back: workouts, plan and ranks." />
+        )}
         <button type="button" className="dd-kopija" onClick={onKopija}>Have a backup file? Restore it</button>
         {greska && <p role="alert" className="dd-greska">{greska}</p>}
       </div>

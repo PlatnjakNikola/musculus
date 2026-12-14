@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciKopiju, uvezi, vratiKopiju, zamijeniUPlanu } from '../akcije';
 import { NovaVjezba } from '../components/BiracVjezbe';
-import { GoogleIkona } from '../components/GoogleIkona';
+import { PrijavaGumb } from '../components/PrijavaGumb';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
@@ -39,7 +39,6 @@ export function Postavke() {
   const { hash } = useLocation();
   const prof = p.profil;
   const racun = useRacun();
-  const [prijava, setPrijava] = useState(false);
   const [ime, setIme] = useState(prof.ime);
   const [godina, setGodina] = useState(String(prof.godinaRodjenja));
   const [visina, setVisina] = useState(String(prof.visina));
@@ -275,12 +274,12 @@ export function Postavke() {
 
       <section className="kartica" id="racun">
         <h2 style={{ fontSize: 18 }}>Account</h2>
-        {racun.email || prijava ? (
+        {racun.email ? (
           <Suspense fallback={<span className="sporedno mali">Loading…</span>}><RacunPostavke /></Suspense>
         ) : (
           <>
             <span className="sporedno" style={{ fontSize: 14 }}>Optional. Sign in to keep a copy of your workouts in the cloud and get them back on any phone. Your weights, bodyweight and measurements are never shown to anyone.</span>
-            <button type="button" className="gumb" onClick={() => setPrijava(true)}><GoogleIkona />Sign in with Google</button>
+            <PrijavaGumb />
           </>
         )}
       </section>

@@ -139,7 +139,14 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await expect(racun(page).getByText(/Optional\. Sign in to keep a copy/)).toBeVisible();
     expect(google).toBe(0);
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
-    await racun(page).getByRole('button', { name: 'Google account picker' }).click();
+    // The sheet says what signing in does before Google's button.
+    const sheet = page.getByRole('dialog', { name: 'Sign in' });
+    await expect(sheet.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Google account picker' }).click();
+    await expect(sheet.getByText('You\'re signed in')).toBeVisible();
+    await expect(sheet.getByText(/Your workouts are backed up/)).toBeVisible();
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   await test.step('this phone\'s data goes to the empty account', async () => {
@@ -192,7 +199,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
     await novi.goto('/');
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-    await novi.getByRole('button', { name: 'Google account picker' }).click();
+    await novi.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Google account picker' }).click();
     await expect(novi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
     expect((await tablica(novi, 'plan'))[0].splitId).toBe(oblak.red!.podaci.podaci.plan[0].splitId);
     const stanje = JSON.parse((await novi.evaluate(() => localStorage.getItem('musculus-oblak')))!);
@@ -221,7 +228,7 @@ test('when Google\'s button does not load, the plain button signs in through Goo
   await lazniOblak(context, oblak, 'ne-ucitava');
   await page.goto('/');
   await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await page.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Continue with Google' }).click();
   await page.waitForURL((u) => !u.search.includes('code='));
   await expect(page.getByText(/Signed in as nikola@example\.com\. There's no backup in this account yet/)).toBeVisible();
   // The first questions answered, the first copy goes up on its own.

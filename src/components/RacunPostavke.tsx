@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { mn } from '../lib/format';
 import { obrisiRacun, odjavi, rijesiSukob, spremiSad, useOblak, type OblakMeta, type Sazetak } from '../lib/oblak';
 import { useRacun } from '../lib/racun';
-import { GoogleGumb } from './GoogleGumb';
+import { PrijavaGumb } from './PrijavaGumb';
 
 const kada = (iso: string | null | undefined) => {
   if (!iso) return null;
@@ -56,8 +56,7 @@ export function RacunPostavke() {
             ? 'You were signed out, so your workouts are no longer backed up. Sign in again to carry on.'
             : 'Sign in to keep a copy of your workouts in the cloud and get them back on any phone. Your weights, bodyweight and measurements are never shown to anyone.'}
         </span>
-        <GoogleGumb />
-        <a className="sporedno mali" href="/privacy.html" style={{ alignSelf: 'center' }}>How your data is kept</a>
+        <PrijavaGumb tekst={r.prekinuto ? 'Sign in again' : 'Sign in with Google'} />
       </>
     );
   }
