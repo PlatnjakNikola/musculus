@@ -287,12 +287,13 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <span className="dd-sitno" role="status">{racun.email
-          ? `Signed in as ${racun.email}. There's no backup in this account yet, so start here; everything you log is backed up.`
+          ? `Signed in as ${racun.email}. You're new here: answer 8 quick questions, and everything you log is backed up.`
           : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
         {!racun.email && (
           <PrijavaGumb className="dd-kopija" ikona={false} tekst="Already have an account? Sign in" naslov="Welcome back"
-            uvod="Use the Google account you signed in with before, and everything comes back: workouts, plan and ranks." />
+            uvod="Use the Google account you signed in with before, and everything comes back: workouts, plan and ranks."
+            naNovom={onStart} />
         )}
         <button type="button" className="dd-kopija" onClick={onKopija}>Have a backup file? Restore it</button>
         {greska && <p role="alert" className="dd-greska">{greska}</p>}

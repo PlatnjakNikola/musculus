@@ -280,3 +280,4 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - [x] e2e: list se otvara, kaže "You're signed in", ostaje otvoren dok se ekran ispod mijenja; tsc, vitest 166, e2e 7/7; slike svijetle i tamne teme pregledane
 - [x] Nikola pokrenuo SQL ("Success. No rows returned")
 - [x] Prijava s postojećom kopijom: list se sam zatvori i app je odmah na Today (bez citata dana, bez Done); e2e to provjerava
+- [x] "Already have an account?" s Google računom bez ičega spremljenog: list kaže "Welcome to Musculus" (ne "Welcome back" ni "You're signed in") i "Let's start" pokreće prva pitanja; naslov lista nakon prijave kaže kako je prošlo

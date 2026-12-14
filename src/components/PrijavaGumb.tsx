@@ -7,7 +7,15 @@ import { Sheet } from './Sheet';
 // Google's button and the account code load only after someone taps to sign in.
 const Prijava = lazy(() => import('./Prijava'));
 
-interface Prozor { naslov: string; uvod?: string; rezultat: RezultatPrijave | null }
+/** After signing in, the sheet's title says how it went. */
+const NASLOV_NAKON: Record<RezultatPrijave, string> = {
+  spremljeno: 'You\'re signed in',
+  nova: 'You\'re signed in',
+  vraceno: 'Welcome back',
+  sukob: 'Pick which copy to keep'
+};
+
+interface Prozor { naslov: string; uvod?: string; rezultat: RezultatPrijave | null; naNovom?: () => void }
 
 // The open sheet lives here, not in the button: signing in hides the button that opened it (the League card, the
 // offer after a workout, the whole welcome screen), and the sheet has to stay to say how it went.
@@ -29,11 +37,13 @@ interface Svojstva {
   ikona?: boolean;
   naslov?: string;
   uvod?: string;
+  /** Someone with nothing saved in their account is new here: the sheet greets them and this starts the setup. */
+  naNovom?: () => void;
 }
 
 /** A sign-in button in the app's own style. It opens a sheet that says what signing in does, with Google's button. */
-export function PrijavaGumb({ tekst = 'Sign in with Google', className = 'gumb', ikona = true, naslov = 'Sign in', uvod }: Svojstva) {
-  return <button type="button" className={className} onClick={() => postavi({ naslov, uvod, rezultat: null })}>{ikona && <GoogleIkona />}{tekst}</button>;
+export function PrijavaGumb({ tekst = 'Sign in with Google', className = 'gumb', ikona = true, naslov = 'Sign in', uvod, naNovom }: Svojstva) {
+  return <button type="button" className={className} onClick={() => postavi({ naslov, uvod, rezultat: null, naNovom })}>{ikona && <GoogleIkona />}{tekst}</button>;
 }
 
 /** The sign-in sheet. Mounted once, above the screens, so it outlives whatever opened it. */
@@ -42,9 +52,9 @@ export function PrijavaProzor() {
   if (!p) return null;
   const zatvori = () => postavi(null);
   return createPortal(
-    <Sheet naslov={p.naslov} onZatvori={zatvori}>
+    <Sheet naslov={!p.rezultat ? p.naslov : p.rezultat === 'nova' && p.naNovom ? 'Welcome to Musculus' : NASLOV_NAKON[p.rezultat]} onZatvori={zatvori}>
       <Suspense fallback={<span className="sporedno mali" style={{ minHeight: 160 }}>Loading…</span>}>
-        <Prijava uvod={p.uvod} rezultat={p.rezultat} onRezultat={(r) => {
+        <Prijava uvod={p.uvod} rezultat={p.rezultat} naNovom={p.naNovom} onRezultat={(r) => {
           // Workouts came back: the app is already on Today under the sheet, so there is nothing left to say.
           if (r === 'vraceno') postavi(null);
           else if (prozor) postavi({ ...prozor, rezultat: r });

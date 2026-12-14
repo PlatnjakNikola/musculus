@@ -143,10 +143,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     const sheet = page.getByRole('dialog', { name: 'Sign in' });
     await expect(sheet.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
     await sheet.getByRole('button', { name: 'Google account picker' }).click();
-    await expect(sheet.getByText('You\'re signed in')).toBeVisible();
-    await expect(sheet.getByText(/Your workouts are backed up/)).toBeVisible();
-    await sheet.getByRole('button', { name: 'Done' }).click();
-    await expect(sheet).toHaveCount(0);
+    const gotovo = page.getByRole('dialog', { name: 'You\'re signed in' });
+    await expect(gotovo.getByText(/Your workouts are backed up/)).toBeVisible();
+    await gotovo.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   await test.step('this phone\'s data goes to the empty account', async () => {
@@ -233,9 +233,27 @@ test('when Google\'s button does not load, the plain button signs in through Goo
   await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
   await page.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Continue with Google' }).click();
   await page.waitForURL((u) => !u.search.includes('code='));
-  await expect(page.getByText(/Signed in as nikola@example\.com\. There's no backup in this account yet/)).toBeVisible();
+  await expect(page.getByText(/Signed in as nikola@example\.com\. You're new here/)).toBeVisible();
   // The first questions answered, the first copy goes up on its own.
   await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByRole('button', { name: 'Male', exact: true })).toBeVisible();
+  expect(oblak.spremanja).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('"Already have an account?" with nothing saved in it greets a new member and starts the setup', async ({ context, page }) => {
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Welcome back' });
+  await sheet.getByRole('button', { name: 'Google account picker' }).click();
+  // Not "Welcome back" or "You're signed in": they're new here.
+  const novi = page.getByRole('dialog', { name: 'Welcome to Musculus' });
+  await expect(novi.getByText(/nothing saved in this Google account yet/)).toBeVisible();
+  await expect(page.getByText('Welcome back')).toHaveCount(0);
+  await novi.getByRole('button', { name: 'Let\'s start' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Male', exact: true })).toBeVisible();
   expect(oblak.spremanja).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
