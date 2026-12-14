@@ -47,6 +47,40 @@ interface Oblak {
   obrisan: boolean;
   /** Calls to Supabase that the stand-in does not know: there should be none. */
   nepoznato?: string[];
+  /** The league, as the server would answer; set by tests that look at it. */
+  liga?: LaznaLiga;
+  /** What the app sent with each league update (rank, DOTS, sex). */
+  javno?: (Red | null)[];
+}
+
+/** The league's answers, with just enough state to create, join and leave friend leagues. */
+interface LaznaLiga {
+  ja: Red;
+  dots: Red;
+  male: Map<string, { id: string; ime: string; kod: string; vlasnik: boolean; clanovi: Red[] }>;
+  /** Other people's leagues, reachable by code. */
+  tude: Map<string, { id: string; ime: string; kod: string; vlasnik: boolean; clanovi: Red[] }>;
+}
+
+function novaLiga(): LaznaLiga {
+  return {
+    ja: {
+      tjedan: '2026-12-14', ime: 'Nikola P.', vidljiv: true, liga: 1, xp: 120,
+      ishod: { tjedan: '2026-12-07', mjesto: 1, od: 4, xp: 340, promjena: 1, liga: 1 },
+      grupa: [
+        { ime: 'Ana K.', rang: 'Gold II', xp: 300, mjesto: 1, ja: false },
+        { ime: 'Nikola P.', rang: 'Silver I', xp: 120, mjesto: 2, ja: true },
+        { ime: 'Ivan H.', rang: null, xp: 80, mjesto: 3, ja: false },
+        { ime: 'Marko M.', rang: 'Bronze III', xp: 0, mjesto: 4, ja: false }
+      ],
+      gore: 1, dolje: 1
+    },
+    dots: { lista: [{ ime: 'Ana K.', rang: 'Gold II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Silver I', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
+    male: new Map(),
+    tude: new Map([['FRND2345', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
+      { clan: null, ime: 'Ivan H.', rang: 'Gold I', xp: 260, dots: 350, ja: false, vlasnik: true }
+    ] }]])
+  };
 }
 
 /** Supabase for one user, with the database's rules for saving. Shared between phones (contexts) on purpose. */
@@ -83,6 +117,42 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
     oblak.obrisan = true;
     return r.fulfill({ status: 204, body: '' });
   });
+  const rpc = (ime: string, f: (t: Red, l: LaznaLiga) => unknown) =>
+    context.route(`${SUPABASE}/rest/v1/rpc/${ime}`, (r) => {
+      const t = (r.request().postDataJSON() ?? {}) as Red;
+      oblak.liga ??= novaLiga();
+      const odg = f(t, oblak.liga);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(odg ?? null) });
+    });
+  await rpc('azuriraj_ligu', (t) => { (oblak.javno ??= []).push(t.p_javno ?? null); });
+  // Hiding counts from next week: this week's group stays.
+  await rpc('moja_liga', (_, l) => l.ja);
+  await rpc('postavi_igraca', (t, l) => {
+    l.ja = { ...l.ja, ime: t.p_ime.trim(), vidljiv: t.p_vidljiv };
+    return l.ja.ime;
+  });
+  await rpc('dots_ljestvica', (_, l) => l.dots);
+  await rpc('moje_male_lige', (_, l) => [...l.male.values()].map((m) => ({ id: m.id, ime: m.ime, vlasnik: m.vlasnik, clanova: m.clanovi.length, mjesto: 1 })));
+  await rpc('stvori_malu_ligu', (t, l) => {
+    const m = { id: `44444444-4444-4444-8444-00000000000${l.male.size}`, ime: t.p_ime.trim(), kod: 'MINE2345', vlasnik: true, clanovi: [
+      { clan: null, ime: l.ja.ime, rang: 'Silver I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: true }
+    ] };
+    l.male.set(m.id, m);
+    return { id: m.id, kod: m.kod };
+  });
+  await rpc('mala_liga', (t, l) => l.male.get(t.p_id) ?? null);
+  await rpc('pozivnica', (t, l) => {
+    const m = l.tude.get(String(t.p_kod).toUpperCase());
+    return m ? { id: m.id, ime: m.ime, vlasnik: 'Ivan H.', clanova: m.clanovi.length, clan: l.male.has(m.id), izbacen: false } : null;
+  });
+  await rpc('pridruzi_se', (t, l) => {
+    const m = l.tude.get(String(t.p_kod).toUpperCase())!;
+    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Silver I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: false }] });
+    return m.id;
+  });
+  await rpc('napusti_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
+  await rpc('obrisi_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
+  await rpc('izbaci_iz_male_lige', () => null);
   await context.route(`${SUPABASE}/rest/v1/kopije**`, (r) => {
     const polja = (new URL(r.request().url()).searchParams.get('select') ?? '').split(',').map((s) => s.trim());
     const red = oblak.red as Red | null;
@@ -157,9 +227,9 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     expect(oblak.red?.uredaj).toMatch(/browser$/);
     await racun(page).getByRole('button', { name: 'Back up now' }).click();
     await expect.poll(() => oblak.spremanja).toEqual([1, 2]);
-    await page.goto('/liga');
-    await expect(page.getByText('You\'re in')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Leagues need a Google account' })).toHaveCount(0);
+    // The league got this phone's rank and DOTS, never weights or bodyweight.
+    await expect.poll(() => (oblak.javno ?? []).length).toBeGreaterThan(0);
+    expect(Object.keys(oblak.javno!.find((j) => j) ?? {}).sort()).toEqual(['dots', 'rang']);
     await page.goto('/postavke');
   });
 
@@ -256,5 +326,100 @@ test('"Already have an account?" with nothing saved in it greets a new member an
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Male', exact: true })).toBeVisible();
   expect(oblak.spremanja).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('the league: your group, your name, friend leagues by link, the DOTS ladder', async ({ browser, context, page }) => {
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await page.goto('/liga');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+
+  await test.step('weekly: your league, last week, your group with who moves up and down', async () => {
+    await expect(page.getByText('Rabbit league')).toBeVisible();
+    await expect(page.getByText(/Last week: 1st of 4 with 340 XP\. You moved up to Rabbit!/)).toBeVisible();
+    const grupa = page.locator('section', { has: page.getByRole('heading', { name: 'Your group' }) });
+    await expect(grupa.getByText('Top 1 move up to Fox')).toBeVisible();
+    await expect(grupa.getByText('Bottom 1 move down to Mouse')).toBeVisible();
+    await expect(grupa.locator('li[aria-current="true"]')).toContainText('Nikola P.');
+    await expect(grupa.locator('li[aria-current="true"]')).toContainText('120 XP');
+  });
+
+  await test.step('your name and hiding', async () => {
+    await page.getByRole('button', { name: /Shown as Nikola P\./ }).click();
+    const sheet = page.getByRole('dialog', { name: 'How others see you' });
+    await sheet.getByLabel('Name').fill('Niko');
+    await sheet.getByRole('checkbox').uncheck();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('button', { name: /Shown as Niko$/ })).toBeVisible();
+    await expect(page.getByText(/from next Monday off the weekly league/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your group' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show me again' }).click();
+    await page.getByRole('dialog').getByRole('checkbox').check();
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('heading', { name: 'Your group' })).toBeVisible();
+  });
+
+  await test.step('friends: create a league and share its link', async () => {
+    await page.getByRole('tab', { name: 'Friends' }).click();
+    await expect(page.getByText('Train with your friends')).toBeVisible();
+    await page.getByRole('button', { name: 'Create a league' }).click();
+    await page.getByRole('dialog').getByLabel('Name').fill('Gym crew');
+    await page.getByRole('dialog').getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByRole('heading', { name: 'Gym crew' })).toBeVisible();
+    await expect(page.getByText('Now invite your friends')).toBeVisible();
+    await expect(page.getByText(/\/pridruzi\/MINE2345$/)).toBeVisible();
+    await page.getByRole('button', { name: 'Share invite link' }).click();
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/pridruzi\/MINE2345$/);
+    await page.getByRole('tab', { name: 'Strength' }).click();
+    await expect(page.locator('li[aria-current="true"]')).toContainText('301');
+    await page.getByRole('button', { name: 'Delete league' }).click();
+    await page.getByRole('button', { name: 'Delete league' }).click();
+    await expect(page.getByRole('heading', { name: 'League', exact: true })).toBeVisible();
+  });
+
+  await test.step('strength: the DOTS ladder for your sex', async () => {
+    await page.getByRole('tab', { name: 'Strength' }).click();
+    await expect(page.getByRole('heading', { name: 'Strongest lifters' })).toBeVisible();
+    await expect(page.getByText('You\'re 2nd of 2')).toBeVisible();
+    await expect(page.locator('li[aria-current="true"]')).toContainText('301');
+  });
+
+  await test.step('an invite link on a new phone: set up, sign in, join', async () => {
+    const drugi = await browser.newContext();
+    await drugi.addInitScript(() => {
+      const d = new Date();
+      localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    });
+    await lazniOblak(drugi, oblak, 'radi');
+    const novi = await drugi.newPage();
+    novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
+    await novi.goto('/pridruzi/frnd2345');
+    await expect(novi.getByText(/You're invited to a league\. Set up first/)).toBeVisible();
+    // The account already has a backup: signing in brings it back and the app opens on Today.
+    await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+    await novi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    // The link's address was the League tab, so that's where the app opens, with the invite on top.
+    await expect(novi.getByRole('heading', { name: 'Join Gym bros?' })).toBeVisible();
+    await expect(novi.getByText(/Run by Ivan H\. · 1 person/)).toBeVisible();
+    await novi.getByRole('button', { name: 'Join' }).click();
+    await expect(novi.getByRole('heading', { name: 'Gym bros' })).toBeVisible();
+    await expect(novi.locator('li', { hasText: 'Ivan H.' })).toContainText('260 XP');
+    expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
+    await novi.getByRole('button', { name: 'Leave league' }).click();
+    await novi.getByRole('button', { name: 'Leave league' }).click();
+    await novi.getByRole('tab', { name: 'Friends' }).click();
+    await expect(novi.getByText('Train with your friends')).toBeVisible();
+    await drugi.close();
+  });
+
+  expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
 });

@@ -130,6 +130,7 @@ p { margin: 0; text-wrap: pretty; }
 
 .popis { list-style: none; margin: 0; padding: 0; }
 .popis > li + li { border-top: 1px solid var(--border); }
+.tablica-lige { list-style: none; margin: 4px -10px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
 
 .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
