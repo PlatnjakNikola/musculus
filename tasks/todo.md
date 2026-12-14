@@ -281,3 +281,32 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - [x] Nikola pokrenuo SQL ("Success. No rows returned")
 - [x] Prijava s postojećom kopijom: list se sam zatvori i app je odmah na Today (bez citata dana, bez Done); e2e to provjerava
 - [x] "Already have an account?" s Google računom bez ičega spremljenog: list kaže "Welcome to Musculus" (ne "Welcome back" ni "You're signed in") i "Let's start" pokreće prva pitanja; naslov lista nakon prijave kaže kako je prošlo
+
+## Plan: liga (14. 12. 2026.) — Nikola potvrdio: svi prijavljeni u globalnoj ligi + male lige s prijateljima preko linka + DOTS ljestvica; ime "Nikola P.", promjenjivo
+Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google uključen, tablica i funkcije postoje, nepoznati ne mogu ništa.
+
+### Baza (`0002_liga.sql`, Nikola je pokreće)
+- `igraci`: javni dio (ime do 24 znaka, vidljiv, liga 0–5, rang, DOTS, spol samo za razvrstavanje, ishod prošlog tjedna)
+- `tjedni_xp`: XP po tjednu, **računa server iz spremljene kopije** (ne vjeruje broju s mobitela), tjedan od ponedjeljka 00:00 po zagrebačkom, max 2500
+- `grupe` + `clanstva`: do 20 ljudi iste lige; u grupu ulaziš prvim XP-om u tjednu; prošli tjedan se obračuna kad uđeš u novi (bez crona): top 5 gore, zadnjih 5 dolje (male grupe: četvrtina)
+- `male_lige` + `clanovi_male`: kod od 8 znakova, do 50 članova, do 10 vlastitih i 20 ukupno; vlasnik briše i izbacuje, član izlazi
+- Sve tablice zatvorene; samo funkcije (security definer): azuriraj_ligu, moja_liga, postavi_igraca, dots_ljestvica, stvori/pozivnica/pridruzi/moje_male_lige/mala_liga/napusti/obrisi/izbaci
+- Tko što vidi: grupu samo njeni članovi, malu ligu samo članovi, pozivnicu samo prijavljeni s kodom; sakriveni nisu u globalnoj ni DOTS, ali ostaju u malim ligama u koje su sami ušli
+
+### App
+- [x] Nakon svake kopije: azuriraj_ligu (XP + rang/DOTS iz `pr`); greška lige nikad ne dira kopiju
+- [x] Liga (prijavljen, učitava se tek tada): Weekly (tvoja liga, tablica grupe, zone gore/dolje, prošli tjedan) · Friends (moje lige, napravi, detalji, dijeli link, izađi/obriši/izbaci) · Strength (DOTS: tvoj, top 50 tvog spola, tvoje mjesto)
+- [x] "Shown as Nikola P." + promjena; prekidač "Show me in the weekly league"
+- [x] Link `/pridruzi/KOD`: pamti se; bez profila prvo prva pitanja, bez prijave prvo prijava; app se otvara na Ligi s "Join <ime>?"
+- [x] Testovi pravila na PGliteu (12, uklj. provjeru da padnu kad se pravilo olabavi) + e2e s lažnim Supabaseom koji pamti stanje
+- [x] Neovisni pregled SQL-a (zaseban agent, pravi Postgres 16 kao Supabase): ništa kritično; popravljeno:
+  - izbačeni se više ne mogu vratiti istim linkom (`liga.izbaceni`)
+  - DOTS je jedna ljestvica za sve (DOTS već uzima spol u obzir); spol se u ligi uopće ne sprema, pa ga ljestvica ne može otkriti
+  - skrivanje vrijedi od idućeg tjedna, pa se njime ne može izbjeći pad
+  - svi pozivi istog korisnika idu jedan za drugim (zaključavanje u `liga.prijavljen`), nema deadlocka
+  - rezultat se pokaže i nakon tjedna pauze; XP iz budućnosti se ne broji, dan najviše 600
+  - vlasnik dobiva broj članstva, ne ID računa; imena bez nevidljivih znakova i s provjerom veličine; anonimna prijava se ne broji
+  - test-sat više nije u produkciji (testovi zamijene `liga.sada()`)
+  - Svjesno ostavljeno: XP dolazi iz kopije koju piše mobitel (gornje granice ograničavaju varanje); XP sinkroniziran nakon ponedjeljka ne ulazi u prošli tjedan; kod od 8 znakova (40 bita, treba prijava)
+- [x] privacy.html: što liga pokazuje, brisanje računa briše i ligu
+- [ ] Nikola: pokrenuti `0002_liga.sql`, probati s prijateljem

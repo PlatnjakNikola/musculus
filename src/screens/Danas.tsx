@@ -16,6 +16,7 @@ import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema } from '../types';
 import { mn } from '../lib/format';
+import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
@@ -78,6 +79,7 @@ export function Danas() {
   const danaOdKopije = p.profil.zadnjaKopija ? Math.floor((Date.now() - new Date(p.profil.zadnjaKopija).getTime()) / 864e5) : null;
   const racun = useRacun();
   const uOblaku = !!racun.email && !racun.prekinuto;
+  const pozivnica = usePozivnica();
   const podsjetnikKopije = !uOblaku && p.treninzi.length >= 5 && (danaOdKopije === null || danaOdKopije > 30);
 
   return (
@@ -94,6 +96,16 @@ export function Danas() {
           <span style={{ fontWeight: 600, fontSize: 14 }}>{pr.ukupno?.naziv ?? 'No rank'}</span>
         </Link>
       </header>
+
+      {pozivnica && (
+        <Link to="/liga" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--primary)' }}>
+          <span className="stup" style={{ gap: 2, flex: 1 }}>
+            <strong>You're invited to a league</strong>
+            <span className="sporedno mali">{racun.email ? 'Open League to join it.' : 'Sign in on the League tab to join it.'}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
+      )}
 
       {(racun.sukob || racun.prekinuto) && (
         <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>

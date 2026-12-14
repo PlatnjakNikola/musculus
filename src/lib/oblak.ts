@@ -190,6 +190,8 @@ async function spremi(pokusaj = 0): Promise<void> {
     const jos = brojac !== prije;
     zapisiRacun({ revizija: Number(data), zadnje: new Date().toISOString(), promjena: jos });
     postavi({ sinkronizacija: 'mirno' });
+    // The league counts this week's XP from the copy just saved. A failure here never touches the backup.
+    void import('./liga').then((l) => l.azurirajLigu()).catch(() => undefined);
     if (jos) zakazi(30_000);
   } catch (e) {
     if (mreznaGreska(e)) {

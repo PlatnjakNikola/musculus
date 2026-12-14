@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { PrijavaGumb } from './PrijavaGumb';
 import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
@@ -75,6 +76,7 @@ function stanje(p: number) {
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const racun = useRacun();
+  const pozivnica = usePozivnica();
   const [gotovo, setGotovo] = useState(mirno);
   const maska = useRef<SVGCircleElement>(null);
   const vrh = useRef<SVGGElement>(null);
@@ -288,7 +290,9 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
         </button>
         <span className="dd-sitno" role="status">{racun.email
           ? `Signed in as ${racun.email}. You're new here: answer 8 quick questions, and everything you log is backed up.`
-          : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
+          : pozivnica
+            ? 'You\'re invited to a league. Set up first (8 quick questions) or sign in, then join it from the League tab.'
+            : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
         {!racun.email && (
           <PrijavaGumb className="dd-kopija" ikona={false} tekst="Already have an account? Sign in" naslov="Welcome back"

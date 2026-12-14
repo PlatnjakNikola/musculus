@@ -23,6 +23,9 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { popraviSpojeneVjezbe } from './akcije';
 import { App } from './App';
+import { uhvatiPozivnicu } from './lib/pozivnica';
+
+uhvatiPozivnicu();
 
 // Everything lives only on this device: ask the browser not to clear it when space runs low.
 navigator.storage?.persist?.().catch(() => undefined);

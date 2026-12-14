@@ -39,3 +39,5 @@
 - Status u UI-u ne smije tvrditi gotovo stanje ("Backed up") prije nego što je posao stvarno gotov. Ako e2e povremeno padne jer je tekst vidljiv prije zahtjeva, prvo provjeri je li UI lagao, a ne test.
 
 - Dijalog koji prati asinkroni posao (prijavu) ne smije živjeti u komponenti koju taj posao sakrije. Drži ga iznad ekrana, inače nestane baš kad treba javiti rezultat.
+
+- Prije nego korisnik pokrene SQL koji štiti tuđe podatke: zaseban pregled "kao napadač" na pravom Postgresu. Moji testovi provjeravaju ono čega sam se sjetio; pregled je našao izbacivanje bez zabrane, otkrivanje spola preko ljestvice i skrivanje kao bijeg od pada.

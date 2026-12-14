@@ -1,0 +1,56 @@
+import { porukaGreske } from './oblak';
+import { procitajJavno, type Javno } from './racun';
+import { supabase } from './supabase';
+
+/**
+ * The league's calls (supabase/migrations/0002_liga.sql). Loaded only for someone signed in. The server works out
+ * who is asking from the sign-in, and counts weekly XP from the cloud backup.
+ */
+
+export interface ClanGrupe { ime: string; rang: string | null; xp: number; mjesto: number; ja: boolean }
+export interface Ishod { tjedan: string; mjesto: number; od: number; xp: number; promjena: -1 | 0 | 1; liga: number; obracunato_u: string }
+export interface MojaLiga {
+  tjedan: string;
+  ime: string;
+  vidljiv: boolean;
+  liga: number;
+  xp: number;
+  ishod: Ishod | null;
+  grupa: ClanGrupe[] | null;
+  gore: number | null;
+  dolje: number | null;
+}
+export interface DotsRed { ime: string; rang: string | null; dots: number; mjesto: number; ja: boolean }
+export interface DotsLjestvica { lista: DotsRed[]; mjesto: number | null; od: number }
+export interface MalaLigaKratko { id: string; ime: string; vlasnik: boolean; clanova: number; mjesto: number }
+export interface ClanMale { clan: number | null; ime: string; rang: string | null; xp: number; dots: number | null; ja: boolean; vlasnik: boolean }
+export interface MalaLiga { id: string; ime: string; kod: string; vlasnik: boolean; clanovi: ClanMale[] }
+export interface Pozivnica { id: string; ime: string; vlasnik: string | null; clanova: number; clan: boolean; izbacen: boolean }
+
+function poruka(e: { message: string; code?: string }): string {
+  // Before 0002 is run in Supabase, the functions don't exist yet.
+  if (e.code === 'PGRST202') return 'The league isn\'t set up on the server yet.';
+  return porukaGreske(e);
+}
+
+async function poziv<T>(ime: string, argumenti?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase.rpc(ime, argumenti);
+  if (error) throw new Error(poruka(error));
+  return data as T;
+}
+
+/** This week's XP from the backup, plus rank and DOTS, then a place in a group once there is XP. */
+export const azurirajLigu = (javno: Javno | null = procitajJavno()) => poziv<null>('azuriraj_ligu', { p_javno: javno });
+export const mojaLiga = () => poziv<MojaLiga>('moja_liga');
+export const postaviIgraca = (ime: string, vidljiv: boolean) => poziv<string>('postavi_igraca', { p_ime: ime, p_vidljiv: vidljiv });
+export const dotsLjestvica = () => poziv<DotsLjestvica>('dots_ljestvica');
+export const stvoriMaluLigu = (ime: string) => poziv<{ id: string; kod: string }>('stvori_malu_ligu', { p_ime: ime });
+export const pozivnica = (kod: string) => poziv<Pozivnica | null>('pozivnica', { p_kod: kod });
+export const pridruziSe = (kod: string) => poziv<string>('pridruzi_se', { p_kod: kod });
+export const mojeMaleLige = () => poziv<MalaLigaKratko[]>('moje_male_lige');
+export const malaLiga = (id: string) => poziv<MalaLiga | null>('mala_liga', { p_id: id });
+export const napustiMaluLigu = (id: string) => poziv<null>('napusti_malu_ligu', { p_id: id });
+export const obrisiMaluLigu = (id: string) => poziv<null>('obrisi_malu_ligu', { p_id: id });
+export const izbaciIzMaleLige = (id: string, clan: number) => poziv<null>('izbaci_iz_male_lige', { p_id: id, p_clan: clan });
+
+export const linkPozivnice = (kod: string) => `${location.origin}/pridruzi/${kod}`;

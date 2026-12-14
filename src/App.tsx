@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
-import { trebaOblak, ucitajOblak } from './lib/racun';
+import { postaviJavno, trebaOblak, ucitajOblak } from './lib/racun';
 import { danasKljuc } from './lib/vrijeme';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
@@ -24,6 +24,7 @@ import type { Tema } from './types';
 
 // Bringing in a plan is rare, so its reader loads only when it opens.
 const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
+const MalaLiga = lazy(() => import('./screens/MalaLiga'));
 
 function useTema(tema: Tema | undefined) {
   const [sustavTamna, setSustavTamna] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -65,6 +66,10 @@ export function App() {
     if (trebaOblak()) void ucitajOblak().then((m) => m.pokreni());
   }, []);
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
+  // What the league may show besides the name, sent with each backup.
+  useEffect(() => {
+    if (pregled) postaviJavno({ rang: pregled.ukupno?.naziv ?? null, dots: pregled.dots === null ? null : Math.round(pregled.dots * 10) / 10 });
+  }, [p, pregled]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
   // when the data is in; never on the very first launch and never when the app opens straight into a workout.
   const citatOdluka = useRef<boolean | null>(null);
@@ -106,6 +111,7 @@ export function App() {
             <Route path="/povijest/:id" element={<TreningDetalj />} />
             <Route path="/vjezba/:id" element={<VjezbaDetalj />} />
             <Route path="/liga" element={<Liga />} />
+            <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />
             <Route path="/profil" element={<Profil />} />
             <Route path="/postavke" element={<Postavke />} />
             <Route path="/plan" element={<UrediPlan />} />
