@@ -226,3 +226,28 @@ Tri neovisna pregleda (logika, podaci, ekrani) plus moj. Svaki nalaz provjeren u
 - [x] Na kraju "Save my plan": povijest (Hevy/Strong) prva, pa profil i plan u jednoj transakciji; dani tjedno iz plana, trajanje procijenjeno (oko 2,5 min po seriji)
 - [x] Svaki korak počinje na vrhu ekrana
 - [x] Provjera: tsc, vitest 155, Playwright 5/5, slika ekrana
+
+## Plan (čeka potvrdu): Google prijava i spremanje u oblak (12. 12. 2026.)
+Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-first (Dexie), prijava nije obavezna.
+
+### Korak 0: probni gumb na iPhoneu (prije ičeg drugog)
+- [ ] Nikola: Supabase projekt, Google Cloud OAuth klijent, ključevi u Vercel (vodim ga klik po klik)
+- [ ] Gumb "Continue with Google" na preview adresi; Nikola testira u Safariju i u appu s početnog zaslona (iOS ima odvojenu pohranu)
+- [ ] Prvo Googleov gumb (ID token, signInWithIdToken s nonceom), rezerva preusmjeravanje (signInWithOAuth); zadržati onaj koji radi u appu s početnog zaslona
+
+### Korak 1: prijava i automatska kopija u oblaku
+- [ ] Tablica kopija (jedan red po korisniku: jsonb, revizija, vrijeme), RLS: svatko vidi samo svoje
+- [ ] Spremanje nakon treninga i promjena (debounce), pokušaj ponovo kad se vrati mreža; app nikad ne čeka mrežu
+- [ ] Revizija: spremi samo ako se oblak nije promijenio u međuvremenu, inače pitaj (nikad tiho prepisivanje)
+- [ ] Prva prijava na uređaju: prazno ovdje → vrati iz oblaka; podaci i ovdje i u oblaku → pokaži oboje (broj treninga, zadnji) i pitaj koje zadržati
+- [ ] Odjava (lokalni podaci ostaju ili se brišu, po izboru), brisanje računa i svih podataka u oblaku
+- [ ] Stranica o privatnosti (podaci o tijelu i bolnim mjestima su osjetljivi), Postavke → Account
+- [ ] Testovi: kopija/vraćanje, sukob revizija, offline, istek sesije; e2e s lažnim Supabaseom
+
+### Korak 2: liga i pozivnice (poslije)
+- [ ] Javni profil (ime, avatar), pozivnica koju svatko može proslijediti, tjedna liga od ~20 ljudi, XP s dnevnim maksimumom provjeren na serveru
+
+### Otvorena pitanja za Nikolu
+- Prijava neobavezna (preporuka) ili obavezna?
+- Prvi krug samo prijava + kopija, liga poslije?
+- Vlastita domena sada ili tek prije otvaranja svima?
