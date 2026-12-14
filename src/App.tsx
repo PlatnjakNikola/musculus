@@ -22,6 +22,8 @@ import type { Tema } from './types';
 
 // Bringing in a plan is rare, so its reader loads only when it opens.
 const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
+// A hidden page to try Google sign-in on real phones; its client loads only there.
+const PrijavaTest = lazy(() => import('./screens/PrijavaTest').then((m) => ({ default: m.PrijavaTest })));
 
 function useTema(tema: Tema | undefined) {
   const [sustavTamna, setSustavTamna] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -106,6 +108,7 @@ export function App() {
             <Route path="/plan" element={<UrediPlan />} />
             <Route path="/programi" element={<Programi />} />
             <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
+            <Route path="/prijava-test" element={<Suspense fallback={null}><PrijavaTest /></Suspense>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <SaNavigacijom />
