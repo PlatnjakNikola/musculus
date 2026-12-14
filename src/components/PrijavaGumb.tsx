@@ -44,7 +44,11 @@ export function PrijavaProzor() {
   return createPortal(
     <Sheet naslov={p.naslov} onZatvori={zatvori}>
       <Suspense fallback={<span className="sporedno mali" style={{ minHeight: 160 }}>Loading…</span>}>
-        <Prijava uvod={p.uvod} rezultat={p.rezultat} onRezultat={(r) => { if (prozor) postavi({ ...prozor, rezultat: r }); }} onGotovo={zatvori} />
+        <Prijava uvod={p.uvod} rezultat={p.rezultat} onRezultat={(r) => {
+          // Workouts came back: the app is already on Today under the sheet, so there is nothing left to say.
+          if (r === 'vraceno') postavi(null);
+          else if (prozor) postavi({ ...prozor, rezultat: r });
+        }} onGotovo={zatvori} />
       </Suspense>
     </Sheet>,
     document.body

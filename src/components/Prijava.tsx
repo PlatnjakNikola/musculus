@@ -5,7 +5,7 @@ import { Ikona } from './Ikona';
 const ZAVRSETAK: Record<RezultatPrijave, { naslov: string; tekst: string }> = {
   spremljeno: { naslov: 'You\'re signed in', tekst: 'Your workouts are backed up, and every change from now on is saved on its own.' },
   nova: { naslov: 'You\'re signed in', tekst: 'There\'s no backup in this account yet. Everything you log from now on is backed up.' },
-  vraceno: { naslov: 'Welcome back', tekst: 'Your workouts are back on this phone.' },
+  vraceno: { naslov: 'Welcome back', tekst: 'Your workouts are back on this phone.' }, // the sheet closes on its own
   sukob: { naslov: 'Pick which copy to keep', tekst: 'This phone and your cloud backup are different. Nothing was replaced; choose the one to keep in Settings.' }
 };
 
