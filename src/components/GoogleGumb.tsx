@@ -46,6 +46,7 @@ async function nonce(): Promise<[string, string]> {
 export function GoogleGumb({ onPrijava }: { onPrijava?: (r: RezultatPrijave) => void }) {
   const mjesto = useRef<HTMLDivElement>(null);
   const [rezerva, setRezerva] = useState(false);
+  const [nacrtan, setNacrtan] = useState(false);
   const { radi, greska } = useOblak();
   const javi = useRef(onPrijava);
   javi.current = onPrijava;
@@ -74,6 +75,7 @@ export function GoogleGumb({ onPrijava }: { onPrijava?: (r: RezultatPrijave) => 
           theme: tamna ? 'filled_black' : 'outline', size: 'large', shape: 'pill', text: 'continue_with',
           logo_alignment: 'center', locale: 'en', width: Math.max(220, Math.min(400, Math.round(el.clientWidth) || 320))
         });
+        setNacrtan(true);
       } catch {
         if (!gotov) setRezerva(true);
       }
@@ -85,7 +87,7 @@ export function GoogleGumb({ onPrijava }: { onPrijava?: (r: RezultatPrijave) => 
   return (
     <div className="stup" style={{ gap: 8, width: '100%', alignItems: 'center' }}>
       {/* Google's button sits in a frame with a light page; matching it keeps the dark theme from painting a white box. */}
-      <div ref={mjesto} data-google-gumb style={{ colorScheme: 'light', width: '100%', maxWidth: 400, minHeight: rezerva ? 0 : 44, display: 'flex', justifyContent: 'center', opacity: zauzet ? 0.5 : 1, pointerEvents: zauzet ? 'none' : undefined }} />
+      <div ref={mjesto} data-google-gumb style={{ colorScheme: 'light', width: '100%', maxWidth: 400, minHeight: rezerva ? 0 : 44, display: 'flex', justifyContent: 'center', borderRadius: 999, background: nacrtan || rezerva ? undefined : 'var(--chip)', opacity: zauzet ? 0.5 : 1, pointerEvents: zauzet ? 'none' : undefined }} />
       {rezerva && (
         <button type="button" className="gumb" style={{ width: '100%', maxWidth: 400 }} disabled={zauzet} onClick={() => void prijaviPreusmjeravanjem()}>
           <GoogleIkona />

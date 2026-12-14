@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { CitatDana } from './components/CitatDana';
 import { trebaOblak, ucitajOblak } from './lib/racun';
 import { danasKljuc } from './lib/vrijeme';
+import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { StanjeKontekst } from './kontekst';
@@ -87,12 +88,11 @@ export function App() {
     setCitatGotov(true);
   }
 
-  if (podaci === null) return <Ucitavanje />;
-  if (podaci === 'nema-profila' || !p || !pregled) {
-    return <div className="app"><PrvoPokretanje /></div>;
-  }
-
-  return (
+  // The sign-in sheet keeps its place while the screen under it changes (a restore swaps the welcome screen for the app).
+  let sadrzaj;
+  if (podaci === null) sadrzaj = <Ucitavanje />;
+  else if (podaci === 'nema-profila' || !p || !pregled) sadrzaj = <div className="app"><PrvoPokretanje /></div>;
+  else sadrzaj = (
     <StanjeKontekst.Provider value={{ p, pr: pregled }}>
       <BrowserRouter>
         <div className="app">
@@ -118,4 +118,5 @@ export function App() {
       </BrowserRouter>
     </StanjeKontekst.Provider>
   );
+  return <>{sadrzaj}<PrijavaProzor /></>;
 }

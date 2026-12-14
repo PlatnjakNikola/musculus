@@ -271,3 +271,10 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - [x] Zajednički `PrijavaGumb`: Googleov kod se učitava tek na dodir
 - [x] Popravak: odmah nakon prijave status je pisao "Backed up." prije usporedbe s oblakom (zbog toga je e2e povremeno padao); sad piše "Saving…" dok ne završi, greška se prikaže kao greška
 - [x] tsc, vitest 166, e2e 7/7 (+ racun.spec 6/6 ponovljeno), slike Lige i sažetka pregledane
+
+## Dvadeseti krug: ljepša prijava (14. 12. 2026.)
+- [x] Problem: dodir na "Sign in" mijenjao je link u Googleov crni gumb usred početnog ekrana (ružno, dva dodira bez objašnjenja)
+- [x] Zašto ne vlastiti gumb pa ravno na Google: preusmjeravanje bi pokazalo "continue to maqbseythfxpahohhihz.supabase.co" dok brend nije verificiran; Googleov gumb pokazuje našu adresu
+- [x] Rješenje: svaki ulaz (početni ekran, Liga, sažetak treninga, Postavke) je naš gumb koji otvara donji list: što prijava radi, što liga vidi, Googleov gumb, poveznica na privatnost; nakon prijave list kaže kako je prošlo (Done)
+- [x] List živi iznad ekrana (`PrijavaProzor` u App), jer prijava sakrije gumb koji ga je otvorio i zamijeni početni ekran appom
+- [x] e2e: list se otvara, kaže "You're signed in", ostaje otvoren dok se ekran ispod mijenja; tsc, vitest 166, e2e 7/7; slike svijetle i tamne teme pregledane
