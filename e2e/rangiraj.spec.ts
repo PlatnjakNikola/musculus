@@ -233,6 +233,12 @@ test('from the first launch to the second workout', async ({ page, context }, in
     }
     await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
     await doSazetka(page);
+    // With a workout to lose, sign-in is offered once; "Not now" is remembered.
+    const ponuda = page.getByText('Keep your workouts safe and join the league');
+    await expect(ponuda).toBeVisible();
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect(ponuda).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem('musculus-ponuda-prijave'))).toBe('1');
     const korak = (n: string) => page.locator('.kontrola-red', { hasText: n });
     await expect(korak('Warm-up')).toContainText('Done');
     await expect(korak('Joint mobility')).toContainText('Done');

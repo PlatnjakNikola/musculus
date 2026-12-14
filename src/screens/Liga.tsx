@@ -1,6 +1,9 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { PrijavaGumb } from '../components/PrijavaGumb';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
+import { useRacun } from '../lib/racun';
 import { dodajDane, kljucTjedna, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 
 const LIGE = [
@@ -11,6 +14,8 @@ const LIGE = [
 export function Liga() {
   const { p, pr } = useStanje();
   const [kartica, setKartica] = useState<'tjedna' | 'dots'>('tjedna');
+  const racun = useRacun();
+  const prijavljen = !!racun.email && !racun.prekinuto;
 
   const sada = new Date();
   const pocetak = pocetakTjedna(sada);
@@ -28,6 +33,19 @@ export function Liga() {
   return (
     <main className="ekran">
       <h1>League</h1>
+      {prijavljen ? (
+        <section className="kartica uska" style={{ gap: 4 }}>
+          <strong>You're in</strong>
+          <span className="sporedno mali">Signed in as {racun.email}. Leagues start soon, and you'll be placed in your first one then.</span>
+          {racun.sukob && <Link to="/postavke#racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your cloud backup needs you: pick a copy</Link>}
+        </section>
+      ) : (
+        <section className="kartica" style={{ gap: 10 }}>
+          <h2 style={{ fontSize: 18 }}>{racun.prekinuto ? 'Sign in again to stay in the league' : 'Leagues need a Google account'}</h2>
+          <span className="sporedno" style={{ fontSize: 14 }}>Others in your league see your name, rank and weekly XP. Never your weights, bodyweight, age or measurements. Signing in also backs up your workouts.</span>
+          <PrijavaGumb />
+        </section>
+      )}
       <div className="segmenti" role="tablist" aria-label="League type">
         <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Weekly league</button>
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>
@@ -64,7 +82,6 @@ export function Liga() {
               ))}
             </ol>
             <p className="sporedno" style={{ fontSize: 14 }}>Every week you're matched with about 20 people who train at a similar pace. The top 5 by XP move up a league, the bottom 5 move down. XP has a daily max, so consistency wins, not whoever spends the most hours in the gym.</p>
-            <span className="oznaka plava">Coming with user accounts</span>
           </section>
         </>
       )}
@@ -89,7 +106,7 @@ export function Liga() {
               <span style={{ fontSize: 15 }}>{dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : dots < 300 ? 'A typical recreational lifter who trains regularly.' : dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
             </section>
           )}
-          <span className="oznaka plava">Friends and city leaderboards come with accounts</span>
+          <span className="oznaka plava">Friends and city leaderboards are coming</span>
         </>
       )}
     </main>

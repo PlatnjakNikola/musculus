@@ -212,12 +212,24 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
   const r = procitajRacun();
   const drugi = r.email !== korisnik.email;
   zapisiRacun({ email: korisnik.email, ime: korisnik.ime, prekinuto: false, sukob: false, ...(drugi ? { revizija: 0, zadnje: null } : {}) });
-  postavi({ korisnik, greska: null, sukob: null, sinkronizacija: 'mirno' });
-  const [meta, ovdje] = await Promise.all([dohvatiMeta(), lokalniSazetak()]);
+  // Not "Backed up" yet: that is only true once this phone and the cloud copy have been compared.
+  postavi({ korisnik, greska: null, sukob: null, sinkronizacija: 'sprema' });
+  let meta: Awaited<ReturnType<typeof dohvatiMeta>>;
+  let ovdje: Awaited<ReturnType<typeof lokalniSazetak>>;
+  try {
+    [meta, ovdje] = await Promise.all([dohvatiMeta(), lokalniSazetak()]);
+  } catch (e) {
+    postavi({ sinkronizacija: mreznaGreska(e) ? 'ceka-mrezu' : 'greska', greska: porukaGreske(e) });
+    throw e;
+  }
   const odluka = odlukaNakonPrijave(ovdje, meta, drugi ? 0 : r.revizija);
   let rezultat: RezultatPrijave = 'nova';
+  if (odluka === 'nista') postavi({ sinkronizacija: 'mirno' });
   if (odluka === 'vrati') {
-    await vratiIzOblaka();
+    await vratiIzOblaka().catch((e: unknown) => {
+      postavi({ sinkronizacija: 'greska', greska: porukaGreske(e) });
+      throw e;
+    });
     rezultat = 'vraceno';
   } else if (odluka === 'pitaj') {
     zapisiRacun({ sukob: true });

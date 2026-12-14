@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { Medalja } from '../components/Medalja';
+import { PrijavaGumb } from '../components/PrijavaGumb';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
@@ -13,6 +14,7 @@ import type { PodaciKartice } from '../lib/kartica';
 import type { RangInfo } from '../lib/rang';
 import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
+import { useRacun } from '../lib/racun';
 import type { RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
@@ -282,11 +284,46 @@ export function Kraj() {
         </section>
       ))}
 
+      <PonudaPrijave />
+
       {greskaDijeljenja && <p role="alert" className="sporedno">Sharing didn't work. Try again.</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>
         {kartica && <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => podijeli(kartica)}><Ikona ime="podijeli" velicina={18} />Share</button>}
         <Link to="/" className="gumb glavni" style={{ flex: 2 }}>Done</Link>
       </div>
     </main>
+  );
+}
+
+const ODBIJENO = 'musculus-ponuda-prijave';
+
+/**
+ * Once there is a workout to lose: back it up and join the league. "Not now" is remembered, and sign-in stays in
+ * Settings and on the League tab.
+ */
+function PonudaPrijave() {
+  const racun = useRacun();
+  const [odbijeno, setOdbijeno] = useState(() => {
+    try {
+      return !!localStorage.getItem(ODBIJENO);
+    } catch {
+      return true;
+    }
+  });
+  if (racun.email || odbijeno) return null;
+  return (
+    <section className="kartica" style={{ gap: 10 }}>
+      <strong>Keep your workouts safe and join the league</strong>
+      <span className="sporedno" style={{ fontSize: 14 }}>Right now they're only on this phone. Sign in and they're backed up on their own, come back on any phone, and count in the weekly league.</span>
+      <PrijavaGumb />
+      <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
+        try {
+          localStorage.setItem(ODBIJENO, '1');
+        } catch {
+          // Shown again next time; harmless.
+        }
+        setOdbijeno(true);
+      }}>Not now</button>
+    </section>
   );
 }

@@ -293,7 +293,7 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
         {!racun.email && (prijava
           ? <Suspense fallback={<span className="dd-sitno">Loading…</span>}><GoogleGumb /></Suspense>
-          : <button type="button" className="dd-kopija" onClick={() => setPrijava(true)}>Already have an account? Sign in with Google</button>)}
+          : <button type="button" className="dd-kopija" onClick={() => setPrijava(true)}>Already have an account? Sign in</button>)}
         <button type="button" className="dd-kopija" onClick={onKopija}>Have a backup file? Restore it</button>
         {greska && <p role="alert" className="dd-greska">{greska}</p>}
       </div>
