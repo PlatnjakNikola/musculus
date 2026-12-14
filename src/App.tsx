@@ -86,6 +86,8 @@ export function App() {
 
   if (podaci === null) return <Ucitavanje />;
   if (podaci === 'nema-profila' || !p || !pregled) {
+    // The sign-in test also opens on a phone that never went through the first questions (Safari next to the app).
+    if (location.pathname === '/prijava-test') return <div className="app"><Suspense fallback={null}><PrijavaTest /></Suspense></div>;
     return <div className="app"><PrvoPokretanje /></div>;
   }
 
