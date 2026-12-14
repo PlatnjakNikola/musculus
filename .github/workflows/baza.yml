@@ -1,0 +1,16 @@
+# By hand only: checks the live Supabase project from outside (scripts/provjeri-bazu.mjs).
+name: Provjera baze
+
+on:
+  workflow_dispatch:
+
+jobs:
+  baza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/provjeri-bazu.mjs
