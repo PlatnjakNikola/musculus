@@ -200,7 +200,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await novi.goto('/');
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await novi.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Google account picker' }).click();
+    // Straight to Today, nothing left in the way.
     await expect(novi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
+    await expect(novi.getByRole('dialog')).toHaveCount(0);
+    await expect(novi.getByRole('button', { name: 'Start' }).first()).toBeVisible();
     expect((await tablica(novi, 'plan'))[0].splitId).toBe(oblak.red!.podaci.podaci.plan[0].splitId);
     const stanje = JSON.parse((await novi.evaluate(() => localStorage.getItem('musculus-oblak')))!);
     expect([stanje.email, stanje.revizija, stanje.promjena]).toEqual(['nikola@example.com', 8, false]);

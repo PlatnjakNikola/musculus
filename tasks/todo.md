@@ -278,3 +278,5 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - [x] Rješenje: svaki ulaz (početni ekran, Liga, sažetak treninga, Postavke) je naš gumb koji otvara donji list: što prijava radi, što liga vidi, Googleov gumb, poveznica na privatnost; nakon prijave list kaže kako je prošlo (Done)
 - [x] List živi iznad ekrana (`PrijavaProzor` u App), jer prijava sakrije gumb koji ga je otvorio i zamijeni početni ekran appom
 - [x] e2e: list se otvara, kaže "You're signed in", ostaje otvoren dok se ekran ispod mijenja; tsc, vitest 166, e2e 7/7; slike svijetle i tamne teme pregledane
+- [x] Nikola pokrenuo SQL ("Success. No rows returned")
+- [x] Prijava s postojećom kopijom: list se sam zatvori i app je odmah na Today (bez citata dana, bez Done); e2e to provjerava
