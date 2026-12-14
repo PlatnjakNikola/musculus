@@ -334,6 +334,8 @@ export function Postavke() {
         </ul>
       </section>
       <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse" · your data stays on this device</p>
+      {/* Temporary: the home screen app has no address bar, so the sign-in test needs a way in. Goes once sign-in is built. */}
+      <Link to="/prijava-test" className="tekst-gumb" style={{ alignSelf: 'center', fontSize: 13, color: 'var(--text2)' }}>Sign-in test</Link>
 
     </main>
   );
