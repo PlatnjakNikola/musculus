@@ -262,3 +262,12 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - [x] e2e s lažnim Googleom i Supabaseom (ista pravila revizije): prijava iz Postavki, drugi mobitel između, novi mobitel, odjava, brisanje, rezerva preko preusmjeravanja
 - [ ] Nikola: pokrenuti SQL u Supabase SQL Editoru, pa probati na mobitelu
 - [ ] Kasnije: ograničenje učestalosti spremanja na serveru, vlastita domena + provjera brenda (logo), liga
+
+## Devetnaesti krug: gdje se nudi prijava (14. 12. 2026.)
+- [x] Početni ekran: Start, ispod samo "Already have an account? Sign in"; nema koraka prijave u prvim pitanjima
+- [x] Liga: bez prijave kartica "Leagues need a Google account" (što drugi vide, što nikad ne vide) i gumb; s prijavom "You're in"
+- [x] Sažetak treninga: "Keep your workouts safe and join the league", Sign in with Google / Not now; Not now se pamti, s prijavom se ne prikazuje
+- [x] Danas, podsjetnik za kopiju: vodi na prijavu (Account), datoteka kao druga opcija
+- [x] Zajednički `PrijavaGumb`: Googleov kod se učitava tek na dodir
+- [x] Popravak: odmah nakon prijave status je pisao "Backed up." prije usporedbe s oblakom (zbog toga je e2e povremeno padao); sad piše "Saving…" dok ne završi, greška se prikaže kao greška
+- [x] tsc, vitest 166, e2e 7/7 (+ racun.spec 6/6 ponovljeno), slike Lige i sažetka pregledane

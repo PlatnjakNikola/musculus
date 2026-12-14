@@ -271,10 +271,10 @@ export function Danas() {
       )}
 
       {podsjetnikKopije && (
-        <Link to="/postavke#podaci" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
-            <strong>Make a backup</strong>
-            <span className="sporedno mali">{danaOdKopije === null ? 'Your workouts are saved only on this phone.' : `The last one was ${mn(danaOdKopije, 'day')} ago.`}</span>
+            <strong>Keep your workouts safe</strong>
+            <span className="sporedno mali">{danaOdKopije === null ? 'They\'re only on this phone.' : `Your last backup file is ${mn(danaOdKopije, 'day')} old.`} Sign in with Google and they're backed up on their own, or save a backup file.</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>

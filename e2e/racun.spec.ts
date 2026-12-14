@@ -132,6 +132,9 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
   await test.step('nothing reaches Google until someone asks to sign in', async () => {
     let google = 0;
     page.on('request', (z) => { if (z.url().startsWith('https://accounts.google.com')) google++; });
+    await page.goto('/liga');
+    await expect(page.getByRole('heading', { name: 'Leagues need a Google account' })).toBeVisible();
+    await expect(page.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
     await page.goto('/postavke');
     await expect(racun(page).getByText(/Optional\. Sign in to keep a copy/)).toBeVisible();
     expect(google).toBe(0);
@@ -147,6 +150,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     expect(oblak.red?.uredaj).toMatch(/browser$/);
     await racun(page).getByRole('button', { name: 'Back up now' }).click();
     await expect.poll(() => oblak.spremanja).toEqual([1, 2]);
+    await page.goto('/liga');
+    await expect(page.getByText('You\'re in')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Leagues need a Google account' })).toHaveCount(0);
+    await page.goto('/postavke');
   });
 
   await test.step('another phone saved in between: nothing is overwritten, the app asks', async () => {
@@ -184,7 +191,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     const novi = await drugi.newPage();
     novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
     await novi.goto('/');
-    await novi.getByRole('button', { name: 'Already have an account? Sign in with Google' }).click();
+    await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await novi.getByRole('button', { name: 'Google account picker' }).click();
     await expect(novi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
     expect((await tablica(novi, 'plan'))[0].splitId).toBe(oblak.red!.podaci.podaci.plan[0].splitId);
@@ -213,7 +220,7 @@ test('when Google\'s button does not load, the plain button signs in through Goo
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'ne-ucitava');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Already have an account? Sign in with Google' }).click();
+  await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
   await page.getByRole('button', { name: 'Continue with Google' }).click();
   await page.waitForURL((u) => !u.search.includes('code='));
   await expect(page.getByText(/Signed in as nikola@example\.com\. There's no backup in this account yet/)).toBeVisible();

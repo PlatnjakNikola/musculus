@@ -35,3 +35,5 @@
 - Animacije bez "štekanja": ne mijenjati stanje u koracima (setTimeout + key remount), nego jedan glatki napredak (requestAnimationFrame, easing) i pretapanje. Provjeriti snimkom (CDP screencast + ffmpeg), ne samo slikama.
 - Ekran koji se učitava na zahtjev (React.lazy): react-router navigira u tranziciji, pa stari ekran ostaje dok novi ne stigne. U e2e prvo čekati naslov novog ekrana, pa tek onda dirati elemente koje imaju oba (file input).
 - useEffect uvijek s tijelom u vitičastim zagradama. Novi Chrome vraća Promise iz window.scrollTo, pa ga React u '() => window.scrollTo(0, 0)' shvati kao cleanup i sruši ekran ('destroy is not a function').
+
+- Status u UI-u ne smije tvrditi gotovo stanje ("Backed up") prije nego što je posao stvarno gotov. Ako e2e povremeno padne jer je tekst vidljiv prije zahtjeva, prvo provjeri je li UI lagao, a ne test.
