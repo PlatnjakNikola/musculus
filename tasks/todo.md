@@ -251,3 +251,14 @@ Odluka o smjeru: Supabase (EU, Frankfurt) za prijavu i bazu, app ostaje local-fi
 - Prijava neobavezna (preporuka) ili obavezna?
 - Prvi krug samo prijava + kopija, liga poslije?
 - Vlastita domena sada ili tek prije otvaranja svima?
+
+## Osamnaesti krug: Google prijava i kopija u oblaku (14. 12. 2026.)
+- [x] Korak 0 na iPhoneu: Googleov gumb i preusmjeravanje rade u Safariju i u appu s početnog zaslona, prijava ostaje nakon zatvaranja
+- [x] `supabase/migrations/0001_kopije.sql`: jedna kopija po korisniku, čita samo vlasnik, piše se samo kroz spremi_kopiju (korisnik iz tokena, do 5 MB, revizija), obrisi_racun; anon ništa
+- [x] Testovi pravila na pravom Postgresu (PGlite): tuđe se ne vidi ni ne mijenja, izravno pisanje zabranjeno i vlasniku, sukob revizija, brisanje samo svog računa; provjereno da padnu kad se pravilo olabavi
+- [x] `lib/oblak` (učitava se tek za prijavljene ili na zahtjev): kopija 30 s nakon promjene, pri izlasku iz appa i kad se vrati mreža; sukob pita, nikad ne prepisuje; vraćanje se ne šalje natrag
+- [x] Početni ekran: "Already have an account? Sign in with Google" vraća sve; Postavke → Account; Danas: obavijest o sukobu ili prekinutoj prijavi; "Start over" prvo odjavljuje
+- [x] Google se ne kontaktira dok netko ne zatraži prijavu
+- [x] e2e s lažnim Googleom i Supabaseom (ista pravila revizije): prijava iz Postavki, drugi mobitel između, novi mobitel, odjava, brisanje, rezerva preko preusmjeravanja
+- [ ] Nikola: pokrenuti SQL u Supabase SQL Editoru, pa probati na mobitelu
+- [ ] Kasnije: ograničenje učestalosti spremanja na serveru, vlastita domena + provjera brenda (logo), liga

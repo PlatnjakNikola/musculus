@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciKopiju, uvezi, vratiKopiju, zamijeniUPlanu } from '../akcije';
 import { NovaVjezba } from '../components/BiracVjezbe';
+import { GoogleIkona } from '../components/GoogleIkona';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
@@ -10,6 +11,7 @@ import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
+import { ucitajOblak, useRacun } from '../lib/racun';
 import { formatDatum } from '../lib/vrijeme';
 import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../lib/zagrijavanje';
 import type { Cilj, Tema, TipUnosa, Trening } from '../types';
@@ -29,10 +31,15 @@ function Cipovi<T extends string | number>({ opcije, vrijednost, onChange, oznak
   );
 }
 
+// The account part brings Supabase and Google's button, so it loads for someone signed in or about to sign in.
+const RacunPostavke = lazy(() => import('../components/RacunPostavke').then((m) => ({ default: m.RacunPostavke })));
+
 export function Postavke() {
   const { p } = useStanje();
   const { hash } = useLocation();
   const prof = p.profil;
+  const racun = useRacun();
+  const [prijava, setPrijava] = useState(false);
   const [ime, setIme] = useState(prof.ime);
   const [godina, setGodina] = useState(String(prof.godinaRodjenja));
   const [visina, setVisina] = useState(String(prof.visina));
@@ -266,9 +273,23 @@ export function Postavke() {
         </label>
       </section>
 
+      <section className="kartica" id="racun">
+        <h2 style={{ fontSize: 18 }}>Account</h2>
+        {racun.email || prijava ? (
+          <Suspense fallback={<span className="sporedno mali">Loading…</span>}><RacunPostavke /></Suspense>
+        ) : (
+          <>
+            <span className="sporedno" style={{ fontSize: 14 }}>Optional. Sign in to keep a copy of your workouts in the cloud and get them back on any phone. Your weights, bodyweight and measurements are never shown to anyone.</span>
+            <button type="button" className="gumb" onClick={() => setPrijava(true)}><GoogleIkona />Sign in with Google</button>
+          </>
+        )}
+      </section>
+
       <section className="kartica" id="podaci">
         <h2 style={{ fontSize: 18 }}>Backup</h2>
-        <span className="sporedno" style={{ fontSize: 14 }}>Everything is saved only on this device. A backup is one file: save it to Drive or send it to yourself, and it brings everything back on a new phone.</span>
+        <span className="sporedno" style={{ fontSize: 14 }}>{racun.email
+          ? 'Your account keeps a copy in the cloud. A backup file is an extra copy you hold yourself: save it to Drive or send it to yourself.'
+          : 'Everything is saved only on this device. A backup is one file: save it to Drive or send it to yourself, and it brings everything back on a new phone.'}</span>
         <span className="sporedno mali">{prof.zadnjaKopija ? `Last backup: ${formatDatum(new Date(prof.zadnjaKopija))}` : 'No backup yet.'}</span>
         <button type="button" className="gumb glavni" onClick={kopiraj}>Create backup</button>
         <button type="button" className="gumb" onClick={() => datotekaKopije.current?.click()}>Restore from backup</button>
@@ -317,9 +338,11 @@ export function Postavke() {
 
       <section className="kartica">
         <h2 style={{ fontSize: 18 }}>Start over</h2>
-        <span className="sporedno" style={{ fontSize: 14 }}>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.</span>
+        <span className="sporedno" style={{ fontSize: 14 }}>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.{racun.email ? ' You are signed out here first; the cloud copy stays.' : ''}</span>
         <button type="button" className="gumb opasan" onClick={async () => {
           if (brisanje === 0) { setBrisanje(1); return; }
+          // Signed out first, so starting over here never replaces the cloud copy; signing in again brings it back.
+          if (racun.email) await (await ucitajOblak()).odjavi().catch(() => undefined);
           await obrisiSve();
           location.assign('/');
         }}>{brisanje === 0 ? 'Delete all data' : 'Really delete everything'}</button>
@@ -327,15 +350,14 @@ export function Postavke() {
       <section className="kartica" id="privatnost">
         <h2 style={{ fontSize: 18 }}>Privacy and health</h2>
         <ul className="stup" style={{ margin: 0, paddingLeft: 18, gap: 8, fontSize: 14 }}>
-          <li>Everything you enter stays on this phone. There is no account, no tracking, no ads and no cookies, and nothing is sent anywhere.</li>
+          <li>Everything you enter stays on this phone. If you sign in with Google, a copy is also kept in the cloud (Supabase, in Frankfurt) so it comes back on any phone, and only your account can read it.</li>
+          <li>No tracking, no ads, no cookies. Google is contacted only when you choose to sign in. <a href="/privacy.html">Full privacy policy</a></li>
           <li>A backup is a file you save yourself; whoever has that file can read it.</li>
           <li>Plans, exercise steps, ranks and standards are general guidance, not medical advice. Stop an exercise that hurts, and see a doctor or physiotherapist about pain or an injury.</li>
           <li>Videos open on YouTube and belong to their creators.</li>
         </ul>
       </section>
-      <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse" · your data stays on this device</p>
-      {/* Temporary: the home screen app has no address bar, so the sign-in test needs a way in. Goes once sign-in is built. */}
-      <Link to="/prijava-test" className="tekst-gumb" style={{ alignSelf: 'center', fontSize: 13, color: 'var(--text2)' }}>Sign-in test</Link>
+      <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse" · no account needed</p>
 
     </main>
   );

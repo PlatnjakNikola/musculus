@@ -1,0 +1,77 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * What the app remembers about the account without loading the sign-in code: who is signed in on this phone, the
+ * cloud copy's revision this phone last saw, and whether there are changes not yet saved. The heavy part
+ * (lib/oblak, with Supabase) loads only for someone who signs in.
+ */
+export interface StanjeRacuna {
+  email: string | null;
+  ime: string | null;
+  /** The revision of the cloud copy this phone last saved or restored; 0 before the first. */
+  revizija: number;
+  /** When the cloud copy was last saved from this phone. */
+  zadnje: string | null;
+  /** Something changed since the last save. Kept here so a save cut short by closing the app is retried on the next start. */
+  promjena: boolean;
+  /** Another phone saved since: the app asks which copy to keep before saving again. */
+  sukob: boolean;
+  /** The sign-in ended without signing out (revoked or expired); saving waits for a new sign-in. */
+  prekinuto: boolean;
+}
+
+const KLJUC = 'musculus-oblak';
+const DOGADAJ = 'musculus-oblak';
+const PRAZNO: StanjeRacuna = { email: null, ime: null, revizija: 0, zadnje: null, promjena: false, sukob: false, prekinuto: false };
+
+let zapamceno: { tekst: string | null; stanje: StanjeRacuna } | null = null;
+
+export function procitajRacun(): StanjeRacuna {
+  let tekst: string | null = null;
+  try {
+    tekst = localStorage.getItem(KLJUC);
+  } catch {
+    // Storage blocked: behave as signed out.
+  }
+  if (zapamceno && zapamceno.tekst === tekst) return zapamceno.stanje;
+  let stanje = PRAZNO;
+  try {
+    if (tekst) stanje = { ...PRAZNO, ...JSON.parse(tekst) };
+  } catch {
+    stanje = PRAZNO;
+  }
+  zapamceno = { tekst, stanje };
+  return stanje;
+}
+
+export function zapisiRacun(promjena: Partial<StanjeRacuna> | null): void {
+  const novo = promjena === null ? null : { ...procitajRacun(), ...promjena };
+  try {
+    if (novo) localStorage.setItem(KLJUC, JSON.stringify(novo));
+    else localStorage.removeItem(KLJUC);
+  } catch {
+    // Without storage the account still works until the app closes.
+  }
+  window.dispatchEvent(new Event(DOGADAJ));
+}
+
+function pretplati(f: () => void) {
+  window.addEventListener(DOGADAJ, f);
+  window.addEventListener('storage', f);
+  return () => {
+    window.removeEventListener(DOGADAJ, f);
+    window.removeEventListener('storage', f);
+  };
+}
+
+/** The account state for screens that only show it (Today's banner), without loading the sign-in code. */
+export function useRacun(): StanjeRacuna {
+  return useSyncExternalStore(pretplati, procitajRacun, procitajRacun);
+}
+
+/** Signed in on this phone, or just back from Google's sign-in page: the sign-in code has work to do. */
+export function trebaOblak(): boolean {
+  return !!procitajRacun().email || /[?&]code=/.test(location.search);
+}
+
+export const ucitajOblak = () => import('./oblak');

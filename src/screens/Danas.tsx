@@ -16,6 +16,7 @@ import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema } from '../types';
 import { mn } from '../lib/format';
+import { useRacun } from '../lib/racun';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
 export function Danas() {
@@ -75,7 +76,9 @@ export function Danas() {
 
   // Everything lives only on this phone, so after a few workouts remind about a backup once a month.
   const danaOdKopije = p.profil.zadnjaKopija ? Math.floor((Date.now() - new Date(p.profil.zadnjaKopija).getTime()) / 864e5) : null;
-  const podsjetnikKopije = p.treninzi.length >= 5 && (danaOdKopije === null || danaOdKopije > 30);
+  const racun = useRacun();
+  const uOblaku = !!racun.email && !racun.prekinuto;
+  const podsjetnikKopije = !uOblaku && p.treninzi.length >= 5 && (danaOdKopije === null || danaOdKopije > 30);
 
   return (
     <main className="ekran">
@@ -91,6 +94,16 @@ export function Danas() {
           <span style={{ fontWeight: 600, fontSize: 14 }}>{pr.ukupno?.naziv ?? 'No rank'}</span>
         </Link>
       </header>
+
+      {(racun.sukob || racun.prekinuto) && (
+        <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
+          <span className="stup" style={{ gap: 2, flex: 1 }}>
+            <strong>{racun.sukob ? 'Your cloud backup needs you' : 'Backups have stopped'}</strong>
+            <span className="sporedno mali">{racun.sukob ? 'Another phone saved a different copy. Pick the one to keep.' : 'You were signed out. Sign in again to keep backing up.'}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
+      )}
 
       {p.aktivni ? (
         <section className="kartica">

@@ -1,7 +1,11 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { useRacun } from '../lib/racun';
 import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
 import { BOJA_RANGA, RankIcon } from './RankIcon';
+
+// Google's button and the account code load only after someone asks to sign in.
+const GoogleGumb = lazy(() => import('./GoogleGumb').then((m) => ({ default: m.GoogleGumb })));
 
 // The ring around the emblem: one flat segment per rank, in the rank's own colour once the sweep reaches it.
 const BOJE = ['#CD8550', '#B9C3D0', '#F2C230', '#66CDD6', '#2DBE7E', '#8B79FF', '#E0384F'];
@@ -70,6 +74,8 @@ function stanje(p: number) {
  */
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const racun = useRacun();
+  const [prijava, setPrijava] = useState(false);
   const [gotovo, setGotovo] = useState(mirno);
   const maska = useRef<SVGCircleElement>(null);
   const vrh = useRef<SVGGElement>(null);
@@ -281,9 +287,14 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
           <span>Start</span>
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
-        <span className="dd-sitno">8 quick questions, then your plan. Everything stays on this phone.</span>
-        {/* On a new phone the backup brings everything back, so there is nothing to answer. */}
-        <button type="button" className="dd-kopija" onClick={onKopija}>Have a backup? Restore it</button>
+        <span className="dd-sitno" role="status">{racun.email
+          ? `Signed in as ${racun.email}. There's no backup in this account yet, so start here; everything you log is backed up.`
+          : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
+        {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
+        {!racun.email && (prijava
+          ? <Suspense fallback={<span className="dd-sitno">Loading…</span>}><GoogleGumb /></Suspense>
+          : <button type="button" className="dd-kopija" onClick={() => setPrijava(true)}>Already have an account? Sign in with Google</button>)}
+        <button type="button" className="dd-kopija" onClick={onKopija}>Have a backup file? Restore it</button>
         {greska && <p role="alert" className="dd-greska">{greska}</p>}
       </div>
     </main>
