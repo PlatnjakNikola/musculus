@@ -1,0 +1,36 @@
+# By hand only: builds the Android app (android/) as an unsigned APK, plus the signing tool. The key lives outside
+# this public repo; the APK is signed with it afterwards:
+#   java -jar apksigner.jar sign --ks musculus-android.p12 --out Musculus.apk app-release-unsigned.apk
+name: Android app
+
+on:
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - run: gradle assembleRelease --no-daemon
+        working-directory: android
+      - name: Collect the APK and apksigner
+        run: |
+          mkdir out
+          cp android/app/build/outputs/apk/release/app-release-unsigned.apk out/
+          alati=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $alati"
+          cp "$alati/lib/apksigner.jar" out/
+          ls -l out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musculus-android
+          path: out/
+          retention-days: 7

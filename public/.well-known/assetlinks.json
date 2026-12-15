@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "hr.platnjak.musculus",
+      "sha256_cert_fingerprints": ["B9:0F:62:89:F4:B0:B9:81:9E:C2:B9:0E:18:E0:BC:E1:CB:F3:0F:E4:D3:CD:D8:31:2D:08:AD:F3:F5:4D:CF:81"]
+    }
+  }
+]

@@ -1,0 +1,41 @@
+// The Android app: a Trusted Web Activity. It opens musculus-psi.vercel.app full screen in Chrome, so everything
+// (offline, Google sign-in, leagues, updates) works as on the website. Built by .github/workflows/android.yml,
+// signed outside the repo (the key is never committed).
+plugins {
+    id 'com.android.application'
+}
+
+def adresa = 'musculus-psi.vercel.app'
+
+android {
+    namespace 'hr.platnjak.musculus'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'hr.platnjak.musculus'
+        minSdk 21
+        targetSdk 35
+        // Raise both for every new APK; the website itself updates without a new APK.
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [adresa: adresa]
+        resValue 'string', 'app_name', 'Musculus'
+        resValue 'string', 'asset_statements',
+            "[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://${adresa}\" } }]"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
