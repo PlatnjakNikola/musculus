@@ -7,9 +7,11 @@ import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
 import { mn, najboljeTekst, oznakaNapora, opisSerije, trajanje } from '../lib/format';
+import { spremiDatoteku } from '../lib/datoteka';
+import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
-import type { Serija } from '../types';
+import type { Serija, Trening } from '../types';
 
 export function Povijest() {
   const { p, pr } = useStanje();
@@ -130,6 +132,7 @@ export function TreningDetalj() {
           </section>
         );
       })}
+      <Izvoz t={t} />
       {potvrda ? (
         <div className="kartica">
           <p>Delete this workout with all its sets and points?</p>
@@ -142,5 +145,27 @@ export function TreningDetalj() {
         <button type="button" className="gumb opasan" onClick={() => setPotvrda(true)}><Ikona ime="kanta" velicina={18} />Delete workout</button>
       )}
     </main>
+  );
+}
+
+/** The workout as a text file (or copied text) to give to an AI for analysis, or to keep. */
+function Izvoz({ t }: { t: Trening }) {
+  const { p } = useStanje();
+  const [kopirano, setKopirano] = useState(false);
+  const tekst = () => treningUTekst(t, p);
+  return (
+    <section className="stup" style={{ gap: 8 }}>
+      <div className="red" style={{ gap: 8 }}>
+        <button type="button" className="gumb" style={{ flex: 1 }}
+          onClick={() => void spremiDatoteku(new Blob([tekst()], { type: 'text/plain' }), imeIzvoza(t))}>
+          <Ikona ime="podijeli" velicina={18} />Export
+        </button>
+        <button type="button" className="gumb" style={{ flex: 1 }}
+          onClick={() => void navigator.clipboard.writeText(tekst()).then(() => setKopirano(true), () => setKopirano(false))}>
+          {kopirano ? 'Copied' : 'Copy as text'}
+        </button>
+      </div>
+      <span className="sporedno mali">Every set, your plan's target and last time's numbers, plus the basics about you. Ready to give to an AI to analyse.</span>
+    </section>
   );
 }
