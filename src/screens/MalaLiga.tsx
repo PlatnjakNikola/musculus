@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
+import { Avatar, Motivacija, Odbrojavanje, Podij, redni, RedLige, type Natjecatelj } from '../components/LigaPrikaz';
 import { Natrag } from '../components/Natrag';
 import {
   azurirajLigu, izbaciIzMaleLige, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
 import { useRacun } from '../lib/racun';
-import { RedTablice } from './LigaRacun';
 
 /** One friend league: this week's XP or strength, the invite link, and leaving, removing or deleting. */
 export default function MalaLiga() {
@@ -58,6 +58,14 @@ export default function MalaLiga() {
   }
 
   const clanovi = liga ? (prikaz === 'xp' ? liga.clanovi : [...liga.clanovi].sort((a, b) => (b.dots ?? -1) - (a.dots ?? -1))) : [];
+  const lista: Natjecatelj[] = clanovi.map((c) => ({
+    ime: c.vlasnik ? `${c.ime} ★` : c.ime, ja: c.ja, podnaslov: c.rang,
+    vrijednost: prikaz === 'xp' ? c.xp : Number(c.dots ?? 0),
+    tekst: prikaz === 'xp' ? `${c.xp} XP` : c.dots === null ? '–' : String(Math.round(Number(c.dots)))
+  }));
+  const poXp: Natjecatelj[] = (liga?.clanovi ?? []).map((c) => ({ ime: c.ime, ja: c.ja, vrijednost: c.xp, tekst: `${c.xp} XP` }));
+  const mojeMjesto = (liga?.clanovi ?? []).findIndex((c) => c.ja) + 1;
+  const odPodija = lista.length >= 3 ? 3 : 0;
 
   return (
     <main className="ekran">
@@ -74,19 +82,30 @@ export default function MalaLiga() {
       {!liga && !greska && <span className="sporedno">Loading…</span>}
       {liga && (
         <>
-          <Poziv liga={liga} nova={nova || liga.clanovi.length === 1} />
+          {liga.clanovi.length > 1 && (
+            <section className="liga-hero" style={{ '--liga': 'var(--primary)', gap: 10 } as CSSProperties}>
+              <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
+              <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
+              <div className="liga-hero-stat">
+                <span><strong>{liga.clanovi.find((c) => c.ja)?.xp ?? 0}</strong> XP this week</span>
+                <Odbrojavanje prefiks="Resets in" />
+              </div>
+            </section>
+          )}
+          {liga.clanovi.length > 1 && <Motivacija lista={poXp} />}
+          {(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova />}
           <div className="segmenti" role="tablist" aria-label="Compare by">
             <button type="button" role="tab" aria-selected={prikaz === 'xp'} onClick={() => setPrikaz('xp')}>This week</button>
             <button type="button" role="tab" aria-selected={prikaz === 'dots'} onClick={() => setPrikaz('dots')}>Strength</button>
           </div>
-          <section className="kartica" style={{ gap: 4 }}>
+          <section className="kartica" style={{ gap: 6 }}>
             <span className="sporedno mali">{prikaz === 'xp' ? 'XP this week. It starts over every Monday.' : 'DOTS: strength for bodyweight. People without bench, squat and deadlift results have none yet.'}</span>
-            <ol className="tablica-lige">
-              {clanovi.map((c, i) => (
-                <RedTablice key={`${c.ime}-${i}`} mjesto={i + 1} ime={c.vlasnik ? `${c.ime} ★` : c.ime} rang={c.rang}
-                  vrijednost={prikaz === 'xp' ? `${c.xp} XP` : c.dots === null ? '–' : String(Math.round(Number(c.dots)))} ja={c.ja}
+            {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
+            <ol className="lista-lige">
+              {clanovi.map((c, i) => (i < odPodija && !liga.vlasnik ? null : (
+                <RedLige key={`${c.ime}-${i}`} mjesto={i + 1} c={lista[i]} najvise={Math.max(1, ...lista.map((x) => x.vrijednost))}
                   dodatak={liga.vlasnik && !c.ja && c.clan !== null ? <IzbaciGumb clan={c} aktivno={potvrda === c.clan} onPitaj={() => setPotvrda(c.clan)} /> : undefined} />
-              ))}
+              )))}
             </ol>
             {typeof potvrda === 'number' && (() => {
               const c = liga.clanovi.find((x) => x.clan === potvrda);
@@ -98,6 +117,7 @@ export default function MalaLiga() {
               );
             })()}
           </section>
+          {!(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova={false} />}
           {potvrda === 'izlaz' ? (
             <div className="stup" style={{ gap: 8 }}>
               <span className="sporedno" style={{ fontSize: 14 }}>{liga.vlasnik ? 'Delete this league for everyone? Their workouts stay; only the league goes.' : 'Leave this league? You can join again with the link.'}</span>

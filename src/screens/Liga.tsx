@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
-import { MojDots, OpisLige, TjedniXp } from '../components/LigaDijelovi';
+import { lazy, Suspense, useState, type CSSProperties } from 'react';
+import { MojDots } from '../components/LigaDijelovi';
+import { bojaLige, GrbLige, Odbrojavanje, PravilaLige } from '../components/LigaPrikaz';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { useStanje } from '../kontekst';
 import { usePozivnica } from '../lib/pozivnica';
@@ -37,13 +38,18 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
         <PrijavaGumb />
       </section>
       <div className="segmenti" role="tablist" aria-label="League type">
-        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Weekly league</button>
+        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global league</button>
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>
       </div>
       {kartica === 'tjedna' && (
         <>
-          <TjedniXp />
-          <OpisLige />
+          <section className="liga-hero" style={{ '--liga': bojaLige(0) } as CSSProperties}>
+            <GrbLige liga={0} velicina={104} sjaj />
+            <span className="liga-hero-naziv">Mouse League</span>
+            <span style={{ fontSize: 15, maxWidth: 300 }}>Your first league. Sign in, finish a workout and you're in a group of up to 20 people racing for XP this week.</span>
+            <div className="liga-hero-stat"><span><strong>{pr.xpOvajTjedan}</strong> XP this week</span><Odbrojavanje /></div>
+          </section>
+          <PravilaLige gost />
         </>
       )}
       {kartica === 'dots' && (
