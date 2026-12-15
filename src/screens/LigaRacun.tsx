@@ -1,12 +1,13 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
-import { DotsObjasnjenje, LIGE, MojDots, OpisLige, preostaloDana, tekstDana, TjedniXp } from '../components/LigaDijelovi';
+import { DotsObjasnjenje, LIGE, MojDots } from '../components/LigaDijelovi';
+import { Avatar, bojaLige, GrbLige, Motivacija, Odbrojavanje, Podij, PravilaLige, RedLige, ZonaOznaka, redni, stanjeUMaloj, tekstDolje, tekstGore, type Natjecatelj, type Zona } from '../components/LigaPrikaz';
 import { Sheet } from '../components/Sheet';
 import {
-  azurirajLigu, dotsLjestvica, mojaLiga, mojeMaleLige, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, stvoriMaluLigu,
-  type DotsLjestvica, type MalaLigaKratko, type MojaLiga, type Pozivnica
+  azurirajLigu, dotsLjestvica, malaLiga, mojaLiga, mojeMaleLige, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, stvoriMaluLigu,
+  type DotsLjestvica, type MalaLiga, type MalaLigaKratko, type MojaLiga, type Pozivnica
 } from '../lib/liga';
 import { spremiSad } from '../lib/oblak';
 import { dodajDane, kratkiDatum } from '../lib/vrijeme';
@@ -64,7 +65,7 @@ export default function LigaRacun() {
       {racun.sukob && <Link to="/postavke#racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your cloud backup needs you: pick a copy</Link>}
       <PozivnicaKartica />
       <div className="segmenti" role="tablist" aria-label="League type">
-        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Weekly</button>
+        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global</button>
         <button type="button" role="tab" aria-selected={kartica === 'prijatelji'} onClick={() => setKartica('prijatelji')}>Friends</button>
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength</button>
       </div>
@@ -78,99 +79,129 @@ export default function LigaRacun() {
 
 // -- Weekly ------------------------------------------------------------------------------------------------------
 
+function KosturLige() {
+  return (
+    <section className="liga-hero" style={{ '--liga': 'var(--border)' } as CSSProperties} aria-busy="true">
+      <span className="kostur" style={{ width: 112, height: 112, borderRadius: 28 }} />
+      <span className="kostur" style={{ width: 140 }} />
+      <span className="kostur" style={{ width: 90, height: 40 }} />
+      <span className="sr">Loading your league…</span>
+    </section>
+  );
+}
+
 function Tjedna({ liga, onPrikazi }: { liga: MojaLiga | null; onPrikazi: () => void }) {
-  if (!liga) return <span className="sporedno">Loading your league…</span>;
-  const [naziv, boja] = LIGE[liga.liga];
+  return liga ? <TjednaLiga liga={liga} onPrikazi={onPrikazi} /> : <KosturLige />;
+}
+
+/** Promoted last week: the celebration plays once, the first time the league opens; then the result is a small note. */
+function useSlavlje(ishod: MojaLiga['ishod']): boolean {
+  const [slavi] = useState(() => {
+    if (!ishod || ishod.promjena <= 0) return false;
+    const kljuc = `musculus-ishod-${ishod.tjedan}`;
+    try {
+      if (localStorage.getItem(kljuc)) return false;
+      localStorage.setItem(kljuc, '1');
+    } catch { /* private mode: celebrate every time */ }
+    return true;
+  });
+  return slavi;
+}
+
+function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void }) {
+  const slavi = useSlavlje(liga.ishod);
+  const [naziv] = LIGE[liga.liga];
+  const grupa = liga.grupa;
+  const n = grupa?.length ?? 0;
+  const gore = liga.liga < LIGE.length - 1 ? liga.gore ?? 0 : 0;
+  const dolje = liga.liga > 0 ? liga.dolje ?? 0 : 0;
+  const lista: Natjecatelj[] = (grupa ?? []).map((c) => ({ ime: c.ime, vrijednost: c.xp, tekst: `${c.xp} XP`, ja: c.ja, podnaslov: c.rang }));
+  const ja = grupa?.find((c) => c.ja);
+  const zonaOd = (mjesto: number): Zona => (mjesto <= gore && n > 1 ? 'gore' : mjesto > n - dolje && n > 1 ? 'dolje' : null);
+  const moja = ja ? zonaOd(ja.mjesto) : null;
+  const gdjeGore = gore > 0 ? LIGE[liga.liga + 1][0] : undefined;
+  const gdjeDolje = dolje > 0 ? LIGE[liga.liga - 1][0] : undefined;
+  const odPodija = n >= 3 ? 3 : 0;
   return (
     <>
-      <section className="kartica" style={{ gap: 6 }}>
-        <div className="red razmak">
-          <span className="oznaka" style={{ color: boja }}>{naziv} league</span>
-          <span className="sporedno mali">{tekstDana(preostaloDana())}</span>
+      <section className={`liga-hero${slavi ? ' slavi' : ''}`} style={{ '--liga': bojaLige(liga.liga) } as CSSProperties} role={slavi ? 'status' : undefined}>
+        {slavi && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
+          const kut = (i / 18) * Math.PI * 2;
+          return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${0.45 + (i % 5) * 0.06}s` } as CSSProperties} />;
+        })}
+        <GrbLige liga={liga.liga} velicina={116} sjaj />
+        {slavi && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
+        {slavi ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">{naziv} League</span>}
+        {ja ? <span className="liga-hero-mjesto">{redni(ja.mjesto)} <small>of {n}</small></span> : <span className="liga-hero-mjesto">{liga.xp} <small>XP</small></span>}
+        <div className="liga-hero-stat">
+          {ja && <span><strong>{liga.xp}</strong> XP</span>}
+          <Odbrojavanje />
+          {moja === 'gore' && gdjeGore && <span className="gore"><Ikona ime="gore" velicina={14} />Going up</span>}
+          {moja === 'dolje' && gdjeDolje && <span className="dolje"><Ikona ime="dolje" velicina={14} />Dropping</span>}
         </div>
-        <span className="broj" style={{ fontSize: 36, color: 'var(--reward)' }}>{liga.xp} XP</span>
-        {liga.ishod && <IshodTjedna ishod={liga.ishod} tjedan={liga.tjedan} />}
       </section>
+      {liga.ishod && <IshodTjedna ishod={liga.ishod} tjedan={liga.tjedan} slavi={slavi} />}
       {!liga.vidljiv && (
         <section className="kartica uska" style={{ gap: 6 }}>
           <span style={{ fontSize: 15 }}>
-            {liga.grupa
+            {grupa
               ? 'You\'re off the DOTS ladder, and from next Monday off the weekly league. This week\'s group keeps you to the end.'
               : 'You\'re hidden from the weekly league and the DOTS ladder. Your friend leagues still show you.'}
           </span>
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPrikazi}>Show me again</button>
         </section>
       )}
-      {liga.grupa ? (
-        <Grupa liga={liga} />
+      {grupa ? (
+        <>
+          <Motivacija lista={lista} gore={gore} dolje={dolje} gdjeGore={gdjeGore} gdjeDolje={gdjeDolje} />
+          <section className="kartica" style={{ gap: 6 }}>
+            <div className="red razmak">
+              <h2 style={{ fontSize: 18 }}>Your group</h2>
+              <span className="sporedno mali">{n === 1 ? 'Just you so far' : `${n} people`}</span>
+            </div>
+            {gore > 0 && gore <= odPodija && n > 1 && <span className="zona-oznaka gore" style={{ padding: '2px 0 0' }}><Ikona ime="gore" velicina={14} />{tekstGore(gore, gdjeGore!)} on Monday</span>}
+            {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
+            <ol className="lista-lige" start={odPodija + 1}>
+              {gore > odPodija && n > 1 && <ZonaOznaka zona="gore" tekst={tekstGore(gore, gdjeGore!)} />}
+              {grupa.map((c, i) => i < odPodija ? null : (
+                <Fragment key={c.mjesto}>
+                  {i === n - dolje && dolje > 0 && n > 1 && <ZonaOznaka zona="dolje" tekst={tekstDolje(dolje, gdjeDolje!)} />}
+                  <RedLige mjesto={c.mjesto} c={lista[i]} najvise={lista[0].vrijednost} zona={zonaOd(c.mjesto)} />
+                </Fragment>
+              ))}
+            </ol>
+          </section>
+        </>
       ) : liga.vidljiv && (
-        <section className="kartica uska">
-          <span style={{ fontSize: 15 }}>Finish a workout this week and you're put in a group with up to 20 people from the {naziv} league.</span>
+        <section className="kartica motivacija">
+          <span className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
+            <span className="motivacija-ikona jak"><Ikona ime="plamen" velicina={18} /></span>
+            <span className="stup" style={{ gap: 2 }}>
+              <strong style={{ fontSize: 17 }}>Your group is waiting</strong>
+              <span className="sporedno" style={{ fontSize: 14 }}>Finish a workout this week and you're put in a group with up to 20 people from the {naziv} League.</span>
+            </span>
+          </span>
+          <Link to="/" className="gumb glavni"><Ikona ime="plamen" velicina={18} />Train now</Link>
         </section>
       )}
-      <TjedniXp naslov="Your last 8 weeks" bezBroja />
-      <OpisLige moja={liga.liga} />
+      <PravilaLige liga={liga.liga} />
     </>
   );
 }
 
-function IshodTjedna({ ishod, tjedan }: { ishod: NonNullable<MojaLiga['ishod']>; tjedan: string }) {
+const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--champion)'];
+
+function IshodTjedna({ ishod, tjedan, slavi }: { ishod: NonNullable<MojaLiga['ishod']>; tjedan: string; slavi: boolean }) {
   const mjesto = `${redni(ishod.mjesto)} of ${ishod.od}`;
   // Usually last week; after a week off, the last week you were in a group.
   const prosli = dodajDane(new Date(`${tjedan}T12:00:00`), -7).toISOString().slice(0, 10) === ishod.tjedan;
   const kada = prosli ? 'Last week' : `Your last league week (from ${kratkiDatum(new Date(`${ishod.tjedan}T12:00:00`))})`;
   const tekst = ishod.promjena > 0 ? `You moved up to ${LIGE[ishod.liga][0]}!` : ishod.promjena < 0 ? `You dropped to ${LIGE[ishod.liga][0]}.` : `You stayed in ${LIGE[ishod.liga][0]}.`;
   return (
-    <div className="red" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: ishod.promjena > 0 ? 'var(--reward-soft)' : 'var(--chip)', marginTop: 4 }}>
-      <Ikona ime={ishod.promjena > 0 ? 'gore' : 'zastava'} velicina={18} />
-      <span style={{ fontSize: 14 }}>{kada}: {mjesto} with {ishod.xp} XP. <strong>{tekst}</strong></span>
+    <div className="red" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: ishod.promjena > 0 ? 'var(--reward-soft)' : 'var(--chip)' }}>
+      <Ikona ime={ishod.promjena > 0 ? 'gore' : ishod.promjena < 0 ? 'dolje' : 'zastava'} velicina={18} />
+      <span style={{ fontSize: 14 }}>{kada}: {mjesto} with {ishod.xp} XP. {!slavi && <strong>{tekst}</strong>}{ishod.promjena < 0 ? ' A good week gets it back.' : ''}</span>
     </div>
-  );
-}
-
-const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
-
-function Grupa({ liga }: { liga: MojaLiga }) {
-  const clanovi = liga.grupa!;
-  const n = clanovi.length;
-  const gore = liga.liga < LIGE.length - 1 ? liga.gore ?? 0 : 0;
-  const dolje = liga.liga > 0 ? liga.dolje ?? 0 : 0;
-  return (
-    <section className="kartica" style={{ gap: 4 }}>
-      <div className="red razmak">
-        <h2 style={{ fontSize: 18 }}>Your group</h2>
-        <span className="sporedno mali">{n === 1 ? 'Just you so far' : `${n} people`}</span>
-      </div>
-      <ol className="tablica-lige">
-        {clanovi.map((c, i) => (
-          <Fragment key={c.mjesto}>
-            {i === 0 && gore > 0 && <Zona boja="var(--emerald)" tekst={`Top ${gore} move up to ${LIGE[liga.liga + 1][0]}`} />}
-            {i === n - dolje && dolje > 0 && <Zona boja="var(--danger)" tekst={`Bottom ${dolje} move down to ${LIGE[liga.liga - 1][0]}`} />}
-            <RedTablice mjesto={c.mjesto} ime={c.ime} rang={c.rang} vrijednost={`${c.xp} XP`} ja={c.ja}
-              boja={i < gore ? 'var(--emerald)' : i >= n - dolje ? 'var(--danger)' : undefined} />
-          </Fragment>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-function Zona({ boja, tekst }: { boja: string; tekst: string }) {
-  return <li aria-hidden="true" className="oznaka" style={{ color: boja, padding: '10px 10px 2px', fontSize: 11 }}>{tekst}</li>;
-}
-
-export function RedTablice({ mjesto, ime, rang, vrijednost, ja, boja, dodatak }: { mjesto: number; ime: string; rang: string | null; vrijednost: string; ja: boolean; boja?: string; dodatak?: ReactNode }) {
-  return (
-    <li className="red" aria-current={ja ? 'true' : undefined}
-      style={{ gap: 12, minHeight: 52, padding: '4px 10px', borderRadius: 12, background: ja ? 'var(--primary-soft)' : undefined }}>
-      <span className="broj" style={{ width: 26, textAlign: 'right', color: boja ?? 'var(--text2)' }}>{mjesto}</span>
-      <span className="stup" style={{ flex: 1, gap: 0, minWidth: 0 }}>
-        <span style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ime}{ja && <span className="sporedno" style={{ fontWeight: 500 }}> · you</span>}</span>
-        {rang && <span className="sporedno mali">{rang}</span>}
-      </span>
-      <span className="broj" style={{ fontSize: 15 }}>{vrijednost}</span>
-      {dodatak}
-    </li>
   );
 }
 
@@ -280,34 +311,61 @@ function PozivnicaKartica() {
 
 // -- Friends -----------------------------------------------------------------------------------------------------
 
+interface PrijateljskaLiga extends MalaLigaKratko { detalji: MalaLiga | null }
+
+/** Your friend leagues with who leads each one, loaded together so the list shows the race, not just names. */
+async function prijateljskeLige(): Promise<PrijateljskaLiga[]> {
+  const lige = await mojeMaleLige();
+  const detalji = await Promise.all(lige.map((l) => malaLiga(l.id).catch(() => null)));
+  return lige.map((l, i) => ({ ...l, detalji: detalji[i] }));
+}
+
 function Prijatelji() {
-  const lige = useUcitaj<MalaLigaKratko[]>(mojeMaleLige);
+  const lige = useUcitaj<PrijateljskaLiga[]>(prijateljskeLige);
   const [nova, setNova] = useState(false);
   if (lige.greska && !lige.podaci) return <Greska tekst={lige.greska} onPonovo={lige.osvjezi} />;
-  if (!lige.podaci) return <span className="sporedno">Loading your leagues…</span>;
+  if (!lige.podaci) return <KosturLige />;
   return (
     <>
       {lige.podaci.length === 0 ? (
-        <section className="kartica" style={{ gap: 8 }}>
-          <h2 style={{ fontSize: 18 }}>Train with your friends</h2>
-          <span className="sporedno" style={{ fontSize: 14 }}>Make a league, share the link, and see each other's weekly XP and strength. It starts over every Monday.</span>
+        <section className="liga-hero" style={{ '--liga': 'var(--primary)' } as CSSProperties}>
+          <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
+          <h2 style={{ fontSize: 22 }}>Train with your friends</h2>
+          <span className="sporedno" style={{ fontSize: 14 }}>Make a league, send the link, and race each other for the most XP every week. It starts over every Monday, so anyone can win next week.</span>
         </section>
       ) : (
-        <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
-          {lige.podaci.map((m) => (
-            <li key={m.id}>
-              <Link to={`/liga/${m.id}`} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <span className="stup" style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                  <strong style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.ime}</strong>
-                  <span className="sporedno mali">{m.clanova === 1 ? 'Just you so far' : `${m.clanova} people · you're ${redni(m.mjesto)} this week`}</span>
-                </span>
-                <Ikona ime="strelica" velicina={18} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="red razmak">
+            <h2 style={{ fontSize: 18 }}>Your leagues</h2>
+            <Odbrojavanje prefiks="Resets in" />
+          </div>
+          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+            {lige.podaci.map((m) => {
+              const clanovi = m.detalji?.clanovi ?? [];
+              return (
+                <li key={m.id}>
+                  <Link to={`/liga/${m.id}`} className="kartica prijatelji-liga">
+                    <div className="red razmak" style={{ gap: 8 }}>
+                      <strong style={{ fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.ime}</strong>
+                      <span className="sporedno mali" style={{ flex: 'none' }}>{m.clanova === 1 ? 'Just you' : `${m.clanova} people`}</span>
+                    </div>
+                    <div className="red" style={{ gap: 12 }}>
+                      <span className="hrpa">{clanovi.slice(0, 4).map((c, i) => <Avatar key={i} ime={c.ime} velicina={36} ja={c.ja} />)}</span>
+                      <span className="stup" style={{ flex: 1, gap: 2, minWidth: 0 }}>
+                        <strong>{m.clanova === 1 ? 'Waiting for friends' : m.mjesto === 1 ? 'You\'re 1st 👑' : `You're ${redni(m.mjesto)}`}</strong>
+                        <span className="sporedno mali">{clanovi.length ? stanjeUMaloj(clanovi) : 'Open to see the table'}</span>
+                      </span>
+                      <Ikona ime="strelica" velicina={18} />
+                    </div>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       )}
-      <button type="button" className="gumb" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Create a league</button>
+      <button type="button" className={`gumb ${lige.podaci.length === 0 ? 'glavni' : ''}`} onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Create a league</button>
+      <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it and you can join from here.</span>
       {nova && <NovaLiga onZatvori={() => setNova(false)} />}
     </>
   );
@@ -349,13 +407,15 @@ function NovaLiga({ onZatvori }: { onZatvori: () => void }) {
 function Snaga() {
   const ljestvica = useUcitaj<DotsLjestvica>(dotsLjestvica);
   const l = ljestvica.podaci;
+  const lista: Natjecatelj[] = (l?.lista ?? []).map((r) => ({ ime: r.ime, vrijednost: Number(r.dots), tekst: String(Math.round(Number(r.dots))), ja: r.ja, podnaslov: r.rang }));
+  const odPodija = lista.length >= 3 ? 3 : 0;
   return (
     <>
       <MojDots objasnjenje={false} />
       {ljestvica.greska && !l && <Greska tekst={ljestvica.greska} onPonovo={ljestvica.osvjezi} />}
       {!l && !ljestvica.greska && <span className="sporedno">Loading the ladder…</span>}
       {l && (
-        <section className="kartica" style={{ gap: 4 }}>
+        <section className="kartica" style={{ gap: 6 }}>
           <div className="red razmak">
             <h2 style={{ fontSize: 18 }}>Strongest lifters</h2>
             {l.mjesto && <span className="sporedno mali">You're {redni(l.mjesto)} of {l.od}</span>}
@@ -363,9 +423,12 @@ function Snaga() {
           {l.lista.length === 0 ? (
             <span className="sporedno" style={{ fontSize: 14 }}>Nobody on the ladder yet. It fills in as people log the bench, squat and deadlift.</span>
           ) : (
-            <ol className="tablica-lige">
-              {l.lista.map((r) => <RedTablice key={`${r.mjesto}-${r.ime}`} mjesto={r.mjesto} ime={r.ime} rang={r.rang} vrijednost={String(Math.round(Number(r.dots)))} ja={r.ja} />)}
-            </ol>
+            <>
+              {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
+              <ol className="lista-lige">
+                {l.lista.map((r, i) => i < odPodija ? null : <RedLige key={`${r.mjesto}-${r.ime}`} mjesto={r.mjesto} c={lista[i]} najvise={lista[0].vrijednost} />)}
+              </ol>
+            </>
           )}
         </section>
       )}

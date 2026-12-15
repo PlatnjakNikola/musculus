@@ -342,13 +342,22 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
   await test.step('weekly: your league, last week, your group with who moves up and down', async () => {
-    await expect(page.getByText('Rabbit league')).toBeVisible();
-    await expect(page.getByText(/Last week: 1st of 4 with 340 XP\. You moved up to Rabbit!/)).toBeVisible();
+    await expect(page.locator('.liga-hero')).toContainText('Rabbit League');
+    await expect(page.locator('.liga-hero')).toContainText('2nd of 4');
+    await expect(page.getByText(/Ends in \d+d \d+h/)).toBeVisible();
+    // Promoted last week: the celebration plays the first time, then it's a note.
+    await expect(page.getByRole('heading', { name: 'Welcome to Rabbit League' })).toBeVisible();
+    await expect(page.getByText(/Last week: 1st of 4 with 340 XP\./)).toBeVisible();
+    // What it takes: the next person to pass and the line to cross.
+    await expect(page.getByText('+181 XP passes Ana K.')).toBeVisible();
+    await expect(page.getByText('+181 XP to go up')).toBeVisible();
     const grupa = page.locator('section', { has: page.getByRole('heading', { name: 'Your group' }) });
-    await expect(grupa.getByText('Top 1 move up to Fox')).toBeVisible();
-    await expect(grupa.getByText('Bottom 1 move down to Mouse')).toBeVisible();
-    await expect(grupa.locator('li[aria-current="true"]')).toContainText('Nikola P.');
-    await expect(grupa.locator('li[aria-current="true"]')).toContainText('120 XP');
+    await expect(grupa.getByRole('list', { name: 'Top three' })).toContainText('Ana K.');
+    await expect(grupa.getByText('1st place goes up to Fox on Monday')).toBeVisible();
+    await expect(grupa.getByText('Last place drops to Mouse')).toBeVisible();
+    await expect(grupa.locator('li.zona-dolje')).toContainText('Marko M.');
+    await expect(grupa.locator('[aria-current="true"]')).toContainText('Nikola P.');
+    await expect(grupa.locator('[aria-current="true"]')).toContainText('120 XP');
   });
 
   await test.step('your name and hiding', async () => {
@@ -411,7 +420,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByText(/Run by Ivan H\. · 1 person/)).toBeVisible();
     await novi.getByRole('button', { name: 'Join' }).click();
     await expect(novi.getByRole('heading', { name: 'Gym bros' })).toBeVisible();
-    await expect(novi.locator('li', { hasText: 'Ivan H.' })).toContainText('260 XP');
+    await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('260 XP');
+    await expect(novi.getByText(/XP passes Ivan H\./)).toBeVisible();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
     await novi.getByRole('button', { name: 'Leave league' }).click();
     await novi.getByRole('button', { name: 'Leave league' }).click();
