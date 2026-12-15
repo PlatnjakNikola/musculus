@@ -291,6 +291,24 @@ test('from the first launch to the second workout', async ({ page, context }, in
     expect.soft(brojevi).toEqual(['W', '1', '2', '3']);
   });
 
+  await test.step('a workout exports as text for an AI to analyse', async () => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.getByRole('button', { name: 'Copy as text' }).click();
+    await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+    const tekst = await page.evaluate(() => navigator.clipboard.readText());
+    expect.soft(tekst).toMatch(/^# .+, \w{3} \d{1,2} \w{3} \d{4}\n/);
+    expect.soft(tekst).toContain('## About me');
+    expect.soft(tekst).toMatch(/### 1\. .+\n/);
+    expect.soft(tekst).toMatch(/- Warm-up 1: /);
+    expect.soft(tekst).toMatch(/- Set 1: .+/);
+    expect.soft(tekst).toContain('## Totals');
+    expect.soft(tekst).not.toMatch(/undefined|NaN|null/);
+    // The file goes through the same text; on a desktop it downloads.
+    const preuzimanje = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Export' }).click();
+    expect.soft((await preuzimanje).suggestedFilename()).toMatch(/^Musculus \d{4}-\d{2}-\d{2} [\p{L}\p{N} ._-]+\.txt$/u);
+  });
+
   await test.step('Back without history stays in the app', async () => {
     const druga = await context.newPage();
     await druga.goto('/vjezba/bench');
