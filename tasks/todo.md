@@ -318,3 +318,16 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Gradnja: Actions "Android app" (ručno) → nepotpisani APK + apksigner.jar na granu `android-apk`; potpis ovdje ključem izvan repoa (repo je javan). Potpis v1/v2/v3 provjeren, otisak = assetlinks
 - [ ] Nikola: pošalje APK frendu; čuva ključ i lozinku (bez njih nova verzija APK-a traži reinstalaciju)
 - Nova verzija APK-a treba samo za ime, ikonu ili adresu; podigni versionCode
+
+## Liftoff i bolje (15. 12. 2026.)
+- [x] Izvoz treninga kao tekst (za AI analizu)
+- [x] Detaljna karta mišića (react-native-body-highlighter, MIT): svaki mišić, muško/žensko, prednje/bočno rame odvojeno; tap na mišić u "Sets per muscle" pokaže što ga je radilo; stranica vježbe ima "Muscles worked"
+- [x] Svaka vježba ima pomoćne mišiće (`sporedni`); novi mišići: traps, rotator cuff, shins, neck; cardio
+- [x] Bugarski čučanj je obična vježba za sve (svi tipovi: bučice, šipka, Smith, bez opreme, kettlebell, goblet, jednom bučicom, prednja noga podignuta, landmine, kabel, safety bar, front rack, guma, skok, Zercher); tko ne želi, isključi ga u postavkama
+- [x] Biblioteka 340 → 854 vježbi: cijeli Liftoff popis (OCR iz videa) + varijante (single-arm, kabel, sprava, hvatovi), cardio, 100+ istezanja; svaka s mišićima, zglobovima i uputama (`vjezbe-dodatne.ts`, `opisi/dio5-11.ts`); spajanje i provjera: /tmp/spoji/spoji.py
+- [x] Pretraga: riječi bilo kojim redom, bez interpunkcije, i druga imena (247 Liftoff imena → naše vježbe, `imena.ts`); filteri Cardio, Stretching i oprema
+- [x] Cardio u minutama (do 6 h), istezanja kao držanje 20–40 s, prikaz "30 min" / "25:40"
+- [x] Uvoz plana: zajednička vježba iz osnovne biblioteke pobjeđuje rijetku varijantu; "Farmer walk" je farmer's carry; "potisak s klupe" više nije pin press
+- [ ] Liga: novi izgled (bez grafa 8 tjedana; globalna i moje lige odvojeno; motivacija)
+- [ ] Značke: wow efekti
+- [ ] Video za vježbe (zadnje)

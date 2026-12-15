@@ -10,7 +10,7 @@ import { TijeloKarta } from '../components/TijeloKarta';
 import { sporedniMisici } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
-import { br, najboljeTekst, opisSerije } from '../lib/format';
+import { br, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
 import { rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
@@ -46,13 +46,13 @@ export function VjezbaDetalj() {
 
   if (!v || !podaci) return <Navigate to="/povijest" replace />;
   const { treninzi, po1RM, sPomoci, najbolja, ukupnoSerija } = podaci;
-  const tocke = treninzi.filter((t) => t.vrijednost > 0);
+  const tocke = treninzi.filter((t) => t.vrijednost > 0).map((t) => (uMinutama(v) ? { ...t, vrijednost: Math.round(t.vrijednost / 6) / 10 } : t));
   const vrh = tocke.length ? Math.max(...tocke.map((t) => t.vrijednost)) : null;
   const kat = v.kategorija !== 'ostalo' ? pr.kategorije[v.kategorija as RangKategorija] : undefined;
   const ovaJeNajbolja = kat?.vjezbaId === v.id;
   const fali = kat && ovaJeNajbolja ? kolikoFali(kat, v, p.profil, pr.kilaza) : null;
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
-  const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
+  const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
   return (
     <main className="ekran">
@@ -93,8 +93,8 @@ export function VjezbaDetalj() {
 
       <section className="kartica">
         <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
-        {tocke.length > 1 && <Graf tocke={tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? 'kg' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
+        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
+        {tocke.length > 1 && <Graf tocke={tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? 'kg' : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
       </section>
 
       {najbolja && (

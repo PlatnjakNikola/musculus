@@ -1,4 +1,5 @@
 import { KATEGORIJA_MISICA } from '../data/vjezbe';
+import { DODATNE } from '../data/vjezbe-dodatne';
 import type { Misic, OpremaVjezbe, Plan, PlanDan, PlanVjezba, TipUnosa, Vjezba } from '../types';
 import { idVlastite, parseCsv, prepoznajVjezbu, uveziCsv, type RezultatUvoza } from './csv';
 import { UVEZENO } from './plan';
@@ -136,14 +137,15 @@ const SINONIMI: [RegExp, string][] = [
   [/\bprednj\w*/g, 'front'],
   [/\bbocn\w*/g, 'side'],
   [/\bizdrzaj\w*/g, 'hold'],
-  [/\bnosenj\w*|\bfarmer\w*/g, 'carry'],
+  [/\bfarmer\w*( s)?( walks?| carry)?\b/g, 'farmer carry'],
+  [/\bnosenj\w*/g, 'carry'],
   [/\bmrtv\w* bub\w*/g, 'dead bug'],
   [/\bprs\w*/g, 'chest'],
   // A bare name means the usual one: "row" is the barbell row, "curl" the biceps curl, "bench" the press.
   [/^ rows? $/, ' bent over row '],
   [/^ curls? $/, ' biceps curl '],
   [/^ fly $/, ' chest fly '],
-  [/\bbench\b(?! (press|dip))/g, 'bench press']
+  [/(?<!\bpress\b.*)\bbench\b(?!.*\b(press|dip)\b)/g, 'bench press']
 ];
 
 const STOP = new Set(['s', 'sa', 'na', 'za', 'do', 'i', 'a', 'the', 'of', 'with', 'on', 'in', 'u', 'od', 'po', 'and', 'to', 'iz']);
@@ -221,6 +223,8 @@ export const MOZDA = 0.5;
  * The library exercise a written name means. Exact names first, then the words: Croatian and shorthand turned
  * into the library's English, a typo forgiven, the equipment weighed. The Bulgarian split squat only when it is named.
  */
+const DODATNI = new Set(DODATNE.map((v) => v.id));
+
 export function pronadiVjezbu(naziv: string, vjezbe: Vjezba[]): Pogodak {
   const a = rijeci(naziv);
   if (a.length === 0) return { vjezba: null, sigurnost: 0 };
@@ -232,6 +236,8 @@ export function pronadiVjezbu(naziv: string, vjezbe: Vjezba[]): Pogodak {
     const b = rijeci(v.naziv);
     let s = b.join(' ') === kljuc ? 1.2 : slicnost(a, b);
     if (v.id === prepoznata && s >= 0.4) s += 0.15;
+    // When a name could be several versions, the common one from the core library wins over a rarer variant.
+    else if (!DODATNI.has(v.id) && s < 1.2) s += 0.06;
     if (s > najvise) { najvise = s; najbolja = v; }
   }
   return najvise >= MOZDA ? { vjezba: najbolja, sigurnost: Math.min(1, najvise) } : { vjezba: null, sigurnost: Math.min(1, najvise) };

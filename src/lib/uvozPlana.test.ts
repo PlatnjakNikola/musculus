@@ -83,9 +83,12 @@ describe('matching exercise names', () => {
   });
 
   it('says when nothing fits, and flags a guess', () => {
-    expect(pogodak('Jumping jacks').vjezba).toBeNull();
-    const farmer = pogodak('Farmer walk');
-    expect(farmer.sigurnost).toBeLessThan(SIGURNO);
+    expect(pogodak('Quantum yodelling').vjezba).toBeNull();
+    expect(pogodak('Jumping jacks').vjezba?.id).toBe('jumping_jacks');
+    expect(pogodak('Farmer walk').vjezba?.id).toBe('farmers_carry');
+    const vreca = pogodak('Sandbag carry');
+    expect(vreca.vjezba).not.toBeNull();
+    expect(vreca.sigurnost).toBeLessThan(SIGURNO);
   });
 });
 

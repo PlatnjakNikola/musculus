@@ -1,7 +1,7 @@
 import { NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import type { Podaci } from '../stanje';
 import type { Cilj, Oprema, Problem, Serija, Trening, Vjezba } from '../types';
-import { br, opisSerije, oznakaNapora, trajanje } from './format';
+import { br, ciljVremena, opisSerije, oznakaNapora, trajanje } from './format';
 import { procjena1RM } from './rang';
 
 /**
@@ -76,7 +76,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
     const plan = t.vjezbe.find((x) => x.vjezbaId === vid);
     if (plan) {
       const cilj = [v.tip === 'vrijeme'
-        ? `${plan.serije} sets, each held as long as possible`
+        ? `${plan.serije} ${plan.serije === 1 ? 'set' : 'sets'}, ${ciljVremena(v)}`
         : `${plan.serije} sets of ${plan.repMin === plan.repMax ? plan.repMin : `${plan.repMin}-${plan.repMax}`} reps`];
       if (plan.posto) cilj.push(`at ${plan.posto} % of 1RM`);
       if (plan.rpe) cilj.push(`RPE ${plan.rpe}`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { misicVjezbe, VJEZBE } from '../data/vjezbe';
+import { misicVjezbe, OPREMA_NAZIVI, SKUPINE_MISICA, VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
 import { ploceZaKilazu } from './ploce';
@@ -298,6 +298,32 @@ describe('how to do every exercise', () => {
       expect(mapa.has(id), id).toBe(true);
       expect(url, id).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
     }
+  });
+});
+
+describe('the exercise library', () => {
+  it('has hundreds of exercises, each id and name once, every muscle and tag one the app knows', () => {
+    expect(VJEZBE.length).toBeGreaterThan(800);
+    expect(new Set(VJEZBE.map((v) => v.id)).size).toBe(VJEZBE.length);
+    const kljuc = (n: string) => n.toLowerCase().replace(/[^a-z0-9]/g, '');
+    expect(new Set(VJEZBE.map((v) => kljuc(v.naziv))).size).toBe(VJEZBE.length);
+    const misici = new Set([...SKUPINE_MISICA.flatMap((g) => g.misici.map(([m]) => m)), 'kardio']);
+    for (const v of VJEZBE) {
+      expect(misici.has(misicVjezbe(v)), v.id).toBe(true);
+      for (const m of v.sporedni ?? []) expect(misici.has(m) && m !== v.misic, `${v.id} ${m}`).toBe(true);
+      expect(OPREMA_NAZIVI[v.oprema], v.id).toBeDefined();
+      if (v.istezanje) expect([v.tip, v.kategorija, v.opterecuje.length, v.rucno], v.id).toEqual(['vrijeme', 'ostalo', 0, true]);
+    }
+  });
+
+  it('has single-arm and two-arm versions, and every kind of Bulgarian split squat for anyone who wants one', () => {
+    const imena = new Set(VJEZBE.map((v) => v.naziv));
+    for (const n of ['Overhead Triceps Extension (Cable, Single-Arm)', 'Overhead Triceps Extension (Cable)', 'Chest-Supported T-Bar Row', 'Jumping Jacks'])
+      expect(imena.has(n), n).toBe(true);
+    const bugarski = VJEZBE.filter((v) => /Bulgarian/.test(v.naziv));
+    expect(bugarski.length).toBeGreaterThanOrEqual(14);
+    expect(new Set(bugarski.map((v) => v.oprema)).size).toBeGreaterThanOrEqual(5);
+    expect(bugarski.filter((v) => v.rucno)).toEqual([]);
   });
 });
 

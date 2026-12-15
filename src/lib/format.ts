@@ -1,3 +1,4 @@
+import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 
 /** Number for display: decimal point, at most one decimal by default ("62.5"). */
@@ -49,9 +50,26 @@ export function lokalnoVrijeme(iso: string): string {
   return `${d.getFullYear()}-${dv(d.getMonth() + 1)}-${dv(d.getDate())} ${dv(d.getHours())}:${dv(d.getMinutes())}`;
 }
 
+/** A timed set: "45 s" for a hold, "30 min" or "25:40" for a run. */
+export function trajanjeSerije(sekunde: number): string {
+  const s = Math.round(sekunde);
+  if (s < 120) return `${s} s`;
+  return s % 60 === 0 ? `${s / 60} min` : formatVrijeme(s);
+}
+
+/** Cardio is logged in minutes, holds and stretches in seconds. */
+export const uMinutama = (v: Vjezba | undefined): boolean => !!v && v.tip === 'vrijeme' && misicVjezbe(v) === 'kardio';
+
+/** Sets a newly added exercise starts with: one block of cardio, two rounds of a stretch, three sets of anything else. */
+export const pocetneSerije = (v: Vjezba | undefined): number => (uMinutama(v) ? 1 : v?.istezanje ? 2 : 3);
+
+/** What a timed exercise asks for. */
+export const ciljVremena = (v: Vjezba): string =>
+  uMinutama(v) ? 'log how long you went' : v.istezanje ? 'hold 20 to 40 s, breathing slowly' : 'hold as long as you can';
+
 /** One set as text: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
 export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, v: Vjezba, kratko = false): string {
-  if (v.tip === 'vrijeme') return `${s.sekunde ?? 0} s`;
+  if (v.tip === 'vrijeme') return trajanjeSerije(s.sekunde ?? 0);
   if (v.tip === 'ponavljanja') {
     const pomoc = s.pomoc ? (kratko ? ` (assist ${br(s.pomoc, 2)})` : `, assist ${br(s.pomoc, 2)} kg`) : '';
     return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;
@@ -61,7 +79,7 @@ export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'p
 
 /** A best result as text: estimated 1RM, reps or seconds. */
 export function najboljeTekst(vrijednost: number, v: Vjezba): string {
-  if (v.tip === 'vrijeme') return `${Math.round(vrijednost)} s`;
+  if (v.tip === 'vrijeme') return trajanjeSerije(vrijednost);
   if (v.tip === 'ponavljanja') return mn(Math.round(vrijednost), 'rep');
   return `1RM ${br(vrijednost)} kg`;
 }

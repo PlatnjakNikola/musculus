@@ -96,6 +96,10 @@ p { margin: 0; text-wrap: pretty; }
 .segmenti button[aria-selected='true'] { background: var(--primary-soft); color: var(--primary); }
 
 .cipovi { display: flex; flex-wrap: wrap; gap: 8px; }
+/* One line that scrolls sideways, for long filter rows in a sheet. */
+.cipovi.klizni { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+.cipovi.klizni::-webkit-scrollbar { display: none; }
+.cipovi.klizni .cip { flex: none; }
 .cip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
 .cip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
 

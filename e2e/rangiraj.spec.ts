@@ -720,11 +720,11 @@ test('bringing in your own plan: from the first questions, a guess fixed, a Hevy
     await page.getByRole('textbox', { name: 'Your workout' }).fill(`Ponedjeljak – gornji
 Potisak s klupe 4x8
 Zgibovi 3x max
-Jumping jacks 3x30
+Tyre flips 3x5
 
 Petak – noge
 Čučanj 4x6-8, odmor 2 min
-Farmer walk 3x40m`);
+Sandbag carry 3x40m`);
     await page.getByRole('button', { name: 'Read my workout' }).click();
     await expect(page.getByRole('heading', { name: 'Check your plan' })).toBeVisible();
     await expect(page.getByText('2 days, 5 exercises.')).toBeVisible();
@@ -733,13 +733,13 @@ Farmer walk 3x40m`);
     await expect(page.getByText('New: added as your own exercise')).toHaveCount(1);
     await expect(page.getByText('Best guess, tap to check')).toHaveCount(1);
 
-    // The guess for the farmer walk is wrong: it becomes the user's own exercise, named as written.
+    // The guess for the sandbag carry is wrong: it becomes the user's own exercise, named as written.
     await page.locator('li .popis-red', { hasText: 'Best guess' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Add your own exercise' }).click();
-    await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toHaveValue('Farmer walk');
+    await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toHaveValue('Sandbag carry');
     await page.getByRole('button', { name: 'Save exercise' }).click();
     await expect(page.getByText('Best guess, tap to check')).toHaveCount(0);
-    await expect(page.locator('li .popis-red', { hasText: 'Farmer walk' })).toBeVisible();
+    await expect(page.locator('li .popis-red', { hasText: 'Sandbag carry' })).toBeVisible();
     await page.getByRole('button', { name: 'Use this plan' }).click();
   });
 
@@ -748,7 +748,7 @@ Farmer walk 3x40m`);
     await expect(page.locator('main:visible').getByText('5 of 8')).toBeVisible();
     await page.getByRole('button', { name: 'Back' }).click();
     await expect(page.getByRole('heading', { name: 'Check your plan' })).toBeVisible();
-    await expect(page.locator('li .popis-red', { hasText: 'Farmer walk' })).toBeVisible();
+    await expect(page.locator('li .popis-red', { hasText: 'Sandbag carry' })).toBeVisible();
     await page.getByRole('button', { name: 'Use this plan' }).click();
     await page.getByRole('checkbox', { name: /At the gym/ }).click();
     await page.getByRole('button', { name: 'Next' }).click();
@@ -765,14 +765,14 @@ Farmer walk 3x40m`);
     await expect(page.getByLabel('Weekly schedule')).toHaveValue('uvezeno');
     await expect(page.getByRole('link', { name: 'Import your own' })).toBeVisible();
     const dan = (n: string) => page.locator('section.kartica', { has: page.getByRole('heading', { name: n }) });
-    await expect(dan('Ponedjeljak – gornji').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Bench Press (Barbell)', 'Pull-Up', 'Jumping jacks']);
-    await expect(dan('Petak – noge').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Squat (Barbell)', 'Farmer walk']);
+    await expect(dan('Ponedjeljak – gornji').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Bench Press (Barbell)', 'Pull-Up', 'Tyre flips']);
+    await expect(dan('Petak – noge').locator('li .popis-red span.stup > span:not(.mali)')).toHaveText(['Squat (Barbell)', 'Sandbag carry']);
     const [plan] = await tablica(page, 'plan');
     expect(plan.dani.map((d: Red) => d.vjezbe.map((v: Red) => `${v.vjezbaId} ${v.serije}x${v.repMin}-${v.repMax}${v.amrap ? '+' : ''}${v.odmor ? ` ${v.odmor}s` : ''}`))).toEqual([
-      ['bench 4x8-8', 'zgibovi 3x8-12+', 'v_jumping_jacks 3x30-30'],
-      ['cucanj 4x6-8 120s', 'v_farmer_walk 3x8-12']
+      ['bench 4x8-8', 'zgibovi 3x8-12+', 'v_tyre_flips 3x5-5'],
+      ['cucanj 4x6-8 120s', 'v_sandbag_carry 3x8-12']
     ]);
-    expect((await tablica(page, 'vlastiteVjezbe')).map((v) => v.id).sort()).toEqual(['v_farmer_walk', 'v_jumping_jacks']);
+    expect((await tablica(page, 'vlastiteVjezbe')).map((v) => v.id).sort()).toEqual(['v_sandbag_carry', 'v_tyre_flips']);
     const [profil] = await tablica(page, 'profil');
     expect([profil.daniTjedno, profil.trajanje]).toEqual([2, 30]);
     await page.getByRole('button', { name: 'Accept plan' }).click();
