@@ -75,9 +75,9 @@ describe('matching exercise names', () => {
     }
   });
 
-  it('never picks the Bulgarian split squat unless it is named', () => {
-    expect(pogodak('Split squat').vjezba?.rucno).toBeFalsy();
-    expect(pogodak('Squat').vjezba?.rucno).toBeFalsy();
+  it('picks the Bulgarian split squat only when it is named', () => {
+    expect(pogodak('Split squat').vjezba?.naziv).not.toMatch(/Bulgarian/);
+    expect(pogodak('Squat').vjezba?.naziv).not.toMatch(/Bulgarian/);
     expect(pogodak('Bulgarian split squat').vjezba?.naziv).toMatch(/Bulgarian/);
     expect(pogodak('Bugarski čučanj s bučicama').vjezba?.naziv).toBe('Bulgarian Split Squat (Dumbbell)');
   });

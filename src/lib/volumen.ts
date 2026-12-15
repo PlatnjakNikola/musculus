@@ -1,11 +1,10 @@
 import { misicVjezbe } from '../data/vjezbe';
 import type { Misic, Serija, Vjezba } from '../types';
 
-/**
- * Muscles that also work hard in a compound lift, at half credit. Isolation work (a fixed rep range, or arms and
- * odds and ends) trains only its own muscle.
- */
+/** Muscles that also work, for showing on the body. Exercises from before this list existed get a rough guess. */
 export function sporedniMisici(v: Vjezba): Misic[] {
+  if (v.istezanje) return [];
+  if (v.sporedni) return v.sporedni;
   if (v.raspon || v.kategorija === 'ostalo' || v.kategorija === 'trup') return [];
   switch (misicVjezbe(v)) {
     case 'prsa': return ['triceps', 'prednje_rame'];
@@ -22,7 +21,8 @@ export function sporedniMisici(v: Vjezba): Misic[] {
 
 /** Weekly working sets that grow most muscles; small or heavily used-elsewhere muscles need fewer. */
 export function preporukaSerija(m: Misic): [number, number] {
-  if (m === 'donja_ledja' || m === 'podlaktice' || m === 'aduktori' || m === 'abduktori' || m === 'kosi') return [4, 12];
+  if (m === 'vrat' || m === 'rotatori' || m === 'tibijalis') return [0, 8];
+  if (m === 'donja_ledja' || m === 'podlaktice' || m === 'aduktori' || m === 'abduktori' || m === 'kosi' || m === 'trapez') return [4, 12];
   if (m === 'prednje_rame') return [6, 16];
   return [10, 20];
 }
@@ -34,14 +34,37 @@ export function serijePoMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od
   for (const s of serije) {
     if (s.zagrijavanje || new Date(s.datum) < od) continue;
     const v = vjezbe.get(s.vjezbaId);
-    if (!v) continue;
-    dodaj(misicVjezbe(v), 1);
-    for (const m of sporedniMisici(v)) dodaj(m, 0.5);
+    if (!v || v.istezanje) continue;
+    const glavni = misicVjezbe(v);
+    if (glavni !== 'kardio') dodaj(glavni, 1);
+    for (const m of brojeniSporedni(v)) if (m !== 'kardio') dodaj(m, 0.5);
   }
   return r;
 }
 
+/** What gave a muscle its sets since a date: each exercise, its sets and whether the muscle was the main one. */
+export function doprinosiMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od: Date, m: Misic): { vjezba: Vjezba; serije: number; glavni: boolean }[] {
+  const r = new Map<string, { vjezba: Vjezba; serije: number; glavni: boolean }>();
+  for (const s of serije) {
+    if (s.zagrijavanje || new Date(s.datum) < od) continue;
+    const v = vjezbe.get(s.vjezbaId);
+    if (!v || v.istezanje) continue;
+    const glavni = misicVjezbe(v) === m;
+    if (!glavni && !brojeniSporedni(v).includes(m)) continue;
+    const z = r.get(v.id) ?? { vjezba: v, serije: 0, glavni };
+    z.serije += glavni ? 1 : 0.5;
+    r.set(v.id, z);
+  }
+  return [...r.values()].sort((a, b) => b.serije - a.serije);
+}
+
 export type StanjeVolumena = 'nista' | 'malo' | 'taman' | 'puno';
+
+/**
+ * Helping muscles that count half a set each: only in compound work. Isolation (a fixed rep range) trains its own
+ * muscle as far as weekly sets go, even if others help a little.
+ */
+export const brojeniSporedni = (v: Vjezba): Misic[] => (v.raspon ? [] : sporedniMisici(v));
 
 export function stanjeVolumena(m: Misic, serija: number): StanjeVolumena {
   const [od, doo] = preporukaSerija(m);

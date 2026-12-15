@@ -229,7 +229,6 @@ export function pronadiVjezbu(naziv: string, vjezbe: Vjezba[]): Pogodak {
   let najbolja: Vjezba | null = null;
   let najvise = 0;
   for (const v of vjezbe) {
-    if (v.rucno && !a.includes('bulgarian')) continue;
     const b = rijeci(v.naziv);
     let s = b.join(' ') === kljuc ? 1.2 : slicnost(a, b);
     if (v.id === prepoznata && s >= 0.4) s += 0.15;

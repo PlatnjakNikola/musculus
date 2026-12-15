@@ -6,6 +6,8 @@ import { Graf } from '../components/Graf';
 import { Natrag } from '../components/Natrag';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
+import { TijeloKarta } from '../components/TijeloKarta';
+import { sporedniMisici } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije } from '../lib/format';
@@ -59,6 +61,17 @@ export function VjezbaDetalj() {
         <h1>{v.naziv}</h1>
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
+
+      {misicVjezbe(v) !== 'kardio' && (
+        <section className="kartica" style={{ gap: 10 }}>
+          <span className="oznaka">{v.istezanje ? 'What it stretches' : 'Muscles worked'}</span>
+          <TijeloKarta
+            boja={(m) => (m === misicVjezbe(v) ? 'var(--primary)' : sporedniMisici(v).includes(m) ? 'color-mix(in srgb, var(--primary) 40%, var(--track))' : 'var(--track)')}
+            opis={(m) => `${NAZIV_MISICA[m]}${m === misicVjezbe(v) ? ': main' : sporedniMisici(v).includes(m) ? ': helping' : ''}`}
+            legenda={sporedniMisici(v).length ? [['var(--primary)', NAZIV_MISICA[misicVjezbe(v)]], ['color-mix(in srgb, var(--primary) 40%, var(--track))', sporedniMisici(v).map((m) => NAZIV_MISICA[m]).join(', ')]] : [['var(--primary)', NAZIV_MISICA[misicVjezbe(v)]]]}
+          />
+        </section>
+      )}
 
       {!v.vlastita && (
         <section className="kartica" style={{ gap: 10 }}>

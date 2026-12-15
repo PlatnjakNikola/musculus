@@ -14,7 +14,10 @@ export type Misic =
   | 'prednje_rame' | 'bocno_rame' | 'straznje_rame'
   | 'biceps' | 'triceps' | 'podlaktice'
   | 'kvadriceps' | 'loza' | 'gluteus' | 'listovi' | 'aduktori' | 'abduktori'
-  | 'trbuh' | 'kosi';
+  | 'trbuh' | 'kosi'
+  | 'trapez' | 'vrat' | 'rotatori' | 'tibijalis'
+  /** Not a muscle: running, rowing machine, sports. Kept off the muscle map and the sets per muscle. */
+  | 'kardio';
 
 /** Six rank categories plus accessories that never count for rank. */
 export type Kategorija = 'noge' | 'kuk' | 'potisak' | 'iznad' | 'vuca' | 'trup' | 'ostalo';
@@ -34,6 +37,10 @@ export interface Vjezba {
   kategorija: Kategorija;
   /** Main muscle; custom exercises from before muscles existed fall back to their category. */
   misic?: Misic;
+  /** Muscles that also work, most involved first. They count half a set each on the muscle map. */
+  sporedni?: Misic[];
+  /** A stretch, mobility drill or yoga pose: logged as a hold, never counted as sets for a muscle. */
+  istezanje?: boolean;
   tip: TipUnosa;
   oprema: OpremaVjezbe;
   /** Joints the exercise loads heavily: the plan leaves it out for anyone sore there. */
