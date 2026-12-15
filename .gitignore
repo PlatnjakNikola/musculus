@@ -5,3 +5,11 @@ dist
 .DS_Store
 test-results
 playwright-report
+android/.gradle
+android/build
+android/app/build
+android/local.properties
+# Signing keys never go into this public repo.
+*.p12
+*.jks
+*.keystore
