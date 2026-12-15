@@ -11,7 +11,7 @@ import { rangoviMisica, STANDARDI_MISICA } from './misicniRang';
 import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
-import { sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
+import { brojeniSporedni, sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
 import { zagrijavajuce } from './zagrijavanje';
 import { tjedniIzvjestaj } from './izvjestaj';
 
@@ -67,7 +67,7 @@ describe('rep records', () => {
 describe('sets per muscle', () => {
   it('main muscle counts 1, a compound secondary 0.5, isolation only itself, warm-ups not at all', () => {
     expect(sporedniMisici(v('bench'))).toEqual(['triceps', 'prednje_rame']);
-    expect(sporedniMisici(v('lateralno'))).toEqual([]);
+    expect(brojeniSporedni(v('lateralno'))).toEqual([]);
     const r = serijePoMisicu([serija('bench', 80, 8), serija('bench', 80, 8), serija('lateralno', 10, 15), serija('bench', 40, 10, undefined, { zagrijavanje: true })], mapa, new Date('2026-12-01'));
     expect(r.prsa).toBe(2);
     expect(r.triceps).toBe(1);
@@ -158,13 +158,13 @@ describe('exercises only the user picks', () => {
   const rucne = VJEZBE.filter((v) => v.rucno);
   const ids = rucne.map((v) => v.id);
 
-  it('the Bulgarian split squat is in the list, in English, in four versions', () => {
-    expect(rucne.map((v) => v.naziv)).toEqual([
-      'Bulgarian Split Squat (Dumbbell)', 'Bulgarian Split Squat (Barbell)', 'Bulgarian Split Squat (Smith Machine)', 'Bulgarian Split Squat (Bodyweight)'
-    ]);
+  it('the Bulgarian split squat is an ordinary exercise for everyone (skip it per person in the profile)', () => {
+    const bugarski = VJEZBE.filter((v) => /Bulgarian/.test(v.naziv));
+    expect(bugarski.length).toBeGreaterThanOrEqual(4);
+    expect(bugarski.filter((v) => v.rucno)).toEqual([]);
   });
 
-  it('no template, program or swap suggestion ever picks it', () => {
+  it('no template, program or swap suggestion ever picks an exercise meant to be picked by hand', () => {
     expect(idsPredlozaka().filter((id) => ids.includes(id))).toEqual([]);
     for (const pr of PROGRAMI) for (const d of pr.dani) for (const st of d.vjezbe) expect(st.izbor.filter((id) => ids.includes(id)), pr.id).toEqual([]);
     for (const oprema of ['teretana', 'doma', 'bez'] as const) {

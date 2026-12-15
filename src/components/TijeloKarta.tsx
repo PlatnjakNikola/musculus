@@ -1,26 +1,134 @@
+import { useEffect, useState, type ReactElement } from 'react';
 import { NAZIV_MISICA } from '../data/vjezbe';
-import { stanjeVolumena, type StanjeVolumena } from '../lib/volumen';
+import type { DioTijela, Tijelo } from '../data/tijelo';
+import { useStanje } from '../kontekst';
+import { preporukaSerija, stanjeVolumena, type StanjeVolumena } from '../lib/volumen';
 import type { Misic } from '../types';
 
-/** Muscle regions as ellipses on a simple figure, mirrored left and right: [muscle, cx, cy, rx, ry]. */
-type Regija = [Misic, number, number, number, number];
+type Spol = 'muski' | 'zenski';
+type Pogled = 'prednji' | 'straznji';
 
-const SPRIJEDA: Regija[] = [
-  ['bocno_rame', 50, 84, 8, 13], ['prednje_rame', 63, 78, 12, 11],
-  ['prsa', 84, 100, 18, 14],
-  ['biceps', 50, 122, 8, 18], ['podlaktice', 45, 166, 7, 22],
-  ['kosi', 78, 148, 7, 22],
-  ['abduktori', 70, 202, 6, 14], ['kvadriceps', 84, 240, 13, 38], ['aduktori', 95, 222, 5, 22],
-  ['listovi', 84, 322, 9, 30]
-];
-const STRAGA: Regija[] = [
-  ['straznje_rame', 62, 80, 11, 10], ['triceps', 50, 120, 8, 18], ['podlaktice', 45, 166, 7, 22],
-  ['lats', 81, 126, 13, 28], ['donja_ledja', 92, 166, 9, 13],
-  ['gluteus', 87, 202, 14, 15], ['loza', 85, 252, 12, 32], ['listovi', 85, 320, 11, 28]
-];
-/** Regions in the middle of the body, drawn once: [muscle, x, y, width, height]. */
-const SREDINA_SPRIJEDA: [Misic, number, number, number, number][] = [['trbuh', 89, 116, 22, 62]];
-const SREDINA_STRAGA: [Misic, number, number, number, number][] = [['gornja_ledja', 74, 70, 52, 34]];
+// The drawings (~90 KB) load the first time a map is shown, not with the app.
+let tijela: { TIJELA: Record<Spol, Tijelo>; OKVIRI: Record<Spol, Record<Pogled, string>> } | null = null;
+const ucitaj = () => import('../data/tijelo').then((m) => (tijela = m));
+
+/** Which of our muscles a part of the drawing is; null for head, hands, feet, knees. */
+function misicDijela(spol: Spol, pogled: Pogled, dio: string, i: number): Misic | null {
+  switch (dio) {
+    case 'chest': return 'prsa';
+    case 'obliques': return 'kosi';
+    case 'abs': return 'trbuh';
+    case 'biceps': return 'biceps';
+    case 'triceps': return 'triceps';
+    case 'neck': return 'vrat';
+    case 'trapezius': return 'trapez';
+    case 'deltoids': return pogled === 'straznji' ? 'straznje_rame' : spol === 'zenski' && i === 0 ? 'bocno_rame' : 'prednje_rame';
+    case 'upper-back': return i === (spol === 'muski' ? 2 : 1) ? 'lats' : 'gornja_ledja';
+    case 'lower-back': return 'donja_ledja';
+    case 'forearm': return 'podlaktice';
+    case 'gluteal': return i === 0 ? 'abduktori' : 'gluteus';
+    case 'adductors': return 'aduktori';
+    case 'quadriceps': return 'kvadriceps';
+    case 'hamstring': return 'loza';
+    case 'calves': return 'listovi';
+    case 'tibialis': return 'tibijalis';
+    default: return null;
+  }
+}
+
+/** A shoulder drawn as one cap gets its outer part as the side delt: front cap → front/side, rear cap → rear/side. */
+const SIRINA_BOCNOG = 0.42;
+
+interface Svojstva {
+  boja: (m: Misic) => string;
+  opis: (m: Misic) => string;
+  legenda: [string, string][];
+  /** Tapping a muscle; without it the map is a picture. */
+  onMisic?: (m: Misic) => void;
+  odabran?: Misic | null;
+}
+
+/** Front and back of a detailed body, each muscle coloured by the caller (rank, sets, or main and helping muscles). */
+export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva) {
+  const { p } = useStanje();
+  const spol: Spol = p.profil.spol === 'z' ? 'zenski' : 'muski';
+  const [, osvjezi] = useState(0);
+  useEffect(() => {
+    if (!tijela) void ucitaj().then(() => osvjezi((n) => n + 1));
+  }, []);
+  return (
+    <div className="stup" style={{ gap: 10 }}>
+      <div className="red" style={{ gap: 0, alignItems: 'flex-start', justifyContent: 'center', margin: '0 -12px' }}>
+        {(['prednji', 'straznji'] as Pogled[]).map((pogled) => (
+          <figure key={pogled} className="stup" style={{ flex: 1, gap: 4, margin: 0, alignItems: 'center', maxWidth: 240 }}>
+            {tijela
+              ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
+              : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 16, background: 'var(--chip)' }} />}
+            <figcaption className="sporedno" style={{ fontSize: 12 }}>{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
+          </figure>
+        ))}
+      </div>
+      {legenda.length > 0 && (
+        <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 12, color: 'var(--text2)' }}>
+          {legenda.map(([b, n]) => (
+            <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: b }} />{n}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda'>) {
+  const t = tijela!.TIJELA[spol];
+  const okvir = tijela!.OKVIRI[spol][pogled];
+  const id = `tk-${spol}-${pogled}`;
+  const ostalo = 'color-mix(in srgb, var(--track) 55%, var(--surface))';
+  const putevi: ReactElement[] = [];
+  const rezovi: ReactElement[] = [];
+
+  const prikazani = new Set<Misic>();
+  const crtaj = (d: string, m: Misic | null, kljuc: string, clip?: string) => {
+    const aktivan = m && onMisic;
+    if (m) prikazani.add(m);
+    putevi.push(
+      <path key={kljuc} d={d} clipPath={clip ? `url(#${clip})` : undefined}
+        fill={m ? boja(m) : ostalo}
+        stroke={m && odabran === m ? 'var(--text)' : 'var(--surface)'} strokeWidth={m && odabran === m ? 5 : 3} strokeLinejoin="round"
+        style={{ cursor: aktivan ? 'pointer' : undefined, transition: 'fill .25s' }}
+        onClick={aktivan ? () => onMisic(m) : undefined}>
+        {m && <title>{opis(m)}</title>}
+      </path>
+    );
+  };
+
+  t[pogled].forEach(([dio, lijevo, desno, sredina]: DioTijela) => {
+    ([['l', lijevo], ['r', desno], ['c', sredina]] as [string, string[]][]).forEach(([strana, lista]) => lista.forEach((d, i) => {
+      const m = misicDijela(spol, pogled, dio, i);
+      const kljuc = `${dio}-${strana}${i}`;
+      const opseg = dio === 'deltoids' ? t.ramena[pogled][`${strana}${i}`] : undefined;
+      // One cap for the whole shoulder: its outer part is the side delt.
+      if (opseg && !(spol === 'zenski' && pogled === 'prednji')) {
+        const [x0, x1] = opseg;
+        const granica = strana === 'l' ? x0 + (x1 - x0) * SIRINA_BOCNOG : x1 - (x1 - x0) * SIRINA_BOCNOG;
+        const [vanX, vanW, unX, unW] = strana === 'l' ? [x0 - 50, granica - x0 + 50, granica, x1 - granica + 50] : [granica, x1 - granica + 50, x0 - 50, granica - x0 + 50];
+        rezovi.push(<clipPath key={`${kljuc}-v`} id={`${id}-${kljuc}-v`}><rect x={vanX} y={-200} width={vanW} height={3500} /></clipPath>);
+        rezovi.push(<clipPath key={`${kljuc}-u`} id={`${id}-${kljuc}-u`}><rect x={unX} y={-200} width={unW} height={3500} /></clipPath>);
+        crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`);
+        crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`);
+        return;
+      }
+      crtaj(d, m, kljuc);
+    }));
+  });
+
+  return (
+    <svg viewBox={okvir} width="100%" role="img" aria-label={`${pogled === 'prednji' ? 'Front' : 'Back'} of the body: ${[...prikazani].map(opis).join(', ')}`} style={{ display: 'block', overflow: 'visible' }}>
+      <defs>{rezovi}</defs>
+      {putevi}
+    </svg>
+  );
+}
 
 export const BOJA_VOLUMENA: Record<StanjeVolumena, string> = {
   nista: 'var(--track)',
@@ -29,58 +137,16 @@ export const BOJA_VOLUMENA: Record<StanjeVolumena, string> = {
   puno: 'var(--reward)'
 };
 
-/** The outline both views share: head, torso, arms and legs as soft shapes. */
-function Obris() {
-  return (
-    <g fill="var(--surface)" stroke="var(--border)" strokeWidth="1.5">
-      <circle cx="100" cy="30" r="17" />
-      <path d="M58 66 Q100 52 142 66 L150 110 Q146 140 136 170 L132 196 Q100 210 68 196 L64 170 Q54 140 50 110 Z" />
-      <path d="M44 86 Q38 130 40 190 L52 190 Q56 140 60 96 Z" />
-      <path d="M156 86 Q162 130 160 190 L148 190 Q144 140 140 96 Z" />
-      <path d="M70 196 Q68 270 74 352 L94 352 Q98 280 100 210 Q102 280 106 352 L126 352 Q132 270 130 196 Z" />
-    </g>
-  );
-}
-
-function Pogled({ naslov, regije, sredina, boja, opis }: {
-  naslov: string; regije: Regija[]; sredina: [Misic, number, number, number, number][]; boja: (m: Misic) => string; opis: (m: Misic) => string;
-}) {
-  return (
-    <figure style={{ margin: 0, flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-      <svg viewBox="0 0 200 360" width="100%" style={{ maxWidth: 170 }} role="img" aria-label={`${naslov}: ${[...new Set([...regije.map((r) => r[0]), ...sredina.map((r) => r[0])])].map(opis).join(', ')}`}>
-        <Obris />
-        {regije.flatMap(([m, cx, cy, rx, ry]) => [
-          <ellipse key={`${m}-l-${cx}`} cx={cx} cy={cy} rx={rx} ry={ry} fill={boja(m)} opacity={0.92}><title>{opis(m)}</title></ellipse>,
-          <ellipse key={`${m}-d-${cx}`} cx={200 - cx} cy={cy} rx={rx} ry={ry} fill={boja(m)} opacity={0.92}><title>{opis(m)}</title></ellipse>
-        ])}
-        {sredina.map(([m, x, y, w, h]) => <rect key={m} x={x} y={y} width={w} height={h} rx={9} fill={boja(m)} opacity={0.92}><title>{opis(m)}</title></rect>)}
-      </svg>
-      <figcaption className="sporedno mali">{naslov}</figcaption>
-    </figure>
-  );
-}
-
-/** Front and back of a body, each muscle coloured by `boja`, with a legend of what the colours mean. */
-export function TijeloKarta({ boja, opis, legenda }: { boja: (m: Misic) => string; opis: (m: Misic) => string; legenda: [string, string][] }) {
-  return (
-    <div className="stup" style={{ gap: 8 }}>
-      <div className="red" style={{ gap: 8, alignItems: 'flex-start' }}>
-        <Pogled naslov="Front" regije={SPRIJEDA} sredina={SREDINA_SPRIJEDA} boja={boja} opis={opis} />
-        <Pogled naslov="Back" regije={STRAGA} sredina={SREDINA_STRAGA} boja={boja} opis={opis} />
-      </div>
-      <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 12, color: 'var(--text2)' }}>
-        {legenda.map(([b, n]) => (
-          <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: b }} />{n}</span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/** Sets a muscle got in a week against what it needs. */
+/** Sets a muscle got in a week against what it needs: the colour deepens up to the target, gold past its top. */
 export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
-  boja: (m: Misic) => BOJA_VOLUMENA[stanjeVolumena(m, tjedno[m] ?? 0)],
+  boja: (m: Misic) => {
+    const n = tjedno[m] ?? 0;
+    const st = stanjeVolumena(m, n);
+    if (st === 'nista' || st === 'puno') return BOJA_VOLUMENA[st];
+    const [od] = preporukaSerija(m);
+    const udio = od > 0 ? Math.min(1, n / od) : 1;
+    return `color-mix(in srgb, var(--primary) ${Math.round(25 + 75 * udio)}%, var(--track))`;
+  },
   opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: ([['nista', 'None'], ['malo', 'Under target'], ['taman', 'On target'], ['puno', 'Above target']] as [StanjeVolumena, string][])
-    .map(([s, n]) => [BOJA_VOLUMENA[s], n] as [string, string])
+  legenda: [['var(--track)', 'None'], ['color-mix(in srgb, var(--primary) 45%, var(--track))', 'Under target'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above target']] as [string, string][]
 });

@@ -11,7 +11,7 @@ import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
-import { preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
+import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
 import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
@@ -83,7 +83,10 @@ function RangoviMisica() {
 function SerijeMisica() {
   const { p } = useStanje();
   const [dana, setDana] = useState(7);
-  const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, new Date(Date.now() - dana * 864e5)), [p, dana]);
+  const [odabran, setOdabran] = useState<Misic | null>(null);
+  const od = useMemo(() => new Date(Date.now() - dana * 864e5), [dana]);
+  const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, od), [p, od]);
+  const doprinosi = useMemo(() => (odabran ? doprinosiMisicu(serijeGotovih(p), p.vjezbe, od, odabran) : []), [p, od, odabran]);
   const ukupno = Object.values(vrijednosti).reduce((a, b) => a + (b ?? 0), 0);
   return (
     <>
@@ -94,10 +97,28 @@ function SerijeMisica() {
             {[7, 30].map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{d} days</button>)}
           </div>
         </div>
-        <TijeloKarta {...kartaVolumena(dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana])))} />
-        <span className="sporedno mali">
-          {ukupno ? `Main muscle counts 1 set, a muscle that helps in a compound lift counts half.${dana === 30 ? ' Colours show the weekly average.' : ''}` : 'No working sets in this period yet.'}
-        </span>
+        <TijeloKarta {...kartaVolumena(dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana])))}
+          odabran={odabran} onMisic={(m) => setOdabran((x) => (x === m ? null : m))} />
+        {odabran ? (
+          <div className="stup" style={{ gap: 6, padding: '12px 14px', borderRadius: 14, background: 'var(--chip)' }}>
+            <div className="red razmak">
+              <strong>{NAZIV_MISICA[odabran]}</strong>
+              <span className="sporedno mali tablicni">{br(Math.round((vrijednosti[odabran] ?? 0) * 2) / 2)} sets · target {preporukaSerija(odabran).join('–')}/week</span>
+            </div>
+            {doprinosi.length === 0
+              ? <span className="sporedno mali">Nothing for this muscle in the last {dana} days.</span>
+              : doprinosi.slice(0, 6).map((d) => (
+                <div key={d.vjezba.id} className="red razmak" style={{ fontSize: 14 }}>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.vjezba.naziv}</span>
+                  <span className="sporedno tablicni" style={{ flex: 'none' }}>{br(d.serije)} {d.glavni ? '' : '(helping)'}</span>
+                </div>
+              ))}
+          </div>
+        ) : (
+          <span className="sporedno mali">
+            {ukupno ? `Tap a muscle to see what worked it. The main muscle counts 1 set, a helping muscle half.${dana === 30 ? ' Colours show the weekly average.' : ''}` : 'No working sets in this period yet.'}
+          </span>
+        )}
       </section>
       {SKUPINE_MISICA.map((g) => (
         <section key={g.naziv} className="kartica" style={{ gap: 10 }}>
