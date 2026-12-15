@@ -1,4 +1,5 @@
 import type { Kategorija, Misic, Oprema, OpremaVjezbe, Problem, Vjezba, Zglob } from '../types';
+import { RANG_KAO } from './rangVarijanti';
 import { DODATNE } from './vjezbe-dodatne';
 
 /**
@@ -415,6 +416,16 @@ export const VJEZBE: Vjezba[] = [
   { id: 'burpee', naziv: 'Burpee', kategorija: 'ostalo', misic: 'kardio', sporedni: ['kvadriceps', 'prsa', 'gluteus', 'triceps'], tip: 'ponavljanja', oprema: 'bez', opterecuje: ['koljeno'], oprez: ['zapesce', 'rame', 'gleznjac'], standard: null, faktor: 1 },
   ...DODATNE
 ];
+
+// Variants rank like their base lift (rangVarijanti.ts), unless they have a standard of their own.
+for (const v of VJEZBE) {
+  const kao = RANG_KAO[v.id];
+  const osnova = kao && !v.standard ? VJEZBE.find((x) => x.id === kao[0]) : undefined;
+  if (osnova?.standard) {
+    v.standard = osnova.standard;
+    v.faktor = Math.round(osnova.faktor * kao[1] * 1000) / 1000;
+  }
+}
 
 const OPREMA_PO_PROFILU: Record<Oprema, OpremaVjezbe[]> = {
   teretana: ['sipka', 'bucice', 'sprava', 'kabel', 'bez', 'sipka_zgibovi', 'kettlebell'],
