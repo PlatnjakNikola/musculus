@@ -331,5 +331,5 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Karta mišića: desna strana je zrcalo lijeve (izvor ima drugi redoslijed puteva, pa su leđa bila različita)
 - [x] Rang po mišiću: varijante kao osnovna vježba (`rangVarijanti.ts`, ~150), sve ostale preko najsličnije vježbe istog mišića ili općih pragova; test da svaka vježba (osim istezanja i cardija) stavi mišić na kartu
 - [x] Liga: novi izgled bez grafa 8 tjedana. Global / Friends / Strength; grb lige (6 grbova, krila i kruna rastu), odbrojavanje do ponedjeljka, "2nd of 18", slavlje kad si promaknut (jednom), kartica "što treba" (+X XP do sljedećeg, do zone za gore, izlaz iz zone za dolje, koliko je to treninga) s "Train now", podij za prva 3, redovi s avatarom i trakom, zone obojane; prijateljske lige s vodećima i "+X XP passes …"; ljestvica 6 liga
-- [ ] Značke: wow efekti
+- [x] Značke: rangovi kao metal s ornamentima koji rastu (štit → crte, ševron, lovor + zvijezda, krila, smaragd s lovorom, dijamant sa zrakama, šampion s krilima i krunom), I/II/III oznake, odsjaj koji prelazi preko, sjaj i iskre za više rangove, hologram za diamond i champion; medalje: zlato svijetli, dijamant ima dugin rub koji se vrti i iskru; nova razina ima zrake i bljesak
 - [ ] Video za vježbe (zadnje)
