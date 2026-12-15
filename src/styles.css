@@ -530,15 +530,15 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) .5s both; }
 .liga-hero-dobrodoslica { font-size: 24px; animation: rankRise .6s var(--ease-out) .6s both; }
 
-/* Rank badges come alive at size: light sweeps over the metal, top ranks glow, sparkle and shimmer. */
-.rang-ikona.ziv .rang-odsjaj { animation: rangOdsjaj 4.4s ease-in-out infinite; }
-.rang-ikona.ziv.gold .rang-odsjaj, .rang-ikona.ziv.emerald .rang-odsjaj { animation-duration: 3.6s; }
+/* Rank emblems come alive at size: light sweeps across the metal, the stone glints, the top ranks glow and sparkle. */
+.rang-ikona.ziv .rang-odsjaj { animation: rangOdsjaj 4.2s ease-in-out infinite; }
+.rang-ikona.ziv.gold .rang-odsjaj, .rang-ikona.ziv.platinum .rang-odsjaj, .rang-ikona.ziv.emerald .rang-odsjaj { animation-duration: 3.6s; }
 .rang-ikona.ziv.diamond .rang-odsjaj, .rang-ikona.ziv.champion .rang-odsjaj { animation-duration: 3s; }
-@keyframes rangOdsjaj { 0%, 55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(175px) skewX(-20deg); } }
-.rang-ikona.ziv .rang-holo { animation: rangHolo 5s ease-in-out infinite alternate; }
-@keyframes rangHolo { to { transform: translateX(100px); } }
-.rang-ikona.ziv.platinum, .rang-ikona.ziv.emerald { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--metal) 55%, transparent)); }
-.rang-ikona.ziv.diamond, .rang-ikona.ziv.champion { animation: rangPuls 2.8s ease-in-out infinite; }
-@keyframes rangPuls { 0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--metal) 45%, transparent)); } 50% { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--metal) 85%, transparent)); } }
+@keyframes rangOdsjaj { 0%, 50% { transform: translateX(-20px) skewX(-20deg); } 100% { transform: translateX(150px) skewX(-20deg); } }
+.rang-ikona.ziv .rang-bljesak { transform-box: fill-box; transform-origin: center; animation: rangBljesak 3.2s ease-in-out infinite; }
+@keyframes rangBljesak { 0%, 100% { opacity: .55; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.5) rotate(45deg); } }
+.rang-ikona.ziv .rang-aura { transform-box: fill-box; transform-origin: center; animation: rangAura 2.6s ease-in-out infinite; }
+@keyframes rangAura { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.06); } }
+.rang-ikona.ziv.platinum, .rang-ikona.ziv.emerald { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--metal) 45%, transparent)); }
 .rang-iskra { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rangIskra 2.6s ease-in-out infinite; }
 @keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
