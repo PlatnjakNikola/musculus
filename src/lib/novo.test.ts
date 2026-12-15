@@ -8,6 +8,7 @@ import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
 import { prijedlogManjegSplita } from './manjiSplit';
 import { rangoviMisica, STANDARDI_MISICA } from './misicniRang';
+import { RANG_KAO } from '../data/rangVarijanti';
 import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
@@ -278,8 +279,39 @@ describe('rank per muscle', () => {
     expect(r.triceps?.info.naziv).toBe('Gold I');
     // 20 reps count as 15: 150 kg, 1.875 x 80 kg on the calf raise is Gold.
     expect(r.listovi?.info.rang).toBe('gold');
-    // Dips have no published women's numbers yet, so they rank nothing for her.
-    expect(rangoviMisica([serija('triceps_dip', undefined, 20)], mapa, { ...ja, spol: 'z' }, 60, sada).triceps).toBeUndefined();
+    // Dips have no published women's numbers yet, so for her they rank on the generic reps thresholds.
+    expect(rangoviMisica([serija('triceps_dip', undefined, 20)], mapa, { ...ja, spol: 'z' }, 60, sada).triceps?.info.rang).toBe('platinum');
+  });
+
+  it('variants rank like their base lift: chest-supported T-bar row, cable reverse fly, machine shoulder press', () => {
+    const r = rangoviMisica([serija('chest_supported_t_bar_row', 80, 8), serija('obrnuto_razvlacenje', 10, 12), serija('potisak_iznad_sprava', 50, 8)], mapa, ja, 80, sada);
+    expect(r.gornja_ledja?.vjezbaId).toBe('chest_supported_t_bar_row');
+    expect(r.straznje_rame?.vjezbaId).toBe('obrnuto_razvlacenje');
+    expect(r.prednje_rame?.vjezbaId).toBe('potisak_iznad_sprava');
+    // They count for the movement rank too, through the base lift's standard.
+    expect(v('chest_supported_t_bar_row').standard).toBe('row');
+    expect(v('potisak_iznad_sprava').standard).toBe('ohp');
+  });
+
+  it('every variant points at a lift that has a standard, or one its muscle standard lists', () => {
+    for (const [id, [osnova, f]] of Object.entries(RANG_KAO)) {
+      const x = mapa.get(id);
+      const b = mapa.get(osnova);
+      expect(x, id).toBeDefined();
+      expect(b, osnova).toBeDefined();
+      expect(f, id).toBeGreaterThan(0);
+      expect(!!b!.standard || (STANDARDI_MISICA[misicVjezbe(x!)] ?? []).some((st) => st.vjezbe[osnova] !== undefined), id).toBe(true);
+    }
+  });
+
+  it('every exercise that works a muscle puts something on the map (not stretches or cardio)', () => {
+    const bez: string[] = [];
+    for (const x of VJEZBE) {
+      if (x.istezanje || misicVjezbe(x) === 'kardio') continue;
+      const s = x.tip === 'kg' ? serija(x.id, 20, 10) : x.tip === 'ponavljanja' ? serija(x.id, undefined, 10) : { ...serija(x.id, undefined, 0), ponavljanja: undefined, sekunde: 40 };
+      for (const spol of ['m', 'z'] as const) if (!rangoviMisica([s], mapa, { ...ja, spol }, 80, sada)[misicVjezbe(x)]) bez.push(`${x.id} (${spol})`);
+    }
+    expect(bez).toEqual([]);
   });
 });
 

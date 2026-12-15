@@ -1,3 +1,4 @@
+import { RANG_KAO } from '../data/rangVarijanti';
 import { misicVjezbe } from '../data/vjezbe';
 import type { Misic, Profil, Serija, Spol, Vjezba } from '../types';
 import { najboljePoVjezbi, PROZOR_DANA } from './analiza';
@@ -80,11 +81,32 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
     },
     { mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.3, 0.55, 0.95, 1.35]), z: izRazina([0.05, 0.2, 0.45, 0.85, 1.25]) }, vjezbe: { standing_leg_curl: 1 } }
   ],
+  trapez: [{
+    mjera: 'omjer', pragovi: { m: izRazina([0.55, 0.9, 1.35, 1.9, 2.5]), z: izRazina([0.35, 0.6, 0.95, 1.4, 1.9]) },
+    vjezbe: { shrug_barbell: 1, shrug_smith: 1, shrug_machine: 0.9, shrug_dumbbell: 2 }
+  }],
   trbuh: [{
     mjera: 'ponavljanja', pragovi: { m: izRazina([1, 7, 17, 31, 45]) },
     vjezbe: { podizanje_nogu: 1, toes_to_bar: 1.3, captains_chair_leg_raise: 0.8, podizanje_koljena: 0.6 }
   }]
 };
+
+/**
+ * Every other exercise still marks its muscle, on generic thresholds: kilos for bodyweight (1RM), clean reps, or a hold.
+ * Deliberately modest, so an odd exercise never outranks the lifts with real standards.
+ */
+const OPCENITO: Record<'omjer' | 'ponavljanja' | 'sekunde', Record<Spol, number[]>> = {
+  omjer: { m: izRazina([0.1, 0.25, 0.5, 0.8, 1.2]), z: izRazina([0.07, 0.17, 0.35, 0.56, 0.84]) },
+  ponavljanja: { m: izRazina([1, 8, 18, 30, 45]), z: izRazina([1, 5, 12, 22, 35]) },
+  sekunde: { m: izRazina([10, 30, 60, 100, 150]), z: izRazina([10, 30, 60, 100, 150]) }
+};
+
+/** What one unit of this exercise is worth in a muscle standard: listed directly, or through the lift it ranks like. */
+function faktorUStandardu(st: StandardMisica, id: string): number | undefined {
+  if (st.vjezbe[id] !== undefined) return st.vjezbe[id];
+  const kao = RANG_KAO[id];
+  return kao && st.vjezbe[kao[0]] !== undefined ? st.vjezbe[kao[0]] * kao[1] : undefined;
+}
 
 /** 1RM from a set of up to 20 reps: isolation work lives in higher reps, so sets past 15 count as 15 (on the safe side). */
 function procjenaSiroka(kg: number, ponavljanja: number): number | null {
@@ -131,7 +153,7 @@ export function rangoviMisica(
     if (!v) continue;
     const m = misicVjezbe(v);
     for (const st of STANDARDI_MISICA[m] ?? []) {
-      const faktor = st.vjezbe[v.id];
+      const faktor = faktorUStandardu(st, v.id);
       const pragovi = st.pragovi[profil.spol];
       if (faktor === undefined || !pragovi) continue;
       let vrijednost: number | null = null;
@@ -146,7 +168,63 @@ export function rangoviMisica(
       if (vrijednost) uzmi(m, bodovi(vrijednost * koef, pragovi), v.id, s);
     }
   }
+
+  // Exercises with no standard of any kind: against a lift of the same muscle (same gear where there is one), or the
+  // generic thresholds. Stretches and cardio don't rank a muscle.
+  const pokrivena = (v: Vjezba, m: Misic) => !!v.standard || (STANDARDI_MISICA[m] ?? []).some((st) => faktorUStandardu(st, v.id) !== undefined && !!st.pragovi[profil.spol]);
+  const osnove = new Map<Misic, Vjezba[]>();
+  for (const v of vjezbe.values()) {
+    const m = misicVjezbe(v);
+    if (v.tip === 'kg' && !v.vlastita && pokrivena(v, m)) osnove.set(m, [...(osnove.get(m) ?? []), v]);
+  }
+  for (const s of serije) {
+    if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
+    const v = vjezbe.get(s.vjezbaId);
+    if (!v || v.istezanje) continue;
+    const m = misicVjezbe(v);
+    if (m === 'kardio' || pokrivena(v, m)) continue;
+    if (v.tip === 'kg') {
+      const rm = s.kg && s.ponavljanja ? procjenaSiroka(s.kg, s.ponavljanja) : null;
+      if (!rm || !kilaza) continue;
+      const b = najblizaOsnova(v, osnove.get(m) ?? []);
+      if (!b) {
+        uzmi(m, bodovi((rm / kilaza) * koef, OPCENITO.omjer[profil.spol]), v.id, s);
+        continue;
+      }
+      const kg = rm * prilagodba(v, b);
+      if (b.standard) {
+        uzmi(m, bodoviZaStandard(b.standard, kg * b.faktor, profil.spol, kilaza, godine), v.id, s);
+        continue;
+      }
+      const st = (STANDARDI_MISICA[m] ?? []).find((x) => x.vjezbe[b.id] !== undefined && x.pragovi[profil.spol]);
+      uzmi(m, st ? bodovi(((kg * st.vjezbe[b.id]) / kilaza) * koef, st.pragovi[profil.spol]!) : bodovi((rm / kilaza) * koef, OPCENITO.omjer[profil.spol]), v.id, s);
+    } else if (v.tip === 'ponavljanja' && s.ponavljanja) {
+      uzmi(m, bodovi(s.ponavljanja * koef, OPCENITO.ponavljanja[profil.spol]), v.id, s);
+    } else if (v.tip === 'vrijeme' && s.sekunde) {
+      uzmi(m, bodovi(s.sekunde * koef, OPCENITO.sekunde[profil.spol]), v.id, s);
+    }
+  }
   return r;
+}
+
+/** The ranked lift closest to an exercise of the same muscle: same equipment first, then weight logged the same way. */
+function najblizaOsnova(v: Vjezba, osnove: Vjezba[]): Vjezba | undefined {
+  let najbolja: Vjezba | undefined;
+  let najvise = -1;
+  for (const b of osnove) {
+    const bodovi = (b.oprema === v.oprema ? 2 : 0) + (!!b.poRuci === !!v.poRuci ? 1 : 0);
+    if (bodovi > najvise) { najvise = bodovi; najbolja = b; }
+  }
+  return najbolja;
+}
+
+/** Turns this exercise's kilos into the base lift's: per dumbbell or for both, one arm or two. */
+function prilagodba(v: Vjezba, b: Vjezba): number {
+  let f = 1;
+  if (v.poRuci && !b.poRuci) f *= 2;
+  if (!v.poRuci && b.poRuci) f *= 0.5;
+  if (v.jednostrano && !v.poRuci && !b.jednostrano) f *= 1.8;
+  return f;
 }
 
 /** The exercise to try for a muscle with no result yet: the first one its own standard lists, or its main lift. */
