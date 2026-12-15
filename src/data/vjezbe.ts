@@ -1,4 +1,5 @@
 import type { Kategorija, Misic, Oprema, OpremaVjezbe, Problem, Vjezba, Zglob } from '../types';
+import { DODATNE } from './vjezbe-dodatne';
 
 /**
  * Built-in exercises.
@@ -411,7 +412,8 @@ export const VJEZBE: Vjezba[] = [
   { id: 'wall_ball', naziv: 'Wall Ball', kategorija: 'noge', misic: 'kvadriceps', sporedni: ['gluteus', 'prednje_rame', 'triceps', 'kardio'], tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['koljeno', 'rame'], standard: null, faktor: 1 },
   { id: 'sled_push', naziv: 'Sled Push', kategorija: 'noge', misic: 'kvadriceps', sporedni: ['gluteus', 'listovi', 'kardio'], tip: 'vrijeme', oprema: 'sprava', opterecuje: [], oprez: ['koljeno', 'gleznjac'], standard: null, faktor: 1 },
   { id: 'medicine_ball_slam', naziv: 'Medicine Ball Slam', kategorija: 'trup', misic: 'trbuh', sporedni: ['lats', 'prednje_rame', 'kardio'], tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['ledja', 'rame'], standard: null, faktor: 1 },
-  { id: 'burpee', naziv: 'Burpee', kategorija: 'ostalo', misic: 'kardio', sporedni: ['kvadriceps', 'prsa', 'gluteus', 'triceps'], tip: 'ponavljanja', oprema: 'bez', opterecuje: ['koljeno'], oprez: ['zapesce', 'rame', 'gleznjac'], standard: null, faktor: 1 }
+  { id: 'burpee', naziv: 'Burpee', kategorija: 'ostalo', misic: 'kardio', sporedni: ['kvadriceps', 'prsa', 'gluteus', 'triceps'], tip: 'ponavljanja', oprema: 'bez', opterecuje: ['koljeno'], oprez: ['zapesce', 'rame', 'gleznjac'], standard: null, faktor: 1 },
+  ...DODATNE
 ];
 
 const OPREMA_PO_PROFILU: Record<Oprema, OpremaVjezbe[]> = {

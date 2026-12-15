@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { StanjeKontekst } from '../kontekst';
@@ -29,6 +29,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
               {g.misici.map(([m, n]) => <option key={m} value={m}>{n}</option>)}
             </optgroup>
           ))}
+          <optgroup label="Other"><option value="kardio">Cardio</option></optgroup>
         </select>
       </label>
       <label className="polje"><span>What you log</span>
@@ -57,9 +58,28 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
   );
 }
 
+/** Lower case, no accents or punctuation, plural "s" dropped: "Single-Arm Push-Ups" and "single arm pushup" meet. */
+const normaliziraj = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const rijeciUpita = (t: string) => normaliziraj(t).split(' ').filter(Boolean).map((r) => (r.length > 3 && r.endsWith('s') && !r.endsWith('ss') ? r.slice(0, -1) : r));
+
+/** Every word of the search is somewhere in the name (or another name it goes by), in any order. */
+function odgovara(v: Vjezba, upit: string[], drugaImena: Record<string, string[]>): boolean {
+  if (!upit.length) return true;
+  return [v.naziv, ...(drugaImena[v.id] ?? [])].some((ime) => {
+    const n = normaliziraj(ime);
+    const spojeno = n.replace(/ /g, '');
+    return upit.every((r) => n.includes(r) || spojeno.includes(r));
+  });
+}
+
+const KARDIO = 'Cardio';
+const ISTEZANJE = 'Stretching';
+const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', 'Barbell'], ['bucice', 'Dumbbells'], ['sprava', 'Machine'], ['kabel', 'Cable'], ['bez', 'Bodyweight'], ['sipka_zgibovi', 'Bar'], ['kettlebell', 'Kettlebell']];
+
 /**
- * Pick an exercise, grouped by muscle (chest, back, shoulders, arms, legs, core and their parts): the current exercise's
- * muscle first, for the equipment at hand. Exercises that load a sore joint stay pickable but say so.
+ * Pick an exercise, grouped by muscle (chest, back, shoulders, arms, legs, core and their parts), then cardio and
+ * stretches: the current exercise's muscle first, for the equipment at hand. Search takes the words in any order and
+ * other names gyms use. Exercises that load a sore joint stay pickable but say so.
  * "Add your own exercise" makes a new one on the spot.
  */
 export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv, vjezbe, problemi }: {
@@ -76,21 +96,45 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   const [trazi, setTrazi] = useState('');
   const [nova, setNova] = useState(false);
   const [skupina, setSkupina] = useState<string | null>(null);
+  const [opremaFilter, setOpremaFilter] = useState<OpremaVjezbe | null>(null);
+  const [drugaImena, setDrugaImena] = useState<Record<string, string[]>>({});
+  useEffect(() => {
+    let vazi = true;
+    void import('../data/imena').then(({ DRUGA_IMENA }) => vazi && setDrugaImena(DRUGA_IMENA));
+    return () => { vazi = false; };
+  }, []);
   const bolni = new Set((problemi ?? stanje?.p.profil.problemi ?? []).map(zglobProblema));
-  const upit = trazi.trim().toLowerCase();
+  const upit = rijeciUpita(trazi);
   const sve = [...sveVjezbe.values()]
     .filter((x) => dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !iskljucene.includes(x.id))
-    .filter((x) => x.naziv.toLowerCase().includes(upit));
+    .filter((x) => !opremaFilter || x.oprema === opremaFilter)
+    .filter((x) => odgovara(x, upit, drugaImena));
   const moj = trenutna ? misicVjezbe(trenutna) : undefined;
-  const misici = SKUPINE_MISICA
+  const kardio = (x: Vjezba) => misicVjezbe(x) === 'kardio';
+  const odjeljci: { kljuc: string; naslov: string; vjezbe: Vjezba[]; isti?: boolean }[] = SKUPINE_MISICA
     .filter((g) => !skupina || g.naziv === skupina)
-    .flatMap((g) => g.misici.map(([m]) => ({ m, skupina: g.naziv })))
-    .sort((a, b) => Number(b.m === moj) - Number(a.m === moj));
+    .flatMap((g) => g.misici.map(([m]) => ({
+      kljuc: m, isti: m === moj && !trenutna?.istezanje,
+      naslov: `${g.naziv === NAZIV_MISICA[m] ? g.naziv : `${g.naziv} · ${NAZIV_MISICA[m]}`}${m === moj && !trenutna?.istezanje ? ' · same muscle' : ''}`,
+      vjezbe: sve.filter((x) => misicVjezbe(x) === m && !x.istezanje)
+    })))
+    .sort((a, b) => Number(!!b.isti) - Number(!!a.isti));
+  if (!skupina || skupina === KARDIO) odjeljci.push({ kljuc: 'kardio', naslov: KARDIO, vjezbe: sve.filter((x) => kardio(x) && !x.istezanje) });
+  if (!skupina || skupina === ISTEZANJE) {
+    const redMisica = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m]) => m));
+    const istezanja = {
+      kljuc: 'istezanje', naslov: 'Stretching and mobility',
+      vjezbe: sve.filter((x) => x.istezanje).sort((a, b) => redMisica.indexOf(misicVjezbe(a)) - redMisica.indexOf(misicVjezbe(b)) || a.naziv.localeCompare(b.naziv))
+    };
+    if (trenutna?.istezanje) odjeljci.unshift(istezanja); else odjeljci.push(istezanja);
+  }
   const opis = (x: Vjezba) => {
     const jako = x.opterecuje.filter((z) => bolni.has(z));
     if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
-    return x.vlastita ? 'Your exercise' : x.standard ? 'Counts for rank' : 'Doesn\'t count for rank';
+    if (x.vlastita) return 'Your exercise';
+    return `${x.istezanje ? NAZIV_MISICA[misicVjezbe(x)] : OPREMA_NAZIVI[x.oprema]}${x.standard ? ' · counts for rank' : ''}`;
   };
+  const ukupno = odjeljci.reduce((n, o) => n + o.vjezbe.length, 0);
 
   return (
     <Sheet naslov={naslov} onZatvori={onZatvori}>
@@ -99,17 +143,22 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
       ) : (
         <>
           <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>
-          <label className="polje"><span>Search</span><input value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. row" /></label>
-          <div className="cipovi" role="group" aria-label="Muscle group">
+          <label className="polje"><span>Search</span><input type="text" enterKeyHint="search" autoComplete="off" value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. single arm cable row" /></label>
+          <div className="cipovi klizni" role="group" aria-label="Muscle group">
             <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>All</button>
-            {SKUPINE_MISICA.map((g) => <button key={g.naziv} type="button" className="cip" aria-pressed={skupina === g.naziv} onClick={() => setSkupina(g.naziv)}>{g.naziv}</button>)}
+            {[...SKUPINE_MISICA.map((g) => g.naziv), KARDIO, ISTEZANJE].map((g) => <button key={g} type="button" className="cip" aria-pressed={skupina === g} onClick={() => setSkupina(skupina === g ? null : g)}>{g}</button>)}
           </div>
-          {misici.map(({ m, skupina: g }) => {
-            const u = sve.filter((x) => misicVjezbe(x) === m);
+          <div className="cipovi klizni" role="group" aria-label="Equipment">
+            {OPREMA_FILTER.filter(([o]) => [...sveVjezbe.values()].some((x) => x.oprema === o && dostupna(x, oprema))).map(([o, n]) => (
+              <button key={o} type="button" className="cip" aria-pressed={opremaFilter === o} onClick={() => setOpremaFilter(opremaFilter === o ? null : o)}>{n}</button>
+            ))}
+          </div>
+          {upit.length > 0 && <span className="sporedno mali" aria-live="polite">{ukupno === 1 ? '1 exercise' : `${ukupno} exercises`}</span>}
+          {odjeljci.map(({ kljuc, naslov: n, vjezbe: u }) => {
             if (!u.length) return null;
             return (
-              <div key={m} className="stup" style={{ gap: 4 }}>
-                <span className="sporedno mali">{g === NAZIV_MISICA[m] ? g : `${g} · ${NAZIV_MISICA[m]}`}{m === moj ? ' · same muscle' : ''}</span>
+              <div key={kljuc} className="stup" style={{ gap: 4 }}>
+                <span className="sporedno mali">{n}</span>
                 <ul className="popis kartica" style={{ padding: '4px 16px' }}>
                   {u.map((x) => (
                     <li key={x.id}>
@@ -126,7 +175,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
               </div>
             );
           })}
-          {!misici.some(({ m }) => sve.some((x) => misicVjezbe(x) === m)) && <p className="sporedno">No such exercise for this equipment. Add your own.</p>}
+          {ukupno === 0 && <p className="sporedno">No such exercise{opremaFilter ? ' with that equipment' : ''}. Try other words, or add your own.</p>}
         </>
       )}
     </Sheet>

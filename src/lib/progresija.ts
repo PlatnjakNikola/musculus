@@ -31,6 +31,11 @@ export function korak(v: Vjezba): number {
 export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[]): Prijedlog {
   if (v.tip === 'vrijeme') {
     const najbolje = Math.max(0, ...zadnje.map((s) => s.sekunde ?? 0));
+    if (v.misic === 'kardio') {
+      if (!najbolje) return { sekunde: 20 * 60, poruka: 'First time: go at a pace you could keep talking at, and log how long you went.' };
+      return { sekunde: najbolje, poruka: `Last time ${Math.round(najbolje / 60)} min.` };
+    }
+    if (v.istezanje) return { sekunde: najbolje || 30, poruka: 'Ease into it and breathe out slowly. No bouncing, and stop before it hurts.' };
     if (!najbolje) return { sekunde: 30, poruka: 'First time: hold as long as you can with clean form.' };
     return { sekunde: najbolje + 5, poruka: `Last time ${najbolje} s. Goal: 5 s more.` };
   }

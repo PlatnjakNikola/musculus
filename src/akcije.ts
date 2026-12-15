@@ -235,8 +235,8 @@ export async function promijeniSerije(treningId: number, i: number, promjena: nu
   });
 }
 
-export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string, [repMin, repMax]: [number, number] = [8, 12]): Promise<void> {
-  await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: 3, repMin, repMax }] });
+export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string, [repMin, repMax]: [number, number] = [8, 12], serije?: number): Promise<void> {
+  await db.treninzi.update(t.id!, { vjezbe: [...t.vjezbe, { vjezbaId, serije: serije ?? 3, repMin, repMax }] });
 }
 
 /**

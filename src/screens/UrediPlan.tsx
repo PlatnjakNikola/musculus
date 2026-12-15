@@ -7,7 +7,7 @@ import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
-import { parseBroj } from '../lib/format';
+import { parseBroj, pocetneSerije } from '../lib/format';
 import { misicVjezbe } from '../data/vjezbe';
 import { napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
@@ -242,7 +242,7 @@ export function UrediPlan() {
             else {
               const i = danIz(bira.dan)!.vjezbe.length;
               const [repMin, repMax] = raspon(v, bira.dan, i);
-              promijeni(bira.dan, (vs) => [...vs, { vjezbaId: v.id, serije: 3, repMin, repMax }]);
+              promijeni(bira.dan, (vs) => [...vs, { vjezbaId: v.id, serije: pocetneSerije(v), repMin, repMax }]);
             }
             setBira(null);
           }}
