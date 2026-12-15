@@ -9,10 +9,10 @@ type Spol = 'muski' | 'zenski';
 type Pogled = 'prednji' | 'straznji';
 
 // The drawings (~90 KB) load the first time a map is shown, not with the app.
-let tijela: { TIJELA: Record<Spol, Tijelo>; OKVIRI: Record<Spol, Record<Pogled, string>> } | null = null;
+let tijela: { TIJELA: Record<Spol, Tijelo>; OKVIRI: Record<Spol, Record<Pogled, string>>; OSI: Record<Spol, Record<Pogled, number>> } | null = null;
 const ucitaj = () => import('../data/tijelo').then((m) => (tijela = m));
 
-/** Which of our muscles a part of the drawing is; null for head, hands, feet, knees. */
+/** Which of our muscles a part of the drawing is (by its index on the left side); null for head, hands, feet, knees. */
 function misicDijela(spol: Spol, pogled: Pogled, dio: string, i: number): Misic | null {
   switch (dio) {
     case 'chest': return 'prsa';
@@ -23,7 +23,7 @@ function misicDijela(spol: Spol, pogled: Pogled, dio: string, i: number): Misic 
     case 'neck': return 'vrat';
     case 'trapezius': return 'trapez';
     case 'deltoids': return pogled === 'straznji' ? 'straznje_rame' : spol === 'zenski' && i === 0 ? 'bocno_rame' : 'prednje_rame';
-    case 'upper-back': return i === (spol === 'muski' ? 2 : 1) ? 'lats' : 'gornja_ledja';
+    case 'upper-back': return i === 1 ? 'lats' : 'gornja_ledja';
     case 'lower-back': return 'donja_ledja';
     case 'forearm': return 'podlaktice';
     case 'gluteal': return i === 0 ? 'abduktori' : 'gluteus';
@@ -84,14 +84,13 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
   const okvir = tijela!.OKVIRI[spol][pogled];
   const id = `tk-${spol}-${pogled}`;
   const ostalo = 'color-mix(in srgb, var(--track) 55%, var(--surface))';
-  const putevi: ReactElement[] = [];
   const rezovi: ReactElement[] = [];
 
   const prikazani = new Set<Misic>();
   const crtaj = (d: string, m: Misic | null, kljuc: string, clip?: string) => {
     const aktivan = m && onMisic;
     if (m) prikazani.add(m);
-    putevi.push(
+    return (
       <path key={kljuc} d={d} clipPath={clip ? `url(#${clip})` : undefined}
         fill={m ? boja(m) : ostalo}
         stroke={m && odabran === m ? 'var(--text)' : 'var(--surface)'} strokeWidth={m && odabran === m ? 5 : 3} strokeLinejoin="round"
@@ -102,30 +101,35 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
     );
   };
 
-  t[pogled].forEach(([dio, lijevo, desno, sredina]: DioTijela) => {
-    ([['l', lijevo], ['r', desno], ['c', sredina]] as [string, string[]][]).forEach(([strana, lista]) => lista.forEach((d, i) => {
+  const lijeva: ReactElement[] = [];
+  const sredisnja: ReactElement[] = [];
+  t[pogled].forEach(([dio, lijevo, sredina]: DioTijela) => {
+    lijevo.forEach((d, i) => {
       const m = misicDijela(spol, pogled, dio, i);
-      const kljuc = `${dio}-${strana}${i}`;
-      const opseg = dio === 'deltoids' ? t.ramena[pogled][`${strana}${i}`] : undefined;
+      const kljuc = `${dio}-l${i}`;
+      const opseg = dio === 'deltoids' ? t.ramena[pogled][`l${i}`] : undefined;
       // One cap for the whole shoulder: its outer part is the side delt.
       if (opseg && !(spol === 'zenski' && pogled === 'prednji')) {
         const [x0, x1] = opseg;
-        const granica = strana === 'l' ? x0 + (x1 - x0) * SIRINA_BOCNOG : x1 - (x1 - x0) * SIRINA_BOCNOG;
-        const [vanX, vanW, unX, unW] = strana === 'l' ? [x0 - 50, granica - x0 + 50, granica, x1 - granica + 50] : [granica, x1 - granica + 50, x0 - 50, granica - x0 + 50];
-        rezovi.push(<clipPath key={`${kljuc}-v`} id={`${id}-${kljuc}-v`}><rect x={vanX} y={-200} width={vanW} height={3500} /></clipPath>);
-        rezovi.push(<clipPath key={`${kljuc}-u`} id={`${id}-${kljuc}-u`}><rect x={unX} y={-200} width={unW} height={3500} /></clipPath>);
-        crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`);
-        crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`);
+        const granica = x0 + (x1 - x0) * SIRINA_BOCNOG;
+        rezovi.push(<clipPath key={`${kljuc}-v`} id={`${id}-${kljuc}-v`}><rect x={x0 - 50} y={-200} width={granica - x0 + 50} height={3500} /></clipPath>);
+        rezovi.push(<clipPath key={`${kljuc}-u`} id={`${id}-${kljuc}-u`}><rect x={granica} y={-200} width={x1 - granica + 50} height={3500} /></clipPath>);
+        lijeva.push(crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`), crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`));
         return;
       }
-      crtaj(d, m, kljuc);
-    }));
+      lijeva.push(crtaj(d, m, kljuc));
+    });
+    sredina.forEach((d, i) => sredisnja.push(crtaj(d, misicDijela(spol, pogled, dio, i), `${dio}-c${i}`)));
   });
+  const os = tijela!.OSI[spol][pogled];
 
   return (
     <svg viewBox={okvir} width="100%" role="img" aria-label={`${pogled === 'prednji' ? 'Front' : 'Back'} of the body: ${[...prikazani].map(opis).join(', ')}`} style={{ display: 'block', overflow: 'visible' }}>
       <defs>{rezovi}</defs>
-      {putevi}
+      {sredisnja}
+      <g>{lijeva}</g>
+      {/* The right side is the left one mirrored, so both sides always match. */}
+      <g transform={`matrix(-1 0 0 1 ${2 * os} 0)`}>{lijeva}</g>
     </svg>
   );
 }

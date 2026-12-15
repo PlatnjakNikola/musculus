@@ -41,3 +41,7 @@
 - Dijalog koji prati asinkroni posao (prijavu) ne smije živjeti u komponenti koju taj posao sakrije. Drži ga iznad ekrana, inače nestane baš kad treba javiti rezultat.
 
 - Prije nego korisnik pokrene SQL koji štiti tuđe podatke: zaseban pregled "kao napadač" na pravom Postgresu. Moji testovi provjeravaju ono čega sam se sjetio; pregled je našao izbacivanje bez zabrane, otkrivanje spola preko ljestvice i skrivanje kao bijeg od pada.
+
+## Karta mišića: lijevo i desno (15. 12. 2026.)
+- Greška: mišić sam birao po indeksu puta, a izvor ima drugačiji redoslijed puteva lijevo i desno, pa su leđa bila različito obojena.
+- Pravilo: simetrično tijelo crtaj iz jedne strane i zrcali je (jedan izvor istine). Kad mapiraš crtež na podatke, pogledaj obje strane na slici, ne samo jednu.
