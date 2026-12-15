@@ -82,7 +82,7 @@ export function VjezbaDetalj() {
 
       {kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <RankIcon rang={kat.info.rang} size={44} />
+          <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 2 }}>
             <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
             <span className="broj" style={{ fontSize: 20, color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>

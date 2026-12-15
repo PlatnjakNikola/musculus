@@ -158,6 +158,8 @@ export function Kraj() {
           <button type="button" className="ikona-gumb" aria-label="Close" onClick={zatvoriOverlay}><Ikona ime="zatvori" velicina={18} /></button>
         </div>
         <div style={{ position: 'relative', width: 280, height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${ISPUNA_RANGA[glavniPomak.poslije.rang]} 28%, transparent)`, animationDelay: '.35s, .35s' } as CSSProperties} />
+          <span className="otkrivanje-sjaj" style={{ animationDelay: '.45s' }} />
           <span style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ISPUNA_RANGA[glavniPomak.poslije.rang]} 18%, transparent)` }} />
           <span style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${ISPUNA_RANGA[glavniPomak.poslije.rang]}`, animation: 'rankRing 1.8s ease-out .5s infinite' }} />
           <span style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid var(--primary)', animation: 'rankRing 1.8s ease-out 1.4s infinite' }} />
@@ -167,7 +169,7 @@ export function Kraj() {
             </svg>
           ))}
           <div style={{ position: 'relative', animation: 'rankFly .9s cubic-bezier(.2,.8,.25,1.1) both' }}>
-            <RankIcon rang={glavniPomak.poslije.rang} size={148} />
+            <RankIcon rang={glavniPomak.poslije.rang} size={148} stupanj={glavniPomak.poslije.stupanj} ziv />
           </div>
         </div>
         <div className="stup" style={{ alignItems: 'center', textAlign: 'center', gap: 6, animation: 'rankRise .5s ease-out .7s both' }}>

@@ -155,7 +155,7 @@ function Snaga() {
   return (
     <>
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {u ? <RankIcon rang={u.rang} size={60} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="liga" velicina={48} /></span>}
+        {u ? <RankIcon rang={u.rang} size={60} stupanj={u.stupanj} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="liga" velicina={48} /></span>}
         <div className="stup" style={{ flex: 1, gap: 6 }}>
           <span className="sporedno mali">Overall strength rank</span>
           <span className="broj" style={{ fontSize: 24, color: u ? BOJA_RANGA[u.rang] : 'var(--text2)' }}>{u?.naziv ?? 'No rank yet'}</span>
@@ -224,7 +224,7 @@ function Kondicija() {
   return (
     <>
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {k.ukupno ? <RankIcon rang={k.ukupno.rang} size={52} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="trcanje" velicina={44} /></span>}
+        {k.ukupno ? <RankIcon rang={k.ukupno.rang} size={52} stupanj={k.ukupno.stupanj} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="trcanje" velicina={44} /></span>}
         <div className="stup" style={{ gap: 4 }}>
           <span className="sporedno mali">Conditioning rank</span>
           <span className="broj" style={{ fontSize: 24, color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--text2)' }}>{k.ukupno?.naziv ?? 'No test yet'}</span>

@@ -239,7 +239,14 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .medalja-napredak { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--primary) var(--p), transparent 0);
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
 .medalja.sjaj .medalja-lice::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .7) 50%, transparent 65%);
-  transform: translateX(-120%); animation: medaljaSjaj 1.1s ease-in-out 2.3s both; }
+  transform: translateX(-120%); animation: medaljaSjaj 1.1s ease-in-out 2.3s both, medaljaPetlja 5s ease-in-out 4s infinite; }
+@keyframes medaljaPetlja { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+/* The rarer the medal, the more it shines: gold glows, diamond has a rainbow rim that turns and sparkles. */
+.medalja.zlato:not(.zakljucana) { box-shadow: 0 0 calc(var(--vel) * .14) rgba(242, 194, 48, .45), 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -2px 3px rgba(0, 0, 0, .3); }
+.medalja.dijamant { box-shadow: 0 0 calc(var(--vel) * .2) rgba(127, 200, 255, .55), 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 1px rgba(255, 255, 255, .55); }
+.medalja.dijamant::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#FF7EB3, #FFD36E, #7AFCFF, #A98BFF, #FF7EB3);
+  mix-blend-mode: overlay; opacity: .8; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); animation: zrakeOkret 6s linear infinite; }
+.medalja.dijamant::after { content: '✦'; position: absolute; top: -6%; right: 2%; color: #fff; font-size: calc(var(--vel) * .22); line-height: 1; text-shadow: 0 0 6px #9FD8FF; animation: rangIskra 2.4s ease-in-out infinite; }
 @keyframes medaljaSjaj { to { transform: translateX(120%); } }
 
 /* Badge reveal: rays behind, the coin drops in spinning, lands face up, sparks burst. */
@@ -522,3 +529,16 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .liga-hero .iskra-lige { position: absolute; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 2px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
 .oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) .5s both; }
 .liga-hero-dobrodoslica { font-size: 24px; animation: rankRise .6s var(--ease-out) .6s both; }
+
+/* Rank badges come alive at size: light sweeps over the metal, top ranks glow, sparkle and shimmer. */
+.rang-ikona.ziv .rang-odsjaj { animation: rangOdsjaj 4.4s ease-in-out infinite; }
+.rang-ikona.ziv.gold .rang-odsjaj, .rang-ikona.ziv.emerald .rang-odsjaj { animation-duration: 3.6s; }
+.rang-ikona.ziv.diamond .rang-odsjaj, .rang-ikona.ziv.champion .rang-odsjaj { animation-duration: 3s; }
+@keyframes rangOdsjaj { 0%, 55% { transform: translateX(0) skewX(-20deg); } 100% { transform: translateX(175px) skewX(-20deg); } }
+.rang-ikona.ziv .rang-holo { animation: rangHolo 5s ease-in-out infinite alternate; }
+@keyframes rangHolo { to { transform: translateX(100px); } }
+.rang-ikona.ziv.platinum, .rang-ikona.ziv.emerald { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--metal) 55%, transparent)); }
+.rang-ikona.ziv.diamond, .rang-ikona.ziv.champion { animation: rangPuls 2.8s ease-in-out infinite; }
+@keyframes rangPuls { 0%, 100% { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--metal) 45%, transparent)); } 50% { filter: drop-shadow(0 0 14px color-mix(in srgb, var(--metal) 85%, transparent)); } }
+.rang-iskra { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rangIskra 2.6s ease-in-out infinite; }
+@keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }

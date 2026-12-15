@@ -38,7 +38,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.beginPath(); g.arc(540, 820, 330, 0, Math.PI * 2); g.stroke();
 
   if (k.rang) {
-    const svg = renderToStaticMarkup(createElement(RankIcon, { rang: k.rang, size: 520 })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+    const svg = renderToStaticMarkup(createElement(RankIcon, { rang: k.rang, size: 520, ziv: false })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
     g.drawImage(await slika(svg), 280, 560, 520, 520);
   } else {
     g.fillStyle = '#FF6A33';

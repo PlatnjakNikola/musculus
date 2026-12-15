@@ -14,7 +14,7 @@ export function MojDots({ objasnjenje = true }: { objasnjenje?: boolean }) {
   return (
     <>
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={52} />}
+        {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={56} stupanj={pr.ukupno.stupanj} />}
         <div className="stup" style={{ gap: 4 }}>
           <span className="sporedno mali">Your DOTS score</span>
           <span className="broj" style={{ fontSize: 32 }}>{dots ? Math.round(dots) : '–'}</span>
