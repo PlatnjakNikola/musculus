@@ -1,5 +1,6 @@
-# By hand only: builds the Android app (android/) as an unsigned APK, plus the signing tool. The key lives outside
-# this public repo; the APK is signed with it afterwards:
+# By hand only: builds the Android app (android/) as an unsigned APK and puts it, with the signing tool, on the
+# branch android-apk (one commit, replaced each time). The key lives outside this public repo; the APK is signed
+# with it afterwards:
 #   java -jar apksigner.jar sign --ks musculus-android.p12 --out Musculus.apk app-release-unsigned.apk
 name: Android app
 
@@ -9,6 +10,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -29,8 +32,10 @@ jobs:
           echo "build-tools: $alati"
           cp "$alati/lib/apksigner.jar" out/
           ls -l out
-      - uses: actions/upload-artifact@v4
-        with:
-          name: musculus-android
-          path: out/
-          retention-days: 7
+      - name: Put them on the android-apk branch
+        working-directory: out
+        run: |
+          git init -q -b android-apk
+          git add .
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Unsigned APK from ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-apk
