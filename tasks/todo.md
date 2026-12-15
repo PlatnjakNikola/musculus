@@ -310,3 +310,11 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
   - Svjesno ostavljeno: XP dolazi iz kopije koju piše mobitel (gornje granice ograničavaju varanje); XP sinkroniziran nakon ponedjeljka ne ulazi u prošli tjedan; kod od 8 znakova (40 bita, treba prijava)
 - [x] privacy.html: što liga pokazuje, brisanje računa briše i ligu
 - [ ] Nikola: pokrenuti `0002_liga.sql`, probati s prijateljem
+
+## Android app (15. 12. 2026.)
+- [x] `android/`: TWA (androidbrowserhelper 2.5.0), paket `hr.platnjak.musculus`, otvara musculus-psi.vercel.app preko cijelog ekrana u Chromeu; linkovi na stranicu (pozivnice) otvaraju app
+- [x] Ikone iz `icon-512-maskable.png` (adaptivna za Android 8+), splash na #16120E, trake u bojama stranice (svijetla/tamna)
+- [x] `public/.well-known/assetlinks.json` s otiskom ključa (provjereno: posluženo na Vercelu)
+- [x] Gradnja: Actions "Android app" (ručno) → nepotpisani APK + apksigner.jar na granu `android-apk`; potpis ovdje ključem izvan repoa (repo je javan). Potpis v1/v2/v3 provjeren, otisak = assetlinks
+- [ ] Nikola: pošalje APK frendu; čuva ključ i lozinku (bez njih nova verzija APK-a traži reinstalaciju)
+- Nova verzija APK-a treba samo za ime, ikonu ili adresu; podigni versionCode
