@@ -141,6 +141,12 @@ describe('phases, waves and percentages', () => {
 });
 
 describe('program library', () => {
+  it('Šogi workout keeps the exact exercises it was written with', () => {
+    const plan = planIzPrograma(PROGRAMI.find((p) => p.id === 'sogi')!, { oprema: 'teretana', problemi: [], iskljuceneVjezbe: [] }, []);
+    expect(plan.dani.map((d) => d.naziv)).toEqual(['Upper A', 'Lower A', 'Upper B', 'Lower B']);
+    expect(plan.dani[0].vjezbe.map((v) => v.vjezbaId)).toEqual(['propadanja', 'bench', 'veslanje_sipka', 'bucice_kosa', 'lat_pull', 'lateralno_kabel', 'ez_bar_curl', 'v_bar_pushdown', 'letenje_sprava']);
+    expect(plan.dani[3].vjezbe.map((v) => `${v.vjezbaId} ${v.serije}x${v.repMin}`)).toEqual(['mrtvo 3x6', 'bulgarian_split_squat_dumbbell 3x10', 'lying_leg_curl 3x12', 'lateralno 3x12', 'straight_arm_pulldown 3x12', 'list_sjedeci 3x15', 'cable_crunch 3x12']);
+  });
   it('every program names only real exercises and builds a full plan on its equipment', () => {
     for (const pr of PROGRAMI) {
       for (const d of pr.dani) for (const st of d.vjezbe) for (const id of st.izbor) expect(mapa.has(id), `${pr.id}: ${id}`).toBe(true);
@@ -151,7 +157,7 @@ describe('program library', () => {
     }
   });
   it('a sore knee swaps the squat for a knee-friendly choice instead of dropping it', () => {
-    const plan = planIzPrograma(PROGRAMI[0], { oprema: 'teretana', problemi: ['koljeno'], iskljuceneVjezbe: [] }, []);
+    const plan = planIzPrograma(PROGRAMI.find((p) => p.id === 'stronglifts')!, { oprema: 'teretana', problemi: ['koljeno'], iskljuceneVjezbe: [] }, []);
     expect(plan.dani[0].vjezbe[0].vjezbaId).toBe('cucanj_klupa');
   });
 });
