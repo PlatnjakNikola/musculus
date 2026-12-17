@@ -7,6 +7,7 @@ import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
 import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
+import { radTreninga } from './lib/rad';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { kljucTjedna } from './lib/vrijeme';
@@ -281,6 +282,7 @@ export async function zavrsiTrening(id: number): Promise<void> {
       trupVecDanas: p.treninzi.some((x) => x.vrsta === 'trup' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
     }) : xpZaTrening({
       izPlana: t.izPlana,
+      efektivneSerije: radTreninga(p.serije.filter((s) => s.treningId === id), p.serije.filter((s) => s.treningId !== id && new Date(s.datum) < new Date(t.datum)), p.vjezbe).efektivne,
       trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
       zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
       imaTrup,

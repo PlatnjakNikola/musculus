@@ -362,7 +362,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // The crest opens the league up close: place, XP and the six leagues; Escape closes it.
     await page.getByRole('button', { name: 'Rabbit League: show it up close' }).click();
     const izlog = page.getByRole('dialog', { name: 'Rabbit League' });
-    await expect(izlog).toContainText('League 2 of 6');
+    await expect(izlog).toContainText('League 2 of 8');
     await expect(izlog).toContainText('2nd of 4');
     await page.keyboard.press('Escape');
     await expect(izlog).toHaveCount(0);

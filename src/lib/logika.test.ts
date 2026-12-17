@@ -140,9 +140,11 @@ describe('conditioning', () => {
 
 describe('XP', () => {
   const zbroj = (stavke: { xp: number }[]) => stavke.reduce((a, s) => a + s.xp, 0);
-  const osnova = { izPlana: true, trajanjeMin: 50, zagrijavanjeIZglobovi: true, imaTrup: true, brojRekorda: 4, vecDanas: 0, ispunjavaTjedniCilj: false };
-  it('scores effort, records at most three', () => {
-    expect(zbroj(xpZaTrening(osnova))).toBe(100 + 20 + 20 + 150);
+  const osnova = { izPlana: true, efektivneSerije: 10, trajanjeMin: 50, zagrijavanjeIZglobovi: true, imaTrup: true, brojRekorda: 4, vecDanas: 0, ispunjavaTjedniCilj: false };
+  it('scores the work done, a little for turning up, records at most three', () => {
+    // 30 for the plan workout, 10 effective sets × 6, warm-up 20, core 20, three records × 40.
+    expect(zbroj(xpZaTrening(osnova))).toBe(30 + 60 + 20 + 20 + 120);
+    expect(zbroj(xpZaTrening({ ...osnova, efektivneSerije: 18 }))).toBe(30 + 108 + 20 + 20 + 120);
   });
   it('respects the daily max, but the weekly bonus goes on top', () => {
     expect(zbroj(xpZaTrening({ ...osnova, vecDanas: 250 }))).toBe(50);

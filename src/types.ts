@@ -254,7 +254,7 @@ export interface Test {
   vrijednost: number;
 }
 
-export type TipXp = 'trening' | 'dodatni' | 'zagrijavanje' | 'trup' | 'oporavak' | 'rekord' | 'tjedni_cilj' | 'mjerenje' | 'test';
+export type TipXp = 'trening' | 'dodatni' | 'rad' | 'zagrijavanje' | 'trup' | 'oporavak' | 'rekord' | 'tjedni_cilj' | 'mjerenje' | 'test';
 
 export interface XpDogadaj {
   id?: number;
