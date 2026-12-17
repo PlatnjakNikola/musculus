@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { Graf } from '../components/Graf';
 import { Ikona } from '../components/Ikona';
-import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
+import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA, ZVIJERI_RANGA } from '../components/RankIcon';
+import { Izlog } from '../components/Izlog';
 import { Sheet } from '../components/Sheet';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
-import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { NAJVISE_BODOVA, RANG_NAZIVI, RANGOVI, rangIzBodova, type RangInfo } from '../lib/rang';
 import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
@@ -152,10 +153,20 @@ function Snaga() {
   const slaba = pr.najslabija;
   const vSlaba = slaba ? p.vjezbe.get(slaba.vjezbaId) : undefined;
   const fali = slaba && vSlaba ? kolikoFali(slaba, vSlaba, p.profil, pr.kilaza) : null;
+  const [izlog, setIzlog] = useState(false);
   return (
     <>
+      {izlog && u && (
+        <IzlogRanga u={u} onZatvori={() => setIzlog(false)}
+          kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
+          sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} dots={pr.dots} />
+      )}
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {u ? <RankIcon rang={u.rang} size={60} stupanj={u.stupanj} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="liga" velicina={48} /></span>}
+        {u ? (
+          <button type="button" className="grb-gumb" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setIzlog(true)}>
+            <RankIcon rang={u.rang} size={60} stupanj={u.stupanj} />
+          </button>
+        ) : <span style={{ color: 'var(--muted)' }}><Ikona ime="liga" velicina={48} /></span>}
         <div className="stup" style={{ flex: 1, gap: 6 }}>
           <span className="sporedno mali">Overall strength rank</span>
           <span className="broj" style={{ fontSize: 24, color: u ? BOJA_RANGA[u.rang] : 'var(--text2)' }}>{u?.naziv ?? 'No rank yet'}</span>
@@ -208,6 +219,77 @@ function Snaga() {
       )}
       <p className="sporedno mali">Rank uses your best result in the last 12 weeks, divided by your bodyweight{pr.dob > 40 ? ' and adjusted for age' : ''}. Warm-up sets and sets over 10 reps don't count.</p>
     </>
+  );
+}
+
+/** Rank points: the score behind the rank, 100 per step, so Silver III at 52 % is 552. */
+const bodoviRanga = (b: number) => Math.floor(b * 100);
+
+/** The overall rank up close: the score behind it, where it sits among the nine, and the groups it is made of. */
+function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
+  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; dots: number | null; onZatvori: () => void;
+}) {
+  const t = RANGOVI.indexOf(u.rang);
+  const korak = Math.floor(u.bodovi) + 1;
+  const iduci = korak < NAJVISE_BODOVA ? rangIzBodova(korak) : null;
+  return (
+    <Izlog sjaj={SJAJ_RANGA[u.rang]} oznaka={`Overall strength rank: ${u.naziv}`} onZatvori={onZatvori}
+      grb={<RankIcon rang={u.rang} size={210} stupanj={u.stupanj} ziv klik="vrti" />}>
+      <span className="stup" style={{ alignItems: 'center', gap: 4 }}>
+        <h2 className="izlog-ime">{u.naziv}</h2>
+        <span className="izlog-opis">Overall strength rank · {ZVIJERI_RANGA[t]} · rank {t + 1} of {RANGOVI.length}</span>
+      </span>
+
+      <div className="izlog-kartica">
+        <div className="red razmak" style={{ alignItems: 'flex-end' }}>
+          <span className="stup" style={{ gap: 2 }}>
+            <span className="sporedno mali">Rank points</span>
+            <span className="izlog-broj">{bodoviRanga(u.bodovi)}</span>
+          </span>
+          {iduci && (
+            <span className="stup" style={{ gap: 2, alignItems: 'flex-end', textAlign: 'right' }}>
+              <span className="sporedno mali">{iduci.naziv} at</span>
+              <strong style={{ fontSize: 18, color: SJAJ_RANGA[iduci.rang] }}>{korak * 100}</strong>
+            </span>
+          )}
+        </div>
+        <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: SJAJ_RANGA[u.rang] }} /></div>
+        <span className="sporedno mali">
+          {iduci ? `${korak * 100 - bodoviRanga(u.bodovi)} points to ${iduci.naziv} (${Math.round(u.napredak * 100)}% of this step).` : 'The top of the top.'}
+          {dots ? ` DOTS ${Math.round(dots)}.` : ''}
+        </span>
+      </div>
+
+      <div className="izlog-kartica">
+        <div className="ljestvica-rangova">
+          {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
+        </div>
+        <div className="traka" aria-label={`${bodoviRanga(u.bodovi)} of ${NAJVISE_BODOVA * 100} points`}>
+          <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
+        </div>
+        <span className="sporedno mali">Each rank has three steps, 100 points each. Mythic III starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
+      </div>
+
+      {kategorije.length > 0 && (
+        <div className="izlog-kartica">
+          <span className="sporedno mali">Your overall rank is the average of these</span>
+          {kategorije.map(([naziv, info]) => (
+            <div key={naziv} className="izlog-red">
+              <RankIcon rang={info.rang} size={24} />
+              <span>{naziv}</span>
+              <span style={{ fontWeight: 600, color: SJAJ_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv} · {bodoviRanga(info.bodovi)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {sljedece && (
+        <div className="izlog-kartica">
+          <span className="oznaka" style={{ color: 'var(--sjaj)' }}>Fastest way up</span>
+          <span style={{ fontSize: 15 }}>{sljedece}</span>
+        </div>
+      )}
+    </Izlog>
   );
 }
 

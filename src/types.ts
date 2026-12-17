@@ -108,6 +108,8 @@ export interface Profil {
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
   /** Barbell weight for the plate calculator, kg. */
   sipka?: number;
+  /** Weekdays to train, 0 = Monday. The rest are rest days on Today. Empty: no fixed days; missing: not asked yet. */
+  daniTreninga?: number[];
   /** Own general warm-up, in place of the suggested one. */
   zagrijavanje?: string;
   /** Own joint mobility routine, one step per line, in place of the suggested one. */
@@ -197,8 +199,9 @@ export interface Trening {
   izPlana: boolean;
   /** Where it was done, when not at the main place. */
   mjesto?: Oprema;
-  /** 'trup' is the short core session at home: small XP, not a workout for the weekly goal. */
-  vrsta?: 'trup';
+  /** 'trup' is the short core session at home, 'oporavak' mobility or a walk on a rest day: small XP, not a workout
+   * for the weekly goal. */
+  vrsta?: 'trup' | 'oporavak';
   /** A note for this workout only. */
   biljeska?: string;
   /** Program week and phase this workout belongs to, for the header. */
@@ -251,7 +254,7 @@ export interface Test {
   vrijednost: number;
 }
 
-export type TipXp = 'trening' | 'dodatni' | 'zagrijavanje' | 'trup' | 'rekord' | 'tjedni_cilj' | 'mjerenje' | 'test';
+export type TipXp = 'trening' | 'dodatni' | 'zagrijavanje' | 'trup' | 'oporavak' | 'rekord' | 'tjedni_cilj' | 'mjerenje' | 'test';
 
 export interface XpDogadaj {
   id?: number;

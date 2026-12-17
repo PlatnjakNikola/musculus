@@ -696,6 +696,26 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.reload();
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(citat).toHaveCount(0);
+
+  // Training days are asked once; the other days are rest days with mobility, a walk, or the workout anyway.
+  const pitanje = page.locator('section', { has: page.getByText('Which days do you train?') });
+  await expect(pitanje).toBeVisible();
+  const danas = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][(new Date().getDay() + 6) % 7];
+  const cip = pitanje.getByRole('button', { name: danas, exact: true });
+  if ((await cip.getAttribute('aria-pressed')) === 'true') await cip.click();
+  await pitanje.getByRole('button', { name: 'Save days' }).click();
+  await expect(pitanje).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
+  expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain((new Date().getDay() + 6) % 7);
+  await page.getByRole('button', { name: /^Train anyway/ }).click();
+  await expect(page.locator('main h2').first()).toHaveText('Full body A');
+  await page.reload();
+  await page.getByRole('button', { name: /^Mobility/ }).click();
+  await page.waitForURL('**/trening');
+  await expect(page.locator('h1').first()).toHaveText('Cat-Cow');
+  const oporavak = (await tablica(page, 'treninzi')).at(-1)!;
+  expect(oporavak.vrsta).toBe('oporavak');
+  expect(oporavak.vjezbe.map((v: Red) => v.vjezbaId)).toContain('knee_to_wall_ankle_stretch');
 });
 
 test('bringing in your own plan: from the first questions, a guess fixed, a Hevy export with its history', async ({ page }) => {

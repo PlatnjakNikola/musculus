@@ -1,20 +1,13 @@
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { Ikona, type ImeIkone } from './Ikona';
 import { ZVIJERI_PUTEVI } from '../data/zivotinje';
 import { LIGE } from './LigaDijelovi';
+import { Grb, type Metal, type OpisGrba } from './Grb';
+import { Iskre } from './RankIcon';
 
-/** Light, base and dark metal for each league crest, lowest first. */
-const PALETA: [string, string, string][] = [
-  ['#F4CDA8', '#CD8550', '#6E3D1E'],
-  ['#F4F7FA', '#AEB9C7', '#4F5B6B'],
-  ['#FFF3B8', '#F2C230', '#7F5700'],
-  ['#DDFAFB', '#5CC8D2', '#0B5D64'],
-  ['#B8F5D6', '#2DBE7E', '#08573A'],
-  ['#E8E3FF', '#8B79FF', '#33238F']
-];
 
 export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
@@ -29,68 +22,49 @@ export function stanjeUMaloj(clanovi: { ime: string; xp: number; ja: boolean }[]
   return `+${clanovi[i - 1].xp - clanovi[i].xp + 1} XP passes ${clanovi[i - 1].ime}`;
 }
 
-export const bojaLige = (liga: number) => PALETA[Math.max(0, Math.min(5, liga))][1];
+export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(5, liga))].srednja;
+
+/** Each league's metal, lowest first: highlight, body, shadow, glow and the dark of the recess. */
+const METALI_LIGA: Metal[] = [
+  { svijetla: '#F4CDA8', srednja: '#CD8550', tamna: '#6E3D1E', sjaj: '#FF8A3D', dubina: '#2A1408' },
+  { svijetla: '#F8FAFC', srednja: '#AEB9C7', tamna: '#4F5B6B', sjaj: '#DCE8FF', dubina: '#141920' },
+  { svijetla: '#FFF3B8', srednja: '#F2C230', tamna: '#7F5700', sjaj: '#FFC53D', dubina: '#241600' },
+  { svijetla: '#DDFAFB', srednja: '#5CC8D2', tamna: '#0B5D64', sjaj: '#3CCBFF', dubina: '#031C25' },
+  { svijetla: '#C8F7DE', srednja: '#2DBE7E', tamna: '#08573A', sjaj: '#22E06B', dubina: '#02180C' },
+  { svijetla: '#EEE8FF', srednja: '#8B79FF', tamna: '#33238F', sjaj: '#B04BFF', dubina: '#12032A' }
+];
+export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(5, liga))].sjaj;
 
 /**
- * A league's crest: a metal shield with its animal as a black shape. Higher leagues grow wings, then a crown and gems, so the six
- * differ in shape as well as colour.
+ * Each league's crest has its own outline and grows more around it: Mouse is a plain round-topped shield, Rabbit a
+ * hexagon with blades, Fox a crest with ears and laurels, Wolf a sharp star with lightning and a gem, Bear wings, and
+ * Gorilla wings, a crown and flames.
  */
-export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean }) {
-  const id = useId().replace(/:/g, '');
-  const [svijetla, osnovna, tamna] = PALETA[liga];
-  const krila = liga >= 2;
-  const velikaKrila = liga >= 3;
-  const kruna = liga >= 4;
-  const dragulji = liga >= 5;
+const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
+  { oblik: 'M-46,-54 Q0,-74 46,-54 L46,8 C46,40 24,60 0,72 C-24,60 -46,40 -46,8 Z', mjerilo: 1.22 },
+  { oblik: 'M0,-70 L54,-40 L54,30 L0,74 L-54,30 L-54,-40 Z', siljci: [5, 86, 74, 12], mjerilo: 1.1 },
+  { oblik: 'M-50,-50 L-30,-72 L-14,-54 L14,-54 L30,-72 L50,-50 L50,6 C50,40 26,62 0,76 C-26,62 -50,40 -50,6 Z', siljci: [7, 92, 78, 11], lovor: 4, mjerilo: 1.04 },
+  { oblik: 'M0,-74 L22,-52 L56,-58 L46,-22 L58,10 L30,42 L0,78 L-30,42 L-58,10 L-46,-22 L-56,-58 L-22,-52 Z', siljci: [9, 98, 82, 9], lovor: 5, munje: true, mjerilo: 0.98 },
+  { oblik: 'M-56,-50 L-36,-64 L0,-56 L36,-64 L56,-50 L50,-20 L56,8 C50,42 26,64 0,80 C-26,64 -50,42 -56,8 L-50,-20 Z', siljci: [11, 98, 84, 8], perja: 4, krila: 1, mjerilo: 0.96 },
+  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [13, 102, 88, 7], perja: 5, krila: 3, kruna: true, plamen: true, mjerilo: 0.92 }
+];
+
+/**
+ * A league's crest: its own outline and metal, with the league's animal as a black shape on a bright face. From 40 px it
+ * glows and catches the light; with `sjaj` it floats, embers rise, and big ones sway in 3D.
+ */
+export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
+  const l = Math.max(0, Math.min(5, liga));
+  const m = METALI_LIGA[l];
+  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 3 ? { dragulj: l === 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
+  const [okrece, setOkrece] = useState(false);
   return (
-    <svg width={velicina} height={velicina} viewBox="0 0 120 120" aria-hidden="true" className={sjaj ? 'grb sjaj' : 'grb'}
-      style={{ flex: 'none', display: 'block', filter: zakljucan ? 'grayscale(1) opacity(.45)' : undefined, '--grb': osnovna } as CSSProperties}>
-      <defs>
-        <linearGradient id={`${id}m`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={svijetla} />
-          <stop offset=".45" stopColor={osnovna} />
-          <stop offset="1" stopColor={tamna} />
-        </linearGradient>
-        <linearGradient id={`${id}u`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={tamna} />
-          <stop offset="1" stopColor={osnovna} />
-        </linearGradient>
-        <linearGradient id={`${id}s`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff" stopOpacity="0" />
-          <stop offset=".5" stopColor="#fff" stopOpacity=".75" />
-          <stop offset="1" stopColor="#fff" stopOpacity="0" />
-        </linearGradient>
-        <clipPath id={`${id}c`}><path d="M60 14 92 26v26c0 22-14 38-32 46-18-8-32-24-32-46V26z" /></clipPath>
-      </defs>
-      {krila && (
-        <g fill={`url(#${id}m)`} stroke={tamna} strokeWidth="2" strokeLinejoin="round">
-          <path d={velikaKrila ? 'M30 34C14 30 4 40 3 56c6-5 12-6 19-5-8 4-12 10-12 18 6-5 12-6 18-5-5 4-7 9-6 15 5-4 10-6 15-6z' : 'M30 38C18 36 10 44 9 56c5-4 10-5 16-4-6 4-8 9-8 15 5-4 10-5 15-4z'} />
-          <path d={velikaKrila ? 'M90 34c16-4 26 6 27 22-6-5-12-6-19-5 8 4 12 10 12 18-6-5-12-6-18-5 5 4 7 9 6 15-5-4-10-6-15-6z' : 'M90 38c12-2 20 6 21 18-5-4-10-5-16-4 6 4 8 9 8 15-5-4-10-5-15-4z'} />
-        </g>
-      )}
-      {kruna && (
-        <path d="M40 22 36 6l12 8 12-12 12 12 12-8-4 16z" fill={dragulji ? '#F2C230' : `url(#${id}m)`} stroke={dragulji ? '#7F5700' : tamna} strokeWidth="2" strokeLinejoin="round" />
-      )}
-      {dragulji && (
-        <>
-          <circle cx="60" cy="7" r="3.2" fill="#FF6B7D" stroke="#7F5700" strokeWidth="1.2" />
-          <circle cx="37" cy="9" r="2.4" fill="#5CC8D2" stroke="#7F5700" strokeWidth="1.2" />
-          <circle cx="83" cy="9" r="2.4" fill="#5CC8D2" stroke="#7F5700" strokeWidth="1.2" />
-        </>
-      )}
-      <path d="M60 10 96 23v29c0 25-16 43-36 52-20-9-36-27-36-52V23z" fill={`url(#${id}u)`} stroke={tamna} strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M60 14 92 26v26c0 22-14 38-32 46-18-8-32-24-32-46V26z" fill={`url(#${id}m)`} />
-      <path d="M60 14 28 26v26c0 22 14 38 32 46z" fill="#fff" fillOpacity=".16" />
-      {liga >= 1 && <path d="M60 22 84 31v21c0 17-10 29-24 36-14-7-24-19-24-36V31z" fill="none" stroke={tamna} strokeOpacity=".45" strokeWidth="1.5" />}
-      <g clipPath={`url(#${id}c)`}>
-        <rect className="grb-odsjaj" x="-40" y="0" width="34" height="120" fill={`url(#${id}s)`} transform="skewX(-18)" />
-      </g>
-      {/* The animal as a plain black shape, pressed into the metal: a faint light edge under a dark fill. */}
-      <g transform="translate(34 33) scale(.1016)">
-        <path d={ZVIJERI_PUTEVI[liga]} fill="#fff" fillOpacity=".35" transform="translate(0 14)" />
-        <path d={ZVIJERI_PUTEVI[liga]} fill="#14100C" fillOpacity=".9" />
-      </g>
-    </svg>
+    <span aria-hidden="true" className={`grb rang-ikona${sjaj ? ' sjaj ziv' : ''}${sjaj && velicina >= 90 ? ' velika' : ''}${okrece ? ' vrti' : ''}${vrti ? ' klik' : ''}`}
+      style={{ width: velicina, height: velicina, '--grb': m.srednja, '--sjaj': m.sjaj, '--vel': `${velicina}px`, filter: zakljucan ? 'grayscale(1) opacity(.45)' : undefined } as CSSProperties}
+      onClick={vrti ? () => setOkrece(true) : undefined} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setOkrece(false); }}>
+      <Grb opis={opis} m={m} detalji={velicina >= 40} />
+      {sjaj && <Iskre razina={l + 1} />}
+    </span>
   );
 }
 

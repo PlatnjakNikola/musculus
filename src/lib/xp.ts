@@ -5,6 +5,7 @@ export const XP = {
   dodatni: 50,
   zagrijavanje: 20,
   trup: 20,
+  oporavak: 15,
   rekord: 50,
   maxRekorda: 3,
   tjedniCilj: 150,
@@ -57,6 +58,12 @@ export function xpZaTrening(u: UlazXp): StavkaXp[] {
 }
 
 /** The short core session at home: the core points once a day, inside the daily cap, nothing for the weekly goal. */
+/** Mobility or a walk on a rest day: a little, once a day. */
+export function xpZaOporavak(u: { imaSerija: boolean; vecDanas: number; oporavakVecDanas: boolean }): StavkaXp[] {
+  const xp = u.imaSerija && !u.oporavakVecDanas ? Math.min(XP.oporavak, Math.max(0, XP.dnevniMax - u.vecDanas)) : 0;
+  return xp > 0 ? [{ tip: 'oporavak', xp }] : [];
+}
+
 export function xpZaTrup(u: { imaTrup: boolean; vecDanas: number; trupVecDanas: boolean }): StavkaXp[] {
   const xp = u.imaTrup && !u.trupVecDanas ? Math.min(XP.trup, Math.max(0, XP.dnevniMax - u.vecDanas)) : 0;
   return xp > 0 ? [{ tip: 'trup', xp }] : [];

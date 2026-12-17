@@ -20,7 +20,7 @@ import { useRacun } from '../lib/racun';
 import type { Misic, RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
-  trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block',
+  trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block', oporavak: 'Recovery',
   rekord: 'New PR', tjedni_cilj: 'Weekly goal reached'
 };
 
@@ -101,8 +101,8 @@ export function Kraj() {
     // The steps of the workout, ticked off one by one at the top of the summary.
     const radne = p.serije.filter((s) => s.treningId === t.id && !s.zagrijavanje);
     const odradjene = new Set(radne.map((s) => s.vjezbaId));
-    const trup = t.vrsta !== 'trup' ? t.vjezbe.filter((x) => p.vjezbe.get(x.vjezbaId)?.kategorija === 'trup') : [];
-    const koraci: Korak[] = [
+    const trup = !t.vrsta ? t.vjezbe.filter((x) => p.vjezbe.get(x.vjezbaId)?.kategorija === 'trup') : [];
+    const koraci: Korak[] = t.vrsta === 'oporavak' ? [{ naziv: t.danNaziv, gotovo: radne.length > 0, detalj: mn(odradjene.size, 'exercise') }] : [
       { naziv: 'Warm-up', gotovo: t.zagrijavanje },
       { naziv: 'Joint mobility', gotovo: t.zglobovi },
       { naziv: t.vrsta === 'trup' ? 'Core' : 'Workout', gotovo: radne.length > 0, detalj: `${mn(odradjene.size, 'exercise')} · ${mn(radne.length, 'set')}` },

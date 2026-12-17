@@ -45,6 +45,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   red.push(`- Time: ${sat(pocetak)}${kraj ? ` to ${sat(kraj)} (${trajanje((kraj.getTime() - pocetak.getTime()) / 60000)})` : ''}`);
   if (t.tjedan || t.faza) red.push(`- Program: ${[t.tjedan && `week ${t.tjedan}`, t.faza].filter(Boolean).join(', ')}`);
   if (t.vrsta === 'trup') red.push('- Type: short core session at home');
+  if (t.vrsta === 'oporavak') red.push('- Type: rest-day recovery (mobility or a walk)');
   if (t.mjesto && t.mjesto !== p.profil.oprema) red.push(`- Place: ${MJESTO[t.mjesto]}`);
   red.push(`- Before: warm-up ${t.zagrijavanje ? 'yes' : 'no'}, joint mobility ${t.zglobovi ? 'yes' : 'no'}; stretching after: ${t.istezanje ? 'yes' : 'no'}`);
   if ((t.xp ?? 0) > 0) red.push(`- XP earned: ${t.xp}`);
