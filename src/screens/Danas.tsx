@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { azurirajProfil, odbijManjiSplit, zapocniTrening } from '../akcije';
+import { azurirajProfil, odbijManjiSplit, zapocniOporavak, zapocniTrening } from '../akcije';
+import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
-import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, MJESTA, misicVjezbe } from '../data/vjezbe';
 import { Sheet } from '../components/Sheet';
 import { SveSpremno } from '../components/SveSpremno';
 import { NAZIV_MISICA } from '../data/vjezbe';
@@ -87,6 +88,12 @@ export function Danas() {
     setMijenjaSplit(false);
   }
 
+  async function kreniSvoje(vjezbaId: string) {
+    setKrece(true);
+    await zapocniOporavak(vjezbaId);
+    navigate('/trening');
+  }
+
   async function kreni(idx: number | 'trup' | Oporavak | null) {
     setKrece(true);
     await zapocniTrening(idx, typeof idx === 'number' && drugdje ? mjesto : undefined);
@@ -158,7 +165,7 @@ export function Danas() {
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
       ) : danOdmora ? (
-        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }} />
+        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }} />
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
@@ -204,6 +211,7 @@ export function Danas() {
             ))}
           </ol>
           <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Start</button>
+          {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </section>
       ) : null}
 
@@ -335,9 +343,49 @@ export function Danas() {
 
 /** Today's workout is done: its score, what it was, the summary, and what comes next time. */
 /** A rest day: what's next, and three ways to spend it. */
-function DanOdmora({ kada, naziv, gotov, krece, onKreni, onIpak }: {
-  kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onIpak: () => void;
+/** Activities for a rest day, the common ones first; the rest of the library's cardio follows by name. */
+const AKTIVNOSTI = ['walking', 'incline_walk_treadmill', 'running', 'treadmill_running', 'cycling', 'stationary_bike', 'swimming', 'elliptical_trainer', 'rowing_machine', 'hiking', 'stair_climber'];
+
+/** Your own rest-day activity: search the cardio list, or any exercise in the library. */
+function SvojaAktivnost({ onOdaberi, onZatvori }: { onOdaberi: (vjezbaId: string) => void; onZatvori: () => void }) {
+  const { p } = useStanje();
+  const [trazi, setTrazi] = useState('');
+  const [sve, setSve] = useState(false);
+  const kardio = [...p.vjezbe.values()].filter((v) => misicVjezbe(v) === 'kardio' && v.tip === 'vrijeme')
+    .sort((a, b) => {
+      const [x, y] = [AKTIVNOSTI.indexOf(a.id), AKTIVNOSTI.indexOf(b.id)];
+      return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.naziv.localeCompare(b.naziv);
+    });
+  const upit = trazi.trim().toLowerCase();
+  const popis = upit ? kardio.filter((v) => v.naziv.toLowerCase().includes(upit)) : kardio;
+  if (sve) {
+    return <BiracVjezbe naslov="Your own activity" oprema={p.profil.oprema} iskoristene={[]} onOdaberi={(v) => onOdaberi(v.id)} onZatvori={() => setSve(false)} />;
+  }
+  return (
+    <Sheet naslov="Your own activity" onZatvori={onZatvori}>
+      <label className="polje"><span>Search</span>
+        <input type="text" enterKeyHint="search" value={trazi} placeholder="Treadmill, run, bike, swim…" onChange={(e) => setTrazi(e.target.value)} />
+      </label>
+      <ul className="popis" aria-label="Activities">
+        {popis.map((v) => (
+          <li key={v.id}>
+            <button type="button" className="popis-red" onClick={() => onOdaberi(v.id)}>
+              <span>{v.naziv}</span>
+              <Ikona ime="strelica" velicina={16} />
+            </button>
+          </li>
+        ))}
+        {popis.length === 0 && <li className="sporedno mali" style={{ padding: '10px 0' }}>Nothing by that name in cardio.</li>}
+      </ul>
+      <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => setSve(true)}>Any other exercise, or your own</button>
+    </Sheet>
+  );
+}
+
+function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
+  kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onSvoje: (vjezbaId: string) => void; onIpak: () => void;
 }) {
+  const [bira, setBira] = useState(false);
   const opcije: [Oporavak, string, string, 'zgib' | 'trcanje'][] = [
     ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'zgib'],
     ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
@@ -366,7 +414,16 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onIpak }: {
             <Ikona ime="strelica" velicina={16} />
           </button>
         ))}
+        <button type="button" className="opcija-odmora" disabled={krece} onClick={() => setBira(true)}>
+          <span className="opcija-ikona"><Ikona ime="plus" velicina={18} /></span>
+          <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
+            <strong>Something else</strong>
+            <span className="sporedno mali">Treadmill walk, a run, a bike ride, a swim, or any exercise.</span>
+          </span>
+          <Ikona ime="strelica" velicina={16} />
+        </button>
       </div>
+      {bira && <SvojaAktivnost onOdaberi={(id) => { setBira(false); onSvoje(id); }} onZatvori={() => setBira(false)} />}
       <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onIpak}>{naziv ? `Train anyway: ${naziv}` : 'Train anyway'}</button>
     </section>
   );

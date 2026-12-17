@@ -67,10 +67,19 @@ export function xpZaTrening(u: UlazXp): StavkaXp[] {
 }
 
 /** The short core session at home: the core points once a day, inside the daily cap, nothing for the weekly goal. */
-/** Mobility or a walk on a rest day: a little, once a day. */
-export function xpZaOporavak(u: { imaSerija: boolean; vecDanas: number; oporavakVecDanas: boolean }): StavkaXp[] {
-  const xp = u.imaSerija && !u.oporavakVecDanas ? Math.min(XP.oporavak, Math.max(0, XP.dnevniMax - u.vecDanas)) : 0;
-  return xp > 0 ? [{ tip: 'oporavak', xp }] : [];
+/**
+ * Something on a rest day: a little for moving at all, once a day, and the work in it like any workout (a walk or a
+ * run by its minutes; stretches count no work). Inside the daily cap.
+ */
+export function xpZaOporavak(u: { imaSerija: boolean; efektivneSerije?: number; vecDanas: number; oporavakVecDanas: boolean }): StavkaXp[] {
+  let preostalo = Math.max(0, XP.dnevniMax - u.vecDanas);
+  const stavke: StavkaXp[] = [];
+  const osnova = u.imaSerija && !u.oporavakVecDanas ? Math.min(XP.oporavak, preostalo) : 0;
+  if (osnova > 0) stavke.push({ tip: 'oporavak', xp: osnova });
+  preostalo -= osnova;
+  const rad = Math.min(preostalo, Math.round((u.efektivneSerije ?? 0) * XP.poSeriji));
+  if (rad > 0) stavke.push({ tip: 'rad', xp: rad });
+  return stavke;
 }
 
 export function xpZaTrup(u: { imaTrup: boolean; vecDanas: number; trupVecDanas: boolean }): StavkaXp[] {

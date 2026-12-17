@@ -1,5 +1,6 @@
 import { db } from './db';
 import { rekordiUTreningu } from './lib/analiza';
+import { misicVjezbe, VJEZBE } from './data/vjezbe';
 import { prosjekKilaze } from './lib/tijelo';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
@@ -168,6 +169,24 @@ export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<vo
  * Opens a workout, or returns the one already open, so a double tap never makes two.
  * A plan day can be done at the second place (same day, that place's equipment); 'trup' is the core session at home.
  */
+/**
+ * A rest day with an activity of your own: a walk on the treadmill, a run, a bike ride or anything from the library.
+ * Timed activities ask for 20 to 60 minutes, holds 30 to 60 seconds, anything else 3 sets of 8 to 12.
+ */
+export async function zapocniOporavak(vjezbaId: string): Promise<number> {
+  return db.transaction('rw', [db.treninzi, db.vlastiteVjezbe], async () => {
+    const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
+    if (otvoren) return otvoren.id!;
+    const v = VJEZBE.find((x) => x.id === vjezbaId) ?? (await db.vlastiteVjezbe.toArray()).find((x) => x.id === vjezbaId);
+    const kardio = !!v && v.tip === 'vrijeme' && misicVjezbe(v) === 'kardio';
+    const [serije, repMin, repMax] = kardio ? [1, 20 * 60, 60 * 60] : v?.tip === 'vrijeme' ? [2, 30, 60] : [3, 8, 12];
+    return (await db.treninzi.add({
+      datum: sad(), danNaziv: v?.naziv ?? 'Recovery', izPlana: false, vrsta: 'oporavak', vjezbe: [{ vjezbaId, serije, repMin, repMax }],
+      zagrijavanje: true, zglobovi: true, istezanje: false
+    })) as number;
+  });
+}
+
 export async function zapocniTrening(danIndex: number | 'trup' | Oporavak | null, mjesto?: Oprema): Promise<number> {
   return db.transaction('rw', [db.treninzi, db.plan, db.profil, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
@@ -274,6 +293,7 @@ export async function zavrsiTrening(id: number): Promise<void> {
     // The core session earns the core points once a day and never counts as one of the week's workouts.
     const stavke = radne.length === 0 ? [] : t.vrsta === 'oporavak' ? xpZaOporavak({
       imaSerija: true,
+      efektivneSerije: radTreninga(radne, [], p.vjezbe).efektivne,
       vecDanas,
       oporavakVecDanas: p.treninzi.some((x) => x.vrsta === 'oporavak' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
     }) : t.vrsta === 'trup' ? xpZaTrup({
