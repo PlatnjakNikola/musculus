@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { Ikona, type ImeIkone } from './Ikona';
+import { ZVIJERI_PUTEVI } from '../data/zivotinje';
 import { LIGE } from './LigaDijelovi';
 
 /** Light, base and dark metal for each league crest, lowest first. */
@@ -14,7 +15,6 @@ const PALETA: [string, string, string][] = [
   ['#B8F5D6', '#2DBE7E', '#08573A'],
   ['#E8E3FF', '#8B79FF', '#33238F']
 ];
-const ZVIJERI = ['🐭', '🐰', '🦊', '🐺', '🐻', '🦍'];
 
 export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
@@ -32,7 +32,7 @@ export function stanjeUMaloj(clanovi: { ime: string; xp: number; ja: boolean }[]
 export const bojaLige = (liga: number) => PALETA[Math.max(0, Math.min(5, liga))][1];
 
 /**
- * A league's crest: a metal shield with its animal. Higher leagues grow wings, then a crown and gems, so the six
+ * A league's crest: a metal shield with its animal as a black shape. Higher leagues grow wings, then a crown and gems, so the six
  * differ in shape as well as colour.
  */
 export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean }) {
@@ -85,7 +85,11 @@ export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false }
       <g clipPath={`url(#${id}c)`}>
         <rect className="grb-odsjaj" x="-40" y="0" width="34" height="120" fill={`url(#${id}s)`} transform="skewX(-18)" />
       </g>
-      <text x="60" y="68" textAnchor="middle" dominantBaseline="middle" fontSize="36">{ZVIJERI[liga]}</text>
+      {/* The animal as a plain black shape, pressed into the metal: a faint light edge under a dark fill. */}
+      <g transform="translate(34 33) scale(.1016)">
+        <path d={ZVIJERI_PUTEVI[liga]} fill="#fff" fillOpacity=".35" transform="translate(0 14)" />
+        <path d={ZVIJERI_PUTEVI[liga]} fill="#14100C" fillOpacity=".9" />
+      </g>
     </svg>
   );
 }

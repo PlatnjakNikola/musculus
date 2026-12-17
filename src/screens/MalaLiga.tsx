@@ -3,6 +3,8 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Ikona } from '../components/Ikona';
 import { Avatar, Motivacija, Odbrojavanje, Podij, redni, RedLige, type Natjecatelj } from '../components/LigaPrikaz';
 import { Natrag } from '../components/Natrag';
+import { RankIcon } from '../components/RankIcon';
+import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import {
   azurirajLigu, izbaciIzMaleLige, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
@@ -17,7 +19,7 @@ export default function MalaLiga() {
   const [liga, setLiga] = useState<Liga | null | undefined>(undefined);
   const [greska, setGreska] = useState<string | null>(null);
   const [verzija, setVerzija] = useState(0);
-  const [prikaz, setPrikaz] = useState<'xp' | 'dots'>('xp');
+  const [prikaz, setPrikaz] = useState<'xp' | 'dots' | 'stat'>('xp');
   const [potvrda, setPotvrda] = useState<number | 'izlaz' | null>(null);
   const [radi, setRadi] = useState(false);
 
@@ -97,7 +99,9 @@ export default function MalaLiga() {
           <div className="segmenti" role="tablist" aria-label="Compare by">
             <button type="button" role="tab" aria-selected={prikaz === 'xp'} onClick={() => setPrikaz('xp')}>This week</button>
             <button type="button" role="tab" aria-selected={prikaz === 'dots'} onClick={() => setPrikaz('dots')}>Strength</button>
+            <button type="button" role="tab" aria-selected={prikaz === 'stat'} onClick={() => setPrikaz('stat')}>Stats</button>
           </div>
+          {prikaz === 'stat' ? <Statistika clanovi={liga.clanovi} /> : (
           <section className="kartica" style={{ gap: 6 }}>
             <span className="sporedno mali">{prikaz === 'xp' ? 'XP this week. It starts over every Monday.' : 'DOTS: strength for bodyweight. People without bench, squat and deadlift results have none yet.'}</span>
             {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
@@ -117,6 +121,7 @@ export default function MalaLiga() {
               );
             })()}
           </section>
+          )}
           {!(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova={false} />}
           {potvrda === 'izlaz' ? (
             <div className="stup" style={{ gap: 8 }}>
@@ -180,5 +185,64 @@ function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
         <Ikona ime="podijeli" velicina={18} />{kopirano ? 'Link copied' : 'Share invite link'}
       </button>
     </section>
+  );
+}
+
+/** "Gold II" as a number to compare: rank first, then I to III. */
+function vrijednostRanga(rang: string | null): number {
+  if (!rang) return -1;
+  const [ime, stupanj] = rang.split(' ');
+  const i = RANGOVI.findIndex((r) => RANG_NAZIVI[r] === ime);
+  return i < 0 ? -1 : i * 3 + Math.max(0, ['I', 'II', 'III'].indexOf(stupanj));
+}
+
+/** Who is better at what: the leader in each category, then everyone side by side. */
+function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
+  const najbolji = <T,>(f: (c: ClanMale) => T | null, veci: (a: T, b: T) => boolean) =>
+    clanovi.reduce<ClanMale | null>((m, c) => (f(c) === null ? m : !m || veci(f(c) as T, f(m) as T) ? c : m), null);
+  const xp = najbolji((c) => c.xp, (a, b) => a > b);
+  const snaga = najbolji((c) => (c.dots === null ? null : Number(c.dots)), (a, b) => a > b);
+  const rang = najbolji((c) => (vrijednostRanga(c.rang) < 0 ? null : vrijednostRanga(c.rang)), (a, b) => a > b);
+  const vode: [string, ClanMale | null, string][] = [
+    ['Most XP this week', xp, xp ? `${xp.xp} XP` : ''],
+    ['Strongest', snaga, snaga?.dots != null ? `${Math.round(Number(snaga.dots))} DOTS` : ''],
+    ['Highest rank', rang, rang?.rang ?? '']
+  ];
+  return (
+    <>
+      <div className="stat-vode">
+        {vode.map(([naslov, c, vrijednost]) => (
+          <section key={naslov} className={`kartica stat-vodi${c?.ja ? ' ja' : ''}`}>
+            <span className="sporedno mali">{naslov}</span>
+            {c ? (
+              <>
+                <Avatar ime={c.ime} velicina={40} ja={c.ja} />
+                <strong style={{ fontSize: 14 }}>{c.ja ? 'You' : c.ime}</strong>
+                <span className="broj" style={{ fontSize: 14 }}>{vrijednost}</span>
+              </>
+            ) : <span className="sporedno mali">Nobody yet</span>}
+          </section>
+        ))}
+      </div>
+      <section className="kartica" style={{ gap: 4, padding: '12px 8px' }}>
+        <table className="stat-tablica">
+          <thead><tr><th scope="col">Name</th><th scope="col">XP</th><th scope="col">Rank</th><th scope="col">DOTS</th></tr></thead>
+          <tbody>
+            {clanovi.map((c, i) => {
+              const r = RANGOVI.find((x) => c.rang?.startsWith(RANG_NAZIVI[x]));
+              return (
+                <tr key={`${c.ime}-${i}`} className={c.ja ? 'ja' : undefined}>
+                  <th scope="row"><span className="red" style={{ gap: 8 }}><Avatar ime={c.ime} velicina={28} ja={c.ja} /><span className="stat-ime">{c.ime}</span></span></th>
+                  <td className={c === xp ? 'najbolje' : undefined}>{c.xp}</td>
+                  <td className={c === rang ? 'najbolje' : undefined}>{r ? <span className="red" style={{ gap: 4, justifyContent: 'flex-end' }}><RankIcon rang={r} size={18} />{c.rang!.split(' ')[1]}</span> : '–'}</td>
+                  <td className={c === snaga ? 'najbolje' : undefined}>{c.dots === null ? '–' : Math.round(Number(c.dots))}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <span className="sporedno mali" style={{ padding: '4px 8px 0' }}>XP is this week's. Rank and DOTS come from each person's best lifts, never their weights.</span>
+      </section>
+    </>
   );
 }

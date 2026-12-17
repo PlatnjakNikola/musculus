@@ -354,6 +354,7 @@ export function Postavke() {
           <li>A backup is a file you save yourself; whoever has that file can read it.</li>
           <li>Plans, exercise steps, ranks and standards are general guidance, not medical advice. Stop an exercise that hurts, and see a doctor or physiotherapist about pain or an injury.</li>
           <li>Videos open on YouTube and belong to their creators.</li>
+          <li>League animals: icons made by Delapouite, Lorc and others, available on <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Body map drawings: react-native-body-highlighter (MIT).</li>
         </ul>
       </section>
       <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse" · no account needed</p>

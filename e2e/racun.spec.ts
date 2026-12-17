@@ -422,6 +422,11 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByRole('heading', { name: 'Gym bros' })).toBeVisible();
     await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('260 XP');
     await expect(novi.getByText(/XP passes Ivan H\./)).toBeVisible();
+    // Stats: who leads what, side by side.
+    await novi.getByRole('tab', { name: 'Stats' }).click();
+    await expect(novi.locator('.stat-vodi', { hasText: 'Most XP this week' })).toContainText('Ivan H.');
+    await expect(novi.locator('.stat-tablica tr.ja')).toContainText('120');
+    await novi.getByRole('tab', { name: 'This week' }).click();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
     await novi.getByRole('button', { name: 'Leave league' }).click();
     await novi.getByRole('button', { name: 'Leave league' }).click();
