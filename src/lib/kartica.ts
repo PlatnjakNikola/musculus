@@ -1,4 +1,6 @@
-import { SJAJ_RANGA, slikaRanga } from '../components/RankIcon';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { RankSvg, SJAJ_RANGA } from '../components/RankIcon';
 import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
 
@@ -9,12 +11,12 @@ export interface PodaciKartice {
   detalj: string; // "Bench press 77.5 kg × 8"
 }
 
-function slika(src: string): Promise<HTMLImageElement> {
+function slika(svg: string): Promise<HTMLImageElement> {
   return new Promise((ok, greska) => {
     const img = new Image();
     img.onload = () => ok(img);
     img.onerror = () => greska(new Error('The rank emblem failed to load'));
-    img.src = src;
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
 
@@ -42,7 +44,9 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     sjaj.addColorStop(1, SJAJ_RANGA[k.rang] + '00');
     g.fillStyle = sjaj;
     g.beginPath(); g.arc(540, 820, 360, 0, Math.PI * 2); g.fill();
-    g.drawImage(await slika(slikaRanga(k.rang)), 260, 540, 560, 560);
+    const svg = renderToStaticMarkup(createElement(RankSvg, { rang: k.rang, detalji: true }))
+      .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="560" height="560"');
+    g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
     g.fillStyle = '#FF6A33';
     g.font = '700 260px "Space Grotesk", sans-serif';
