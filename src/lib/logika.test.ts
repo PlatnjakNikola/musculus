@@ -178,9 +178,36 @@ describe('progression', () => {
     const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 9, ocjena: 'lako' }, { kg: 75, ponavljanja: 9, ocjena: 'lako' }, { kg: 75, ponavljanja: 8 }]);
     expect(p.kg).toBe(77.5);
   });
-  it('hard and too few reps: same weight', () => {
-    const p = prijedlog(v('bench'), pv, [{ kg: 80, ponavljanja: 6, ocjena: 'tesko' }]);
+  it('hard and just under the range: same weight', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 80, ponavljanja: 7, ocjena: 'tesko' }]);
     expect(p).toMatchObject({ kg: 80, ponavljanja: 8 });
+  });
+  it('well below the range: about 4 % off per missing rep, down to a plate step', () => {
+    expect(prijedlog(v('bench'), pv, [{ kg: 80, ponavljanja: 6, ocjena: 'tesko' }])).toMatchObject({ kg: 72.5, ponavljanja: 8 });
+  });
+  it('three workouts at the same weight without a rep more: 10 % off', () => {
+    const s = (r: number) => [{ kg: 80, ponavljanja: r }, { kg: 80, ponavljanja: r - 1 }, { kg: 80, ponavljanja: r - 2 }];
+    const p = prijedlog(v('bench'), pv, s(9), { ranije: [s(9), s(10)] });
+    expect(p).toMatchObject({ kg: 72.5, ponavljanja: 12 });
+    // Still adding reps: no plateau.
+    expect(prijedlog(v('bench'), pv, s(10), { ranije: [s(9), s(8)] }).kg).toBe(80);
+  });
+  it('back after a break: 10 % lighter after three weeks, 20 % after six', () => {
+    const z = [{ kg: 80, ponavljanja: 10 }];
+    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 10 }).kg).toBe(80);
+    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 25 }).kg).toBe(72.5);
+    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 50 }).kg).toBe(65);
+  });
+  it('far past the top with reps to spare: a bigger jump', () => {
+    const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 14 }, { kg: 75, ponavljanja: 13 }, { kg: 75, ponavljanja: 12 }]);
+    expect(p.kg).toBe(80);
+  });
+  it('light dumbbells go up by 1 kg', () => {
+    const l = { ...pv, vjezbaId: 'lateralno', repMin: 12, repMax: 15 };
+    expect(prijedlog(v('lateralno'), l, [1, 2, 3].map(() => ({ kg: 8, ponavljanja: 15 }))).kg).toBe(9);
+  });
+  it('bodyweight reps far past the range suggest adding weight', () => {
+    expect(prijedlog(v('sklekovi'), { ...pv, vjezbaId: 'sklekovi' }, [{ ponavljanja: 20 }]).poruka).toContain('Add weight');
   });
   it('fewer sets than planned do not raise the weight', () => {
     expect(prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 12 }]).kg).toBe(75);

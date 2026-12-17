@@ -136,23 +136,31 @@ export function Trening() {
     };
   };
 
-  /** Working sets from the last finished workout that had this exercise. */
-  const prosli = useMemo(() => {
-    if (!pv) return [] as Serija[];
-    for (let i = p.treninzi.length - 1; i >= 0; i--) {
+  /** Working sets from the last three finished workouts that had this exercise, newest first. */
+  const prosliTreninzi = useMemo(() => {
+    const r: Serija[][] = [];
+    if (!pv) return r;
+    for (let i = p.treninzi.length - 1; i >= 0 && r.length < 3; i--) {
+      if (p.treninzi[i].id === t?.id) continue;
       const s = p.serije.filter((x) => x.treningId === p.treninzi[i].id && x.vjezbaId === pv.vjezbaId && !x.zagrijavanje);
-      if (s.length) return s.sort((a, b) => a.id! - b.id!);
+      if (s.length) r.push(s.sort((a, b) => a.id! - b.id!));
     }
-    return [];
-  }, [p.serije, p.treninzi, pv]);
+    return r;
+  }, [p.serije, p.treninzi, pv, t?.id]);
+  const prosli = prosliTreninzi[0] ?? [];
 
   const prosliNormalne = prosli.filter((s) => !s.drop);
+  // What the progression looks at besides last time: the two workouts before it (a plateau) and the gap since (a break).
+  const kontekstProgresije = useMemo(() => ({
+    ranije: prosliTreninzi.slice(1).map((ss) => ss.filter((s) => !s.drop)),
+    danaOdZadnjeg: prosli.length ? Math.floor((Date.now() - new Date(prosli[0].datum).getTime()) / 864e5) : undefined
+  }), [prosliTreninzi, prosli]);
   const prosliDrop = prosli.filter((s) => s.drop);
 
   // First time with this workout: none of its exercises was ever done before.
   const prviPut = !!t && t.vjezbe.length > 0 && !p.serije.some((s) => s.treningId !== t.id && t.vjezbe.some((x) => x.vjezbaId === s.vjezbaId));
   // Drop sets are lighter on purpose, so they never move the progression.
-  const savjet = v && pv ? prijedlog(v, pv, prosliNormalne) : null;
+  const savjet = v && pv ? prijedlog(v, pv, prosliNormalne, kontekstProgresije) : null;
   /** The suggestion for a new set: today's last working set, or the progression from last time. */
   const pocetniUnos = () => {
     const c = ciljReda(normalne.length);
