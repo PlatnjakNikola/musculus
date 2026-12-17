@@ -4,20 +4,20 @@ import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { PrijavaGumb } from './PrijavaGumb';
 import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
-import { BOJA_RANGA, RankIcon } from './RankIcon';
+import { BOJA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
 
 // Google's button and the account code load only after someone asks to sign in.
 
 // The ring around the emblem: one flat segment per rank, in the rank's own colour once the sweep reaches it.
-const BOJE = ['#CD8550', '#B9C3D0', '#F2C230', '#66CDD6', '#2DBE7E', '#8B79FF', '#E0384F'];
+const BOJE = RANGOVI.map((r) => SJAJ_RANGA[r]);
 const R = 76;
 const OPSEG = 2 * Math.PI * R;
 const RAZMAK = 8;
 const ODSJECAK = OPSEG / RANGOVI.length - RAZMAK;
 const ZADNJI = RANGOVI.length - 1;
-// The climb: a short pause, then one smooth sweep that starts gently and lands softly on Champion.
+// The climb: a short pause, then one smooth sweep that starts gently and lands softly on Mythic.
 const KASNI = 500;
-const TRAJANJE = 5000;
+const TRAJANJE = 6000;
 // Ease-in-out on a sine: gentle at both ends without rushing the middle ranks.
 const glatko = (x: number) => (1 - Math.cos(Math.PI * x)) / 2;
 // How much of a segment the turn of the medal takes; it starts the moment the sweep hits the end of a segment.
@@ -71,7 +71,7 @@ function stanje(p: number) {
 
 /**
  * The very first screen, in the app's paper, ink and ember: what the name means, a big emblem climbing the seven
- * ranks inside a ring, and the line that stays with you. Without motion (reduced motion) it opens on Champion.
+ * ranks inside a ring, and the line that stays with you. Without motion (reduced motion) it opens on Mythic.
  */
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {
   const mirno = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -281,7 +281,7 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       </h1>
       <p className="dd-punch">We checked.<svg viewBox="0 0 150 14" aria-hidden="true"><path d="M3 9c28-5 62-7 96-5 14 1 31 2 48 4" /></svg></p>
 
-      <p className="dd-opis">Log every set and climb from Bronze to Champion, scored fairly for your bodyweight, sex and age.</p>
+      <p className="dd-opis">Log every set and climb from Bronze to Mythic, scored fairly for your bodyweight, sex and age.</p>
 
       <div className="dd-dno">
         <button type="button" className="dd-start" onClick={onStart}>

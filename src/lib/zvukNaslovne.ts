@@ -1,7 +1,7 @@
 /**
  * Sound for the rank climb on the first screen, made in the browser (no sound files): a soft charging sound that rises
  * while a segment fills, and a hit when it reaches the end: a low thump, a short crack and the ring of the medal.
- * The last hit, on Champion, is bigger and ends on a bright chord. Browsers only play sound once the page has been
+ * The last hit, on Mythic, is bigger and ends on a bright chord. Browsers only play sound once the page has been
  * tapped, so until then this stays silent.
  */
 export interface ZvukPenjanja {
@@ -121,7 +121,7 @@ export function napraviZvukPenjanja(): ZvukPenjanja | null {
       sinus(t + 0.005, zvono, zvono, zadnji ? 0.9 : 0.45, 0.07);
       sinus(t + 0.005, zvono * 2.76, zvono * 2.76, zadnji ? 0.5 : 0.25, 0.03);
       if (zadnji) {
-        // Champion: a bright chord rising out of the hit.
+        // Mythic: a bright chord rising out of the hit.
         [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => sinus(t + 0.1 + i * 0.06, f, f, 1.8, 0.07, 0.03));
       }
     },

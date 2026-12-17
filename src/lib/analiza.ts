@@ -1,5 +1,5 @@
 import type { Profil, RangKategorija, Serija, Standard, Vjezba } from '../types';
-import { bodoviZaStandard, dots, potrebnoZaBodove, procjena1RM, rangIzBodova, type RangInfo } from './rang';
+import { bodoviZaStandard, dots, NAJVISE_BODOVA, potrebnoZaBodove, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { dob } from './vrijeme';
 
 export const RANG_KATEGORIJE: RangKategorija[] = ['noge', 'kuk', 'potisak', 'iznad', 'vuca', 'trup'];
@@ -89,7 +89,7 @@ export function rangoviKategorija(
   return r;
 }
 
-/** Average of the groups that have a result. Needs at least three, so one strong plank can't make you Champion. */
+/** Average of the groups that have a result. Needs at least three, so one strong plank can't make you Mythic. */
 export function ukupniRang(kategorije: Partial<Record<RangKategorija, RangKategorije>>): RangInfo | null {
   const vrijednosti = Object.values(kategorije).filter(Boolean) as RangKategorije[];
   if (vrijednosti.length < 3) return null;
@@ -116,7 +116,7 @@ export function kolikoFali(
 ): { cilj: string; tekst: string } | null {
   if (!v.standard) return null;
   const ciljBodovi = Math.floor(rk.info.bodovi) + 1;
-  if (ciljBodovi >= 21) return null;
+  if (ciljBodovi >= NAJVISE_BODOVA) return null;
   const cilj = rangIzBodova(ciljBodovi).naziv;
   const potrebno = potrebnoZaBodove(v.standard, ciljBodovi, profil.spol, kilaza, dob(profil.godinaRodjenja));
   if (potrebno === null) return null;

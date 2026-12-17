@@ -189,7 +189,7 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
   );
 }
 
-const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--champion)'];
+const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--mythic)'];
 
 function IshodTjedna({ ishod, tjedan, slavi }: { ishod: NonNullable<MojaLiga['ishod']>; tjedan: string; slavi: boolean }) {
   const mjesto = `${redni(ishod.mjesto)} of ${ishod.od}`;

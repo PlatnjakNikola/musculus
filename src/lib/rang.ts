@@ -1,6 +1,6 @@
 import type { Spol, Standard } from '../types';
 
-export const RANGOVI = ['bronze', 'silver', 'gold', 'platinum', 'emerald', 'diamond', 'champion'] as const;
+export const RANGOVI = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'emerald', 'master', 'legend', 'mythic'] as const;
 export type Rang = (typeof RANGOVI)[number];
 
 export const RANG_NAZIVI: Record<Rang, string> = {
@@ -8,9 +8,11 @@ export const RANG_NAZIVI: Record<Rang, string> = {
   silver: 'Silver',
   gold: 'Gold',
   platinum: 'Platinum',
-  emerald: 'Emerald',
   diamond: 'Diamond',
-  champion: 'Champion'
+  emerald: 'Emerald',
+  master: 'Master',
+  legend: 'Legend',
+  mythic: 'Mythic'
 };
 
 const STUPNJEVI = ['I', 'II', 'III'];
@@ -19,7 +21,8 @@ const STUPNJEVI = ['I', 'II', 'III'];
 export const RELATIVNI: Standard[] = ['bench', 'squat', 'deadlift', 'ohp', 'row'];
 
 /**
- * Entry thresholds for Silver, Gold, Platinum, Emerald, Diamond and Champion.
+ * Entry thresholds for Silver, Gold, Platinum, Diamond, Emerald and Master; Legend and Mythic continue the last step
+ * (see `doMitskog`).
  * Bronze starts at zero. Ratios are estimated 1RM divided by bodyweight,
  * pull-ups are reps, plank is seconds. Calibrated from public standards
  * (Jeff Nippard, Strength Level); treat as a starting point.
@@ -59,10 +62,24 @@ export function dobniKoeficijent(dob: number): number {
 }
 
 /**
- * Continuous score from 0 to just under 21.
+ * Threshold lists are written for Silver to Master (six values). Legend and Mythic, the two rarest ranks, continue the
+ * last step twice, so every standard (lifts, muscles, cardio) reaches them the same way.
+ */
+export function doMitskog(pragovi: number[]): number[] {
+  if (pragovi.length !== 6) return pragovi;
+  const korak = pragovi[5] - pragovi[4];
+  return [...pragovi, pragovi[5] + korak, pragovi[5] + 2 * korak];
+}
+
+/** Highest score: nine ranks of three steps, just under 27. */
+export const NAJVISE_BODOVA = RANGOVI.length * 3;
+
+/**
+ * Continuous score from 0 to just under 27.
  * Every 3 points is one rank, every point one step (I, II, III).
  */
-export function bodovi(vrijednost: number, pragovi: number[]): number {
+export function bodovi(vrijednost: number, pragoviSest: number[]): number {
+  const pragovi = doMitskog(pragoviSest);
   if (!(vrijednost > 0)) return 0;
   if (vrijednost < pragovi[0]) return (3 * vrijednost) / pragovi[0];
   for (let i = 0; i < pragovi.length - 1; i++) {
@@ -71,12 +88,13 @@ export function bodovi(vrijednost: number, pragovi: number[]): number {
     }
   }
   const vrh = pragovi[pragovi.length - 1];
-  // Champion II at +5 %, Champion III at +10 % above the Champion threshold.
-  return 18 + Math.min(2.999, (vrijednost - vrh) / (vrh * 0.05));
+  // Mythic II at +5 %, Mythic III at +10 % above the Mythic threshold.
+  return 3 * pragovi.length + Math.min(2.999, (vrijednost - vrh) / (vrh * 0.05));
 }
 
 /** Inverse of `bodovi`: the value needed to reach a given score. */
-export function vrijednostZaBodove(b: number, pragovi: number[]): number {
+export function vrijednostZaBodove(b: number, pragoviSest: number[]): number {
+  const pragovi = doMitskog(pragoviSest);
   if (b <= 0) return 0;
   if (b < 3) return (b / 3) * pragovi[0];
   const i = Math.floor(b / 3) - 1;
@@ -85,7 +103,7 @@ export function vrijednostZaBodove(b: number, pragovi: number[]): number {
     return pragovi[i] + (ostatak / 3) * (pragovi[i + 1] - pragovi[i]);
   }
   const vrh = pragovi[pragovi.length - 1];
-  return vrh + (b - 18) * vrh * 0.05;
+  return vrh + (b - 3 * pragovi.length) * vrh * 0.05;
 }
 
 export interface RangInfo {
@@ -98,8 +116,8 @@ export interface RangInfo {
 }
 
 export function rangIzBodova(b: number): RangInfo {
-  const ogranicen = Math.max(0, Math.min(20.999, b));
-  const idx = Math.min(6, Math.floor(ogranicen / 3));
+  const ogranicen = Math.max(0, Math.min(NAJVISE_BODOVA - 0.001, b));
+  const idx = Math.min(RANGOVI.length - 1, Math.floor(ogranicen / 3));
   const stupanj = Math.min(2, Math.floor(ogranicen - idx * 3));
   const rang = RANGOVI[idx];
   return {

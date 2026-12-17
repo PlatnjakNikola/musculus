@@ -34,7 +34,7 @@ function Misici() {
   );
 }
 
-/** Every muscle ranked Bronze to Champion from its best set, coloured on the body, with what earned it. */
+/** Every muscle ranked Bronze to Mythic from its best set, coloured on the body, with what earned it. */
 function RangoviMisica() {
   const { p, pr } = useStanje();
   const rangovi = useMemo(() => rangoviMisica(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
