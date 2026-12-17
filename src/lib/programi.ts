@@ -73,6 +73,16 @@ const BBB = (izbor: string[]) => s(izbor, 5, 10, 10, { posto: 45 });
 
 export const PROGRAMI: Program[] = [
   {
+    id: 'sogi', naziv: 'Šogi workout', razina: 'Intermediate', cilj: 'Muscle', oprema: 'teretana', daniTjedno: 4,
+    opis: 'Upper and lower twice a week. A heavy bench, row, squat or deadlift first, then machines and cables, with side delts every day.',
+    dani: [
+      { naziv: 'Upper A', vjezbe: [s(['propadanja', 'triceps_dip', 'seated_dip_machine'], 2, 8, 12, { amrap: true }), s('bench', 3, 8), s('veslanje_sipka', 3, 8), s('bucice_kosa', 3, 10), s('lat_pull', 3, 12), s('lateralno_kabel', 3, 15), s(['ez_bar_curl', 'biceps'], 4, 12), s(['v_bar_pushdown', 'triceps_kabel'], 3, 12), s(['letenje_sprava', 'letenje_kabel'], 1, 15, 15, { amrap: true })] },
+      { naziv: 'Lower A', vjezbe: [s('cucanj', 3, 8), s('leg_press', 2, 12), s(['lying_leg_curl', 'pregib_nogu'], 3, 12), s('list', 3, 15), s(['podizanje_nogu', 'podizanje_koljena'], 3, 15), s('lateralno_kabel', 3, 15), s('cekic', 3, 12), s('triceps_iznad', 3, 12)] },
+      { naziv: 'Upper B', vjezbe: [s(['zgibovi', 'lat_pull'], 3, 12), s('bench_kosi', 3, 8), s('veslanje_kabel', 3, 12), s(['letenje_sprava', 'letenje_kabel'], 3, 15), s(['reverse_pec_deck', 'obrnuto_razvlacenje'], 3, 15), s('lateralno', 3, 15), s('biceps_kosa', 3, 10), s('triceps_iznad_kabel', 3, 12)] },
+      { naziv: 'Lower B', vjezbe: [s('mrtvo', 3, 6), s(['bulgarian_split_squat_dumbbell', 'iskorak_bucice', 'step_up'], 3, 10), s(['lying_leg_curl', 'pregib_nogu'], 3, 12), s('lateralno', 3, 12), s('straight_arm_pulldown', 3, 12), s('list_sjedeci', 3, 15), s('cable_crunch', 3, 12)] }
+    ]
+  },
+  {
     id: 'stronglifts', naziv: 'StrongLifts 5×5', autor: 'Mehdi Hadim', razina: 'Beginner', cilj: 'Strength', oprema: 'teretana', daniTjedno: 3,
     opis: 'Two alternating barbell workouts, five sets of five. Add weight every session you hit all 25 reps.',
     dani: [
