@@ -1,6 +1,7 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useState, type CSSProperties, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { ZVIJERI_RANGOVA } from '../data/zivotinje';
-import type { Rang } from '../lib/rang';
+import { RANG_NAZIVI, type Rang } from '../lib/rang';
 
 interface Metal { svijetla: string; srednja: string; tamna: string; sjaj: string; dubina: string }
 
@@ -19,6 +20,7 @@ const METALI: Record<Rang, Metal> = {
 const ZLATO: Metal = METALI.legend;
 const RED: Rang[] = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'emerald', 'master', 'legend', 'mythic'];
 const STUPNJEVI = ['I', 'II', 'III'];
+const ZVIJERI = ['Rat', 'Cobra', 'Lynx', 'Wolf', 'Eagle', 'Bear', 'Gorilla', 'Lion', 'Dragon'];
 
 /** The colour each rank glows in. */
 export const SJAJ_RANGA = Object.fromEntries(RED.map((r) => [r, METALI[r].sjaj])) as Record<Rang, string>;
@@ -232,26 +234,76 @@ const CESTICE: [number, number][] = [[22, 70], [74, 64], [42, 84], [84, 46], [14
 
 /**
  * A rank emblem. From 40 px up it is alive: a glow that follows its outline breathes, light sweeps across the shield,
- * embers rise and sparks flash (more up the ranks), Legend and Mythic burn, and big ones sway in 3D and spin when tapped.
+ * embers rise and sparks flash (more up the ranks), Legend and Mythic burn, and big ones sway in 3D.
+ * Tapping one anywhere opens it big (`klik`: 'prikaz', the default); 'vrti' spins it in place instead, a function
+ * replaces both, and false leaves it still.
  */
-export function RankIcon({ rang, size = 48, stupanj, ziv }: { rang: Rang; size?: number; stupanj?: number; ziv?: boolean }) {
+export function RankIcon({ rang, size = 48, stupanj, ziv, klik = 'prikaz', odabran }: {
+  rang: Rang; size?: number; stupanj?: number; ziv?: boolean; klik?: 'prikaz' | 'vrti' | false | (() => void); odabran?: boolean;
+}) {
   const t = RED.indexOf(rang);
   const animirano = ziv ?? size >= 40;
   const veliko = animirano && size >= 90;
   const [vrti, setVrti] = useState(false);
+  const [otvoren, setOtvoren] = useState(false);
   const cestica = animirano ? Math.min(CESTICE.length, 2 + t) : 0;
+  const naKlik = klik === false ? undefined : (e: MouseEvent) => {
+    // Inside a link or a row, the emblem's tap is its own.
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof klik === 'function') klik();
+    else if (klik === 'vrti') setVrti(true);
+    else setOtvoren(true);
+  };
   return (
-    <span aria-hidden="true" className={`rang-ikona${animirano ? ' ziv' : ''}${veliko ? ' velika' : ''}${vrti ? ' vrti' : ''}`}
-      style={{ width: size, height: size, '--sjaj': METALI[rang].sjaj, '--vel': `${size}px` } as CSSProperties}
-      onClick={veliko ? () => setVrti(true) : undefined} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setVrti(false); }}>
-      <RankSvg rang={rang} stupanj={size >= 40 ? stupanj : undefined} detalji={size >= 40} />
-      {Array.from({ length: cestica }, (_, i) => (
-        <span key={i} className="ri-cestica" style={{ left: `${CESTICE[i][0]}%`, top: `${CESTICE[i][1]}%`, animationDelay: `${((i * 0.41) % 3).toFixed(2)}s`, animationDuration: `${(2.6 + (i % 3) * 0.5).toFixed(1)}s` }} />
-      ))}
-      {animirano && [[14, 22, 0], [80, 28, 1.1], [74, 70, 2]].slice(0, 1 + Math.floor(t / 3)).map(([x, y, d], i) => (
-        <span key={`i${i}`} className="ri-iskra" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
-      ))}
-    </span>
+    <>
+      <span aria-hidden="true" className={`rang-ikona${animirano ? ' ziv' : ''}${veliko ? ' velika' : ''}${vrti ? ' vrti' : ''}${naKlik ? ' klik' : ''}${odabran ? ' odabran' : ''}`}
+        style={{ width: size, height: size, '--sjaj': METALI[rang].sjaj, '--vel': `${size}px` } as CSSProperties}
+        onClick={naKlik} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setVrti(false); }}>
+        <RankSvg rang={rang} stupanj={size >= 40 ? stupanj : undefined} detalji={size >= 40} />
+        {Array.from({ length: cestica }, (_, i) => (
+          <span key={i} className="ri-cestica" style={{ left: `${CESTICE[i][0]}%`, top: `${CESTICE[i][1]}%`, animationDelay: `${((i * 0.41) % 3).toFixed(2)}s`, animationDuration: `${(2.6 + (i % 3) * 0.5).toFixed(1)}s` }} />
+        ))}
+        {animirano && [[14, 22, 0], [80, 28, 1.1], [74, 70, 2]].slice(0, 1 + Math.floor(t / 3)).map(([x, y, d], i) => (
+          <span key={`i${i}`} className="ri-iskra" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
+        ))}
+      </span>
+      {otvoren && <PrikazRanga rang={rang} stupanj={stupanj} onZatvori={() => setOtvoren(false)} />}
+    </>
+  );
+}
+
+/**
+ * A rank up close: the emblem spins in big, with its name and its place among the nine. Tap the emblem to spin it,
+ * tap another rank below to look at that one, tap anywhere else to close.
+ */
+function PrikazRanga({ rang, stupanj, onZatvori }: { rang: Rang; stupanj?: number; onZatvori: () => void }) {
+  const [prikazan, setPrikazan] = useState(rang);
+  const t = RED.indexOf(prikazan);
+  useEffect(() => {
+    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape') onZatvori(); };
+    window.addEventListener('keydown', tipka);
+    return () => window.removeEventListener('keydown', tipka);
+  }, [onZatvori]);
+  const svoj = prikazan === rang;
+  return createPortal(
+    // Events from a portal still bubble through the emblem's parents (a link, a row), so they stop here.
+    <div className="prikaz-ranga" role="dialog" aria-modal="true" aria-label={`${RANG_NAZIVI[prikazan]} rank`}
+      style={{ '--sjaj': METALI[prikazan].sjaj } as CSSProperties}
+      onClick={(e) => { e.stopPropagation(); e.preventDefault(); onZatvori(); }}>
+      <div className="pr-grb" key={prikazan} onClick={(e) => e.stopPropagation()}>
+        <RankIcon rang={prikazan} size={220} stupanj={svoj ? stupanj : undefined} klik="vrti" ziv />
+      </div>
+      <h2 className="pr-ime">{RANG_NAZIVI[prikazan]}{svoj && stupanj !== undefined ? ` ${STUPNJEVI[stupanj]}` : ''}</h2>
+      <span className="pr-opis">{ZVIJERI[t]} · rank {t + 1} of {RED.length}{svoj ? '' : ` · yours is ${RANG_NAZIVI[rang]}`}</span>
+      <div className="pr-ljestvica" onClick={(e) => e.stopPropagation()}>
+        {RED.map((r) => (
+          <RankIcon key={r} rang={r} size={32} klik={() => setPrikazan(r)} odabran={r === prikazan} />
+        ))}
+      </div>
+      <span className="pr-zatvori">Tap the emblem to spin it · tap anywhere to close</span>
+    </div>,
+    document.body
   );
 }
 
