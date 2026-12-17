@@ -45,3 +45,5 @@
 ## Karta mišića: lijevo i desno (15. 12. 2026.)
 - Greška: mišić sam birao po indeksu puta, a izvor ima drugačiji redoslijed puteva lijevo i desno, pa su leđa bila različito obojena.
 - Pravilo: simetrično tijelo crtaj iz jedne strane i zrcali je (jedan izvor istine). Kad mapiraš crtež na podatke, pogledaj obje strane na slici, ne samo jednu.
+- Kad Nikola pošalje referentnu sliku (npr. ChatGPT dizajn), provjeri za što je: "lige" i "rangovi" su dvije različite stvari u appu. ChatGPT slika sa štitovima bila je za lige, a ja sam je primijenio na rangove.
+- Interakciju (npr. tap za uvećanje) stavi samo tamo gdje je tražena. "Stisnut na rang" je značilo overall rang na Progressu i grb lige, ne svaku ikonu.

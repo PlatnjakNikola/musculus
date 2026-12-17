@@ -342,4 +342,7 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Otkrivanje ranga (`OtkrivanjeRanga.tsx`): mrak, sjena, energija, bljesak, ime. Isto za promociju u ligi
 - [x] Sažetak treninga: "Muscles ranked up" (samo novi rang, ne svaki korak)
 - [x] Šogi workout u biblioteci programa (4 dana upper/lower)
-- [ ] Dani treninga i odmora na Today: odmor, mobility, šetnja (sljedeće)
+- [x] Ikone rangova i grbovi liga u vektoru (`Grb.tsx`): svaki ima svoj oblik, oštrice, lovor, krila, krunu, plamen; lige imaju crnu životinju na svijetlom licu
+- [x] Samo overall rang (Progress) i grb lige (League) se otvaraju izbliza (`Izlog.tsx`): bodovi ranga, sljedeći korak, 9 rangova, kategorije; liga: mjesto, XP, ponedjeljak, 6 liga
+- [x] Dani treninga i odmora: pitanje na Today ili Settings; dan odmora s mobility (12 min, za koljena), šetnjom ili treningom ipak; oporavak daje 15 XP i ne broji se kao trening
+- Video za vježbe: ne radimo (Nikola, 17. 12.)
