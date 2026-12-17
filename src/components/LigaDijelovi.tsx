@@ -4,7 +4,7 @@ import { BOJA_RANGA, RankIcon } from './RankIcon';
 /** The six leagues, lowest first. The same names the server counts with (liga 0 to 5). */
 export const LIGE = [
   ['Mouse', 'var(--bronze)'], ['Rabbit', 'var(--silver)'], ['Fox', 'var(--gold)'],
-  ['Wolf', 'var(--platinum)'], ['Bear', 'var(--emerald)'], ['Gorilla', 'var(--diamond)']
+  ['Wolf', 'var(--platinum)'], ['Bear', 'var(--emerald)'], ['Gorilla', 'var(--master)']
 ] as const;
 
 /** Your DOTS score, from this phone, then what DOTS is (after the ladder, when signed in). */

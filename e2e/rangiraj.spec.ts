@@ -233,6 +233,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     }
     await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
     await doSazetka(page);
+    await expect.soft(page.getByText(/^Muscles? ranked up/), 'the summary lists the muscles that got a rank').toBeVisible();
     // With a workout to lose, sign-in is offered once; "Not now" is remembered.
     const ponuda = page.getByText('Keep your workouts safe and join the league');
     await expect(ponuda).toBeVisible();

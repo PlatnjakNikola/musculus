@@ -125,11 +125,18 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
   return (
     <>
       <section className={`liga-hero${slavi ? ' slavi' : ''}`} style={{ '--liga': bojaLige(liga.liga) } as CSSProperties} role={slavi ? 'status' : undefined}>
+        {slavi && <span className="or-zatamni" aria-hidden="true" />}
+        {slavi && Array.from({ length: 12 }, (_, i) => {
+          const kut = (i / 12) * Math.PI * 2;
+          const d = 110 + (i % 3) * 18;
+          return <span key={`e${i}`} className="or-energija" aria-hidden="true" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.25 + (i % 4) * 0.12).toFixed(2)}s` } as CSSProperties} />;
+        })}
         {slavi && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
           const kut = (i / 18) * Math.PI * 2;
-          return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${0.45 + (i % 5) * 0.06}s` } as CSSProperties} />;
+          return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <GrbLige liga={liga.liga} velicina={116} sjaj />
+        {slavi && <span className="or-bljesak" aria-hidden="true" />}
         {slavi && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {slavi ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">{naziv} League</span>}
         {ja ? <span className="liga-hero-mjesto">{redni(ja.mjesto)} <small>of {n}</small></span> : <span className="liga-hero-mjesto">{liga.xp} <small>XP</small></span>}

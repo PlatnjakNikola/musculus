@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
-import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
+import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
+import { OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { Ucitavanje } from '../components/Ucitavanje';
-import { KATEGORIJE_NAZIVI } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
 import { br, mn, opisSerije, trajanje } from '../lib/format';
 import type { PodaciKartice } from '../lib/kartica';
+import { rangoviMisica } from '../lib/misicniRang';
 import type { RangInfo } from '../lib/rang';
 import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
-import type { RangKategorija } from '../types';
+import type { Misic, RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
   trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block',
@@ -24,6 +26,15 @@ const OPIS_XP: Record<string, string> = {
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
 interface Korak { naziv: string; gotovo: boolean; detalj?: string }
+
+/**
+ * The rank the full-screen reveal shows: overall first, then the best category, then a muscle that reached a new rank
+ * (a first rank for a muscle doesn't count, it comes with almost every new exercise).
+ */
+function glavni(z: { ukupniPomak: Pomak | null; pomaci: Pomak[]; misici: Pomak[] }): Pomak | undefined {
+  const najbolji = (l: Pomak[]) => [...l].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
+  return z.ukupniPomak ?? najbolji(z.pomaci) ?? najbolji(z.misici.filter((m) => m.prije));
+}
 
 /** Seconds between two steps of the checklist ticking off. */
 const KORAK_S = 0.22;
@@ -77,6 +88,16 @@ export function Kraj() {
     const uPrije = ukupniRang(kPrije);
     const uPoslije = ukupniRang(kPoslije);
     const ukupniPomak = uPoslije && (!uPrije || Math.floor(uPoslije.bodovi) > Math.floor(uPrije.bodovi)) ? ({ naziv: 'Overall rank', prije: uPrije, poslije: uPoslije } as Pomak) : null;
+    // Muscles count a new rank (Silver to Gold), not every step inside one, or the list would fill after each workout.
+    const mPrije = rangoviMisica(prije, p.vjezbe, p.profil, pr.kilaza, pocetak);
+    const mPoslije = rangoviMisica(poslije, p.vjezbe, p.profil, pr.kilaza, kraj);
+    const misici: Pomak[] = [];
+    for (const m of Object.keys(mPoslije) as Misic[]) {
+      const a = mPrije[m]?.info ?? null;
+      const b = mPoslije[m]!.info;
+      if (!a || b.rang !== a.rang && b.bodovi > a.bodovi) misici.push({ naziv: NAZIV_MISICA[m], prije: a, poslije: b });
+    }
+    misici.sort((x, y) => y.poslije.bodovi - x.poslije.bodovi);
     // The steps of the workout, ticked off one by one at the top of the summary.
     const radne = p.serije.filter((s) => s.treningId === t.id && !s.zagrijavanje);
     const odradjene = new Set(radne.map((s) => s.vjezbaId));
@@ -92,6 +113,7 @@ export function Kraj() {
       rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
       pomaci,
       ukupniPomak,
+      misici,
       kPoslije,
       xp: p.xp.filter((x) => x.treningId === t.id),
       znacke: p.znacke.filter((z) => z.treningId === t.id),
@@ -105,7 +127,7 @@ export function Kraj() {
   const pomak = 0.3 + (izracun?.koraci.length ?? 0) * KORAK_S;
   const brojGotovih = izracun?.koraci.filter((k) => k.gotovo).length ?? 0;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
-  const naSazetku = !overlay || !izracun || !(izracun.ukupniPomak || izracun.pomaci.length);
+  const naSazetku = !overlay || !izracun || !glavni(izracun);
   const [brojXp, xpGotov] = useBrojac(naSazetku && znackaRedni >= (izracun?.znacke.length ?? 0) ? ukupnoXp : 0, pomak * 1000 + 250 + (izracun?.xp.length ?? 0) * 180);
   useEffect(() => {
     if (!naSazetku || !izracun || znackaRedni < izracun.znacke.length) return;
@@ -118,8 +140,8 @@ export function Kraj() {
   }, [naSazetku, znackaRedni, izracun, pomak, brojGotovih]);
 
   if (!t || !izracun) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
-  const { rekordi, pomaci, ukupniPomak, xp, znacke, serije, koraci, minuta, kPoslije } = izracun;
-  const glavniPomak = ukupniPomak ?? [...pomaci].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
+  const { rekordi, pomaci, ukupniPomak, misici, xp, znacke, serije, koraci, minuta, kPoslije } = izracun;
+  const glavniPomak = glavni(izracun);
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
 
@@ -151,50 +173,9 @@ export function Kraj() {
     const sljedeciKat = glavniPomak.kategorija ? kPoslije[glavniPomak.kategorija] : undefined;
     const vKat = sljedeciKat ? p.vjezbe.get(sljedeciKat.vjezbaId) : undefined;
     const fali = sljedeciKat && vKat ? kolikoFali(sljedeciKat, vKat, p.profil, pr.kilaza) : null;
-    const sjaj = SJAJ_RANGA[glavniPomak.poslije.rang];
-    const iskrice = [[-118, -92, sjaj, 18], [110, -104, 'var(--primary)', 14], [128, 18, sjaj, 16], [-126, 34, 'var(--primary)', 12], [-70, 118, '#fff', 14], [80, 112, sjaj, 18]] as const;
-    // The reveal: the screen goes dark, the new emblem shows as a silhouette, energy gathers into it, a flash, and it
-    // stands there in full colour with its name. Without motion it simply shows the result.
     return (
-      <main className="ekran bez-nav otkrivanje-ranga" style={{ alignItems: 'center', gap: 20, '--sjaj': sjaj } as CSSProperties}>
-        <span className="or-zatamni" aria-hidden="true" />
-        <div style={{ alignSelf: 'stretch', display: 'flex', justifyContent: 'flex-end' }}>
-          <button type="button" className="ikona-gumb" aria-label="Close" onClick={zatvoriOverlay}><Ikona ime="zatvori" velicina={18} /></button>
-        </div>
-        <div style={{ position: 'relative', width: 280, height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${sjaj} 30%, transparent)`, animationDelay: '1.05s, 1.05s' } as CSSProperties} />
-          <span className="otkrivanje-sjaj" style={{ animationDelay: '1.05s' }} />
-          <span className="or-pozadina" style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ISPUNA_RANGA[glavniPomak.poslije.rang]} 18%, transparent)` }} />
-          <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${sjaj}`, animation: 'rankRing 1.8s ease-out 1.1s infinite' }} />
-          <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid var(--primary)', animation: 'rankRing 1.8s ease-out 2s infinite' }} />
-          {Array.from({ length: 12 }, (_, i) => {
-            const kut = (i / 12) * Math.PI * 2;
-            const d = 120 + (i % 3) * 18;
-            return <span key={`e${i}`} className="or-energija" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.25 + (i % 4) * 0.12).toFixed(2)}s` } as CSSProperties} />;
-          })}
-          {iskrice.map(([dx, dy, boja, vel], i) => (
-            <svg key={i} width={vel} height={vel} viewBox="0 0 24 24" aria-hidden="true" style={{ position: 'absolute', color: boja, ['--dx' as string]: `${dx}px`, ['--dy' as string]: `${dy}px`, animation: `rankSpark .9s ease-out ${1.05 + i * 0.03}s both` }}>
-              <path d="M12 1l2.6 8.4L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-2.6z" fill="currentColor" />
-            </svg>
-          ))}
-          <div className="or-grb">
-            <RankIcon rang={glavniPomak.poslije.rang} size={148} stupanj={glavniPomak.poslije.stupanj} ziv />
-          </div>
-          <span className="or-bljesak" aria-hidden="true" />
-        </div>
-        <div className="stup" style={{ alignItems: 'center', textAlign: 'center', gap: 6, position: 'relative', animation: 'rankRise .5s ease-out 1.3s both' }}>
-          <span className="oznaka nagrada" style={{ letterSpacing: '0.12em' }}>New rank</span>
-          <h1 className="or-ime" style={{ fontSize: 44, color: BOJA_RANGA[glavniPomak.poslije.rang] }}>{glavniPomak.poslije.naziv}</h1>
-          <span style={{ fontWeight: 600, fontSize: 16 }}>{glavniPomak.naziv}</span>
-          {glavniPomak.prije && <span className="sporedno">Before: {glavniPomak.prije.naziv}</span>}
-          {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
-        </div>
-        <div className="dno">
-          <button type="button" className="gumb glavni" onClick={zatvoriOverlay}>Continue</button>
-          {kartica && <button type="button" className="tekst-gumb" onClick={() => podijeli(kartica)}>Share</button>}
-          {greskaDijeljenja && <span role="alert" className="sporedno" style={{ textAlign: 'center' }}>Sharing didn't work. Try again.</span>}
-        </div>
-      </main>
+      <OtkrivanjeRanga naziv={glavniPomak.naziv} prije={glavniPomak.prije} poslije={glavniPomak.poslije} fali={fali}
+        onZatvori={zatvoriOverlay} onPodijeli={kartica ? () => podijeli(kartica) : undefined} greskaDijeljenja={greskaDijeljenja} />
     );
   }
 
@@ -282,6 +263,23 @@ export function Kraj() {
               </div>
             </div>
           ))}
+        </section>
+      )}
+
+      {misici.length > 0 && (
+        <section className="kartica">
+          <span className="oznaka">{misici.length === 1 ? 'Muscle ranked up' : `Muscles ranked up (${misici.length})`}</span>
+          {misici.slice(0, 6).map((m) => (
+            <div key={m.naziv} className="red razmak" style={{ gap: 8 }}>
+              <span style={{ fontWeight: 600 }}>{m.naziv}</span>
+              <span className="red" style={{ gap: 8 }}>
+                {m.prije && <span style={{ opacity: 0.55, display: 'flex' }}><RankIcon rang={m.prije.rang} size={22} /></span>}
+                {m.prije && <span style={{ color: 'var(--muted)', display: 'flex' }}><Ikona ime="strelica" velicina={16} /></span>}
+                <span className="red broj" style={{ gap: 6, color: BOJA_RANGA[m.poslije.rang] }}><span className="pop" style={{ display: 'flex' }}><RankIcon rang={m.poslije.rang} size={30} /></span>{m.poslije.naziv}</span>
+              </span>
+            </div>
+          ))}
+          {misici.length > 6 && <Link to="/napredak" className="tekst-gumb" style={{ alignSelf: 'flex-start' }}>All {misici.length} on the muscle map</Link>}
         </section>
       )}
 
