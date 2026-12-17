@@ -730,6 +730,15 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   const sljedeci = (await ipak.innerText()).replace('Train anyway: ', '');
   await ipak.click();
   await expect(page.locator('main h2').first()).toHaveText(sljedeci);
+  // And back: the rest day is one tap away, with an activity of your own besides mobility and a walk.
+  await page.getByRole('button', { name: 'Back to rest day' }).click();
+  await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
+  await page.getByRole('button', { name: /^Something else/ }).click();
+  const aktivnosti = page.getByRole('dialog', { name: 'Your own activity' });
+  await aktivnosti.getByLabel('Search').fill('tread');
+  await expect(aktivnosti.getByRole('list', { name: 'Activities' })).toContainText('Running (Treadmill)');
+  await expect(aktivnosti.getByRole('list', { name: 'Activities' })).toContainText('Incline Walk (Treadmill)');
+  await page.keyboard.press('Escape');
   await page.reload();
   await page.getByRole('button', { name: /^Mobility/ }).click();
   await page.waitForURL('**/trening');

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniProgram, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
@@ -35,6 +35,19 @@ async function trening(dan = 0, kg = 80, minuta = 40): Promise<number> {
 }
 
 const xpTipa = async (tip: string) => (await db.xp.toArray()).filter((x) => x.tip === tip).length;
+
+describe('rest day', () => {
+  it('an activity of your own: a 30-minute treadmill run scores the recovery bit and its minutes, and is no workout', async () => {
+    const id = await zapocniOporavak('treadmill_running');
+    const t = await db.treninzi.get(id);
+    expect([t!.vrsta, t!.danNaziv, t!.vjezbe[0].repMin]).toEqual(['oporavak', 'Running (Treadmill)', 20 * 60]);
+    await spremiSeriju({ treningId: id, vjezbaId: 'treadmill_running', redni: 1, sekunde: 30 * 60, zagrijavanje: false });
+    await zavrsiTrening(id);
+    // 15 for moving on a rest day, and 6 effective sets (one per 5 minutes) × 6.
+    expect((await db.treninzi.get(id))!.xp).toBe(15 + 36);
+    expect(await xpTipa('trening')).toBe(0);
+  });
+});
 
 describe('workout', () => {
   it('a double Start opens only one workout', async () => {
