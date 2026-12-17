@@ -45,7 +45,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     g.fillStyle = sjaj;
     g.beginPath(); g.arc(540, 820, 360, 0, Math.PI * 2); g.fill();
     const svg = renderToStaticMarkup(createElement(RankSvg, { rang: k.rang, detalji: true }))
-      .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="560" height="560"');
+      .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace('width="100%" height="100%"', 'width="560" height="560"');
     g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
     g.fillStyle = '#FF6A33';

@@ -44,7 +44,7 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodi
           </svg>
         ))}
         <div className="or-grb">
-          <RankIcon rang={poslije.rang} size={148} stupanj={poslije.stupanj} ziv />
+          <RankIcon rang={poslije.rang} size={148} stupanj={poslije.stupanj} ziv klik="vrti" />
         </div>
         <span className="or-bljesak" aria-hidden="true" />
       </div>
