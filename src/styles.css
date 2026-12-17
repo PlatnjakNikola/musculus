@@ -193,9 +193,16 @@ p { margin: 0; text-wrap: pretty; }
 .dan-kruzic.gotov { background: var(--primary); color: var(--on-primary); }
 .dan-kruzic.danas { border: 2px solid var(--primary); background: transparent; }
 /* Fixed training days are ringed; rest days are smaller and quiet; a recovery session gets a green tick. */
-.dan-kruzic.plan:not(.danas) { background: transparent; border: 2px dashed color-mix(in srgb, var(--primary) 55%, var(--border)); }
-.dan-kruzic.odmor:not(.danas):not(.oporavak) { background: transparent; border: 1.5px solid var(--border); transform: scale(.72); }
+.dan-kruzic.dk-plan:not(.danas) { background: transparent; border: 2px dashed color-mix(in srgb, var(--primary) 55%, var(--border)); }
+.dan-kruzic.dk-odmor:not(.danas):not(.oporavak) { background: transparent; border: 1.5px solid var(--border); transform: scale(.72); }
 .dan-kruzic.oporavak { background: color-mix(in srgb, var(--emerald) 22%, transparent); color: var(--emerald); }
+.tjedan-pregled { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
+.tjedan-pregled li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 14px; }
+.tjedan-pregled li + li { border-top: 1px solid var(--border); }
+.tjedan-pregled li.tp-trening span:last-child { font-weight: 600; color: var(--primary); }
+.tjedan-pregled li.tp-odmor { color: var(--text2); }
+.tjedan-pregled li.tp-odmor span:last-child { color: var(--emerald); }
+.polje input.greska, .polje input[aria-invalid='true'] { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
 .dani-odabir { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .dani-odabir .cip { padding-inline: 0; justify-content: center; min-width: 0; }
 .opcija-odmora { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: inherit; cursor: pointer; text-align: left; }

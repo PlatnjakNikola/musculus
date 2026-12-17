@@ -22,6 +22,26 @@ export function sljedeciDanTreninga(profil: Pick<Profil, 'daniTreninga'>, od: Da
   return null;
 }
 
+/**
+ * With as many training days as the plan has workouts, each weekday keeps its own workout: the first training day of
+ * the week does the plan's first day, and so on. Otherwise (or on a rest day) there is none, and the plan rotates.
+ */
+export function danPlanaZa(profil: Pick<Profil, 'daniTreninga'>, brojDana: number, d: Date): number | null {
+  const dani = profil.daniTreninga;
+  if (!dani?.length || dani.length !== brojDana) return null;
+  const i = dani.indexOf(danUTjednu(d));
+  return i >= 0 ? i : null;
+}
+
+/** "tomorrow", "on Thursday" or "next Monday", for the next workout. */
+export function kadaJe(d: Date, sada = new Date()): string {
+  const razlika = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(sada).setHours(12, 0, 0, 0)) / 864e5);
+  if (razlika <= 0) return 'today';
+  if (razlika === 1) return 'tomorrow';
+  const ime = d.toLocaleDateString('en-GB', { weekday: 'long' });
+  return razlika >= 7 ? `next ${ime}` : `on ${ime}`;
+}
+
 /** Days spread through the week with rest between them where there's room: 3 days is Mon, Wed, Fri. */
 export function predlozeniDani(n: number): number[] {
   const POREDAK: Record<number, number[]> = {

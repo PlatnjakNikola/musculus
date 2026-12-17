@@ -29,7 +29,7 @@ export function Programi() {
     if ((p.plan?.uredjen || (p.plan?.programId && p.plan.programId !== pr.id)) && !confirm(`Start ${pr.naziv}? It replaces your current plan. Your history and ranks stay.`)) return;
     setKrece(true);
     await zapocniProgram(pr.id);
-    navigate('/plan', { replace: true });
+    navigate('/plan?novi=1', { replace: true });
   }
 
   return (

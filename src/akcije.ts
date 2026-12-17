@@ -102,9 +102,9 @@ export async function spremiBiljesku(vjezbaId: string, tekst: string): Promise<v
  * Saves a plan edited by hand. Swaps go into the profile too, so they survive when the plan is built again;
  * the week's goal follows the number of days.
  */
-export async function spremiPlan(plan: Plan, zamjene: Record<string, string>): Promise<void> {
+export async function spremiPlan(plan: Plan, zamjene: Record<string, string>, daniTreninga?: number[]): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, async () => {
-    await db.profil.update('ja', { zamjene, ...daniOd(await db.profil.get('ja'), daniPlana(plan)) });
+    await db.profil.update('ja', { zamjene, ...daniOd(await db.profil.get('ja'), daniPlana(plan)), ...(daniTreninga ? { daniTreninga } : {}) });
     await db.plan.put({ ...plan, uredjen: true, pocetak: plan.pocetak ?? sad() });
   });
 }

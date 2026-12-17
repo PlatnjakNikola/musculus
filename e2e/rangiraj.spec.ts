@@ -121,6 +121,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 4, { steps: 6 });
     await page.mouse.up();
     expect(await imena()).toEqual([prije[1], prije[0], ...prije.slice(2)]);
+    await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
     await page.getByRole('button', { name: 'Save and start' }).click();
     // The setup ends on a short celebration that sums up the plan, shown once.
     const kraj = page.getByRole('dialog', { name: /You're all set/ });
@@ -335,8 +336,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
     await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Bench Press (Dumbbell)', { exact: true }) }).click();
     await page.getByRole('button', { name: 'Save plan' }).click();
+    // Saving leaves the editor for Today.
+    await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({ bench: 'bucice_ravna' });
-    await page.getByRole('button', { name: 'Back', exact: true }).click();
+    await page.goto('/postavke');
     await page.getByRole('button', { name: 'Strength' }).click();
     await expect.poll(async () => (await tablica(page, 'plan'))[0].dani.some((d: Red) => d.vjezbe.some((v: Red) => v.vjezbaId === 'bucice_ravna'))).toBe(true);
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -459,6 +462,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await push.locator('li .popis-red', { hasText: 'Lateral Raise (Machine)' }).click();
   await page.getByLabel('Drop set at the end').check();
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
@@ -549,8 +553,18 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: /5\/3\/1 Boring But Big/ }).click();
   await expect(page.getByRole('dialog').getByText('Press day')).toBeVisible();
   await page.getByRole('button', { name: 'Start this program' }).click();
-  await page.waitForURL('**/plan');
+  await page.waitForURL('**/plan?novi=1');
   await expect(page.getByRole('combobox', { name: 'Weekly schedule' })).toHaveValue('program:bbb');
+  // Straight from the library the week has to be filled in before saving; then Save goes on to Today.
+  const tjedan = page.getByLabel('This week is week');
+  await expect(tjedan).toHaveValue('');
+  await expect(tjedan).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+  await upisi(tjedan, '1');
+  await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Press day');
+  await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
 
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
@@ -641,6 +655,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('button', { name: 'Next' }).click();
   await ocjenjivanje(page);
   await page.getByRole('button', { name: 'Build my plan' }).click();
+  await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Accept plan' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
@@ -681,7 +696,8 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(faze.getByText('Weeks 11 to 16 · this week')).toBeVisible();
   await expect(faze.getByText('Turn it off in Settings', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Save plan' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Plan saved.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/plan');
   await expect(faze.getByLabel('This week is week')).toHaveValue('12');
 
@@ -697,18 +713,23 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(citat).toHaveCount(0);
 
-  // Training days are asked once; the other days are rest days with mobility, a walk, or the workout anyway.
-  const pitanje = page.locator('section', { has: page.getByText('Which days do you train?') });
-  await expect(pitanje).toBeVisible();
-  const danas = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][(new Date().getDay() + 6) % 7];
-  const cip = pitanje.getByRole('button', { name: danas, exact: true });
-  if ((await cip.getAttribute('aria-pressed')) === 'true') await cip.click();
-  await pitanje.getByRole('button', { name: 'Save days' }).click();
-  await expect(pitanje).toHaveCount(0);
+  // Training days in the plan: each workout gets its weekday, the other days are rest days with mobility, a walk,
+  // or the workout anyway. Three days that leave today free:
+  const DANI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const danas = (new Date().getDay() + 6) % 7;
+  await page.goto('/plan');
+  const tjedan = page.getByRole('group', { name: 'Training days' });
+  for (const k of [1, 3, 5]) await tjedan.getByRole('button', { name: DANI[(danas + k) % 7], exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Full body A');
+  await page.getByRole('button', { name: 'Save plan' }).click();
   await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
-  expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain((new Date().getDay() + 6) % 7);
-  await page.getByRole('button', { name: /^Train anyway/ }).click();
-  await expect(page.locator('main h2').first()).toHaveText('Full body A');
+  expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);
+  expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain(danas);
+  // Training anyway brings the next workout of the week, the one the rest day named.
+  const ipak = page.getByRole('button', { name: /^Train anyway/ });
+  const sljedeci = (await ipak.innerText()).replace('Train anyway: ', '');
+  await ipak.click();
+  await expect(page.locator('main h2').first()).toHaveText(sljedeci);
   await page.reload();
   await page.getByRole('button', { name: /^Mobility/ }).click();
   await page.waitForURL('**/trening');
@@ -801,7 +822,8 @@ Sandbag carry 3x40m`);
     expect((await tablica(page, 'vlastiteVjezbe')).map((v) => v.id).sort()).toEqual(['v_sandbag_carry', 'v_tyre_flips']);
     const [profil] = await tablica(page, 'profil');
     expect([profil.daniTjedno, profil.trajanje]).toEqual([2, 30]);
-    await page.getByRole('button', { name: 'Accept plan' }).click();
+    await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
+  await page.getByRole('button', { name: 'Accept plan' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
   });
 

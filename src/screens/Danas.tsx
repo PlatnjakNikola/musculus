@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
@@ -17,7 +17,7 @@ import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
-import { imaRaspored, jeDanTreninga, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
+import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
 import { usePozivnica } from '../lib/pozivnica';
@@ -28,9 +28,14 @@ export function Danas() {
   const lokacija = useLocation();
   // Right after the first plan is accepted: the setup ends on a small celebration, once.
   const dobrodoslica = (lokacija.state as { dobrodoslica?: boolean } | null)?.dobrodoslica === true;
+  const planSpremljen = (lokacija.state as { planSpremljen?: boolean } | null)?.planSpremljen === true;
   const { p, pr } = useStanje();
   const navigate = useNavigate();
-  const [dan, setDan] = useState(pr.sljedeciDan);
+  // With fixed training days each weekday has its workout; otherwise the next one in order.
+  const brojDana = p.plan?.dani.length ?? 0;
+  const danasPlan = danPlanaZa(p.profil, brojDana, new Date());
+  const [dan, setDan] = useState(danasPlan ?? pr.sljedeciDan);
+  useEffect(() => { if (danasPlan !== null) setDan(danasPlan); }, [danasPlan]);
   const [biraDan, setBiraDan] = useState(false);
   const [krece, setKrece] = useState(false);
   const [izvjestaj, setIzvjestaj] = useState(false);
@@ -54,6 +59,10 @@ export function Danas() {
   // Fixed training days: on the others Today is a rest day, with mobility, a walk, or the workout anyway.
   const [ipakDanas, setIpakDanas] = useState(false);
   const danOdmora = imaRaspored(prof) && !jeDanTreninga(prof, danas) && !p.aktivni && !ipakDanas;
+  const sljedeciDatum = sljedeciDanTreninga(prof, danas);
+  const idxSljedeceg = (sljedeciDatum ? danPlanaZa(prof, brojDana, sljedeciDatum) : null) ?? pr.sljedeciDan;
+  const sljedeci = p.plan?.dani[idxSljedeceg]?.naziv;
+  const kadaSljedeci = sljedeciDatum ? kadaJe(sljedeciDatum, danas) : '';
   const oporavakDanas = p.treninzi.filter((t) => t.vrsta === 'oporavak' && new Date(t.datum).toDateString() === danas.toDateString()).at(-1);
   const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
   const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
@@ -98,6 +107,7 @@ export function Danas() {
 
   return (
     <main className="ekran">
+      {planSpremljen && <span role="status" className="oznaka red" style={{ gap: 6, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Plan saved</span>}
       {dobrodoslica && <SveSpremno onZatvori={() => navigate('/', { replace: true, state: null })} />}
       <header className="red razmak" style={{ alignItems: 'flex-end' }}>
         <div className="stup" style={{ gap: 2 }}>
@@ -138,7 +148,7 @@ export function Danas() {
           <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Continue</Link>
         </section>
       ) : danasnji ? (
-        <DanasGotovo t={danasnji} sljedeci={p.plan?.dani[pr.sljedeciDan]?.naziv} onJos={() => setJos(true)} />
+        <DanasGotovo t={danasnji} sljedeci={sljedeci} kada={kadaSljedeci} onJos={() => setJos(true)} />
       ) : odmor ? (
         <section className="kartica" style={{ gap: 10 }}>
           <span className="oznaka">Rest week</span>
@@ -148,7 +158,7 @@ export function Danas() {
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
       ) : danOdmora ? (
-        <DanOdmora sljedeci={sljedeciDanTreninga(prof, danas)} naziv={planDan?.naziv} gotov={oporavakDanas} krece={krece} onKreni={kreni} onIpak={() => setIpakDanas(true)} />
+        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }} />
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
@@ -197,7 +207,7 @@ export function Danas() {
         </section>
       ) : null}
 
-      {!p.aktivni && prof.daniTreninga === undefined && p.treninzi.some((t) => !t.vrsta) && <PitanjeDana daniTjedno={prof.daniTjedno} />}
+      {!p.aktivni && prof.daniTreninga === undefined && p.treninzi.some((t) => !t.vrsta) && <PitanjeDana />}
 
       {!p.aktivni && !odmor && trupDan && trupDan.vjezbe.length > 0 && (
         <section className="kartica uska" style={{ gap: 10 }}>
@@ -242,7 +252,7 @@ export function Danas() {
             return (
               <div key={d} className="stup" style={{ alignItems: 'center', gap: 6, color: i === danasIdx ? 'var(--text)' : undefined, fontWeight: i === danasIdx ? 600 : 400 }}
                 aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : trening ? 'training day' : odmorDan ? 'rest day' : ''}`}>
-                <span className={`dan-kruzic${gotov ? ' gotov' : oporavak ? ' oporavak' : ''}${!gotov && trening ? ' plan' : ''}${!gotov && odmorDan ? ' odmor' : ''}${i === danasIdx ? ' danas' : ''}`}>
+                <span className={`dan-kruzic${gotov ? ' gotov' : oporavak ? ' oporavak' : ''}${!gotov && trening ? ' dk-plan' : ''}${!gotov && odmorDan ? ' dk-odmor' : ''}${i === danasIdx ? ' danas' : ''}`}>
                   {gotov && <Ikona ime="kvacica" velicina={16} debljina={2.4} />}
                   {oporavak && <Ikona ime="kvacica" velicina={14} debljina={2.2} />}
                 </span>
@@ -325,11 +335,9 @@ export function Danas() {
 
 /** Today's workout is done: its score, what it was, the summary, and what comes next time. */
 /** A rest day: what's next, and three ways to spend it. */
-function DanOdmora({ sljedeci, naziv, gotov, krece, onKreni, onIpak }: {
-  sljedeci: Date | null; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onIpak: () => void;
+function DanOdmora({ kada, naziv, gotov, krece, onKreni, onIpak }: {
+  kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onIpak: () => void;
 }) {
-  const sutra = sljedeci && dodajDane(new Date(), 1).toDateString() === sljedeci.toDateString();
-  const kada = !sljedeci ? '' : sutra ? 'tomorrow' : `on ${sljedeci.toLocaleDateString('en-GB', { weekday: 'long' })}`;
   const opcije: [Oporavak, string, string, 'zgib' | 'trcanje'][] = [
     ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'zgib'],
     ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
@@ -339,8 +347,9 @@ function DanOdmora({ sljedeci, naziv, gotov, krece, onKreni, onIpak }: {
       <span className="oznaka" style={{ color: 'var(--emerald)' }}>Rest day</span>
       <h2 style={{ fontSize: 26 }}>Recover today</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
-        Muscles grow between workouts, not during them.{naziv && sljedeci ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong> {kada}.</> : null}
+        Muscles grow between workouts, not during them.{naziv && kada ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong> {kada}.</> : null}
       </span>
+      <span className="sporedno" style={{ fontSize: 14 }}>Doing nothing is a fine choice. If you want to move, pick one:</span>
       {gotov && (
         <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, color: 'var(--emerald)', fontWeight: 600, fontSize: 14 }}>
           <Ikona ime="kvacica" velicina={16} />{gotov.danNaziv} done{(gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : ''}
@@ -363,7 +372,7 @@ function DanOdmora({ sljedeci, naziv, gotov, krece, onKreni, onIpak }: {
   );
 }
 
-function DanasGotovo({ t, sljedeci, onJos }: { t: Trening; sljedeci?: string; onJos: () => void }) {
+function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: string; kada?: string; onJos: () => void }) {
   const { p, pr } = useStanje();
   const o = useMemo(() => ocijeniTrening(t, p.serije, p.vjezbe, pr.kilaza), [t, p.serije, p.vjezbe, pr.kilaza]);
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
@@ -388,7 +397,7 @@ function DanasGotovo({ t, sljedeci, onJos }: { t: Trening; sljedeci?: string; on
       <Link to={`/povijest/${t.id}`} className="gumb"><Ikona ime="povijest" velicina={18} />View summary</Link>
       {sljedeci && (
         <span className="sporedno" style={{ fontSize: 14 }}>
-          Next time: <strong style={{ color: 'var(--text)' }}>{sljedeci}</strong>. Muscles grow while you rest, so enjoy the rest of your day.
+          Next: <strong style={{ color: 'var(--text)' }}>{sljedeci}</strong>{kada ? ` ${kada}` : ''}. Muscles grow while you rest, so enjoy the rest of your day.
         </span>
       )}
       <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onJos}>Train again today</button>
