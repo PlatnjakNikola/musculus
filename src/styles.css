@@ -542,3 +542,17 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .rang-ikona.ziv.platinum, .rang-ikona.ziv.emerald { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--metal) 45%, transparent)); }
 .rang-iskra { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rangIskra 2.6s ease-in-out infinite; }
 @keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+
+/* Friend league stats: the leader in each category, then a side-by-side table. */
+.stat-vode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-vodi { align-items: center; text-align: center; gap: 4px; padding: 12px 6px; min-width: 0; }
+.stat-vodi > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-vodi.ja { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
+.stat-tablica { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stat-tablica th, .stat-tablica td { padding: 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.stat-tablica thead th { font-size: 12px; font-weight: 600; color: var(--text2); }
+.stat-tablica th:first-child { text-align: left; font-weight: 600; max-width: 0; width: 45%; }
+.stat-tablica tbody tr + tr { border-top: 1px solid var(--border); }
+.stat-tablica tr.ja { background: var(--primary-soft); }
+.stat-tablica td.najbolje { color: var(--primary); font-weight: 700; }
+.stat-ime { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
