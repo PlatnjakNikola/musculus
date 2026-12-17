@@ -3,6 +3,8 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import { obrisiTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
+import { OcjenaKrug } from '../components/OcjenaKrug';
+import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
@@ -114,6 +116,7 @@ export function TreningDetalj() {
         <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
         <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}</span>
       </div>
+      {t.zavrseno && t.vrsta !== 'trup' && <OcjenaTreningaKartica t={t} />}
       {redoslijed.map((vid) => {
         const v = p.vjezbe.get(vid);
         const ove = serije.filter((s) => s.vjezbaId === vid);
@@ -166,6 +169,23 @@ function Izvoz({ t }: { t: Trening }) {
         </button>
       </div>
       <span className="sporedno mali">Every set, your plan's target and last time's numbers, plus the basics about you. Ready to give to an AI to analyse.</span>
+    </section>
+  );
+}
+
+/** The workout's score, with what it's made of. */
+function OcjenaTreningaKartica({ t }: { t: Trening }) {
+  const { p, pr } = useStanje();
+  const o = ocijeniTrening(t, p.serije, p.vjezbe, pr.kilaza);
+  return (
+    <section className="kartica red" style={{ gap: 16, flexDirection: 'row', alignItems: 'center' }}>
+      <OcjenaKrug bodovi={o.bodovi} velicina={64} />
+      <span className="stup" style={{ gap: 2 }}>
+        <strong>{o.naziv} workout</strong>
+        <span className="sporedno" style={{ fontSize: 14 }}>
+          {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}
+        </span>
+      </span>
     </section>
   );
 }

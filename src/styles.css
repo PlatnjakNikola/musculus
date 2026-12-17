@@ -556,3 +556,28 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .stat-tablica tr.ja { background: var(--primary-soft); }
 .stat-tablica td.najbolje { color: var(--primary); font-weight: 700; }
 .stat-ime { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Rank emblems (RangAmblem): breathing aura, turning rays and energy rings, light over metal and crystal, rising particles. */
+.am .am-cestica, .am .am-iskra { opacity: 0; }
+.am.ziv .am-aura { transform-box: fill-box; transform-origin: center; animation: amAura 3s ease-in-out infinite; }
+@keyframes amAura { 0%, 100% { opacity: .75; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
+.am.ziv .am-zrake { transform-origin: 100px 98px; animation: amZrake 30s linear infinite; }
+@keyframes amZrake { to { transform: rotate(360deg); } }
+.am.ziv .am-prsten { animation: amPrsten 2.6s linear infinite; }
+@keyframes amPrsten { to { stroke-dashoffset: -128; } }
+.am.ziv .am-odsjaj { animation: amOdsjaj 3.8s ease-in-out infinite; }
+@keyframes amOdsjaj { 0%, 45% { transform: translateX(-80px) skewX(-20deg); } 100% { transform: translateX(200px) skewX(-20deg); } }
+.am.ziv .am-sjaj-kamena { animation: amKamen 3.2s ease-in-out .8s infinite; }
+@keyframes amKamen { 0%, 40% { transform: skewX(-20deg) translateX(0); } 100% { transform: skewX(-20deg) translateX(140px); } }
+.am.ziv .am-bljesak { transform-box: fill-box; transform-origin: center; animation: amBljesak 3.2s ease-in-out infinite; }
+@keyframes amBljesak { 0%, 100% { opacity: .5; transform: scale(.5) rotate(0deg); } 50% { opacity: 1; transform: scale(1.4) rotate(45deg); } }
+.am.ziv .am-kruna { animation: amLebdi 3s ease-in-out infinite; }
+.am.ziv .am-halo { animation: amLebdi 2.6s ease-in-out infinite; }
+@keyframes amLebdi { 50% { transform: translateY(-6px); } }
+.am.ziv .am-snop { transform-box: fill-box; transform-origin: bottom; animation: amSnop 2.4s ease-in-out infinite; }
+@keyframes amSnop { 0%, 100% { opacity: .5; transform: scaleY(.75); } 50% { opacity: 1; transform: scaleY(1.1); } }
+.am.ziv .am-cestica { animation: amCestica 3s ease-in infinite; }
+@keyframes amCestica { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-80px); } }
+.am.ziv .am-iskra { transform-box: fill-box; transform-origin: center; animation: rangIskra 2.6s ease-in-out infinite; }
+.ocjena-luk { animation: ocjenaRaste 1.1s var(--ease-out) both; }
+@keyframes ocjenaRaste { from { stroke-dasharray: 0 var(--opseg); } }
