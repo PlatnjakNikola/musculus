@@ -13,6 +13,7 @@ import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../
 import { br, mn, opisSerije, trajanje } from '../lib/format';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
+import { radTreninga } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
 import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
@@ -21,7 +22,7 @@ import type { Misic, RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
   trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block', oporavak: 'Recovery',
-  rekord: 'New PR', tjedni_cilj: 'Weekly goal reached'
+  rekord: 'New PR', tjedni_cilj: 'Weekly goal reached', rad: 'Work'
 };
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
@@ -111,6 +112,7 @@ export function Kraj() {
     ];
     return {
       rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
+      rad: radTreninga(p.serije.filter((s) => s.treningId === t.id), p.serije.filter((s) => s.treningId !== t.id && new Date(s.datum) < pocetak), p.vjezbe),
       pomaci,
       ukupniPomak,
       misici,
@@ -140,7 +142,7 @@ export function Kraj() {
   }, [naSazetku, znackaRedni, izracun, pomak, brojGotovih]);
 
   if (!t || !izracun) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
-  const { rekordi, pomaci, ukupniPomak, misici, xp, znacke, serije, koraci, minuta, kPoslije } = izracun;
+  const { rekordi, pomaci, ukupniPomak, misici, xp, znacke, serije, koraci, minuta, kPoslije, rad } = izracun;
   const glavniPomak = glavni(izracun);
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
@@ -220,7 +222,7 @@ export function Kraj() {
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
             {xp.map((x, i) => (
               <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${pomak + 0.25 + i * 0.18}s` }}>
-                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.min(3, rekordi.length)})` : OPIS_XP[x.tip] ?? x.tip}</span>
+                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.min(3, rekordi.length)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
                 <span className="tablicni" style={{ color: 'var(--reward)', fontWeight: 600 }}>+{x.xp}</span>
               </li>
             ))}

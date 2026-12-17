@@ -346,3 +346,7 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Samo overall rang (Progress) i grb lige (League) se otvaraju izbliza (`Izlog.tsx`): bodovi ranga, sljedeći korak, 9 rangova, kategorije; liga: mjesto, XP, ponedjeljak, 6 liga
 - [x] Dani treninga i odmora: pitanje na Today ili Settings; dan odmora s mobility (12 min, za koljena), šetnjom ili treningom ipak; oporavak daje 15 XP i ne broji se kao trening
 - Video za vježbe: ne radimo (Nikola, 17. 12.)
+- [x] Edit plan: Your week (svaki trening svoj dan), Save uvijek radi i vodi na Today, "This week is week" obavezan iz biblioteke, objašnjen tjedan odmora
+- [x] Pošten XP: efektivne serije (napor po RIR-u, težina, ponavljanja, manje za višak serija po mišiću), +40 za novi 1RM (`rad.ts`)
+- [x] 8 liga: Lion i Dragon iznad Gorille (`0003_osam_liga.sql`)
+- [ ] Nikola: pokrenuti `supabase/migrations/0003_osam_liga.sql` u Supabase SQL editoru

@@ -1,0 +1,107 @@
+import { misicVjezbe } from '../data/vjezbe';
+import type { Serija, Vjezba } from '../types';
+
+/**
+ * How much real training a workout held, as "effective sets". It decides most of a workout's XP, so the person who
+ * trains more muscles, closer to failure, with heavier weights earns more, however the week is split.
+ *
+ * What it rests on:
+ * - Muscle growth rises as sets end closer to failure, and sets far from it (5+ reps in reserve) do much less
+ *   (Refalo et al. 2023, Robinson et al. 2024). Sets within about 4 reps of failure are the "hard sets" volume is counted in.
+ * - Within one session the returns per muscle shrink: about 11 sets for size, far fewer for strength
+ *   (Remmert, Pelland et al. 2025). More muscles worked, not endless sets for one, is what adds up.
+ * - Light loads grow muscle when taken near failure, but heavier sets build more strength, so load counts a little.
+ * - Hard sets are counted from about 6 to 30 reps; very low reps count a bit less for size, very high reps less still.
+ */
+
+/** Credit for a set by reps in reserve: 0 to 1 full, then less and less. */
+export function zaNapor(rir: number | null): number {
+  if (rir === null) return 0.85;
+  if (rir <= 1) return 1;
+  if (rir <= 2) return 0.9;
+  if (rir <= 3) return 0.7;
+  if (rir <= 4) return 0.5;
+  if (rir <= 5) return 0.3;
+  return 0.15;
+}
+
+/** Reps in reserve from whatever the set was rated with. */
+export function rezervaSerije(s: Pick<Serija, 'rir' | 'rpe' | 'ocjena'>): number | null {
+  if (typeof s.rir === 'number') return s.rir;
+  if (typeof s.rpe === 'number') return Math.max(0, 10 - s.rpe);
+  return s.ocjena === 'lako' ? 3 : s.ocjena === 'taman' ? 1.5 : s.ocjena === 'tesko' ? 0 : null;
+}
+
+const zaPonavljanja = (p: number) => (p <= 3 ? 0.8 : p <= 5 ? 0.9 : p <= 30 ? 1 : 0.6);
+
+/** Load as a share of the best estimated 1RM: from 40 % up it counts in full by 80 %; lighter sets keep at least 0.8. */
+const zaTezinu = (udio: number) => 0.8 + 0.2 * Math.min(1, Math.max(0, (udio - 0.4) / 0.4));
+
+/** Estimated 1RM for comparing loads (Epley, flattened past 15 reps). */
+const e1rm = (kg: number, p: number) => kg * (1 + Math.min(15, p) / 30);
+
+/** Per muscle in one session: the first 6 sets full, then 0.7, 0.4, and 0.15 past 14. */
+const zaRedniBroj = (n: number) => (n <= 6 ? 1 : n <= 10 ? 0.7 : n <= 14 ? 0.4 : 0.15);
+
+/** Cardio: an effective set per 5 minutes, at most 6 in a workout. */
+const KARDIO_MINUTA = 5;
+const KARDIO_MAX = 6;
+
+export interface RadTreninga {
+  /** Effective sets in the workout, rounded to one decimal. */
+  efektivne: number;
+  /** Working sets counted (warm-ups and stretches aside). */
+  serija: number;
+  /** Effective sets per main muscle. */
+  poMisicu: Record<string, number>;
+}
+
+/**
+ * Effective sets of one workout. `ove` are its sets; `ranije` all earlier sets, for the best 1RM each load is
+ * compared with (the workout's own best counts too, so a first time is never marked down).
+ */
+export function radTreninga(ove: Serija[], ranije: Serija[], vjezbe: Map<string, Vjezba>): RadTreninga {
+  const radne = ove.filter((s) => !s.zagrijavanje).sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.id ?? 0) - (b.id ?? 0)));
+  const najbolji = new Map<string, number>();
+  for (const s of [...ranije, ...radne]) {
+    if (s.zagrijavanje || !s.kg || !s.ponavljanja) continue;
+    najbolji.set(s.vjezbaId, Math.max(najbolji.get(s.vjezbaId) ?? 0, e1rm(s.kg, s.ponavljanja)));
+  }
+  const brojPoMisicu = new Map<string, number>();
+  const poMisicu: Record<string, number> = {};
+  let ukupno = 0;
+  let kardio = 0;
+  let serija = 0;
+  for (const s of radne) {
+    const v = vjezbe.get(s.vjezbaId);
+    if (!v || v.istezanje) continue;
+    const misic = misicVjezbe(v);
+    if (misic === 'kardio') {
+      if (s.sekunde) kardio += s.sekunde / 60 / KARDIO_MINUTA;
+      continue;
+    }
+    let vrijednost: number;
+    if (v.tip === 'vrijeme') {
+      if (!s.sekunde) continue;
+      vrijednost = zaNapor(rezervaSerije(s)) * (s.sekunde < 10 ? 0.3 : 1);
+    } else {
+      if (!s.ponavljanja) continue;
+      vrijednost = zaNapor(rezervaSerije(s)) * zaPonavljanja(s.ponavljanja);
+      if (v.tip === 'kg' && s.kg) vrijednost *= zaTezinu(s.kg / (najbolji.get(s.vjezbaId) || s.kg));
+    }
+    // A drop set is half a set: lighter, straight after the last one.
+    if (s.drop) vrijednost *= 0.5;
+    const n = (brojPoMisicu.get(misic) ?? 0) + 1;
+    brojPoMisicu.set(misic, n);
+    vrijednost *= zaRedniBroj(n);
+    poMisicu[misic] = (poMisicu[misic] ?? 0) + vrijednost;
+    ukupno += vrijednost;
+    serija++;
+  }
+  if (kardio > 0) {
+    const k = Math.min(KARDIO_MAX, kardio);
+    poMisicu.kardio = k;
+    ukupno += k;
+  }
+  return { efektivne: Math.round(ukupno * 10) / 10, serija, poMisicu };
+}

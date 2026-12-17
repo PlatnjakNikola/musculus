@@ -155,12 +155,12 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
             <div className="ljestvica-rangova" style={{ alignItems: 'flex-end' }}>
               {LIGE.map(([ime], i) => (
                 <span key={ime} className="stup" style={{ alignItems: 'center', gap: 4, fontSize: 11, color: i === liga.liga ? sjajLige(i) : '#6E655A', fontWeight: i === liga.liga ? 700 : 500 }}>
-                  <GrbLige liga={i} velicina={i === liga.liga ? 44 : 34} zakljucan={i > liga.liga} />
+                  <GrbLige liga={i} velicina={i === liga.liga ? 40 : 30} zakljucan={i > liga.liga} />
                   {ime}
                 </span>
               ))}
             </div>
-            <span className="sporedno mali">Six leagues, Mouse to Gorilla. Each week the best of every group move up and the last ones drop.</span>
+            <span className="sporedno mali">Eight leagues, Mouse to Dragon. Each week the best of every group move up and the last ones drop.</span>
           </div>
         </Izlog>
       )}

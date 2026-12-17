@@ -1,12 +1,15 @@
 import type { TipXp } from '../types';
 
 export const XP = {
-  trening: 100,
-  dodatni: 50,
+  /** For a plan workout done, on top of the work in it; an extra workout gets less. */
+  trening: 30,
+  dodatni: 15,
+  /** Per effective set (see rad.ts): most of a workout's XP. */
+  poSeriji: 6,
   zagrijavanje: 20,
   trup: 20,
   oporavak: 15,
-  rekord: 50,
+  rekord: 40,
   maxRekorda: 3,
   tjedniCilj: 150,
   mjerenje: 20,
@@ -17,6 +20,8 @@ export const XP = {
 
 export interface UlazXp {
   izPlana: boolean;
+  /** Effective sets: working sets weighted by effort, load and reps, with diminishing returns per muscle. */
+  efektivneSerije: number;
   trajanjeMin: number;
   zagrijavanjeIZglobovi: boolean;
   imaTrup: boolean;
@@ -33,13 +38,17 @@ export interface StavkaXp {
 }
 
 /**
- * XP for a finished workout. Effort and smart training earn points, kilograms never do,
- * so nobody is pushed into junk sets. Capped per day; under 15 minutes earns nothing.
+ * XP for a finished workout, fair however the week is split: most of it comes from effective sets, so more muscles
+ * trained, closer to failure and heavier, earn more, while extra sets for one muscle earn less and less. A plan workout
+ * adds a little for turning up, a warm-up and core a little more, and each new estimated 1RM a bonus.
+ * Capped per day; under 15 minutes earns nothing.
  */
 export function xpZaTrening(u: UlazXp): StavkaXp[] {
   if (u.trajanjeMin < XP.minMinuta) return [];
   const stavke: StavkaXp[] = [];
   stavke.push(u.izPlana ? { tip: 'trening', xp: XP.trening } : { tip: 'dodatni', xp: XP.dodatni });
+  const rad = Math.round(u.efektivneSerije * XP.poSeriji);
+  if (rad > 0) stavke.push({ tip: 'rad', xp: rad });
   if (u.zagrijavanjeIZglobovi) stavke.push({ tip: 'zagrijavanje', xp: XP.zagrijavanje });
   if (u.imaTrup) stavke.push({ tip: 'trup', xp: XP.trup });
   const rekordi = Math.min(XP.maxRekorda, u.brojRekorda);

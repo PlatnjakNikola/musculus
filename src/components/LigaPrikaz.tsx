@@ -22,7 +22,7 @@ export function stanjeUMaloj(clanovi: { ime: string; xp: number; ja: boolean }[]
   return `+${clanovi[i - 1].xp - clanovi[i].xp + 1} XP passes ${clanovi[i - 1].ime}`;
 }
 
-export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(5, liga))].srednja;
+export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].srednja;
 
 /** Each league's metal, lowest first: highlight, body, shadow, glow and the dark of the recess. */
 const METALI_LIGA: Metal[] = [
@@ -31,14 +31,17 @@ const METALI_LIGA: Metal[] = [
   { svijetla: '#FFF3B8', srednja: '#F2C230', tamna: '#7F5700', sjaj: '#FFC53D', dubina: '#241600' },
   { svijetla: '#DDFAFB', srednja: '#5CC8D2', tamna: '#0B5D64', sjaj: '#3CCBFF', dubina: '#031C25' },
   { svijetla: '#C8F7DE', srednja: '#2DBE7E', tamna: '#08573A', sjaj: '#22E06B', dubina: '#02180C' },
-  { svijetla: '#EEE8FF', srednja: '#8B79FF', tamna: '#33238F', sjaj: '#B04BFF', dubina: '#12032A' }
+  { svijetla: '#EEE8FF', srednja: '#8B79FF', tamna: '#33238F', sjaj: '#B04BFF', dubina: '#12032A' },
+  { svijetla: '#FFF3C4', srednja: '#FFB01E', tamna: '#8A3000', sjaj: '#FF8A2A', dubina: '#260A00' },
+  { svijetla: '#FFD6C4', srednja: '#FF4824', tamna: '#5C0905', sjaj: '#FF3B2A', dubina: '#160101' }
 ];
-export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(5, liga))].sjaj;
+const NAJVISA = METALI_LIGA.length - 1;
+export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].sjaj;
 
 /**
  * Each league's crest has its own outline and grows more around it: Mouse is a plain round-topped shield, Rabbit a
- * hexagon with blades, Fox a crest with ears and laurels, Wolf a sharp star with lightning and a gem, Bear wings, and
- * Gorilla wings, a crown and flames.
+ * hexagon with blades, Fox a crest with ears and laurels, Wolf a sharp star with lightning and a gem, Bear wings,
+ * Gorilla wings and a crown, Lion bigger wings, a crown and flames, and Dragon horns, flames and a crown on a spiked crest.
  */
 const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
   { oblik: 'M-46,-54 Q0,-74 46,-54 L46,8 C46,40 24,60 0,72 C-24,60 -46,40 -46,8 Z', mjerilo: 1.22 },
@@ -46,7 +49,9 @@ const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
   { oblik: 'M-50,-50 L-30,-72 L-14,-54 L14,-54 L30,-72 L50,-50 L50,6 C50,40 26,62 0,76 C-26,62 -50,40 -50,6 Z', siljci: [7, 92, 78, 11], lovor: 4, mjerilo: 1.04 },
   { oblik: 'M0,-74 L22,-52 L56,-58 L46,-22 L58,10 L30,42 L0,78 L-30,42 L-58,10 L-46,-22 L-56,-58 L-22,-52 Z', siljci: [9, 98, 82, 9], lovor: 5, munje: true, mjerilo: 0.98 },
   { oblik: 'M-56,-50 L-36,-64 L0,-56 L36,-64 L56,-50 L50,-20 L56,8 C50,42 26,64 0,80 C-26,64 -50,42 -56,8 L-50,-20 Z', siljci: [11, 98, 84, 8], perja: 4, krila: 1, mjerilo: 0.96 },
-  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [13, 102, 88, 7], perja: 5, krila: 3, kruna: true, plamen: true, mjerilo: 0.92 }
+  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [13, 100, 86, 7], perja: 5, krila: 2, kruna: true, mjerilo: 0.93 },
+  { oblik: 'M0,-66 L20,-58 L42,-64 L56,-54 L48,-32 L54,-6 C50,33 27,59 0,78 C-27,59 -50,33 -54,-6 L-48,-32 L-56,-54 L-42,-64 L-20,-58 Z', siljci: [15, 102, 88, 6], perja: 5, krila: 3, kruna: true, plamen: true, mjerilo: 0.92 },
+  { oblik: 'M0,-58 L14,-70 L26,-54 L48,-70 L45,-42 L62,-34 L49,-16 L55,4 C49,37 26,61 0,82 C-26,61 -49,37 -55,4 L-49,-16 L-62,-34 L-45,-42 L-48,-70 L-26,-54 L-14,-70 Z', siljci: [17, 104, 90, 6], perja: 5, krila: 3, kruna: true, plamen: true, rogovi: true, mjerilo: 0.9 }
 ];
 
 /**
@@ -54,9 +59,9 @@ const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
  * glows and catches the light; with `sjaj` it floats, embers rise, and big ones sway in 3D.
  */
 export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
-  const l = Math.max(0, Math.min(5, liga));
+  const l = Math.max(0, Math.min(NAJVISA, liga));
   const m = METALI_LIGA[l];
-  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 3 ? { dragulj: l === 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
+  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 3 ? { dragulj: l >= 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
   const [okrece, setOkrece] = useState(false);
   return (
     <span aria-hidden="true" className={`grb rang-ikona${sjaj ? ' sjaj ziv' : ''}${sjaj && velicina >= 90 ? ' velika' : ''}${okrece ? ' vrti' : ''}${vrti ? ' klik' : ''}`}
@@ -234,13 +239,13 @@ export function Motivacija({ lista, gore = 0, dolje = 0, gdjeGore, gdjeDolje }: 
   );
 }
 
-/** The six leagues as a path, yours lit up. */
+/** The leagues as a path, yours lit up. */
 export function PutLiga({ liga }: { liga: number }) {
   return (
     <div className="put-liga" role="img" aria-label={`Leagues from lowest: ${LIGE.map(([n]) => n).join(', ')}. You're in ${LIGE[liga][0]}.`}>
       {LIGE.map(([n], i) => (
         <div key={n} className={`put-liga-korak${i === liga ? ' tvoja' : ''}`}>
-          <GrbLige liga={i} velicina={i === liga ? 48 : 34} zakljucan={i > liga} sjaj={i === liga} />
+          <GrbLige liga={i} velicina={i === liga ? 44 : 30} zakljucan={i > liga} sjaj={i === liga} />
           <span>{n}</span>
         </div>
       ))}
@@ -248,14 +253,15 @@ export function PutLiga({ liga }: { liga: number }) {
   );
 }
 
-/** The ladder of six leagues and how a week works. */
+/** The ladder of leagues and how a week works. */
 export function PravilaLige({ liga = 0, gost = false }: { liga?: number; gost?: boolean }) {
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <h2 style={{ fontSize: 18 }}>Six leagues to climb</h2>
+      <h2 style={{ fontSize: 18 }}>Eight leagues to climb</h2>
       <PutLiga liga={liga} />
       <p className="sporedno" style={{ fontSize: 14 }}>
-        {gost ? 'Everyone starts in Mouse. ' : ''}Each week, Monday to Sunday, you're in a group of up to 20 people from your league. The top 5 by XP go up a league and the bottom 5 go down; in a smaller group, a quarter. XP has a daily max, so turning up wins, not whoever spends the most hours in the gym.
+        {gost ? 'Everyone starts in Mouse. ' : ''}Each week, Monday to Sunday, you're in a group of up to 20 people from your league. The top 5 by XP go up a league and the bottom 5 go down; in a smaller group, a quarter.
+        Most XP comes from effective sets: hard sets close to failure count in full, easy ones less, a heavier load a little more, and past about 6 sets one muscle earns less and less. So more muscles trained well beats more days or more junk sets. A new best 1RM adds a bonus, and XP has a daily max.
       </p>
     </section>
   );

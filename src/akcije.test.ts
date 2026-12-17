@@ -47,7 +47,11 @@ describe('workout', () => {
     const id = await trening();
     await Promise.all([zavrsiTrening(id), zavrsiTrening(id)]);
     expect(await xpTipa('trening')).toBe(1);
-    expect((await db.treninzi.get(id))?.xp).toBe(100);
+    // Once: 30 for the plan workout and the work of its one set, stored once.
+    const xp = (await db.xp.toArray()).filter((x) => x.treningId === id).reduce((a, x) => a + x.xp, 0);
+    expect((await db.treninzi.get(id))?.xp).toBe(xp);
+    expect(xp).toBeGreaterThan(30);
+    expect(xp).toBeLessThan(40);
   });
 
   it('the weekly bonus comes once, and again if the workout with the bonus is deleted', async () => {

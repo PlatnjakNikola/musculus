@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
  */
 const KOPIJE = readFileSync(new URL('../../supabase/migrations/0001_kopije.sql', import.meta.url), 'utf8');
 const LIGA = readFileSync(new URL('../../supabase/migrations/0002_liga.sql', import.meta.url), 'utf8');
+const OSAM_LIGA = readFileSync(new URL('../../supabase/migrations/0003_osam_liga.sql', import.meta.url), 'utf8');
 
 const SUPABASE = `
   create role anon nologin;
@@ -72,6 +73,8 @@ beforeEach(async () => {
   await db.exec(SUPABASE);
   await db.exec(KOPIJE);
   await db.exec(LIGA);
+  await db.exec(OSAM_LIGA);
+  await db.exec(OSAM_LIGA);
   await db.exec(POMICNI_SAT);
   await sada('2026-12-16 12:00');
 });
@@ -161,6 +164,19 @@ describe('league rules', () => {
     // ...but whoever missed a week sees how their last league week ended when they come back.
     const povratak = await mojaLiga(ljudi[6]);
     expect([povratak.liga, povratak.ishod]).toEqual([0, expect.objectContaining({ tjedan: '2026-12-14', mjesto: 7, promjena: -1 })]);
+  });
+
+  it('eight leagues: Gorilla goes up to Lion and Lion to Dragon, and Dragon is the top', async () => {
+    const ljudi = [];
+    for (let n = 1; n <= 4; n++) ljudi.push(await korisnik(n));
+    await db.query('insert into liga.igraci (user_id, ime, liga) select id, \'x\', 5 from auth.users');
+    await db.query('update liga.igraci set liga = 7 where user_id = $1', [ljudi[2]]);
+    for (const [i, u] of ljudi.entries()) await treniraj(u, [{ datum: '2026-12-15T10:00:00.000Z', xp: [300, 200, 100, 50][i] }]);
+    await sada('2026-12-22 08:00');
+    // 4 people: 1 up, 1 down. Gorilla to Lion; Dragon stays Dragon in the middle.
+    expect((await mojaLiga(ljudi[0])).liga).toBe(6);
+    expect((await mojaLiga(ljudi[2])).liga).toBe(7);
+    await expect(db.query('update liga.igraci set liga = 8 where user_id = $1', [ljudi[0]])).rejects.toThrow();
   });
 
   it('with nobody else, or no XP, nobody moves up', async () => {
