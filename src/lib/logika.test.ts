@@ -33,13 +33,19 @@ describe('1RM and rank', () => {
 
   it('thresholds are exactly where a rank starts', () => {
     expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Platinum I');
-    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Champion I');
+    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Diamond I');
+    expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Emerald I');
+    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Master I');
+    // Legend and Mythic continue the last step: 2.25 and 2.5 x bodyweight.
+    expect(rangIzBodova(bodovi(2.25, PRAGOVI.m.bench)).naziv).toBe('Legend I');
+    expect(rangIzBodova(bodovi(2.5, PRAGOVI.m.bench)).naziv).toBe('Mythic I');
+    expect(rangIzBodova(bodovi(2.5 * 1.05, PRAGOVI.m.bench)).naziv).toBe('Mythic II');
     expect(rangIzBodova(0).naziv).toBe('Bronze I');
-    expect(rangIzBodova(99).naziv).toBe('Champion III');
+    expect(rangIzBodova(99).naziv).toBe('Mythic III');
   });
 
   it('vrijednostZaBodove is the inverse of bodovi', () => {
-    for (const b of [1.5, 3, 7.7, 12, 18.2]) {
+    for (const b of [1.5, 3, 7.7, 12, 18.2, 22.4, 25.1, 26.5]) {
       expect(bodovi(vrijednostZaBodove(b, PRAGOVI.m.squat), PRAGOVI.m.squat)).toBeCloseTo(b);
     }
   });

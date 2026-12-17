@@ -7,14 +7,15 @@ import { dob } from './vrijeme';
 
 /**
  * Strength Level's five levels (Beginner, Novice, Intermediate, Advanced, Elite) as our six thresholds from Silver
- * to Champion: Silver at Novice, Gold at Intermediate, Emerald at Advanced, Champion at Elite, the rest halfway.
+ * to Master: Silver at Novice, Gold at Intermediate, Diamond at Advanced, Master at Elite, the rest halfway.
+ * Legend and Mythic go past Elite by the same last step (see `doMitskog`).
  */
 export const izRazina = ([, nov, sred, napr, elita]: number[]) => [nov, sred, (sred + napr) / 2, napr, (napr + elita) / 2, elita];
 
 interface StandardMisica {
   /** 'omjer': estimated 1RM divided by bodyweight; 'ponavljanja': clean reps; 'sekunde': a hold. */
   mjera: 'omjer' | 'ponavljanja' | 'sekunde';
-  /** Thresholds for Silver to Champion; a sex without published numbers has none, and other exercises rank it. */
+  /** Thresholds for Silver to Master; a sex without published numbers has none, and other exercises rank it. */
   pragovi: Partial<Record<Spol, number[]>>;
   /** Exercises that count, and what one unit of each is worth on the reference lift (per dumbbell where the exercise is). */
   vjezbe: Record<string, number>;

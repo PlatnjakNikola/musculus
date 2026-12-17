@@ -6,7 +6,7 @@
   --cta: #1C1712; --on-cta: #F2EDE3;
   --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
-  --platinum: #0F7780; --platinum-fill: #2FA6B0; --emerald: #0E7C53; --diamond: #6B4BE0; --champion: #B4233A;
+  --platinum: #0F7780; --platinum-fill: #2FA6B0; --diamond: #2557D6; --emerald: #0E7C53; --master: #7A2FD0; --legend: #D9480F; --mythic: #B3122E;
   --ss: #7C3AED; --ss-soft: #F1EAFE; --on-ss: #FFFFFF;
   --radius: 20px;
   /* A strong ease-out: quick to start, soft to land. For everything that moves in everyday use. */
@@ -20,7 +20,7 @@
   --cta: #F2EEE6; --on-cta: #0B0A09;
   --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
-  --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --emerald: #3DCB8B; --diamond: #A893FF; --champion: #FF6B7D;
+  --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --diamond: #6F9BFF; --emerald: #3DCB8B; --master: #C08BFF; --legend: #FF7F2A; --mythic: #FF4D5E;
   --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B0A09;
   color-scheme: dark;
 }
@@ -417,7 +417,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }
 @keyframes ddDim { to { transform: translate(10vmax, -8vmax) scale(1.12); } }
-@media (max-height: 700px) { .dd-scena { width: 160px; height: 160px; margin-top: 10px; } .dd-scena .dd-grb svg { width: 80px; height: 80px; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
+@media (max-height: 700px) { .dd-scena { width: 160px; height: 160px; margin-top: 10px; } .dd-scena .dd-grb .rang-ikona { width: 80px !important; height: 80px !important; --vel: 80px !important; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
 .dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
@@ -530,19 +530,6 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) .5s both; }
 .liga-hero-dobrodoslica { font-size: 24px; animation: rankRise .6s var(--ease-out) .6s both; }
 
-/* Rank emblems come alive at size: light sweeps across the metal, the stone glints, the top ranks glow and sparkle. */
-.rang-ikona.ziv .rang-odsjaj { animation: rangOdsjaj 4.2s ease-in-out infinite; }
-.rang-ikona.ziv.gold .rang-odsjaj, .rang-ikona.ziv.platinum .rang-odsjaj, .rang-ikona.ziv.emerald .rang-odsjaj { animation-duration: 3.6s; }
-.rang-ikona.ziv.diamond .rang-odsjaj, .rang-ikona.ziv.champion .rang-odsjaj { animation-duration: 3s; }
-@keyframes rangOdsjaj { 0%, 50% { transform: translateX(-20px) skewX(-20deg); } 100% { transform: translateX(150px) skewX(-20deg); } }
-.rang-ikona.ziv .rang-bljesak { transform-box: fill-box; transform-origin: center; animation: rangBljesak 3.2s ease-in-out infinite; }
-@keyframes rangBljesak { 0%, 100% { opacity: .55; transform: scale(.6) rotate(0deg); } 50% { opacity: 1; transform: scale(1.5) rotate(45deg); } }
-.rang-ikona.ziv .rang-aura { transform-box: fill-box; transform-origin: center; animation: rangAura 2.6s ease-in-out infinite; }
-@keyframes rangAura { 0%, 100% { opacity: .65; transform: scale(.92); } 50% { opacity: 1; transform: scale(1.06); } }
-.rang-ikona.ziv.platinum, .rang-ikona.ziv.emerald { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--metal) 45%, transparent)); }
-.rang-iskra { transform-box: fill-box; transform-origin: center; opacity: 0; animation: rangIskra 2.6s ease-in-out infinite; }
-@keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
-
 /* Friend league stats: the leader in each category, then a side-by-side table. */
 .stat-vode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat-vodi { align-items: center; text-align: center; gap: 4px; padding: 12px 6px; min-width: 0; }
@@ -557,27 +544,43 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .stat-tablica td.najbolje { color: var(--primary); font-weight: 700; }
 .stat-ime { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Rank emblems (RangAmblem): breathing aura, turning rays and energy rings, light over metal and crystal, rising particles. */
-.am .am-cestica, .am .am-iskra { opacity: 0; }
-.am.ziv .am-aura { transform-box: fill-box; transform-origin: center; animation: amAura 3s ease-in-out infinite; }
-@keyframes amAura { 0%, 100% { opacity: .75; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.05); } }
-.am.ziv .am-zrake { transform-origin: 100px 98px; animation: amZrake 30s linear infinite; }
-@keyframes amZrake { to { transform: rotate(360deg); } }
-.am.ziv .am-prsten { animation: amPrsten 2.6s linear infinite; }
-@keyframes amPrsten { to { stroke-dashoffset: -128; } }
-.am.ziv .am-odsjaj { animation: amOdsjaj 3.8s ease-in-out infinite; }
-@keyframes amOdsjaj { 0%, 45% { transform: translateX(-80px) skewX(-20deg); } 100% { transform: translateX(200px) skewX(-20deg); } }
-.am.ziv .am-sjaj-kamena { animation: amKamen 3.2s ease-in-out .8s infinite; }
-@keyframes amKamen { 0%, 40% { transform: skewX(-20deg) translateX(0); } 100% { transform: skewX(-20deg) translateX(140px); } }
-.am.ziv .am-bljesak { transform-box: fill-box; transform-origin: center; animation: amBljesak 3.2s ease-in-out infinite; }
-@keyframes amBljesak { 0%, 100% { opacity: .5; transform: scale(.5) rotate(0deg); } 50% { opacity: 1; transform: scale(1.4) rotate(45deg); } }
-.am.ziv .am-kruna { animation: amLebdi 3s ease-in-out infinite; }
-.am.ziv .am-halo { animation: amLebdi 2.6s ease-in-out infinite; }
-@keyframes amLebdi { 50% { transform: translateY(-6px); } }
-.am.ziv .am-snop { transform-box: fill-box; transform-origin: bottom; animation: amSnop 2.4s ease-in-out infinite; }
-@keyframes amSnop { 0%, 100% { opacity: .5; transform: scaleY(.75); } 50% { opacity: 1; transform: scaleY(1.1); } }
-.am.ziv .am-cestica { animation: amCestica 3s ease-in infinite; }
-@keyframes amCestica { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-80px); } }
-.am.ziv .am-iskra { transform-box: fill-box; transform-origin: center; animation: rangIskra 2.6s ease-in-out infinite; }
-.ocjena-luk { animation: ocjenaRaste 1.1s var(--ease-out) both; }
-@keyframes ocjenaRaste { from { stroke-dasharray: 0 var(--opseg); } }
+/* Rank emblems: the painted crest, with a breathing glow, a light sweep, rising particles and sparks once it is large. */
+.rang-ikona { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; isolation: isolate; }
+.rang-ikona img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; user-select: none; }
+.rang-ikona.ziv img { animation: riDise 3.2s ease-in-out infinite; }
+@keyframes riDise { 50% { transform: scale(1.025); } }
+.ri-aura { position: absolute; inset: -12%; border-radius: 50%; z-index: 0; background: radial-gradient(circle, var(--sjaj) 0%, transparent 62%); opacity: .5; animation: riAura 3.2s ease-in-out infinite; }
+@keyframes riAura { 50% { opacity: .9; transform: scale(1.08); } }
+.ri-prsten { position: absolute; z-index: 0; left: 8%; right: 8%; bottom: -8%; height: 24%; border-radius: 50%; border: 2px solid var(--sjaj); box-shadow: 0 0 12px var(--sjaj), inset 0 0 10px var(--sjaj); opacity: .75; animation: riPrsten 2.4s ease-in-out infinite; }
+@keyframes riPrsten { 50% { opacity: .35; transform: scaleX(1.08); } }
+.ri-odsjaj { position: absolute; inset: 0; z-index: 2; border-radius: 50%; overflow: hidden; pointer-events: none; -webkit-mask: radial-gradient(circle, #000 55%, transparent 72%); mask: radial-gradient(circle, #000 55%, transparent 72%); }
+.ri-odsjaj::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 30%; left: -40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); transform: skewX(-20deg); mix-blend-mode: overlay; animation: riOdsjaj 3.6s ease-in-out infinite; }
+@keyframes riOdsjaj { 0%, 45% { left: -40%; } 100% { left: 120%; } }
+.ri-cestica { position: absolute; z-index: 3; width: calc(var(--vel) * .035); height: calc(var(--vel) * .035); min-width: 2px; min-height: 2px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 6px 2px var(--sjaj); opacity: 0; pointer-events: none; animation: riCestica 3s ease-in infinite; }
+@keyframes riCestica { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--vel) * -.45)); } }
+.ri-iskra { position: absolute; z-index: 3; width: calc(var(--vel) * .09); height: calc(var(--vel) * .09); background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; pointer-events: none; filter: drop-shadow(0 0 4px #fff); animation: rangIskra 2.6s ease-in-out infinite; }
+@keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
+.ri-stupanj { position: absolute; z-index: 4; bottom: -2%; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 999px; background: rgba(10, 8, 6, .82); color: #fff; border: 1px solid var(--sjaj);
+  font: 700 calc(max(10px, var(--vel) * .12)) / 1.3 'Space Grotesk', sans-serif; letter-spacing: .06em; box-shadow: 0 0 8px color-mix(in srgb, var(--sjaj) 55%, transparent); }
+
+/* Rank-up reveal: dark screen, silhouette, energy gathering in, a flash, then the emblem and its name. */
+.otkrivanje-ranga > :not(.or-zatamni):not(.dno) { position: relative; z-index: 31; }
+.otkrivanje-ranga > .or-zatamni { position: fixed; inset: 0; z-index: 30; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
+@keyframes orZatamni { 0%, 55% { opacity: .94; } 100% { opacity: 0; } }
+.or-grb { position: relative; animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both; }
+@keyframes orGrb {
+  0% { transform: scale(.82); opacity: 0; filter: brightness(.2) saturate(0); }
+  20% { opacity: 1; filter: brightness(.22) saturate(0) drop-shadow(0 0 2px var(--sjaj)); }
+  60% { transform: scale(.94); filter: brightness(.45) saturate(.3) drop-shadow(0 0 12px var(--sjaj)); }
+  68% { transform: scale(1.12); filter: brightness(2.4) drop-shadow(0 0 24px var(--sjaj)); }
+  100% { transform: none; opacity: 1; filter: none; }
+}
+.or-energija { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 10px 3px var(--sjaj); opacity: 0; animation: orEnergija .6s cubic-bezier(.6, 0, .9, .4) both; }
+@keyframes orEnergija { 0% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(0, 0) scale(1.2); opacity: 0; } }
+.or-bljesak { position: absolute; width: 180px; height: 180px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--sjaj) 70%, transparent) 35%, transparent 70%); opacity: 0; animation: orBljesak .7s ease-out 1.0s both; }
+@keyframes orBljesak { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(2.6); } }
+.or-pozadina { opacity: 0; animation: orPojavi .5s ease-out 1.05s both; }
+@keyframes orPojavi { to { opacity: 1; } }
+.or-krug { opacity: 0; }
+.or-ime { animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.3s both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
+@keyframes orIme { 0% { letter-spacing: .3em; transform: scale(1.25); opacity: 0; } 100% { letter-spacing: normal; transform: none; opacity: 1; } }

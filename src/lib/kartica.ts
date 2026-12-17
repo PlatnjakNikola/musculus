@@ -1,6 +1,4 @@
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { RankIcon } from '../components/RankIcon';
+import { SJAJ_RANGA, slikaRanga } from '../components/RankIcon';
 import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
 
@@ -11,12 +9,12 @@ export interface PodaciKartice {
   detalj: string; // "Bench press 77.5 kg × 8"
 }
 
-function slika(svg: string): Promise<HTMLImageElement> {
+function slika(src: string): Promise<HTMLImageElement> {
   return new Promise((ok, greska) => {
     const img = new Image();
     img.onload = () => ok(img);
-    img.onerror = () => greska(new Error('The rank icon failed to load'));
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    img.onerror = () => greska(new Error('The rank emblem failed to load'));
+    img.src = src;
   });
 }
 
@@ -38,8 +36,13 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.beginPath(); g.arc(540, 820, 330, 0, Math.PI * 2); g.stroke();
 
   if (k.rang) {
-    const svg = renderToStaticMarkup(createElement(RankIcon, { rang: k.rang, size: 520, ziv: false })).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
-    g.drawImage(await slika(svg), 280, 560, 520, 520);
+    // The rank's glow behind its emblem, as in the app.
+    const sjaj = g.createRadialGradient(540, 820, 40, 540, 820, 360);
+    sjaj.addColorStop(0, SJAJ_RANGA[k.rang] + 'aa');
+    sjaj.addColorStop(1, SJAJ_RANGA[k.rang] + '00');
+    g.fillStyle = sjaj;
+    g.beginPath(); g.arc(540, 820, 360, 0, Math.PI * 2); g.fill();
+    g.drawImage(await slika(slikaRanga(k.rang)), 260, 540, 560, 560);
   } else {
     g.fillStyle = '#FF6A33';
     g.font = '700 260px "Space Grotesk", sans-serif';
