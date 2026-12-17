@@ -47,3 +47,5 @@
 - Pravilo: simetrično tijelo crtaj iz jedne strane i zrcali je (jedan izvor istine). Kad mapiraš crtež na podatke, pogledaj obje strane na slici, ne samo jednu.
 - Kad Nikola pošalje referentnu sliku (npr. ChatGPT dizajn), provjeri za što je: "lige" i "rangovi" su dvije različite stvari u appu. ChatGPT slika sa štitovima bila je za lige, a ja sam je primijenio na rangove.
 - Interakciju (npr. tap za uvećanje) stavi samo tamo gdje je tražena. "Stisnut na rang" je značilo overall rang na Progressu i grb lige, ne svaku ikonu.
+- Gumb koji je onemogućen bez objašnjenja zbunjuje: ili ga ostavi uvijek aktivnim, ili pored njega napiši što fali i odvedi na to polje. Nakon spremanja makni korisnika s ekrana za uređivanje (na Today), ne ostavljaj ga da pogađa što dalje.
+- Plan mora pratiti dane u tjednu: svaki trening ima svoj dan (pon Upper A...), ne samo "sljedeći po redu". To vrijedi za svaki split, program i uvezeni plan.
