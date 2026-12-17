@@ -6,6 +6,8 @@ export interface ZadnjaSerija {
   sekunde?: number;
   pomoc?: number;
   ocjena?: Ocjena;
+  rir?: number;
+  rpe?: number;
 }
 
 export interface Prijedlog {
@@ -20,15 +22,51 @@ const kile = (n: number) => String(n);
 
 export function korak(v: Vjezba): number {
   if (v.poRuci) return 2;
+  if (v.oprema === 'kettlebell') return 4;
   return v.donjiDio ? 5 : 2.5;
 }
 
+/** The smallest jump the equipment allows at this weight: light dumbbells go up by 1 kg, plates by 2.5, kettlebells by 4. */
+function najmanjiKorak(v: Vjezba, kg: number): number {
+  if (v.poRuci) return kg < 10 ? 1 : 2;
+  if (v.oprema === 'kettlebell') return 4;
+  return 2.5;
+}
+
+const naKorak = (kg: number, k: number, smjer: 'gore' | 'dolje' | 'najblize') => {
+  const x = kg / k;
+  return (smjer === 'gore' ? Math.ceil(x - 1e-9) : smjer === 'dolje' ? Math.floor(x + 1e-9) : Math.round(x)) * k;
+};
+
+/** How close to failure a set was, in reps left: from RIR, RPE or the quick easy / ok / hard rating. */
+function rezerva(s: ZadnjaSerija): number | null {
+  if (typeof s.rir === 'number') return s.rir;
+  if (typeof s.rpe === 'number') return Math.max(0, 10 - s.rpe);
+  return s.ocjena === 'lako' ? 3 : s.ocjena === 'taman' ? 1.5 : s.ocjena === 'tesko' ? 0 : null;
+}
+
+export interface KontekstProgresije {
+  /** Earlier workouts with this exercise, newest first, not counting the last one. */
+  ranije?: ZadnjaSerija[][];
+  /** Days since the exercise was last done. */
+  danaOdZadnjeg?: number;
+}
+
 /**
- * Double progression with a quick effort rating:
- * when every working set reached the top of the range, or two sets felt easy,
- * the weight goes up; when it felt hard and reps dropped, the weight stays.
+ * Progressive overload, the way coaches and the ACSM position stand describe it:
+ * - Double progression: stay at a weight and add reps until every set reaches the top of the range (or the sets were
+ *   easy, 3+ reps left), then add 2.5 % (upper body) or 5 % (lower body), at least one plate or dumbbell step, double
+ *   that when the top was passed by 2 or more reps with reps to spare. Then start again at the bottom of the range.
+ * - Too few reps: well below the range, take about 4 % off per missing rep so the next session lands in it.
+ * - Hard at the bottom of the range: same weight, same reps.
+ * - Three workouts at the same weight without one more rep: a plateau, so 10 % off and build back up.
+ * - Back after a break: strength holds for about 3 weeks; after that start 10 % lighter, after 6 weeks 20 %.
+ * Reps-only exercises add a rep, and once far past the range suggest adding weight or a harder version.
  */
-export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[]): Prijedlog {
+export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kontekst: KontekstProgresije = {}): Prijedlog {
+  const pauza = kontekst.danaOdZadnjeg ?? 0;
+  const tjedana = Math.round(pauza / 7);
+
   if (v.tip === 'vrijeme') {
     const najbolje = Math.max(0, ...zadnje.map((s) => s.sekunde ?? 0));
     if (v.misic === 'kardio') {
@@ -37,6 +75,8 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[]): Pr
     }
     if (v.istezanje) return { sekunde: najbolje || 30, poruka: 'Ease into it and breathe out slowly. No bouncing, and stop before it hurts.' };
     if (!najbolje) return { sekunde: 30, poruka: 'First time: hold as long as you can with clean form.' };
+    if (pauza >= 21) return { sekunde: Math.max(15, najbolje - 10), poruka: `Back after ${tjedana} weeks: ease in at ${Math.max(15, najbolje - 10)} s.` };
+    if (najbolje >= 90) return { sekunde: najbolje, poruka: `${najbolje} s is a long hold. Make it harder instead: a tougher version, or add weight.` };
     return { sekunde: najbolje + 5, poruka: `Last time ${najbolje} s. Goal: 5 s more.` };
   }
 
@@ -61,27 +101,62 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[]): Pr
     if (!najbolje) {
       return { ponavljanja: pv.repMin, poruka: v.pomoc ? `First time: if ${pv.repMin} clean reps don't happen without help, enter how many kilos the band or machine takes off.` : 'First time: do as many clean reps as you can.' };
     }
+    if (pauza >= 21) return { ponavljanja: Math.max(1, najbolje - 2), poruka: `Back after ${tjedana} weeks: start at ${Math.max(1, najbolje - 2)} and build up again.` };
+    if (najbolje >= Math.max(pv.repMax + 3, 15)) {
+      return { ponavljanja: najbolje, poruka: `${najbolje} reps is well past ${pv.repMin}–${pv.repMax}. Add weight (a vest, belt or dumbbell) or a harder version to keep growing.` };
+    }
     return { ponavljanja: najbolje + 1, poruka: `Best last time: ${najbolje}. Goal: one more.` };
   }
 
   const radne = zadnje.filter((s) => (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0);
   if (radne.length === 0) {
-    return { ponavljanja: pv.repMin, poruka: `First time: pick a weight you can lift for ${pv.repMin}–${pv.repMax} clean reps.` };
+    return { ponavljanja: pv.repMin, poruka: `First time: pick a weight you can lift for ${pv.repMin}–${pv.repMax} clean reps, with 2 or 3 reps left in the tank.` };
   }
 
   // Only the sets at the top weight decide; lighter back-off sets say nothing about it.
   const kg = Math.max(...radne.map((s) => s.kg!));
   const naKg = radne.filter((s) => s.kg === kg);
   const prvaSerija = naKg[0].ponavljanja!;
-  if (naKg.some((s) => s.ocjena === 'tesko')) {
+  const k = najmanjiKorak(v, kg);
+
+  // A break: strength holds for about three weeks, then it's safer to come back a bit lighter.
+  if (pauza >= 21) {
+    const udio = pauza >= 42 ? 0.8 : 0.9;
+    const novo = Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize')));
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${kile(novo)} kg to ease in. You'll be back to ${kile(kg)} kg quickly.` };
+  }
+
+  // Well below the range: about 4 % off per missing rep lands the next session inside it.
+  if (prvaSerija <= pv.repMin - 2) {
+    const fali = pv.repMin - prvaSerija;
+    const novo = Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize')));
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} reps, below ${pv.repMin}–${pv.repMax}: ${kile(novo)} kg to land in the range.` };
+  }
+
+  const rezerve = naKg.map(rezerva);
+  if (naKg.some((s, i) => s.ocjena === 'tesko' || rezerve[i] === 0) && prvaSerija < pv.repMax) {
     return { kg, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prvaSerija)), poruka: 'Last time felt hard. Same weight, focus on form.' };
   }
+
+  // A plateau: three workouts at this weight and the first set never got a rep further.
+  const ranije = (kontekst.ranije ?? []).slice(0, 2).map((ss) => ss.filter((s) => (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0));
+  if (ranije.length === 2 && ranije.every((ss) => ss.length && Math.max(...ss.map((s) => s.kg!)) === kg)) {
+    const prve = ranije.map((ss) => ss.filter((s) => s.kg === kg)[0].ponavljanja!);
+    if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
+      const novo = Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize')));
+      return { kg: novo, ponavljanja: pv.repMax, poruka: `Three workouts at ${kile(kg)} kg without a rep more: ${kile(novo)} kg for a few weeks, then build back up. That usually breaks a plateau.` };
+    }
+  }
+
   const sveDoVrha = naKg.length >= pv.serije && naKg.every((s) => s.ponavljanja! >= pv.repMax);
-  const lako = naKg.filter((s) => s.ocjena === 'lako').length >= 2 && naKg.every((s) => s.ponavljanja! >= pv.repMin);
+  const lako = naKg.filter((_, i) => (rezerve[i] ?? 0) >= 3).length >= 2 && naKg.every((s) => s.ponavljanja! >= pv.repMin);
   if (sveDoVrha || lako) {
-    const k = korak(v);
+    // Passed the top by two or more with reps to spare: a bigger jump (ACSM: 2 to 10 %).
+    const dalekoPreko = prvaSerija >= pv.repMax + 2 && (rezerve[0] === null || rezerve[0] >= 2);
+    const posto = (v.donjiDio ? 0.05 : 0.025) * (dalekoPreko ? 2 : 1);
+    const novo = Math.max(kg + k, naKorak(kg * (1 + posto), k, 'najblize'));
     const razlog = sveDoVrha ? `every set hit ${pv.repMax}` : 'the sets felt easy';
-    return { kg: kg + k, ponavljanja: pv.repMin, poruka: `Last time ${razlog}: +${kile(k)} kg.` };
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${razlog}: +${kile(+(novo - kg).toFixed(2))} kg.` };
   }
   return { kg, ponavljanja: Math.min(pv.repMax, prvaSerija + 1), poruka: 'Same weight, aim for one more rep.' };
 }
