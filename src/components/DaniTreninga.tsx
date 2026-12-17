@@ -1,40 +1,61 @@
 import { useState } from 'react';
 import { azurirajProfil } from '../akcije';
+import { useStanje } from '../kontekst';
 import { mn } from '../lib/format';
 import { predlozeniDani } from '../lib/raspored';
 import { DANI_KRATKO } from '../lib/vrijeme';
 
-/** Seven day chips, Monday first. */
-function CipoviDana({ dani, onChange }: { dani: number[]; onChange: (dani: number[]) => void }) {
+const DANI_DUGO = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+/**
+ * The week: seven day chips (Monday first), then what each day holds. With as many days as the plan has workouts,
+ * every workout gets its own weekday; the rest are rest days.
+ */
+export function TjedanTreninga({ dani, nazivi, onChange }: { dani: number[]; nazivi: string[]; onChange: (dani: number[]) => void }) {
+  const stalni = dani.length > 0 && dani.length === nazivi.length;
   return (
-    <div className="dani-odabir" role="group" aria-label="Training days">
-      {DANI_KRATKO.map((d, i) => (
-        <button key={d} type="button" className="cip" aria-pressed={dani.includes(i)}
-          onClick={() => onChange(dani.includes(i) ? dani.filter((x) => x !== i) : [...dani, i].sort((a, b) => a - b))}>{d}</button>
-      ))}
+    <div className="stup" style={{ gap: 10 }}>
+      <div className="dani-odabir" role="group" aria-label="Training days">
+        {DANI_KRATKO.map((d, i) => (
+          <button key={d} type="button" className="cip" aria-pressed={dani.includes(i)} aria-label={DANI_DUGO[i]}
+            onClick={() => onChange(dani.includes(i) ? dani.filter((x) => x !== i) : [...dani, i].sort((a, b) => a - b))}>{d}</button>
+        ))}
+      </div>
+      {dani.length > 0 && (
+        <ul className="tjedan-pregled" aria-label="Your week">
+          {DANI_DUGO.map((d, i) => {
+            const k = dani.indexOf(i);
+            return (
+              <li key={d} className={k >= 0 ? 'tp-trening' : 'tp-odmor'}>
+                <span>{d}</span>
+                <span>{k < 0 ? 'Rest' : stalni ? nazivi[k] : 'Next workout in order'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <span className="sporedno mali">
+        {dani.length === 0
+          ? 'No fixed days: Today always shows the next workout in order.'
+          : stalni
+            ? 'Rest days need nothing at all. If you feel like moving, Today offers 12 minutes of mobility or an easy walk.'
+            : `Your plan has ${mn(nazivi.length, 'workout')}. Pick ${nazivi.length} days to give each its own day; with ${dani.length} they rotate in order.`}
+      </span>
     </div>
   );
 }
 
-const napomena = (broj: number, daniTjedno: number) =>
-  broj === 0 ? 'No fixed days: every day shows the next workout.'
-    : broj === daniTjedno ? 'The other days are rest days, with mobility or a walk if you feel like it.'
-      : `Your plan has ${mn(daniTjedno, 'workout')} a week; they simply rotate through the ${mn(broj, 'day')} you picked.`;
-
 /** Settings: training days, saved as you tap. */
-export function PostavkeDana({ daniTreninga, daniTjedno }: { daniTreninga: number[] | undefined; daniTjedno: number }) {
-  const dani = daniTreninga ?? [];
-  return (
-    <>
-      <CipoviDana dani={dani} onChange={(novi) => void azurirajProfil({ daniTreninga: novi })} />
-      <span className="sporedno mali">{napomena(dani.length, daniTjedno)}</span>
-    </>
-  );
+export function PostavkeDana() {
+  const { p } = useStanje();
+  return <TjedanTreninga dani={p.profil.daniTreninga ?? []} nazivi={p.plan?.dani.map((d) => d.naziv) ?? []} onChange={(novi) => void azurirajProfil({ daniTreninga: novi })} />;
 }
 
-/** Asked once on Today: which days are for training, so the rest show as rest days. */
-export function PitanjeDana({ daniTjedno }: { daniTjedno: number }) {
-  const [dani, setDani] = useState(() => predlozeniDani(daniTjedno));
+/** Asked once on Today: which days are for training, so each workout gets its day and the rest show as rest days. */
+export function PitanjeDana() {
+  const { p } = useStanje();
+  const nazivi = p.plan?.dani.map((d) => d.naziv) ?? [];
+  const [dani, setDani] = useState(() => predlozeniDani(nazivi.length || p.profil.daniTjedno));
   const [sprema, setSprema] = useState(false);
   const spremi = async (novi: number[]) => {
     setSprema(true);
@@ -44,10 +65,9 @@ export function PitanjeDana({ daniTjedno }: { daniTjedno: number }) {
     <section className="kartica uska" style={{ gap: 10 }}>
       <span className="stup" style={{ gap: 2 }}>
         <strong>Which days do you train?</strong>
-        <span className="sporedno mali">The other days become rest days on Today, with mobility or a walk to pick from.</span>
+        <span className="sporedno mali">Each workout gets its own day, and the others become rest days.</span>
       </span>
-      <CipoviDana dani={dani} onChange={setDani} />
-      <span className="sporedno mali">{napomena(dani.length, daniTjedno)}</span>
+      <TjedanTreninga dani={dani} nazivi={nazivi} onChange={setDani} />
       <div className="red" style={{ gap: 8 }}>
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi(dani)}>Save days</button>
         <button type="button" className="gumb" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi([])}>Any day</button>

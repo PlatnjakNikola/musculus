@@ -139,7 +139,7 @@ export function Postavke() {
         <Cipovi oznaka="Workout length" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
         <span className="sporedno mali">Changing your goal, workout length, places or joints rebuilds the plan from scratch. History and ranks stay.</span>
         <span className="sporedno mali" style={{ marginTop: 6 }}>Training days</span>
-        <PostavkeDana daniTreninga={prof.daniTreninga} daniTjedno={prof.daniTjedno} />
+        <PostavkeDana />
       </section>
 
       <section className="kartica" id="oprema">
