@@ -333,3 +333,13 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Liga: novi izgled bez grafa 8 tjedana. Global / Friends / Strength; grb lige (6 grbova, krila i kruna rastu), odbrojavanje do ponedjeljka, "2nd of 18", slavlje kad si promaknut (jednom), kartica "što treba" (+X XP do sljedećeg, do zone za gore, izlaz iz zone za dolje, koliko je to treninga) s "Train now", podij za prva 3, redovi s avatarom i trakom, zone obojane; prijateljske lige s vodećima i "+X XP passes …"; ljestvica 6 liga
 - [x] Značke: rangovi kao metal s ornamentima koji rastu (štit → crte, ševron, lovor + zvijezda, krila, smaragd s lovorom, dijamant sa zrakama, šampion s krilima i krunom), I/II/III oznake, odsjaj koji prelazi preko, sjaj i iskre za više rangove, hologram za diamond i champion; medalje: zlato svijetli, dijamant ima dugin rub koji se vrti i iskru; nova razina ima zrake i bljesak
 - [ ] Video za vježbe (zadnje)
+
+## 9 rangova i program (17. 12. 2026.)
+- [x] Pametnija progresija (RIR/RPE, plato, pauza, pad ispod raspona)
+- [x] "Done for today" na Today + ocjena treninga
+- [x] 9 rangova: Bronze, Silver, Gold, Platinum, Diamond, Emerald, Master, Legend, Mythic. Legend i Mythic nastavljaju zadnji korak praga (`doMitskog`)
+- [x] Ikone rangova: ChatGPT slike (miš do zmaja, `public/rangovi/*.webp`) kao tamni medaljon + živi efekti (sjaj, odsjaj, čestice, iskre, prsten od Platinuma)
+- [x] Otkrivanje ranga (`OtkrivanjeRanga.tsx`): mrak, sjena, energija, bljesak, ime. Isto za promociju u ligi
+- [x] Sažetak treninga: "Muscles ranked up" (samo novi rang, ne svaki korak)
+- [x] Šogi workout u biblioteci programa (4 dana upper/lower)
+- [ ] Dani treninga i odmora na Today: odmor, mobility, šetnja (sljedeće)
