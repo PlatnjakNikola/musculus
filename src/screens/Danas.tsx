@@ -14,8 +14,10 @@ import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto, splitZaDane } from '../lib/plan';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
-import type { Oprema } from '../types';
-import { mn } from '../lib/format';
+import type { Oprema, Trening } from '../types';
+import { OcjenaKrug } from '../components/OcjenaKrug';
+import { ocijeniTrening } from '../lib/ocjenaTreninga';
+import { mn, trajanje } from '../lib/format';
 import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
@@ -40,6 +42,12 @@ export function Danas() {
   // The week off after eight weeks of training: the workout stays one tap away for anyone who trains anyway.
   const [ipak, setIpak] = useState(false);
   const odmor = pr.odmor.uOdmoru && !p.aktivni && !ipak;
+  // After today's workout the screen shows how it went and what's next, not another workout. One tap trains again.
+  const [jos, setJos] = useState(false);
+  const danasnji = !p.aktivni && !jos
+    ? p.treninzi.filter((t) => t.zavrseno && t.vrsta !== 'trup' && new Date(t.datum).toDateString() === danas.toDateString())
+      .reduce<Trening | undefined>((z, t) => (!z || t.datum > z.datum ? t : z), undefined)
+    : undefined;
   const prof = p.profil;
   const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
   const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
@@ -123,6 +131,8 @@ export function Danas() {
           <h2>{p.aktivni.danNaziv}</h2>
           <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Continue</Link>
         </section>
+      ) : danasnji ? (
+        <DanasGotovo t={danasnji} sljedeci={p.plan?.dani[pr.sljedeciDan]?.naziv} onJos={() => setJos(true)} />
       ) : odmor ? (
         <section className="kartica" style={{ gap: 10 }}>
           <span className="oznaka">Rest week</span>
@@ -292,5 +302,39 @@ export function Danas() {
         </Link>
       )}
     </main>
+  );
+}
+
+/** Today's workout is done: its score, what it was, the summary, and what comes next time. */
+function DanasGotovo({ t, sljedeci, onJos }: { t: Trening; sljedeci?: string; onJos: () => void }) {
+  const { p, pr } = useStanje();
+  const o = useMemo(() => ocijeniTrening(t, p.serije, p.vjezbe, pr.kilaza), [t, p.serije, p.vjezbe, pr.kilaza]);
+  const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
+  return (
+    <section className="kartica" style={{ gap: 14, borderColor: 'color-mix(in srgb, var(--emerald) 40%, var(--border))' }}>
+      <div className="red razmak">
+        <span className="oznaka red" style={{ gap: 6, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Done for today</span>
+        <span className="sporedno mali">{trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
+      </div>
+      <div className="red" style={{ gap: 16 }}>
+        <OcjenaKrug bodovi={o.bodovi} />
+        <div className="stup" style={{ gap: 2, minWidth: 0 }}>
+          <h2 style={{ fontSize: 24 }}>{t.danNaziv}</h2>
+          <strong style={{ color: o.bodovi >= 90 ? 'var(--reward)' : o.bodovi >= 62 ? 'var(--primary)' : 'var(--text2)' }}>{o.naziv} workout</strong>
+          <span className="sporedno" style={{ fontSize: 14 }}>
+            {o.plan ? `${o.serije} of ${o.plan} sets` : mn(o.serije, 'set')}
+            {o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}
+            {o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}
+          </span>
+        </div>
+      </div>
+      <Link to={`/povijest/${t.id}`} className="gumb"><Ikona ime="povijest" velicina={18} />View summary</Link>
+      {sljedeci && (
+        <span className="sporedno" style={{ fontSize: 14 }}>
+          Next time: <strong style={{ color: 'var(--text)' }}>{sljedeci}</strong>. Muscles grow while you rest, so enjoy the rest of your day.
+        </span>
+      )}
+      <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onJos}>Train again today</button>
+    </section>
   );
 }

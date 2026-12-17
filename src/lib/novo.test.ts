@@ -8,6 +8,7 @@ import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
 import { prijedlogManjegSplita } from './manjiSplit';
 import { rangoviMisica, STANDARDI_MISICA } from './misicniRang';
+import { ocijeniTrening } from './ocjenaTreninga';
 import { RANG_KAO } from '../data/rangVarijanti';
 import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
@@ -399,5 +400,22 @@ describe('quote of the day', () => {
     const godina = new Set(Array.from({ length: 365 }, (_, d) => citatDana(new Date(2027, 0, 1 + d))));
     expect(godina.size).toBe(365);
     expect(citatDana(new Date(2028, 6, 4))).toBe(citatDana(new Date(2027, 6, 4)));
+  });
+});
+
+describe('the score of a workout', () => {
+  const vj = new Map(VJEZBE.map((x) => [x.id, x]));
+  const t = (id: number, datum: string, serije = 3) => ({ id, datum, zavrseno: datum, danNaziv: 'Push', izPlana: true, zagrijavanje: false, zglobovi: false, istezanje: false, vjezbe: [{ vjezbaId: 'bench', serije, repMin: 6, repMax: 10 }] });
+  const s = (treningId: number, datum: string, kg: number, ponavljanja = 8) => ({ treningId, vjezbaId: 'bench', redni: 1, kg, ponavljanja, zagrijavanje: false, datum });
+  it('rewards finishing the plan and beating last time', () => {
+    const prije = [s(1, '2026-12-01T10:00:00Z', 80), s(1, '2026-12-01T10:05:00Z', 80), s(1, '2026-12-01T10:10:00Z', 80)];
+    const bolje = [s(2, '2026-12-08T10:00:00Z', 82.5), s(2, '2026-12-08T10:05:00Z', 82.5), s(2, '2026-12-08T10:10:00Z', 82.5)];
+    const o = ocijeniTrening(t(2, '2026-12-08T10:00:00Z'), [...prije, ...bolje], vj, 80);
+    expect([o.serije, o.plan, o.bolje, o.vjezbi, o.rekordi]).toEqual([3, 3, 1, 1, 1]);
+    expect(o.bodovi).toBe(95);
+    expect(o.naziv).toBe('Outstanding');
+    // Half the sets and weaker than last time: a light day.
+    const slabije = [s(3, '2026-12-08T10:00:00Z', 70)];
+    expect(ocijeniTrening(t(3, '2026-12-08T10:00:00Z', 2), [...prije, ...slabije], vj, 80)).toMatchObject({ bodovi: 42, naziv: 'Light' });
   });
 });

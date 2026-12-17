@@ -286,8 +286,8 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('navigation').getByRole('link', { name: 'History' }).click();
     await page.locator('a.popis-red').first().click();
     await page.waitForURL('**/povijest/*');
-    await page.locator('section.kartica').first().locator('li').first().waitFor();
-    const brojevi = await page.locator('section.kartica').first().locator('li > span:first-child').allInnerTexts();
+    await page.locator('section.kartica', { has: page.locator('h3') }).first().locator('li').first().waitFor();
+    const brojevi = await page.locator('section.kartica', { has: page.locator('h3') }).first().locator('li > span:first-child').allInnerTexts();
     expect.soft(brojevi).toEqual(['W', '1', '2', '3']);
   });
 
@@ -364,6 +364,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('second workout: last time, a record and the card', async () => {
     await page.goto('/');
+    // Today's workout is done: the screen shows its score and the summary, and training again is one tap away.
+    await expect(page.getByText('Done for today')).toBeVisible();
+    await expect(page.getByRole('img', { name: /^Score \d+ of 100$/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'View summary' })).toBeVisible();
+    await page.getByRole('button', { name: 'Train again today' }).click();
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
@@ -403,7 +408,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Really delete everything' }).click();
     await page.getByRole('button', { name: 'Have a backup file? Restore it' }).waitFor();
     await page.locator('input[type=file]').setInputFiles(datoteka);
-    await expect(page.getByText("Today's workout")).toBeVisible();
+    await expect(page.getByText('Done for today')).toBeVisible();
     expect((await tablica(page, 'treninzi')).length).toBe(treninga);
   });
 
