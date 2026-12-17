@@ -69,6 +69,8 @@ export interface Pregled {
   staz: number;
   ovajTjedan: number;
   daniOvajTjedan: number[]; // 0 = Monday
+  /** Days this week with mobility or a walk on a rest day, 0 = Monday. */
+  oporavakOvajTjedan: number[];
   xpOvajTjedan: number;
   sljedeciDan: number;
   /** The week off after eight weeks of training. */
@@ -96,11 +98,12 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const kondicija = { ukupno: tv.length ? rangIzBodova(tv.reduce((a, t) => a + t!.info.bodovi, 0) / tv.length) : null, testovi };
 
   // The short core session at home is extra: it does not count as one of the week's workouts.
-  const glavni = p.treninzi.filter((t) => t.vrsta !== 'trup');
+  const glavni = p.treninzi.filter((t) => !t.vrsta);
   const datumi = glavni.map((t) => new Date(t.datum));
   const tjedan = kljucTjedna(sada);
   const ovaj = glavni.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan);
   const daniOvajTjedan = [...new Set(ovaj.map((t) => (new Date(t.datum).getDay() + 6) % 7))];
+  const oporavakOvajTjedan = [...new Set(p.treninzi.filter((t) => t.vrsta === 'oporavak' && kljucTjedna(new Date(t.datum)) === tjedan).map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const xpOvajTjedan = p.xp.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).reduce((a, x) => a + x.xp, 0);
 
   // The day after the last plan day done, so picking another day or changing the split keeps the order sensible.
@@ -146,6 +149,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     staz: stazMjeseci(datumi, p.profil.stazPrijeMjeseci),
     ovajTjedan: ovaj.length,
     daniOvajTjedan,
+    oporavakOvajTjedan,
     xpOvajTjedan,
     sljedeciDan,
     odmor,

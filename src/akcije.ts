@@ -6,10 +6,11 @@ import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
 import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
+import { oporavakZa, type Oporavak } from './lib/raspored';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { kljucTjedna } from './lib/vrijeme';
-import { XP, xpZaTrening, xpZaTrup } from './lib/xp';
+import { XP, xpZaOporavak, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
 import type { Mjerenje, Oprema, Plan, PlanDan, Profil, Serija, Test, Trening, Vjezba } from './types';
@@ -166,12 +167,20 @@ export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<vo
  * Opens a workout, or returns the one already open, so a double tap never makes two.
  * A plan day can be done at the second place (same day, that place's equipment); 'trup' is the core session at home.
  */
-export async function zapocniTrening(danIndex: number | 'trup' | null, mjesto?: Oprema): Promise<number> {
+export async function zapocniTrening(danIndex: number | 'trup' | Oporavak | null, mjesto?: Oprema): Promise<number> {
   return db.transaction('rw', [db.treninzi, db.plan, db.profil, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
     if (otvoren) return otvoren.id!;
     const [plan, profil] = await Promise.all([db.plan.get('aktivni'), db.profil.get('ja')]);
     const drugdje = profil && mjesto && mjesto !== profil.oprema ? mjesto : undefined;
+    if (danIndex === 'mobilnost' || danIndex === 'setnja') {
+      // A rest day: mobility or a walk. No warm-up steps, no plan day, small XP.
+      const dan = oporavakZa(danIndex, profil?.problemi ?? []);
+      return (await db.treninzi.add({
+        datum: sad(), danNaziv: dan.naziv, izPlana: false, vrsta: 'oporavak', vjezbe: dan.vjezbe,
+        zagrijavanje: true, zglobovi: true, istezanje: false
+      })) as number;
+    }
     const dan = danIndex === 'trup' ? plan?.trup
       : danIndex === null ? undefined
         : drugdje ? planZaMjesto(profil!, await db.vlastiteVjezbe.toArray(), plan?.splitId, drugdje).dani[danIndex]
@@ -257,12 +266,16 @@ export async function zavrsiTrening(id: number): Promise<void> {
       .reduce((a, x) => a + x.xp, 0);
     // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
     const tjedan = new Date(t.datum);
-    const uTjednu = p.treninzi.filter((x) => x.vrsta !== 'trup' && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
+    const uTjednu = p.treninzi.filter((x) => !x.vrsta && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
     const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && istiTjedan(x.datum, tjedan));
     const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
 
     // The core session earns the core points once a day and never counts as one of the week's workouts.
-    const stavke = radne.length === 0 ? [] : t.vrsta === 'trup' ? xpZaTrup({
+    const stavke = radne.length === 0 ? [] : t.vrsta === 'oporavak' ? xpZaOporavak({
+      imaSerija: true,
+      vecDanas,
+      oporavakVecDanas: p.treninzi.some((x) => x.vrsta === 'oporavak' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
+    }) : t.vrsta === 'trup' ? xpZaTrup({
       imaTrup,
       vecDanas,
       trupVecDanas: p.treninzi.some((x) => x.vrsta === 'trup' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)

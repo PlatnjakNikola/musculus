@@ -116,7 +116,7 @@ export function TreningDetalj() {
         <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
         <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}</span>
       </div>
-      {t.zavrseno && t.vrsta !== 'trup' && <OcjenaTreningaKartica t={t} />}
+      {t.zavrseno && !t.vrsta && <OcjenaTreningaKartica t={t} />}
       {redoslijed.map((vid) => {
         const v = p.vjezbe.get(vid);
         const ove = serije.filter((s) => s.vjezbaId === vid);

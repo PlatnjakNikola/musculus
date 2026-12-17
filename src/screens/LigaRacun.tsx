@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { DotsObjasnjenje, LIGE, MojDots } from '../components/LigaDijelovi';
-import { Avatar, bojaLige, GrbLige, Motivacija, Odbrojavanje, Podij, PravilaLige, RedLige, ZonaOznaka, redni, stanjeUMaloj, tekstDolje, tekstGore, type Natjecatelj, type Zona } from '../components/LigaPrikaz';
+import { Izlog } from '../components/Izlog';
+import { Avatar, bojaLige, GrbLige, sjajLige, Motivacija, Odbrojavanje, Podij, PravilaLige, RedLige, ZonaOznaka, redni, stanjeUMaloj, tekstDolje, tekstGore, type Natjecatelj, type Zona } from '../components/LigaPrikaz';
 import { Sheet } from '../components/Sheet';
 import {
   azurirajLigu, dotsLjestvica, malaLiga, mojaLiga, mojeMaleLige, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, stvoriMaluLigu,
@@ -122,8 +123,47 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
   const gdjeGore = gore > 0 ? LIGE[liga.liga + 1][0] : undefined;
   const gdjeDolje = dolje > 0 ? LIGE[liga.liga - 1][0] : undefined;
   const odPodija = n >= 3 ? 3 : 0;
+  const [izlog, setIzlog] = useState(false);
   return (
     <>
+      {izlog && (
+        <Izlog sjaj={sjajLige(liga.liga)} oznaka={`${naziv} League`} onZatvori={() => setIzlog(false)}
+          grb={<GrbLige liga={liga.liga} velicina={210} sjaj vrti />}>
+          <span className="stup" style={{ alignItems: 'center', gap: 4 }}>
+            <h2 className="izlog-ime">{naziv} League</h2>
+            <span className="izlog-opis">League {liga.liga + 1} of {LIGE.length}{liga.liga === LIGE.length - 1 ? ' · the top' : ''}</span>
+          </span>
+          <div className="izlog-kartica">
+            <div className="red razmak" style={{ alignItems: 'flex-end' }}>
+              <span className="stup" style={{ gap: 2 }}>
+                <span className="sporedno mali">This week</span>
+                <span className="izlog-broj">{ja ? redni(ja.mjesto) : '–'}{ja && <small style={{ fontSize: 16, color: '#A89E91' }}> of {n}</small>}</span>
+              </span>
+              <span className="stup" style={{ gap: 2, alignItems: 'flex-end' }}>
+                <span className="sporedno mali">XP</span>
+                <strong style={{ fontSize: 22 }}>{liga.xp}</strong>
+              </span>
+            </div>
+            <span className="sporedno mali">
+              {moja === 'gore' && gdjeGore ? `You're in the top ${gore}: Monday you go up to ${gdjeGore}.`
+                : moja === 'dolje' && gdjeDolje ? `You're in the bottom ${dolje}: hold on or Monday you drop to ${gdjeDolje}.`
+                  : gdjeGore ? `The top ${gore} go up to ${gdjeGore} on Monday.` : 'Stay in the group and keep the crown.'}
+            </span>
+            <Odbrojavanje />
+          </div>
+          <div className="izlog-kartica">
+            <div className="ljestvica-rangova" style={{ alignItems: 'flex-end' }}>
+              {LIGE.map(([ime], i) => (
+                <span key={ime} className="stup" style={{ alignItems: 'center', gap: 4, fontSize: 11, color: i === liga.liga ? sjajLige(i) : '#6E655A', fontWeight: i === liga.liga ? 700 : 500 }}>
+                  <GrbLige liga={i} velicina={i === liga.liga ? 44 : 34} zakljucan={i > liga.liga} />
+                  {ime}
+                </span>
+              ))}
+            </div>
+            <span className="sporedno mali">Six leagues, Mouse to Gorilla. Each week the best of every group move up and the last ones drop.</span>
+          </div>
+        </Izlog>
+      )}
       <section className={`liga-hero${slavi ? ' slavi' : ''}`} style={{ '--liga': bojaLige(liga.liga) } as CSSProperties} role={slavi ? 'status' : undefined}>
         {slavi && <span className="or-zatamni" aria-hidden="true" />}
         {slavi && Array.from({ length: 12 }, (_, i) => {
@@ -135,7 +175,9 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
           const kut = (i / 18) * Math.PI * 2;
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
-        <GrbLige liga={liga.liga} velicina={116} sjaj />
+        <button type="button" className="grb-gumb" aria-label={`${naziv} League: show it up close`} onClick={() => setIzlog(true)}>
+          <GrbLige liga={liga.liga} velicina={116} sjaj />
+        </button>
         {slavi && <span className="or-bljesak" aria-hidden="true" />}
         {slavi && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {slavi ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">{naziv} League</span>}

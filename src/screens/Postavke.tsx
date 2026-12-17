@@ -4,6 +4,7 @@ import { azurirajProfil, napraviKopiju, obrisiSve, obrisiVlastituVjezbu, oznaciK
 import { NovaVjezba } from '../components/BiracVjezbe';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { Ikona } from '../components/Ikona';
+import { PostavkeDana } from '../components/DaniTreninga';
 import { Natrag } from '../components/Natrag';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
@@ -137,6 +138,8 @@ export function Postavke() {
         <span className="sporedno mali">Workout length</span>
         <Cipovi oznaka="Workout length" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
         <span className="sporedno mali">Changing your goal, workout length, places or joints rebuilds the plan from scratch. History and ranks stay.</span>
+        <span className="sporedno mali" style={{ marginTop: 6 }}>Training days</span>
+        <PostavkeDana daniTreninga={prof.daniTreninga} daniTjedno={prof.daniTjedno} />
       </section>
 
       <section className="kartica" id="oprema">

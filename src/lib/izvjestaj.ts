@@ -31,7 +31,7 @@ export function tjedniIzvjestaj(
   const kljuc = kljucTjedna(od);
   const doDatuma = new Date(od.getTime() + 7 * 864e5);
   const ovi = treninzi.filter((t) => t.zavrseno && kljucTjedna(new Date(t.datum)) === kljuc);
-  const glavni = ovi.filter((t) => t.vrsta !== 'trup');
+  const glavni = ovi.filter((t) => !t.vrsta);
   const id = new Set(ovi.map((t) => t.id));
   const ove = serije.filter((s) => id.has(s.treningId) && !s.zagrijavanje);
   const tonaza = ove.reduce((a, s) => {
@@ -40,7 +40,7 @@ export function tjedniIzvjestaj(
     return a + s.kg * s.ponavljanja * (v.poRuci ? 2 : 1);
   }, 0);
   const rekorda = ovi.reduce((a, t) => a + rekordiUTreningu(t.id!, serije, vjezbe, kilaza).length, 0);
-  const sviDo = treninzi.filter((t) => t.vrsta !== 'trup' && new Date(t.datum) < doDatuma).map((t) => new Date(t.datum));
+  const sviDo = treninzi.filter((t) => !t.vrsta && new Date(t.datum) < doDatuma).map((t) => new Date(t.datum));
   const zadnjiDan = new Date(doDatuma.getTime() - 1);
   const misici = Object.entries(serijePoMisicu(ove, vjezbe, od)) as [Misic, number][];
   return {

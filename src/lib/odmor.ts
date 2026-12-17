@@ -42,5 +42,5 @@ export function stanjeOdmora(datumi: Date[], sada: Date, nakon = TJEDANA_DO_ODMO
 /** The rest week for this profile and history: the short home core session is extra and does not count as training. */
 export function odmorZa(profil: Pick<Profil, 'tjedanOdmora'>, treninzi: Pick<Trening, 'datum' | 'vrsta'>[], sada = new Date()): StanjeOdmora {
   if (profil.tjedanOdmora === false) return BEZ_ODMORA;
-  return stanjeOdmora(treninzi.filter((t) => t.vrsta !== 'trup').map((t) => new Date(t.datum)), sada);
+  return stanjeOdmora(treninzi.filter((t) => !t.vrsta).map((t) => new Date(t.datum)), sada);
 }
