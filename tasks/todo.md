@@ -323,6 +323,7 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Android 1.1 (versionCode 2): targetSdk 36 (Play traži od 31. 8. 2026.), AGP 8.11.1, Gradle 8.13; workflow gradi i AAB; AAB potpisan jarsignerom (upload ključ = isti ključ)
 - [x] `public/delete-account.html`: brisanje računa bez appa (Play traži web link), link iz privacy
 - [x] Grafike: 6 slika 1080x1920 iz stvarnog appa (demo povijest iz Hevy CSV-a), naslovna 1024x500
+- [x] APK za frendove na `musculus-psi.vercel.app/Musculus.apk` (preko WhatsAppa stiže kao zip i ne da se instalirati); SW ga ne preuzima
 - [ ] Nikola: Play Console račun (25 $), zatvoreni test s 12 testera 14 dana, pa produkcija
 - [ ] Nakon prvog uploada: Googleov SHA-256 (App integrity → App signing) dodati u `assetlinks.json` uz postojeći, inače app s Playa pokazuje adresnu traku
 
