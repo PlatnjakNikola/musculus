@@ -180,7 +180,7 @@ async function prvaPitanja(page: Page) {
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Build my plan' }).click();
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
-  await page.getByRole('button', { name: 'Accept plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
 }
 
