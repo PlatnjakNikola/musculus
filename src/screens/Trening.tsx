@@ -639,7 +639,7 @@ export function Trening() {
               </label>
             )}
             {v.tip === 'kg' && (
-              <label className="unos"><span>Weight (kg{v.poRuci ? ', per dumbbell' : ''})</span>
+              <label className="unos"><span>Weight (kg{v.poRuci ? ', per dumbbell' : sipkaVjezbe !== null || jeSmith(v) ? ', bar included' : ''})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={naslov.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
@@ -661,7 +661,7 @@ export function Trening() {
             )}
           </div>
           {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
-            <span className="sporedno" style={{ fontSize: 14 }}>Log the total with the bar. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>Write the total: Smith bar plus plates. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
           )}
           {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (() => {
             // What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets.
@@ -670,8 +670,10 @@ export function Trening() {
             const u = ploceZaKilazu(kg, sipka);
             return (
               <span className="sporedno" style={{ fontSize: 14 }}>
-                {kg <= sipka ? `Empty bar is ${br(sipka)} kg.` : `Per side: ${u.poStrani.map((x) => br(x)).join(' + ')}`}
-                {kg > sipka && Math.abs(u.ukupno - kg) > 1e-9 ? ` (that makes ${br(u.ukupno)} kg, the plates can't make ${br(kg)})` : kg > sipka ? ` · bar ${br(sipka)} kg` : ''}
+                {kg < sipka ? `That's less than the ${br(sipka)} kg bar. Write the total, bar included.`
+                  : kg === sipka ? `Just the bar: ${br(sipka)} kg.`
+                    : `${br(sipka)} kg bar + ${u.poStrani.map((x) => br(x)).join(' + ')} per side`}
+                {kg > sipka && Math.abs(u.ukupno - kg) > 1e-9 ? ` (that makes ${br(u.ukupno)} kg, the plates can't make ${br(kg)})` : ''}
               </span>
             );
           })()}
