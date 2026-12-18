@@ -343,25 +343,25 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
   await test.step('weekly: your league, last week, your group with who moves up and down', async () => {
-    await expect(page.locator('.liga-hero')).toContainText('Rabbit League');
+    await expect(page.locator('.liga-hero')).toContainText('Snake League');
     await expect(page.locator('.liga-hero')).toContainText('2nd of 4');
     await expect(page.getByText(/Ends in \d+d \d+h/)).toBeVisible();
     // Promoted last week: the celebration plays the first time, then it's a note.
-    await expect(page.getByRole('heading', { name: 'Welcome to Rabbit League' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Welcome to Snake League' })).toBeVisible();
     await expect(page.getByText(/Last week: 1st of 4 with 340 XP\./)).toBeVisible();
     // What it takes: the next person to pass and the line to cross.
     await expect(page.getByText('+181 XP passes Ana K.')).toBeVisible();
     await expect(page.getByText('+181 XP to go up')).toBeVisible();
     const grupa = page.locator('section', { has: page.getByRole('heading', { name: 'Your group' }) });
     await expect(grupa.getByRole('list', { name: 'Top three' })).toContainText('Ana K.');
-    await expect(grupa.getByText('1st place goes up to Fox on Monday')).toBeVisible();
+    await expect(grupa.getByText('1st place goes up to Wolf on Monday')).toBeVisible();
     await expect(grupa.getByText('Last place drops to Mouse')).toBeVisible();
     await expect(grupa.locator('li.zona-dolje')).toContainText('Marko M.');
     await expect(grupa.locator('[aria-current="true"]')).toContainText('Nikola P.');
     await expect(grupa.locator('[aria-current="true"]')).toContainText('120 XP');
     // The crest opens the league up close: place, XP and the six leagues; Escape closes it.
-    await page.getByRole('button', { name: 'Rabbit League: show it up close' }).click();
-    const izlog = page.getByRole('dialog', { name: 'Rabbit League' });
+    await page.getByRole('button', { name: 'Snake League: show it up close' }).click();
+    const izlog = page.getByRole('dialog', { name: 'Snake League' });
     await expect(izlog).toContainText('League 2 of 8');
     await expect(izlog).toContainText('2nd of 4');
     await page.keyboard.press('Escape');
