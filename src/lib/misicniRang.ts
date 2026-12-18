@@ -7,7 +7,7 @@ import { dob } from './vrijeme';
 
 /**
  * Strength Level's five levels (Beginner, Novice, Intermediate, Advanced, Elite) as our six thresholds from Rookie
- * to Titan: Rookie at Novice, Athlete at Intermediate, Champion at Advanced, Titan at Elite, the rest halfway.
+ * to Titan: Rookie at Novice, Athlete at Intermediate, Veteran at Advanced, Titan at Elite, the rest halfway.
  */
 export const izRazina = ([, nov, sred, napr, elita]: number[]) => [nov, sred, (sred + napr) / 2, napr, (napr + elita) / 2, elita];
 
