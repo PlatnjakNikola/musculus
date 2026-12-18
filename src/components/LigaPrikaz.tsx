@@ -24,13 +24,16 @@ export function stanjeUMaloj(clanovi: { ime: string; xp: number; ja: boolean }[]
 
 export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].srednja;
 
-/** Each league's metal, lowest first: highlight, body, shadow, glow and the dark of the recess. */
+/**
+ * Each league's metal, lowest first: bronze, silver, gold, platinum, diamond, master, legend, mythic.
+ * Highlight, body, shadow, glow and the dark of the recess.
+ */
 const METALI_LIGA: Metal[] = [
   { svijetla: '#F4CDA8', srednja: '#CD8550', tamna: '#6E3D1E', sjaj: '#FF8A3D', dubina: '#2A1408' },
   { svijetla: '#F8FAFC', srednja: '#AEB9C7', tamna: '#4F5B6B', sjaj: '#DCE8FF', dubina: '#141920' },
   { svijetla: '#FFF3B8', srednja: '#F2C230', tamna: '#7F5700', sjaj: '#FFC53D', dubina: '#241600' },
-  { svijetla: '#DDFAFB', srednja: '#5CC8D2', tamna: '#0B5D64', sjaj: '#3CCBFF', dubina: '#031C25' },
-  { svijetla: '#C8F7DE', srednja: '#2DBE7E', tamna: '#08573A', sjaj: '#22E06B', dubina: '#02180C' },
+  { svijetla: '#EAFDFF', srednja: '#5ED1E8', tamna: '#0C5468', sjaj: '#3CCBFF', dubina: '#031C25' },
+  { svijetla: '#E3ECFF', srednja: '#4C7BFF', tamna: '#13298A', sjaj: '#3C7BFF', dubina: '#050C30' },
   { svijetla: '#EEE8FF', srednja: '#8B79FF', tamna: '#33238F', sjaj: '#B04BFF', dubina: '#12032A' },
   { svijetla: '#FFF3C4', srednja: '#FFB01E', tamna: '#8A3000', sjaj: '#FF8A2A', dubina: '#260A00' },
   { svijetla: '#FFD6C4', srednja: '#FF4824', tamna: '#5C0905', sjaj: '#FF3B2A', dubina: '#160101' }
@@ -39,9 +42,10 @@ const NAJVISA = METALI_LIGA.length - 1;
 export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].sjaj;
 
 /**
- * Each league's crest has its own outline and grows more around it: Mouse is a plain round-topped shield, Rabbit a
- * hexagon with blades, Fox a crest with ears and laurels, Wolf a sharp star with lightning and a gem, Bear wings,
- * Gorilla wings and a crown, Lion bigger wings, a crown and flames, and Dragon horns, flames and a crown on a spiked crest.
+ * Each league's crest has its own outline and grows more around it: Mouse (bronze) is a plain round-topped shield,
+ * Snake (silver) a hexagon with blades, Wolf (gold) a crest with points and laurels, Eagle (platinum) a sharp star with
+ * lightning and a gem, Bear (diamond) wings, Gorilla (master) wings and a crown, Lion (legend) bigger wings, a crown and
+ * flames, and Dragon (mythic) horns, flames and a crown on a spiked crest.
  */
 const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
   { oblik: 'M-46,-54 Q0,-74 46,-54 L46,8 C46,40 24,60 0,72 C-24,60 -46,40 -46,8 Z', mjerilo: 1.22 },

@@ -3,8 +3,8 @@ import { BOJA_RANGA, RankIcon } from './RankIcon';
 
 /** The eight leagues, lowest first. The same numbers the server counts with (liga 0 to 7). */
 export const LIGE = [
-  ['Mouse', 'var(--bronze)'], ['Rabbit', 'var(--silver)'], ['Fox', 'var(--gold)'],
-  ['Wolf', 'var(--platinum)'], ['Bear', 'var(--emerald)'], ['Gorilla', 'var(--master)'],
+  ['Mouse', 'var(--bronze)'], ['Snake', 'var(--silver)'], ['Wolf', 'var(--gold)'],
+  ['Eagle', 'var(--platinum)'], ['Bear', 'var(--diamond)'], ['Gorilla', 'var(--master)'],
   ['Lion', 'var(--legend)'], ['Dragon', 'var(--mythic)']
 ] as const;
 
