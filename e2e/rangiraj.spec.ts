@@ -335,7 +335,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.locator('li .popis-red', { hasText: 'Bench Press (Barbell)' }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
     await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Bench Press (Dumbbell)', { exact: true }) }).click();
-    await page.getByRole('button', { name: 'Save plan' }).click();
+    await page.getByRole('button', { name: 'Save and start' }).click();
     // Saving leaves the editor for Today.
     await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({ bench: 'bucice_ravna' });
@@ -559,11 +559,11 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   const tjedan = page.getByLabel('This week is week');
   await expect(tjedan).toHaveValue('');
   await expect(tjedan).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByRole('button', { name: 'Save plan' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Save and start' })).toBeDisabled();
   await upisi(tjedan, '1');
   await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Press day');
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
-  await page.getByRole('button', { name: 'Save plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
 
   await page.goto('/');
@@ -656,7 +656,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await ocjenjivanje(page);
   await page.getByRole('button', { name: 'Build my plan' }).click();
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
-  await page.getByRole('button', { name: 'Accept plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
@@ -695,7 +695,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(faze).toContainText('Week 12 · Strength and size');
   await expect(faze.getByText('Weeks 11 to 16 · this week')).toBeVisible();
   await expect(faze.getByText('Turn it off in Settings', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Save plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/plan');
@@ -718,10 +718,12 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   const DANI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const danas = (new Date().getDay() + 6) % 7;
   await page.goto('/plan');
+  // Nothing changed yet: the plan is accepted as it is; any change makes it Save and start.
+  await expect(page.getByRole('button', { name: 'Accept plan' })).toBeVisible();
   const tjedan = page.getByRole('group', { name: 'Training days' });
   for (const k of [1, 3, 5]) await tjedan.getByRole('button', { name: DANI[(danas + k) % 7], exact: true }).click();
   await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Full body A');
-  await page.getByRole('button', { name: 'Save plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
   await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
   expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);
   expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain(danas);
@@ -832,7 +834,7 @@ Sandbag carry 3x40m`);
     const [profil] = await tablica(page, 'profil');
     expect([profil.daniTjedno, profil.trajanje]).toEqual([2, 30]);
     await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
-  await page.getByRole('button', { name: 'Accept plan' }).click();
+  await page.getByRole('button', { name: 'Save and start' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
   });
 

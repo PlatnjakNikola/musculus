@@ -241,7 +241,8 @@ export function UrediPlan() {
           </button>
         )}
         <button type="button" className="gumb glavni" disabled={!tjedanValja} onClick={spremi}>
-          {prvi ? (promijenjen ? 'Save and start' : 'Accept plan') : promijenjen || daniPromijenjeni || novi ? 'Save plan' : 'Done'}
+          {/* Either way the plan starts on Today next, so the button says so. */}
+          {promijenjen || daniPromijenjeni || novi ? 'Save and start' : 'Accept plan'}
         </button>
         {spremljeno && <span role="status" className="sporedno" style={{ textAlign: 'center' }}>Plan saved.</span>}
       </div>
