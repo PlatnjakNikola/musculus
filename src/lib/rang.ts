@@ -1,18 +1,20 @@
 import type { Spol, Standard } from '../types';
 
-export const RANGOVI = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'emerald', 'master', 'legend', 'mythic'] as const;
+/**
+ * Seven strength ranks. The ids name each rank's metal (Beginner is bronze, Titan red and gold); the names people see
+ * are in RANG_NAZIVI.
+ */
+export const RANGOVI = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'master', 'mythic'] as const;
 export type Rang = (typeof RANGOVI)[number];
 
 export const RANG_NAZIVI: Record<Rang, string> = {
-  bronze: 'Bronze',
-  silver: 'Silver',
-  gold: 'Gold',
-  platinum: 'Platinum',
-  diamond: 'Diamond',
-  emerald: 'Emerald',
-  master: 'Master',
-  legend: 'Legend',
-  mythic: 'Mythic'
+  bronze: 'Beginner',
+  silver: 'Rookie',
+  gold: 'Athlete',
+  platinum: 'Elite',
+  diamond: 'Champion',
+  master: 'Beast',
+  mythic: 'Titan'
 };
 
 const STUPNJEVI = ['I', 'II', 'III'];
@@ -21,8 +23,7 @@ const STUPNJEVI = ['I', 'II', 'III'];
 export const RELATIVNI: Standard[] = ['bench', 'squat', 'deadlift', 'ohp', 'row'];
 
 /**
- * Entry thresholds for Silver, Gold, Platinum, Diamond, Emerald and Master; Legend and Mythic continue the last step
- * (see `doMitskog`).
+ * Entry thresholds for Rookie, Athlete, Elite, Champion, Beast and Titan.
  * Bronze starts at zero. Ratios are estimated 1RM divided by bodyweight,
  * pull-ups are reps, plank is seconds. Calibrated from public standards
  * (Jeff Nippard, Strength Level); treat as a starting point.
@@ -61,25 +62,14 @@ export function dobniKoeficijent(dob: number): number {
   return Math.min(1.5, 1 + 0.012 * (dob - 40));
 }
 
-/**
- * Threshold lists are written for Silver to Master (six values). Legend and Mythic, the two rarest ranks, continue the
- * last step twice, so every standard (lifts, muscles, cardio) reaches them the same way.
- */
-export function doMitskog(pragovi: number[]): number[] {
-  if (pragovi.length !== 6) return pragovi;
-  const korak = pragovi[5] - pragovi[4];
-  return [...pragovi, pragovi[5] + korak, pragovi[5] + 2 * korak];
-}
-
-/** Highest score: nine ranks of three steps, just under 27. */
+/** Highest score: seven ranks of three steps, just under 21. */
 export const NAJVISE_BODOVA = RANGOVI.length * 3;
 
 /**
- * Continuous score from 0 to just under 27.
+ * Continuous score from 0 to just under 21.
  * Every 3 points is one rank, every point one step (I, II, III).
  */
-export function bodovi(vrijednost: number, pragoviSest: number[]): number {
-  const pragovi = doMitskog(pragoviSest);
+export function bodovi(vrijednost: number, pragovi: number[]): number {
   if (!(vrijednost > 0)) return 0;
   if (vrijednost < pragovi[0]) return (3 * vrijednost) / pragovi[0];
   for (let i = 0; i < pragovi.length - 1; i++) {
@@ -88,13 +78,12 @@ export function bodovi(vrijednost: number, pragoviSest: number[]): number {
     }
   }
   const vrh = pragovi[pragovi.length - 1];
-  // Mythic II at +5 %, Mythic III at +10 % above the Mythic threshold.
+  // Titan II at +5 %, Titan III at +10 % above the Titan threshold.
   return 3 * pragovi.length + Math.min(2.999, (vrijednost - vrh) / (vrh * 0.05));
 }
 
 /** Inverse of `bodovi`: the value needed to reach a given score. */
-export function vrijednostZaBodove(b: number, pragoviSest: number[]): number {
-  const pragovi = doMitskog(pragoviSest);
+export function vrijednostZaBodove(b: number, pragovi: number[]): number {
   if (b <= 0) return 0;
   if (b < 3) return (b / 3) * pragovi[0];
   const i = Math.floor(b / 3) - 1;

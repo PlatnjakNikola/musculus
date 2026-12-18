@@ -2,9 +2,9 @@ import type { Spol, TipTesta } from '../types';
 import { bodovi } from './rang';
 
 /**
- * Silver to Master entry values for age 20 to 30 (Legend and Mythic continue the last step).
+ * Rookie to Titan entry values for age 20 to 30.
  * Runs in seconds (lower is better, from Running Level's Beginner to Elite),
- * push-ups in reps (ACSM norms). Master is our own estimate.
+ * push-ups in reps (ACSM norms). Titan is our own estimate.
  */
 const PRAGOVI: Record<Spol, Record<TipTesta, number[]>> = {
   m: {

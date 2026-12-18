@@ -68,17 +68,17 @@ function novaLiga(): LaznaLiga {
       tjedan: '2026-12-14', ime: 'Nikola P.', vidljiv: true, liga: 1, xp: 120,
       ishod: { tjedan: '2026-12-07', mjesto: 1, od: 4, xp: 340, promjena: 1, liga: 1 },
       grupa: [
-        { ime: 'Ana K.', rang: 'Gold II', xp: 300, mjesto: 1, ja: false },
-        { ime: 'Nikola P.', rang: 'Silver I', xp: 120, mjesto: 2, ja: true },
+        { ime: 'Ana K.', rang: 'Athlete II', xp: 300, mjesto: 1, ja: false },
+        { ime: 'Nikola P.', rang: 'Rookie I', xp: 120, mjesto: 2, ja: true },
         { ime: 'Ivan H.', rang: null, xp: 80, mjesto: 3, ja: false },
-        { ime: 'Marko M.', rang: 'Bronze III', xp: 0, mjesto: 4, ja: false }
+        { ime: 'Marko M.', rang: 'Beginner III', xp: 0, mjesto: 4, ja: false }
       ],
       gore: 1, dolje: 1
     },
-    dots: { lista: [{ ime: 'Ana K.', rang: 'Gold II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Silver I', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
+    dots: { lista: [{ ime: 'Ana K.', rang: 'Athlete II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Rookie I', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
     male: new Map(),
     tude: new Map([['FRND2345', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
-      { clan: null, ime: 'Ivan H.', rang: 'Gold I', xp: 260, dots: 350, ja: false, vlasnik: true }
+      { clan: null, ime: 'Ivan H.', rang: 'Athlete I', xp: 260, dots: 350, ja: false, vlasnik: true }
     ] }]])
   };
 }
@@ -135,7 +135,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   await rpc('moje_male_lige', (_, l) => [...l.male.values()].map((m) => ({ id: m.id, ime: m.ime, vlasnik: m.vlasnik, clanova: m.clanovi.length, mjesto: 1 })));
   await rpc('stvori_malu_ligu', (t, l) => {
     const m = { id: `44444444-4444-4444-8444-00000000000${l.male.size}`, ime: t.p_ime.trim(), kod: 'MINE2345', vlasnik: true, clanovi: [
-      { clan: null, ime: l.ja.ime, rang: 'Silver I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: true }
+      { clan: null, ime: l.ja.ime, rang: 'Rookie I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: true }
     ] };
     l.male.set(m.id, m);
     return { id: m.id, kod: m.kod };
@@ -147,7 +147,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   });
   await rpc('pridruzi_se', (t, l) => {
     const m = l.tude.get(String(t.p_kod).toUpperCase())!;
-    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Silver I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: false }] });
+    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Rookie I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: false }] });
     return m.id;
   });
   await rpc('napusti_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
