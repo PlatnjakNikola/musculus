@@ -595,3 +595,18 @@ describe('supersets never pair the same muscle', () => {
     }
   });
 });
+
+describe('Smith machine bar', () => {
+  it('Smith lifts use the Smith bar once it is set, barbell lifts the barbell, machines none', async () => {
+    const { sipkaZa, ploceZaKilazu } = await import('./ploce');
+    const smith = { id: 'bench_press_smith', naziv: 'Bench Press (Smith Machine)', oprema: 'sprava', tip: 'kg' };
+    const vlastita = { id: 'v_1', naziv: 'Smith squat narrow', oprema: 'sprava', tip: 'kg' };
+    expect(sipkaZa(smith, {})).toBeNull();
+    expect(sipkaZa(smith, { smithSipka: 8 })).toBe(8);
+    expect(sipkaZa(vlastita, { smithSipka: 13 })).toBe(13);
+    expect(sipkaZa({ id: 'bench', naziv: 'Bench Press (Barbell)', oprema: 'sipka', tip: 'kg' }, { smithSipka: 8 })).toBe(20);
+    expect(sipkaZa({ id: 'leg_press', naziv: 'Leg Press', oprema: 'sprava', tip: 'kg' }, { smithSipka: 8 })).toBeNull();
+    // 48 kg on an 8 kg Smith bar: 20 per side.
+    expect(ploceZaKilazu(48, 8).poStrani).toEqual([20]);
+  });
+});

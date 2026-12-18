@@ -9,7 +9,7 @@ import { Natrag } from '../components/Natrag';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
-import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../lib/format';
+import { br, lokalnoVrijeme, mn, OCJENA_NAZIV, parseBroj } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
 import { ucitajOblak, useRacun } from '../lib/racun';
@@ -21,6 +21,30 @@ const CILJEVI: [Cilj, string][] = [['snaga', 'Strength'], ['misici', 'Muscle'], 
 const TRAJANJA = [30, 45, 60, 75];
 const TEME: [Tema, string][] = [['auto', 'Same as phone'], ['svijetla', 'Light'], ['tamna', 'Dark']];
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
+
+/**
+ * The Smith machine's bar: they weigh anything from 6 to 20 kg, so it's asked. A chip for the usual ones, or type it.
+ * Sets are logged as the total, bar and plates, like a barbell.
+ */
+function SmithSipka({ kg }: { kg?: number }) {
+  const OBICNE = [8, 10, 13, 15, 20];
+  const [unos, setUnos] = useState(kg !== undefined && !OBICNE.includes(kg) ? String(kg) : '');
+  const spremi = (s: string) => {
+    const n = parseBroj(s);
+    if (n != null && n > 0 && n <= 40) void azurirajProfil({ smithSipka: n });
+  };
+  return (
+    <>
+      <span className="sporedno mali" style={{ marginTop: 6 }}>Smith machine bar</span>
+      <Cipovi oznaka="Smith machine bar" opcije={OBICNE.map((n) => [n, `${n} kg`] as [number, string])} vrijednost={kg ?? -1}
+        onChange={(n) => { setUnos(''); void azurirajProfil({ smithSipka: n }); }} />
+      <label className="polje"><span>Other weight (kg)</span>
+        <input inputMode="decimal" value={unos} placeholder={kg !== undefined ? String(kg) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
+      </label>
+      <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${br(kg)} kg.`} Log Smith sets as the total, bar plus plates, and the plates per side are worked out for you.</span>
+    </>
+  );
+}
 
 function Cipovi<T extends string | number>({ opcije, vrijednost, onChange, oznaka }: { opcije: [T, string][]; vrijednost: T | T[]; onChange: (v: T) => void; oznaka: string }) {
   return (
@@ -269,6 +293,7 @@ export function Postavke() {
         <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'With each set, pick how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
         <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side</span>
         <Cipovi oznaka="Barbell weight" opcije={[[20, '20 kg'], [15, '15 kg'], [10, '10 kg']]} vrijednost={prof.sipka ?? 20} onChange={(sipka) => azurirajProfil({ sipka })} />
+        <SmithSipka kg={prof.smithSipka} />
         <label className="red razmak" style={{ minHeight: 48, marginTop: 6 }}>
           <span className="stup" style={{ gap: 0 }}><span>Rest week after 8 weeks</span><span className="sporedno mali">After 8 weeks of training in a row you get a week off. Your streak stays.</span></span>
           <input type="checkbox" checked={prof.tjedanOdmora !== false} onChange={(e) => azurirajProfil({ tjedanOdmora: e.target.checked })} style={{ width: 22, height: 22 }} />

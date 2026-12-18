@@ -108,6 +108,8 @@ export interface Profil {
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
   /** Barbell weight for the plate calculator, kg. */
   sipka?: number;
+  /** The Smith machine's bar, kg (they differ a lot: 6 to 20). Unset: not known, so no plate maths for it. */
+  smithSipka?: number;
   /** Weekdays to train, 0 = Monday. The rest are rest days on Today. Empty: no fixed days; missing: not asked yet. */
   daniTreninga?: number[];
   /** Own general warm-up, in place of the suggested one. */
