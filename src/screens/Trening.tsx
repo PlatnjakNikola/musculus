@@ -15,7 +15,7 @@ import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, prijedlog } from '../lib/progresija';
 import { kilazaIzPostotka } from '../lib/faze';
-import { ploceZaKilazu } from '../lib/ploce';
+import { jeSmith, ploceZaKilazu, sipkaZa } from '../lib/ploce';
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
@@ -172,7 +172,8 @@ export function Trening() {
   // Warm-up sets are never added on their own (often the muscles are already warm). Ticking "Warm-up set"
   // makes one by hand; "Add warm-up sets" works out a ramp from today's working weight, finished one tap at a time.
   const radnaKg = parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
-  const najlaksaKg = v ? (v.oprema === 'sipka' ? p.profil.sipka ?? 20 : korak(v)) : 0;
+  const sipkaVjezbe = v ? sipkaZa(v, p.profil) : null;
+  const najlaksaKg = v ? sipkaVjezbe ?? korak(v) : 0;
   const zagRedovi = zagPlan;
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
 
@@ -659,9 +660,12 @@ export function Trening() {
               </div>
             )}
           </div>
-          {v.tip === 'kg' && v.oprema === 'sipka' && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (() => {
-            // What goes on each side of the bar, so nobody does plate maths between sets.
-            const sipka = p.profil.sipka ?? 20;
+          {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
+            <span className="sporedno" style={{ fontSize: 14 }}>Log the total with the bar. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
+          )}
+          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (() => {
+            // What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets.
+            const sipka = sipkaVjezbe;
             const kg = (parseBroj(unos.kg) ?? parseBroj(naslov.kg))!;
             const u = ploceZaKilazu(kg, sipka);
             return (

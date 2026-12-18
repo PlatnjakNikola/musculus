@@ -713,6 +713,15 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
   await expect(citat).toHaveCount(0);
 
+  // The Smith machine bar is set in Settings: a usual weight, or typed in.
+  await page.goto('/postavke');
+  await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '8 kg' }).click();
+  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(8);
+  await page.getByLabel('Other weight (kg)').fill('6');
+  await page.getByLabel('Other weight (kg)').blur();
+  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(6);
+  await expect(page.getByText('Your Smith bar weighs 6 kg.', { exact: false })).toBeVisible();
+
   // Training days in the plan: each workout gets its weekday, the other days are rest days with mobility, a walk,
   // or the workout anyway. Three days that leave today free:
   const DANI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
