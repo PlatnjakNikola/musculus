@@ -41,7 +41,7 @@ function SmithSipka({ kg }: { kg?: number }) {
       <label className="polje"><span>Other weight (kg)</span>
         <input inputMode="decimal" value={unos} placeholder={kg !== undefined ? String(kg) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
       </label>
-      <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${br(kg)} kg.`} Log Smith sets as the total, bar plus plates, and the plates per side are worked out for you.</span>
+      <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${br(kg)} kg.`} Smith sets are written as the total too, and the plates per side are worked out for you.</span>
     </>
   );
 }
@@ -291,7 +291,7 @@ export function Postavke() {
         <span className="sporedno mali">Rate each set by</span>
         <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
         <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'With each set, pick how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
-        <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side</span>
+        <span className="sporedno mali" style={{ marginTop: 6 }}>Barbell weight, for the plates per side. Write every barbell and Smith set as the total, bar plus plates: that keeps your 1RM, ranks and the league fair whatever bar your gym has.</span>
         <Cipovi oznaka="Barbell weight" opcije={[[20, '20 kg'], [15, '15 kg'], [10, '10 kg']]} vrijednost={prof.sipka ?? 20} onChange={(sipka) => azurirajProfil({ sipka })} />
         <SmithSipka kg={prof.smithSipka} />
         <label className="red razmak" style={{ minHeight: 48, marginTop: 6 }}>

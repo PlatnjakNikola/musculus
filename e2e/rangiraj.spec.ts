@@ -580,7 +580,8 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(kg).toHaveValue('');
   await expect(kg).toHaveAttribute('placeholder', '35');
   await expect(rep).toHaveAttribute('placeholder', '5');
-  await expect(page.getByText('Per side: 5 + 2.5')).toBeVisible();
+  await expect(page.getByText('20 kg bar + 5 + 2.5 per side')).toBeVisible();
+  await expect(page.locator('label.unos', { hasText: 'Weight (kg, bar included)' })).toBeVisible();
 
   // Warm-up sets only when asked for: a ramp below the working weight, ticked one at a time.
   await expect(page.getByRole('button', { name: /^Finish warm-up/ })).toHaveCount(0);
