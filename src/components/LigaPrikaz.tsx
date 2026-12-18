@@ -43,19 +43,20 @@ export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVI
 
 /**
  * Each league's crest has its own outline and grows more around it: Mouse (bronze) is a plain round-topped shield,
- * Snake (silver) a hexagon with blades, Wolf (gold) a crest with points and laurels, Eagle (platinum) a sharp star with
- * lightning and a gem, Bear (diamond) wings, Gorilla (master) wings and a crown, Lion (legend) bigger wings, a crown and
- * flames, and Dragon (mythic) horns, flames and a crown on a spiked crest.
+ * Snake (silver) a hexagon with blades, Wolf (gold) a crest with points, laurels and a gem, Eagle (platinum) a sharp
+ * star with lightning, small wings and a ring of light, Bear (diamond) crystal shards, wings and rays, Gorilla (master)
+ * double wings, a crown and two rings, Lion (legend) flames on top of that, and Dragon (mythic) everything at full:
+ * horns, bat wings, a wall of fire, the crown, three rings and a crown of rays.
  */
 const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
   { oblik: 'M-46,-54 Q0,-74 46,-54 L46,8 C46,40 24,60 0,72 C-24,60 -46,40 -46,8 Z', mjerilo: 1.22 },
-  { oblik: 'M0,-70 L54,-40 L54,30 L0,74 L-54,30 L-54,-40 Z', siljci: [5, 86, 74, 12], mjerilo: 1.1 },
+  { oblik: 'M0,-70 L54,-40 L54,30 L0,74 L-54,30 L-54,-40 Z', siljci: [5, 86, 74, 12], lovor: 3, mjerilo: 1.1 },
   { oblik: 'M-50,-50 L-30,-72 L-14,-54 L14,-54 L30,-72 L50,-50 L50,6 C50,40 26,62 0,76 C-26,62 -50,40 -50,6 Z', siljci: [7, 92, 78, 11], lovor: 4, mjerilo: 1.04 },
-  { oblik: 'M0,-74 L22,-52 L56,-58 L46,-22 L58,10 L30,42 L0,78 L-30,42 L-58,10 L-46,-22 L-56,-58 L-22,-52 Z', siljci: [9, 98, 82, 9], lovor: 5, munje: true, mjerilo: 0.98 },
-  { oblik: 'M-56,-50 L-36,-64 L0,-56 L36,-64 L56,-50 L50,-20 L56,8 C50,42 26,64 0,80 C-26,64 -50,42 -56,8 L-50,-20 Z', siljci: [11, 98, 84, 8], perja: 4, krila: 1, mjerilo: 0.96 },
-  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [13, 100, 86, 7], perja: 5, krila: 2, kruna: true, mjerilo: 0.93 },
-  { oblik: 'M0,-66 L20,-58 L42,-64 L56,-54 L48,-32 L54,-6 C50,33 27,59 0,78 C-27,59 -50,33 -54,-6 L-48,-32 L-56,-54 L-42,-64 L-20,-58 Z', siljci: [15, 102, 88, 6], perja: 5, krila: 3, kruna: true, plamen: true, mjerilo: 0.92 },
-  { oblik: 'M0,-58 L14,-70 L26,-54 L48,-70 L45,-42 L62,-34 L49,-16 L55,4 C49,37 26,61 0,82 C-26,61 -49,37 -55,4 L-49,-16 L-62,-34 L-45,-42 L-48,-70 L-26,-54 L-14,-70 Z', siljci: [17, 104, 90, 6], perja: 5, krila: 3, kruna: true, plamen: true, rogovi: true, mjerilo: 0.9 }
+  { oblik: 'M0,-74 L22,-52 L56,-58 L46,-22 L58,10 L30,42 L0,78 L-30,42 L-58,10 L-46,-22 L-56,-58 L-22,-52 Z', siljci: [9, 98, 82, 9], perja: 3, krila: 0, munje: true, aureola: 1, mjerilo: 0.98 },
+  { oblik: 'M-56,-50 L-36,-64 L0,-56 L36,-64 L56,-50 L50,-20 L56,8 C50,42 26,64 0,80 C-26,64 -50,42 -56,8 L-50,-20 Z', siljci: [9, 96, 82, 8], kristali: 7, perja: 4, krila: 1, aureola: 1, zrake: 12, mjerilo: 0.95 },
+  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [11, 100, 86, 7], perja: 5, krila: 2, kruna: true, aureola: 2, zrake: 16, jezgra: true, mjerilo: 0.92 },
+  { oblik: 'M0,-66 L20,-58 L42,-64 L56,-54 L48,-32 L54,-6 C50,33 27,59 0,78 C-27,59 -50,33 -54,-6 L-48,-32 L-56,-54 L-42,-64 L-20,-58 Z', siljci: [13, 102, 88, 6], perja: 5, krila: 3, kruna: true, plamen: true, aureola: 2, zrake: 20, jezgra: true, mjerilo: 0.91 },
+  { oblik: 'M0,-58 L14,-70 L26,-54 L48,-70 L45,-42 L62,-34 L49,-16 L55,4 C49,37 26,61 0,82 C-26,61 -49,37 -55,4 L-49,-16 L-62,-34 L-45,-42 L-48,-70 L-26,-54 L-14,-70 Z', siljci: [15, 104, 90, 6], perja: 5, krila: 3, sismis: true, kruna: true, plamen: 'jak', rogovi: true, aureola: 3, zrake: 24, jezgra: true, mjerilo: 0.86 }
 ];
 
 /**
@@ -65,7 +66,7 @@ const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
 export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
   const l = Math.max(0, Math.min(NAJVISA, liga));
   const m = METALI_LIGA[l];
-  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 3 ? { dragulj: l >= 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
+  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 2 ? { dragulj: l >= 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
   const [okrece, setOkrece] = useState(false);
   return (
     <span aria-hidden="true" className={`grb rang-ikona${sjaj ? ' sjaj ziv' : ''}${sjaj && velicina >= 90 ? ' velika' : ''}${okrece ? ' vrti' : ''}${vrti ? ' klik' : ''}`}

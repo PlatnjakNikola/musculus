@@ -578,6 +578,25 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .rang-ikona.ziv .ri-munja { animation: riMunja 2.2s steps(1) infinite; }
 @keyframes riMunja { 0%, 62%, 70%, 76%, 100% { opacity: 0; } 64%, 74% { opacity: 1; } }
 .rang-ikona.velika .rang-svg { animation: riNjihanje 7s ease-in-out infinite; }
+/* Higher tiers: rays and rings of light turning behind, a core that pulses, wings that breathe, a floating crown. */
+.ri-zrake, .ri-aureola, .ri-krilo, .ri-kruna, .ri-dragulj-sjaj { transform-box: fill-box; transform-origin: center; }
+.rang-ikona.ziv .ri-zrake { animation: riOkret 48s linear infinite; }
+.rang-ikona.ziv .ri-zrake-okvir { animation: riZar 4s ease-in-out infinite; }
+.rang-ikona.ziv .ri-aureola { animation: riOkret 16s linear infinite; }
+.rang-ikona.ziv .ri-aureola.obrnuto { animation-direction: reverse; }
+@keyframes riOkret { to { transform: rotate(360deg); } }
+.ri-val { transform-box: fill-box; transform-origin: center; opacity: 0; }
+.rang-ikona.ziv .ri-val { animation: riVal 3.2s cubic-bezier(.2,.6,.3,1) infinite; }
+@keyframes riVal { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
+.rang-ikona.ziv .ri-jezgra { animation: riJezgra 2.4s ease-in-out infinite; }
+@keyframes riJezgra { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.ri-krilo { transform-origin: 3% 80%; }
+.rang-ikona.ziv .ri-krilo { animation: riKrilo 3.4s ease-in-out infinite; }
+@keyframes riKrilo { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+.rang-ikona.ziv .ri-kruna { animation: riKruna 3s ease-in-out infinite; }
+@keyframes riKruna { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.rang-ikona.ziv .ri-dragulj-sjaj { animation: riDragulj 2.2s ease-in-out infinite; }
+@keyframes riDragulj { 0%, 100% { opacity: .5; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 @keyframes riNjihanje { 0%, 100% { transform: rotateY(-16deg); } 50% { transform: rotateY(16deg); } }
 .rang-ikona.klik { cursor: pointer; }
 .rang-ikona.odabran { transform: scale(1.25); filter: drop-shadow(0 0 6px var(--sjaj)); }

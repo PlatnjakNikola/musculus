@@ -176,7 +176,7 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <button type="button" className="grb-gumb" aria-label={`${naziv} League: show it up close`} onClick={() => setIzlog(true)}>
-          <GrbLige liga={liga.liga} velicina={116} sjaj />
+          <GrbLige liga={liga.liga} velicina={140} sjaj />
         </button>
         {slavi && <span className="or-bljesak" aria-hidden="true" />}
         {slavi && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}

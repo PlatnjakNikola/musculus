@@ -349,4 +349,5 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [x] Edit plan: Your week (svaki trening svoj dan), Save uvijek radi i vodi na Today, "This week is week" obavezan iz biblioteke, objašnjen tjedan odmora
 - [x] Pošten XP: efektivne serije (napor po RIR-u, težina, ponavljanja, manje za višak serija po mišiću), +40 za novi 1RM (`rad.ts`)
 - [x] 8 liga: Lion i Dragon iznad Gorille (`0003_osam_liga.sql`)
+- [x] Grbovi jači od nižeg prema višem: kristali, prava krila (zlatna za Titana, šišmiš za Beast i Dragon), vatrena kruna, prstenovi i zrake koji se vrte, jezgra koja pulsira, udarni val; Titan i Dragon najjači
 - [ ] Nikola: pokrenuti `supabase/migrations/0003_osam_liga.sql` u Supabase SQL editoru
