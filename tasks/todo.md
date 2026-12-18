@@ -319,6 +319,13 @@ Baza je provjerena izvana (GitHub Actions, `scripts/provjeri-bazu.mjs`): Google 
 - [ ] Nikola: pošalje APK frendu; čuva ključ i lozinku (bez njih nova verzija APK-a traži reinstalaciju)
 - Nova verzija APK-a treba samo za ime, ikonu ili adresu; podigni versionCode
 
+## Google Play (18. 12. 2026.)
+- [x] Android 1.1 (versionCode 2): targetSdk 36 (Play traži od 31. 8. 2026.), AGP 8.11.1, Gradle 8.13; workflow gradi i AAB; AAB potpisan jarsignerom (upload ključ = isti ključ)
+- [x] `public/delete-account.html`: brisanje računa bez appa (Play traži web link), link iz privacy
+- [x] Grafike: 6 slika 1080x1920 iz stvarnog appa (demo povijest iz Hevy CSV-a), naslovna 1024x500
+- [ ] Nikola: Play Console račun (25 $), zatvoreni test s 12 testera 14 dana, pa produkcija
+- [ ] Nakon prvog uploada: Googleov SHA-256 (App integrity → App signing) dodati u `assetlinks.json` uz postojeći, inače app s Playa pokazuje adresnu traku
+
 ## Liftoff i bolje (15. 12. 2026.)
 - [x] Izvoz treninga kao tekst (za AI analizu)
 - [x] Detaljna karta mišića (react-native-body-highlighter, MIT): svaki mišić, muško/žensko, prednje/bočno rame odvojeno; tap na mišić u "Sets per muscle" pokaže što ga je radilo; stranica vježbe ima "Muscles worked"
