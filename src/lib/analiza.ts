@@ -89,7 +89,7 @@ export function rangoviKategorija(
   return r;
 }
 
-/** Average of the groups that have a result. Needs at least three, so one strong plank can't make you Mythic. */
+/** Average of the groups that have a result. Needs at least three, so one strong plank can't make you Titan. */
 export function ukupniRang(kategorije: Partial<Record<RangKategorija, RangKategorije>>): RangInfo | null {
   const vrijednosti = Object.values(kategorije).filter(Boolean) as RangKategorije[];
   if (vrijednosti.length < 3) return null;

@@ -251,14 +251,14 @@ describe('rank per muscle', () => {
 
   it('main lifts rank their own muscle, from the last 12 weeks only', () => {
     const r = rangoviMisica([serija('bench', 100, 1), serija('cucanj', 200, 1, '2026-08-01T10:00:00')], mapa, ja, 80, sada);
-    expect(r.prsa?.info.naziv).toBe('Platinum I');
+    expect(r.prsa?.info.naziv).toBe('Elite I');
     expect(r.prsa?.vjezbaId).toBe('bench');
     expect(r.kvadriceps).toBeUndefined();
   });
 
   it('reps standards need no bodyweight, relative ones do', () => {
     const r = rangoviMisica([serija('zgibovi', undefined, 10), serija('bench', 100, 1)], mapa, ja, null, sada);
-    expect(r.lats?.info.naziv).toBe('Platinum I');
+    expect(r.lats?.info.naziv).toBe('Elite I');
     expect(r.prsa).toBeUndefined();
   });
 
@@ -283,7 +283,7 @@ describe('rank per muscle', () => {
     // 12 kg lateral raise for 15 reps: 1RM 18 kg, 0.225 x 80 kg, between Gold (0.2) and Platinum (0.25).
     const r = rangoviMisica([serija('lateralno', 12, 15), serija('triceps_dip', undefined, 20), serija('list', 100, 20)], mapa, ja, 80, sada);
     expect(r.bocno_rame?.info.rang).toBe('gold');
-    expect(r.triceps?.info.naziv).toBe('Gold I');
+    expect(r.triceps?.info.naziv).toBe('Athlete I');
     // 20 reps count as 15: 150 kg, 1.875 x 80 kg on the calf raise is Gold.
     expect(r.listovi?.info.rang).toBe('gold');
     // Dips have no published women's numbers yet, so for her they rank on the generic reps thresholds.

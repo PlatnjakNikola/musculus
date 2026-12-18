@@ -25,27 +25,25 @@ describe('1RM and rank', () => {
     expect(procjena1RM(0, 5)).toBeNull();
   });
 
-  it('bench at 1.2x bodyweight is Gold III', () => {
+  it('bench at 1.2x bodyweight is Athlete III', () => {
     const b = bodovi(1.2, PRAGOVI.m.bench);
     expect(b).toBeCloseTo(8.4);
-    expect(rangIzBodova(b).naziv).toBe('Gold III');
+    expect(rangIzBodova(b).naziv).toBe('Athlete III');
   });
 
   it('thresholds are exactly where a rank starts', () => {
-    expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Platinum I');
-    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Diamond I');
-    expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Emerald I');
-    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Master I');
-    // Legend and Mythic continue the last step: 2.25 and 2.5 x bodyweight.
-    expect(rangIzBodova(bodovi(2.25, PRAGOVI.m.bench)).naziv).toBe('Legend I');
-    expect(rangIzBodova(bodovi(2.5, PRAGOVI.m.bench)).naziv).toBe('Mythic I');
-    expect(rangIzBodova(bodovi(2.5 * 1.05, PRAGOVI.m.bench)).naziv).toBe('Mythic II');
-    expect(rangIzBodova(0).naziv).toBe('Bronze I');
-    expect(rangIzBodova(99).naziv).toBe('Mythic III');
+    expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Elite I');
+    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Champion I');
+    expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Beast I');
+    // Titan at 2 x bodyweight (Elite), Titan II 5 % above it, Titan III 10 %.
+    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Titan I');
+    expect(rangIzBodova(bodovi(2.0 * 1.05, PRAGOVI.m.bench)).naziv).toBe('Titan II');
+    expect(rangIzBodova(0).naziv).toBe('Beginner I');
+    expect(rangIzBodova(99).naziv).toBe('Titan III');
   });
 
   it('vrijednostZaBodove is the inverse of bodovi', () => {
-    for (const b of [1.5, 3, 7.7, 12, 18.2, 22.4, 25.1, 26.5]) {
+    for (const b of [1.5, 3, 7.7, 12, 18.2, 19.6, 20.5]) {
       expect(bodovi(vrijednostZaBodove(b, PRAGOVI.m.squat), PRAGOVI.m.squat)).toBeCloseTo(b);
     }
   });
@@ -68,7 +66,7 @@ describe('rank by category', () => {
 
   it('warm-up sets and exercises without a standard do not count for rank', () => {
     const r = rangoviKategorija(serije, mapa, profil, 80);
-    expect(r.potisak?.info.naziv).toBe('Gold III');
+    expect(r.potisak?.info.naziv).toBe('Athlete III');
     expect(r.trup?.info.rang).toBe('silver');
     expect(Object.keys(r).sort()).toEqual(['potisak', 'trup']);
   });
@@ -96,7 +94,7 @@ describe('rank by category', () => {
   it('what it takes gives the weight for the next step', () => {
     const r = rangoviKategorija(serije, mapa, profil, 80);
     const f = kolikoFali(r.potisak!, v('bench'), profil, 80);
-    expect(f?.cilj).toBe('Platinum I');
+    expect(f?.cilj).toBe('Elite I');
     expect(f?.tekst).toContain('1RM 100 kg');
   });
 
@@ -112,8 +110,8 @@ describe('rank by category', () => {
 });
 
 describe('conditioning', () => {
-  it('5 km in 22:31 at age 25 is Platinum I', () => {
-    expect(rangIzBodova(bodoviTesta('5km', 1351, 'm', 25)).naziv).toBe('Platinum I');
+  it('5 km in 22:31 at age 25 is Elite I', () => {
+    expect(rangIzBodova(bodoviTesta('5km', 1351, 'm', 25)).naziv).toBe('Elite I');
   });
   it('slower is a lower rank, faster a higher one', () => {
     expect(bodoviTesta('5km', 1600, 'm', 25)).toBeLessThan(bodoviTesta('5km', 1351, 'm', 25));

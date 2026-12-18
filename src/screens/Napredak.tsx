@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { Graf } from '../components/Graf';
 import { Ikona } from '../components/Ikona';
-import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA, ZVIJERI_RANGA } from '../components/RankIcon';
+import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
 import { Izlog } from '../components/Izlog';
 import { Sheet } from '../components/Sheet';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
@@ -35,7 +35,7 @@ function Misici() {
   );
 }
 
-/** Every muscle ranked Bronze to Mythic from its best set, coloured on the body, with what earned it. */
+/** Every muscle ranked Beginner to Titan from its best set, coloured on the body, with what earned it. */
 function RangoviMisica() {
   const { p, pr } = useStanje();
   const rangovi = useMemo(() => rangoviMisica(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
@@ -237,7 +237,7 @@ function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
       grb={<RankIcon rang={u.rang} size={210} stupanj={u.stupanj} ziv klik="vrti" />}>
       <span className="stup" style={{ alignItems: 'center', gap: 4 }}>
         <h2 className="izlog-ime">{u.naziv}</h2>
-        <span className="izlog-opis">Overall strength rank · {ZVIJERI_RANGA[t]} · rank {t + 1} of {RANGOVI.length}</span>
+        <span className="izlog-opis">Overall strength rank · rank {t + 1} of {RANGOVI.length}</span>
       </span>
 
       <div className="izlog-kartica">
@@ -267,7 +267,7 @@ function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
         <div className="traka" aria-label={`${bodoviRanga(u.bodovi)} of ${NAJVISE_BODOVA * 100} points`}>
           <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
         </div>
-        <span className="sporedno mali">Each rank has three steps, 100 points each. Mythic III starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
+        <span className="sporedno mali">Each rank has three steps, 100 points each. Titan III starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
       </div>
 
       {kategorije.length > 0 && (

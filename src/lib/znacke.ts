@@ -75,7 +75,7 @@ export const ZNACKE: Znacka[] = [
   { id: '5km_20', naziv: '5 km under 20 min', opis: '5 km test faster than 20:00', ikona: 'trcanje', osvojena: (k) => (k.najboljiTest['5km'] ?? Infinity) < 1200 },
   { id: 'milja_6', naziv: 'Mile under 6 min', opis: 'Mile test faster than 6:00', ikona: 'trcanje', osvojena: (k) => (k.najboljiTest.milja ?? Infinity) < 360 },
   { id: 'sklekovi_50', naziv: '50 push-ups', opis: 'Fifty push-ups without a break', ikona: 'broj', tekstIkone: '50', osvojena: (k) => (k.najboljiTest.sklekovi ?? 0) >= 50, napredak: (k) => ({ trenutno: k.najboljiTest.sklekovi ?? 0, cilj: 50, jedinica: '' }) },
-  { id: 'hibrid', naziv: 'Hybrid', opis: 'Platinum in both strength and conditioning', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
+  { id: 'hibrid', naziv: 'Hybrid', opis: 'Elite in both strength and conditioning', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
 ];
 
 /** How rare a badge is; it sets the medal's metal. */
