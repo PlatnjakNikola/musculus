@@ -37,29 +37,31 @@ const SILJCI: [number, number, number, number][] = [
   [0, 0, 0, 0], [5, 86, 74, 13], [7, 92, 78, 12], [9, 96, 82, 10], [11, 98, 84, 9], [13, 100, 88, 8], [15, 102, 90, 7]
 ];
 /** Lower ranks have less around the shield, so they are drawn a little bigger to fill the same space. */
-const MJERILO = [1.24, 1.12, 1.06, 1.02, 0.98, 0.94, 0.92];
+const MJERILO = [1.24, 1.12, 1.06, 1.0, 0.96, 0.9, 0.86];
 
 /**
  * What each rank carries. In the middle a symbol: a kettlebell for Beginner, a flexed arm for Rookie, an overhead lift
  * for Athlete, a Spartan helmet for Elite, a laurel trophy for Veteran, claw marks for Beast and a figure of force for
- * Titan. Around the shield: blades from Rookie, laurels to Elite, wings from Veteran, horns on Beast, crown and flames
- * on Titan.
+ * Titan. Around it the crest grows with every rank, so the difference shows at a glance:
+ * - Beginner: a plain bronze shield.
+ * - Rookie: blades and a laurel, a spark of lightning.
+ * - Athlete: more blades, a full laurel, a gem.
+ * - Elite: crystal shards, small wings, a ring of light and a face that glows from inside.
+ * - Veteran: more crystal, wings, rays behind.
+ * - Beast: demonic: horns, bat wings, violet flames, two rings.
+ * - Titan: everything at full: huge gold wings in two rows, a gold crown in a wall of fire, three rings and a crown of rays.
  */
 function opisRanga(t: number): OpisGrba {
-  return {
-    oblik: STITOVI[t],
-    siljci: t > 0 ? SILJCI[t] : undefined,
-    lovor: t >= 1 && t <= 3 ? 2 + t : 0,
-    perja: t >= 4 ? [4, 5, 5][t - 4] : 0,
-    krila: Math.max(0, t - 4),
-    kruna: t === 6,
-    plamen: t === 6,
-    rogovi: t === 5,
-    munje: t === 1 || t === 3 || t === 4,
-    dragulj: t < 3 ? undefined : t === 6 ? { svijetla: '#FFF6B0', srednja: '#FFB020', tamna: '#A01800' } : METALI[RED[t]],
-    mjerilo: MJERILO[t],
-    zivotinja: SIMBOLI_RANGOVA[t]
-  };
+  const OPISI: Omit<OpisGrba, 'oblik' | 'mjerilo' | 'zivotinja'>[] = [
+    {},
+    { siljci: SILJCI[1], lovor: 3, munje: true },
+    { siljci: SILJCI[2], lovor: 4, dragulj: METALI.gold },
+    { siljci: SILJCI[3], kristali: 5, perja: 3, krila: 0, munje: true, aureola: 1, jezgra: true, dragulj: METALI.platinum },
+    { siljci: SILJCI[4], kristali: 7, perja: 4, krila: 1, munje: true, aureola: 1, zrake: 12, jezgra: true, dragulj: METALI.diamond },
+    { siljci: SILJCI[5], perja: 5, krila: 2, sismis: true, rogovi: true, plamen: true, aureola: 2, zrake: 16, jezgra: true, dragulj: METALI.master },
+    { siljci: SILJCI[6], perja: 6, krila: 3, zlatnaKrila: true, kruna: true, plamen: 'jak', aureola: 3, zrake: 24, jezgra: true, dragulj: { svijetla: '#FFF6B0', srednja: '#FFB020', tamna: '#A01800' } }
+  ];
+  return { ...OPISI[t], oblik: STITOVI[t], mjerilo: MJERILO[t], zivotinja: SIMBOLI_RANGOVA[t] };
 }
 
 /** The emblem on its own, as an SVG (the share card draws it to a canvas). */
