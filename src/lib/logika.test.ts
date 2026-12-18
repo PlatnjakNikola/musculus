@@ -33,7 +33,7 @@ describe('1RM and rank', () => {
 
   it('thresholds are exactly where a rank starts', () => {
     expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Elite I');
-    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Champion I');
+    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Veteran I');
     expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Beast I');
     // Titan at 2 x bodyweight (Elite), Titan II 5 % above it, Titan III 10 %.
     expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Titan I');

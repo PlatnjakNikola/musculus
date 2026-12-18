@@ -41,8 +41,8 @@ const MJERILO = [1.24, 1.12, 1.06, 1.02, 0.98, 0.94, 0.92];
 
 /**
  * What each rank carries. In the middle a symbol: a kettlebell for Beginner, a flexed arm for Rookie, an overhead lift
- * for Athlete, a Spartan helmet for Elite, a laurel trophy for Champion, claw marks for Beast and a figure of force for
- * Titan. Around the shield: blades from Rookie, laurels to Elite, wings from Champion, horns on Beast, crown and flames
+ * for Athlete, a Spartan helmet for Elite, a laurel trophy for Veteran, claw marks for Beast and a figure of force for
+ * Titan. Around the shield: blades from Rookie, laurels to Elite, wings from Veteran, horns on Beast, crown and flames
  * on Titan.
  */
 function opisRanga(t: number): OpisGrba {

@@ -12,7 +12,7 @@ export const RANG_NAZIVI: Record<Rang, string> = {
   silver: 'Rookie',
   gold: 'Athlete',
   platinum: 'Elite',
-  diamond: 'Champion',
+  diamond: 'Veteran',
   master: 'Beast',
   mythic: 'Titan'
 };
@@ -23,7 +23,7 @@ const STUPNJEVI = ['I', 'II', 'III'];
 export const RELATIVNI: Standard[] = ['bench', 'squat', 'deadlift', 'ohp', 'row'];
 
 /**
- * Entry thresholds for Rookie, Athlete, Elite, Champion, Beast and Titan.
+ * Entry thresholds for Rookie, Athlete, Elite, Veteran, Beast and Titan.
  * Bronze starts at zero. Ratios are estimated 1RM divided by bodyweight,
  * pull-ups are reps, plank is seconds. Calibrated from public standards
  * (Jeff Nippard, Strength Level); treat as a starting point.
