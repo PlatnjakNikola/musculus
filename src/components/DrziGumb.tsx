@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-/** How long a hold takes. Around 2 s is the usual advice for an action that can't be undone. */
-export const TRAJANJE_DRZANJA = 2000;
+/** How long a hold takes: 1 s is enough that a stray tap never counts, short enough not to feel like waiting. */
+export const TRAJANJE_DRZANJA = 1000;
 
 /**
  * A button for something that can't be undone: it fills while held and acts only when full. Letting go early drains it

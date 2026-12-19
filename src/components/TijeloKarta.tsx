@@ -2,42 +2,16 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import type { DioTijela, Tijelo } from '../data/tijelo';
 import { useStanje } from '../kontekst';
+import { LOPATICA, misicDijela, SIRINA_BOCNOG, SIRINA_ROTATORA, type PogledCrteza, type SpolCrteza } from '../lib/kartaMisica';
 import { preporukaSerija, stanjeVolumena, type StanjeVolumena } from '../lib/volumen';
 import type { Misic } from '../types';
 
-type Spol = 'muski' | 'zenski';
-type Pogled = 'prednji' | 'straznji';
+type Spol = SpolCrteza;
+type Pogled = PogledCrteza;
 
 // The drawings (~90 KB) load the first time a map is shown, not with the app.
 let tijela: { TIJELA: Record<Spol, Tijelo>; OKVIRI: Record<Spol, Record<Pogled, string>>; OSI: Record<Spol, Record<Pogled, number>> } | null = null;
 const ucitaj = () => import('../data/tijelo').then((m) => (tijela = m));
-
-/** Which of our muscles a part of the drawing is (by its index on the left side); null for head, hands, feet, knees. */
-function misicDijela(spol: Spol, pogled: Pogled, dio: string, i: number): Misic | null {
-  switch (dio) {
-    case 'chest': return 'prsa';
-    case 'obliques': return 'kosi';
-    case 'abs': return 'trbuh';
-    case 'biceps': return 'biceps';
-    case 'triceps': return 'triceps';
-    case 'neck': return 'vrat';
-    case 'trapezius': return 'trapez';
-    case 'deltoids': return pogled === 'straznji' ? 'straznje_rame' : spol === 'zenski' && i === 0 ? 'bocno_rame' : 'prednje_rame';
-    case 'upper-back': return i === 1 ? 'lats' : 'gornja_ledja';
-    case 'lower-back': return 'donja_ledja';
-    case 'forearm': return 'podlaktice';
-    case 'gluteal': return i === 0 ? 'abduktori' : 'gluteus';
-    case 'adductors': return 'aduktori';
-    case 'quadriceps': return 'kvadriceps';
-    case 'hamstring': return 'loza';
-    case 'calves': return 'listovi';
-    case 'tibialis': return 'tibijalis';
-    default: return null;
-  }
-}
-
-/** A shoulder drawn as one cap gets its outer part as the side delt: front cap → front/side, rear cap → rear/side. */
-const SIRINA_BOCNOG = 0.42;
 
 interface Svojstva {
   boja: (m: Misic) => string;
@@ -115,6 +89,15 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
         rezovi.push(<clipPath key={`${kljuc}-v`} id={`${id}-${kljuc}-v`}><rect x={x0 - 50} y={-200} width={granica - x0 + 50} height={3500} /></clipPath>);
         rezovi.push(<clipPath key={`${kljuc}-u`} id={`${id}-${kljuc}-u`}><rect x={granica} y={-200} width={x1 - granica + 50} height={3500} /></clipPath>);
         lijeva.push(crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`), crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`));
+        return;
+      }
+      // The shoulder blade: its outer part, toward the shoulder, is the rotator cuff; the rest is the upper back.
+      if (pogled === 'straznji' && dio === 'upper-back' && i === 0) {
+        const [x0, x1] = LOPATICA[spol];
+        const granica = x0 + (x1 - x0) * SIRINA_ROTATORA;
+        rezovi.push(<clipPath key={`${kljuc}-r`} id={`${id}-${kljuc}-r`}><rect x={x0 - 50} y={-200} width={granica - x0 + 50} height={3500} /></clipPath>);
+        rezovi.push(<clipPath key={`${kljuc}-g`} id={`${id}-${kljuc}-g`}><rect x={granica} y={-200} width={x1 - granica + 50} height={3500} /></clipPath>);
+        lijeva.push(crtaj(d, 'rotatori', `${kljuc}-r`, `${id}-${kljuc}-r`), crtaj(d, m, `${kljuc}-g`, `${id}-${kljuc}-g`));
         return;
       }
       lijeva.push(crtaj(d, m, kljuc));

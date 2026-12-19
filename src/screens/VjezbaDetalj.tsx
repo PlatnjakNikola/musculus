@@ -14,7 +14,9 @@ import { br, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
 import { rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
-import type { RangKategorija, Serija } from '../types';
+import type { Misic, RangKategorija, Serija } from '../types';
+
+const POMOCNI = 'color-mix(in srgb, var(--primary) 40%, var(--track))';
 
 export function VjezbaDetalj() {
   const { id } = useParams();
@@ -54,6 +56,10 @@ export function VjezbaDetalj() {
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
+  // On the body: the main muscle strong, the helping ones lighter. Cardio isn't a muscle, but what it works still shows.
+  const glavniMisic = misicVjezbe(v) === 'kardio' ? null : misicVjezbe(v);
+  const pomocni: Misic[] = sporedniMisici(v).filter((m) => m !== 'kardio');
+
   return (
     <main className="ekran">
       <div className="red"><Natrag /></div>
@@ -62,13 +68,16 @@ export function VjezbaDetalj() {
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
-      {misicVjezbe(v) !== 'kardio' && (
+      {(glavniMisic || pomocni.length > 0) && (
         <section className="kartica" style={{ gap: 10 }}>
           <span className="oznaka">{v.istezanje ? 'What it stretches' : 'Muscles worked'}</span>
           <TijeloKarta
-            boja={(m) => (m === misicVjezbe(v) ? 'var(--primary)' : sporedniMisici(v).includes(m) ? 'color-mix(in srgb, var(--primary) 40%, var(--track))' : 'var(--track)')}
-            opis={(m) => `${NAZIV_MISICA[m]}${m === misicVjezbe(v) ? ': main' : sporedniMisici(v).includes(m) ? ': helping' : ''}`}
-            legenda={sporedniMisici(v).length ? [['var(--primary)', NAZIV_MISICA[misicVjezbe(v)]], ['color-mix(in srgb, var(--primary) 40%, var(--track))', sporedniMisici(v).map((m) => NAZIV_MISICA[m]).join(', ')]] : [['var(--primary)', NAZIV_MISICA[misicVjezbe(v)]]]}
+            boja={(m) => (m === glavniMisic ? 'var(--primary)' : pomocni.includes(m) ? POMOCNI : 'var(--track)')}
+            opis={(m) => `${NAZIV_MISICA[m]}${m === glavniMisic ? ': main' : pomocni.includes(m) ? ': helping' : ''}`}
+            legenda={[
+              ...(glavniMisic ? [['var(--primary)', NAZIV_MISICA[glavniMisic]] as [string, string]] : []),
+              ...(pomocni.length ? [[POMOCNI, pomocni.map((m) => NAZIV_MISICA[m]).join(', ')] as [string, string]] : [])
+            ]}
           />
         </section>
       )}

@@ -158,13 +158,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await odbaci.click();
     await odbaci.hover();
     await page.mouse.down();
-    await page.clock.fastForward(1000);
+    await page.clock.fastForward(500);
     await page.mouse.up();
     expect((await tablica(page, 'treninzi')).filter((t) => !t.zavrseno)).toHaveLength(1);
     // Held to the end, the workout goes.
     await odbaci.hover();
     await page.mouse.down();
-    await page.clock.fastForward(2100);
+    await page.clock.fastForward(1100);
     await page.mouse.up();
     await expect.poll(async () => (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno).length).toBe(0);
     await page.goto('/');
@@ -189,14 +189,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
     await expect(priprema).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
-    // A warm-up set by hand comes from the exercise's menu; the switch turns itself off after the set.
-    await page.getByRole('button', { name: 'More for this exercise' }).click();
-    await page.getByRole('button', { name: 'Log a warm-up set' }).click();
-    await expect(page.locator('label:has-text("Warm-up set") input')).toBeChecked();
+    // A warm-up set by hand is one tick in the rating box; the tick clears itself after the set.
+    const zagKucica = page.getByRole('checkbox', { name: 'Warm-up' });
+    await zagKucica.check();
     await upisi(kg, '40');
     await upisi(rep, '10');
     await page.getByRole('button', { name: 'Save warm-up set' }).click();
-    await expect.soft(page.locator('label:has-text("Warm-up set") input'), 'the switch turns itself off').toHaveCount(0);
+    await expect.soft(zagKucica, 'the tick clears itself').not.toBeChecked();
     // Nothing is copied into the next set, not even the warm-up weight.
     await expect.soft(kg).toHaveValue('');
     await expect.soft(rep).toHaveValue('');

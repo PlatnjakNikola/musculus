@@ -387,7 +387,8 @@ export function Trening() {
   // Sets of this exercise today: one more when there's time and energy, one fewer when there isn't.
   const najmanjeSerija = Math.max(1, normalne.length);
   const promijeniBrojSerija = (promjena: number) => promijeniSerije(t!.id!, idx, promjena, najmanjeSerija);
-  const dropRedovi: (Serija | undefined)[] = [...dropovi, ...(iduca === 'drop' ? [undefined] : [])];
+  // The drop set is on the table from the start, under its own labelled line, so it's no surprise after the last set.
+  const dropRedovi: (Serija | undefined)[] = [...dropovi, ...(!!pv && imaDrop(pv, v) && dropovi.length === 0 ? [undefined] : [])];
   // Supersets are lettered A, B, C in the order they come; their exercises are A1, A2.
   const slovoSuperserije = (j: number) => {
     let n = 0;
@@ -520,7 +521,8 @@ export function Trening() {
       ) : (
         <>
           {clanoviSuperserije.length > 1 && (
-            <div className="superserija" role="group" aria-label={`Superset ${slovoSuperserije(clanoviSuperserije[0])}: one set of each, rest after the last`}>
+            <fieldset className="superserija" aria-label={`Superset ${slovoSuperserije(clanoviSuperserije[0])}: one set of each, rest after the last`}>
+              <legend className="superserija-legenda" aria-hidden="true">Superset {slovoSuperserije(clanoviSuperserije[0])}</legend>
               <div className="superserija-koraci">
                 {clanoviSuperserije.map((j) => (
                   <button key={j} type="button" className={j === idx ? 'aktivan' : ''} aria-current={j === idx ? 'step' : undefined} onClick={() => setIdx(j)}>
@@ -529,7 +531,7 @@ export function Trening() {
                   </button>
                 ))}
               </div>
-            </div>
+            </fieldset>
           )}
           <div key={`${idx}-${pv.vjezbaId}`} className={`vjezba-prijelaz ${smjer.current}`}>
           <section className="stup vjezba-glava">
@@ -561,7 +563,6 @@ export function Trening() {
               </span>
             )}
             {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
-            {imaDrop(pv, v) && <span className="sporedno" style={{ fontSize: 14 }}>After the last set comes a drop set: about 20% lighter, to failure.</span>}
             {savjet && !naPostotku && <p className="sporedno">{savjet.poruka}</p>}
           </section>
 
@@ -625,7 +626,10 @@ export function Trening() {
                 </tr>
               ))}
               {Array.from({ length: brojRedova }, (_, i) => redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Edit set ${i + 1}`, iduca === 'radna' && i === normalne.length && !naZagrijavanju, ciljReda(i)))}
-              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x))}
+              {dropRedovi.length > 0 && (
+                <tr className="drop-razdjel"><td colSpan={4}><span><strong>Drop set</strong> · about 20% lighter, to failure</span></td></tr>
+              )}
+              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x && iduca === 'drop'))}
             </tbody>
           </table>
           {!unosVidljiv && (
@@ -665,6 +669,12 @@ export function Trening() {
               </div>
             )}
           </div>
+          {uredi && (
+            <div className="red razmak zag-red">
+              <span className="sporedno mali">Editing a set</span>
+              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Delete</button>
+            </div>
+          )}
           {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
             <span className="sporedno" style={{ fontSize: 14 }}>Write the total: Smith bar plus plates. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
           )}
@@ -682,10 +692,16 @@ export function Trening() {
               </span>
             );
           })()}
-          {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
-            <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
-              <span>{pitanjeNapora}</span>
-              <div className="red" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {v.tip !== 'vrijeme' && !naZagrijavanju && (
+            <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={zag ? 'Warm-up set' : pitanjeNapora}>
+              {/* A warm-up set is one tick away, in the rating's own line: it isn't rated and doesn't count for rank or sets per muscle. */}
+              <div className="napor-glava">
+                <span>{zag ? "Warm-up set: no rating, doesn't count" : pitanjeNapora}</span>
+                {(iduca === 'radna' || uredi) && (
+                  <label className="zag-kucica"><input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} />Warm-up</label>
+                )}
+              </div>
+              {!zag && <div className="red" style={{ gap: 6, flexWrap: 'wrap' }}>
                 {p.profil.ocjenjivanje === 'rir' ? RIR_OPCIJE.map((o) => (
                   <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={jeNapor({ rir: o.v })}
                     onClick={() => birajNapor({ rir: o.v })}>{o.naziv}</button>
@@ -697,20 +713,9 @@ export function Trening() {
                     {o === 'lako' ? 'Easy' : o === 'taman' ? 'Just right' : 'Hard'}
                   </button>
                 ))}
-              </div>
+              </div>}
             </div>
           )}
-          {(uredi || zag || iduca === 'drop') && <div className="red razmak">
-            {(iduca === 'radna' || uredi) ? (
-              <label className="red" style={{ minHeight: 44 }}>
-                <input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} style={{ width: 20, height: 20 }} />
-                <span>Warm-up set <span className="sporedno">(doesn't count for rank)</span></span>
-              </label>
-            ) : <span className="sporedno">Drop set: lighter, to failure.</span>}
-            {uredi && (
-              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Delete</button>
-            )}
-          </div>}
           </>)}
 
           </div>
@@ -818,7 +823,6 @@ export function Trening() {
               v.tip === 'kg' && normalne.length === 0 && zagPlan.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg
                 && zagrijavajuce(radnaKg, korak(v), najlaksaKg).length > 0
                 && ['Add warm-up sets', () => { setZagPlan(zagrijavajuce(radnaKg, korak(v), najlaksaKg)); setSheet(null); }],
-              unosVidljiv && iduca === 'radna' && !uredi && !zag && v.tip !== 'vrijeme' && ['Log a warm-up set', () => { setZag(true); setSheet(null); }],
               ['Add exercise', () => setSheet('dodaj')]
             ].filter(Boolean) as [string, () => void][]).map(([naziv, radnja]) => (
               <li key={naziv}><button type="button" className="popis-red" onClick={radnja}><span style={{ fontWeight: 600 }}>{naziv}</span><Ikona ime="strelica" velicina={18} /></button></li>
