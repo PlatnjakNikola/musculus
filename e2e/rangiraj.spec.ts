@@ -143,7 +143,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('a double Start opens one workout', async () => {
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).dblclick();
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    // Start shows the whole workout first; its own button starts it.
+    await expect(page.getByRole('dialog').getByRole('list', { name: 'The whole workout' })).toBeVisible();
+    await page.getByRole('button', { name: "Let's go" }).dblclick();
     await page.waitForURL('**/trening');
     await expect(page.locator('h1').first()).toBeVisible();
     const otvoreni = (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno);
@@ -376,6 +379,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await expect.soft(page.locator('table.serije')).toContainText('62.5 × 8');
     for (const [k, r] of [['85', '6'], ['85', '5']]) {
@@ -466,6 +470,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
@@ -569,6 +574,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await expect(page.locator('h1').first()).toHaveText('Overhead Press (Barbell)');
 

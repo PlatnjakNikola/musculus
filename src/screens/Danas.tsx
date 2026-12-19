@@ -7,9 +7,10 @@ import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI, MJESTA, misicVjezbe } from '../data/vjezbe';
 import { Sheet } from '../components/Sheet';
+import { PregledTreninga } from '../components/PregledTreninga';
 import { SveSpremno } from '../components/SveSpremno';
 import { NAZIV_MISICA } from '../data/vjezbe';
-import { mjestoUPlanu } from '../lib/faze';
+import { mjestoUPlanu, vjezbaUTjednu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto, splitZaDane } from '../lib/plan';
@@ -39,6 +40,8 @@ export function Danas() {
   useEffect(() => { if (danasPlan !== null) setDan(danasPlan); }, [danasPlan]);
   const [biraDan, setBiraDan] = useState(false);
   const [krece, setKrece] = useState(false);
+  // Start first shows the whole workout; its own button starts it.
+  const [pregled, setPregled] = useState(false);
   const [izvjestaj, setIzvjestaj] = useState(false);
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
   // The weekly report: this week from Sunday, last week on Monday.
@@ -103,6 +106,8 @@ export function Danas() {
   const glavne = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija !== 'trup') ?? [];
   const trup = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija === 'trup') ?? [];
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  // This week's version of each exercise (the wave's sets, a deload), as the workout will start it.
+  const uTjednu = (v: (typeof glavne)[number]) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null);
   const procjena = glavne.length * 8 + trup.length * 3 + 14;
 
   // Everything lives only on this phone, so after a few workouts remind about a backup once a month.
@@ -210,7 +215,7 @@ export function Danas() {
               </li>
             ))}
           </ol>
-          <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Start</button>
+          <button type="button" className="gumb glavni" disabled={krece} onClick={() => setPregled(true)}><Ikona ime="igraj" velicina={18} />Start</button>
           {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </section>
       ) : null}
@@ -229,6 +234,12 @@ export function Danas() {
               : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={`Start: ${trupDan.naziv}`}>Start</button>}
           </div>
         </section>
+      )}
+
+      {pregled && planDan && (
+        <PregledTreninga naziv={planDan.naziv} glavne={glavne.map(uTjednu)} trup={trup.map(uTjednu)} minuta={procjena}
+          vjezbe={p.vjezbe} treninzi={p.treninzi} serije={p.serije} krece={krece}
+          onKreni={() => kreni(dan)} onZatvori={() => setPregled(false)} />
       )}
 
       {manji && manjiSplit && (
