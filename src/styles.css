@@ -86,6 +86,11 @@ p { margin: 0; text-wrap: pretty; }
 .gumb.glavni { background: var(--cta); color: var(--on-cta); border-color: transparent; font-weight: 700; font-size: 17px; min-height: 56px; }
 .gumb.mekan { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .gumb.opasan { color: var(--danger); }
+/* Hold to confirm: fills while held, acts only when full, drains back if let go early. */
+.drzi-gumb { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+.drzi-puni { position: absolute; inset: 0; z-index: -1; background: var(--danger); opacity: .24; transform-origin: left; transform: scaleX(0); transition: transform .25s var(--ease-out); }
+.drzi-gumb.drzi .drzi-puni { transform: scaleX(1); transition: transform var(--trajanje) linear; }
+.gumb.drzi-gumb.drzi:not(:disabled):active { transform: none; }
 .gumb.mali { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
 /* Buttons give under the finger. */
@@ -143,6 +148,67 @@ p { margin: 0; text-wrap: pretty; }
 .priprema-popis .sporedno { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .priprema-ekran, .priprema-ekran.odlazi { animation-duration: .01s; } }
 
+/* The workout screen fits one screen on any phone: sizes follow the screen's height between a floor (small phones stay
+   easy to tap and read) and a ceiling (big phones and tablets don't get oversized buttons). */
+.trening {
+  --tg: clamp(8px, 1.25dvh, 14px);
+  --kontrola: clamp(40px, 5.2dvh, 46px);
+  --red: clamp(38px, 5dvh, 46px);
+  --naslov: clamp(22px, 3.1dvh, 28px);
+  --unos-font: clamp(24px, 3.3dvh, 30px);
+  --glavni: clamp(50px, 6.5dvh, 58px);
+}
+.ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); }
+.trening .vjezba-prijelaz { gap: var(--tg); }
+.trening-glava { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.trening-glava .ikona-gumb { width: var(--kontrola); height: var(--kontrola); }
+.trening-glava .gumb.mali { min-height: var(--kontrola); }
+.trening-glava-sredina { align-items: center; gap: 0; min-width: 0; }
+.trening-glava-naziv { font-weight: 600; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trening .superserija { padding: 5px; border-radius: 16px; gap: 0; }
+.trening .superserija-koraci button { min-height: var(--kontrola); padding: 4px 10px; }
+.trening .superserija-naziv { display: block; white-space: nowrap; text-overflow: ellipsis; }
+.vjezba-glava { gap: 6px; }
+.vjezba-naslov { display: flex; align-items: flex-start; gap: 6px; }
+.vjezba-naslov h1 { flex: 1; min-width: 0; font-size: var(--naslov); line-height: 1.12; padding-top: 6px; text-wrap: balance; }
+.ikona-gumb.mali { width: 40px; height: 40px; border-radius: 12px; }
+.bol-gumb { color: var(--reward); }
+.vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: var(--text2); }
+.serije-broj { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
+.mini-gumb { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--text); padding: 0; }
+.mini-gumb:disabled { opacity: .35; }
+.vjezba-glava p, .vjezba-glava > span { margin: 0; font-size: 14px; }
+.trening .serije th { padding-bottom: 2px; }
+.trening .serije td { height: var(--red); }
+.trening .serije td button { min-height: 0 !important; }
+.trening .unos { padding: 5px 12px 7px; border-radius: 14px; }
+.trening .unos span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trening .unos input { font-size: var(--unos-font); min-height: 0; line-height: 1.2; }
+.trening .napor-kutija { padding: 7px 12px 9px; gap: 6px; border-radius: 14px; }
+.trening .napor-kutija .cip { min-height: 38px; }
+.trening label.red { min-height: 36px !important; }
+.trening .dno { padding: 8px 16px calc(env(safe-area-inset-bottom) + 10px); gap: 6px; }
+.trening .gumb.glavni { min-height: var(--glavni); }
+.dno-red { display: flex; gap: 8px; align-items: stretch; }
+.dno-red .gumb.glavni { flex: 1; min-width: 0; padding: 0 12px; }
+.dno-strelica { width: var(--glavni); flex: none; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; color: var(--text); padding: 0; }
+.dno-strelica:disabled { opacity: .3; }
+.gumb.dvoredni { flex-direction: column; gap: 1px; line-height: 1.15; }
+.gumb.dvoredni > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gumb-pod { font-size: 12px; font-weight: 500; opacity: .7; }
+.trening .odmor { flex-direction: row; align-items: center; padding: 5px 6px 5px 14px; gap: 14px; }
+.trening .odmor-broj { font-size: 28px; min-width: 2.6em; }
+.trening .odmor .gumb { min-width: 0; }
+/* Short screens (small phones, landscape): a little tighter still, never below comfortable tap sizes. */
+@media (max-height: 700px) {
+  .trening { --tg: 6px; --naslov: 21px; }
+  .vjezba-glava { gap: 4px; }
+  .vjezba-glava p, .vjezba-glava > span, .trening .vjezba-meta { font-size: 13px; }
+  .trening .napor-kutija { padding: 6px 10px 8px; gap: 4px; }
+  .trening .superserija-koraci button { min-height: 38px; }
+}
+.istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--primary); white-space: nowrap; flex: none; }
+
 /* The workout preview after Start: supersets and drop sets marked next to the exercise. */
 .pregled-oznaka { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
 .pregled-oznaka.ss { background: color-mix(in srgb, var(--ss) 22%, transparent); color: var(--ss); }
@@ -183,11 +249,6 @@ p { margin: 0; text-wrap: pretty; }
 .superserija-broj { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; flex: none; }
 .superserija-naziv { font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* In the bottom bar during a superset: which of its exercises is on now. */
-.ss-sada { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 12px; background: var(--ss); color: var(--on-ss); }
-.ss-sada.naprijed { animation: vjezbaNaprijed .28s var(--ease-out) backwards; }
-.ss-sada.natrag { animation: vjezbaNatrag .28s var(--ease-out) backwards; }
-.ss-sada-naziv { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ss-sada-oznaka { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .85; flex: none; }
 .ss-znak { display: inline-block; min-width: 26px; padding: 1px 5px; margin-right: 8px; border-radius: 6px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
 
 /* Rest: big and always in sight, just above the main button. */

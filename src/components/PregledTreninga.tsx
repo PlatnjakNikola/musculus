@@ -8,8 +8,10 @@ import type { PlanVjezba, Vjezba } from '../types';
  * The workout's exercises before it starts, just their names, with supersets and drop sets marked, then one button that
  * starts it. Supersets get the same letters as in the workout (A, B, ...).
  */
-export function PregledTreninga({ naziv, vjezbe, minuta, katalog, krece, onKreni, onZatvori }: {
+export function PregledTreninga({ naziv, vjezbe, minuta, katalog, biljeska, krece, onKreni, onZatvori }: {
   naziv: string;
+  /** The note written at the end of the last workout of this day, shown only when there was one. */
+  biljeska?: string;
   vjezbe: PlanVjezba[];
   minuta: number;
   katalog: Map<string, Vjezba>;
@@ -26,6 +28,12 @@ export function PregledTreninga({ naziv, vjezbe, minuta, katalog, krece, onKreni
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
       <span className="sporedno" style={{ marginTop: -8 }}>about {minuta} min · {mn(vjezbe.length, 'exercise')}</span>
+      {biljeska && (
+        <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
+          <span className="oznaka plava">Note from last time</span>
+          <span style={{ whiteSpace: 'pre-wrap' }}>{biljeska}</span>
+        </section>
+      )}
       <ol className="popis" aria-label="The whole workout">
         {vjezbe.map((pv, i) => {
           const g = grupa(vjezbe, i);

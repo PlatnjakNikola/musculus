@@ -238,6 +238,7 @@ export function Danas() {
 
       {pregled && planDan && (
         <PregledTreninga naziv={planDan.naziv} vjezbe={planDan.vjezbe.map(uTjednu)} minuta={procjena} katalog={p.vjezbe} krece={krece}
+          biljeska={p.treninzi.filter((x) => x.zavrseno && !x.vrsta && x.danNaziv === planDan.naziv).at(-1)?.biljeska}
           onKreni={() => kreni(dan)} onZatvori={() => setPregled(false)} />
       )}
 

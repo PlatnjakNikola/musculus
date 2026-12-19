@@ -216,6 +216,8 @@ export interface Trening {
   /** The warm-up screen was skipped, so it does not come back for this workout. */
   bezPripreme?: boolean;
   istezanje: boolean;
+  /** The stretching screen was skipped, so finishing does not show it again. */
+  bezIstezanja?: boolean;
   xp?: number;
 }
 

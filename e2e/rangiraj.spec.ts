@@ -142,6 +142,29 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(page.getByText('Home core')).toBeVisible();
   });
 
+  await test.step('discarding a workout takes a two-second hold', async () => {
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
+    await page.waitForURL('**/trening');
+    await page.getByRole('button', { name: 'Skip warm-up' }).click();
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    const odbaci = page.getByRole('button', { name: 'Hold to discard workout' });
+    // A tap, or letting go early, does nothing.
+    await odbaci.click();
+    await odbaci.hover();
+    await page.mouse.down();
+    await page.clock.fastForward(1000);
+    await page.mouse.up();
+    expect((await tablica(page, 'treninzi')).filter((t) => !t.zavrseno)).toHaveLength(1);
+    // Held to the end, the workout goes.
+    await odbaci.hover();
+    await page.mouse.down();
+    await page.clock.fastForward(2100);
+    await page.mouse.up();
+    await expect.poll(async () => (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno).length).toBe(0);
+    await page.goto('/');
+  });
+
   await test.step('a double Start opens one workout', async () => {
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
     // Start shows the whole workout first; its own button starts it.
@@ -160,11 +183,14 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(priprema.getByRole('list', { name: 'Joint mobility moves' }).locator('li')).toHaveCount(6);
     await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
     await expect(priprema).toHaveCount(0);
-    await page.locator('label:has-text("Warm-up set") input').check();
+    // A warm-up set by hand comes from the exercise's menu; the switch turns itself off after the set.
+    await page.getByRole('button', { name: 'More for this exercise' }).click();
+    await page.getByRole('button', { name: 'Log a warm-up set' }).click();
+    await expect(page.locator('label:has-text("Warm-up set") input')).toBeChecked();
     await upisi(kg, '40');
     await upisi(rep, '10');
     await page.getByRole('button', { name: 'Save warm-up set' }).click();
-    await expect.soft(page.locator('label:has-text("Warm-up set") input'), 'the tick clears by itself').not.toBeChecked();
+    await expect.soft(page.locator('label:has-text("Warm-up set") input'), 'the switch turns itself off').toHaveCount(0);
     // Nothing is copied into the next set, not even the warm-up weight.
     await expect.soft(kg).toHaveValue('');
     await expect.soft(rep).toHaveValue('');
@@ -222,6 +248,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('a double Finish scores once', async () => {
     await page.clock.fastForward('50:00');
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    // Stretching comes first, on its own screen, for what was trained.
+    const istezanje = page.getByRole('dialog', { name: 'Stretch' });
+    await expect(istezanje.getByRole('list', { name: 'Stretches' }).locator('li').first()).toBeVisible();
+    await istezanje.getByRole('button', { name: 'Skip stretching' }).click();
     await page.getByRole('button', { name: 'Finish and see points' }).dblclick();
     await page.waitForURL('**/kraj/*');
     await expect(page.getByText('New rank').or(page.getByText('Bronze badge')).or(page.getByText('Workout done')).first()).toBeVisible();
@@ -396,6 +426,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.poll(async () => (await tablica(page, 'serije')).filter((s) => s.vjezbaId === 'zgibovi').map((s) => s.pomoc)).toEqual([15]);
     await page.clock.fastForward('45:00');
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip stretching' }).click();
     await page.getByRole('button', { name: 'Finish and see points' }).click();
     await page.waitForURL('**/kraj/*');
     await doSazetka(page);
@@ -500,9 +531,9 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await expect.soft(page.getByText(/^Rest$/), 'the drop set comes straight away, no rest').toHaveCount(0);
   await serija('25', '10');
   await expect(naslov).toHaveText('Pec Deck Fly (Machine)');
-  // A superset is marked above the exercise and in the bottom bar, which also says where the set leads.
+  // A superset is marked above the exercise; the bottom bar says where the set leads.
   await expect(page.getByRole('group', { name: 'Superset A' }).getByRole('button')).toHaveText(['A1Pec Deck Fly (Machine)', 'A2Preacher Curl (Machine)']);
-  await expect(page.locator('.ss-sada')).toContainText('A1');
+  await expect(page.getByRole('group', { name: 'Superset A' }).locator('button[aria-current="step"]')).toContainText('A1');
   await expect(page.locator('.dno')).toContainText('Up next: A2 Preacher Curl (Machine), no rest');
   await serija('40', '12');
   await expect(naslov, 'superset: straight to the second exercise').toHaveText('Preacher Curl (Machine)');
@@ -511,9 +542,13 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await serija('40', '12');
   await serija('20', '11');
 
-  // The last set of the last exercise opens the finish, with stretching in it.
+  // The last set of the last exercise opens stretching for what was trained (chest and biceps), then the finish.
+  const istezanja = page.getByRole('dialog', { name: 'Stretch' }).getByRole('list', { name: 'Stretches' });
+  await expect(istezanja).toContainText('Doorway chest stretch');
+  await expect(istezanja).toContainText('Wall biceps stretch');
+  await expect(istezanja).not.toContainText('Hamstring stretch');
+  await page.getByRole('button', { name: 'Skip stretching' }).click();
   await expect(page.getByRole('dialog', { name: 'Finish workout?' })).toBeVisible();
-  await expect(page.getByRole('dialog').getByText('Stretching 5 min')).toBeVisible();
   await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
   await expect(page.getByText('All sets done.')).toBeVisible();
   await page.getByRole('button', { name: 'Add set' }).click();
@@ -588,10 +623,11 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(kg).toHaveAttribute('placeholder', '35');
   await expect(rep).toHaveAttribute('placeholder', '5');
   await expect(page.getByText('20 kg bar + 5 + 2.5 per side')).toBeVisible();
-  await expect(page.locator('label.unos', { hasText: 'Weight (kg, bar included)' })).toBeVisible();
+  await expect(page.locator('label.unos', { hasText: 'Weight (kg, with bar)' })).toBeVisible();
 
   // Warm-up sets only when asked for: a ramp below the working weight, ticked one at a time.
   await expect(page.getByRole('button', { name: /^Finish warm-up/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
   await page.getByRole('button', { name: 'Add warm-up sets' }).click();
   await page.getByRole('button', { name: 'Done: warm-up 20 × 10' }).click();
   await page.getByRole('button', { name: 'Finish warm-up 27.5 × 3' }).click();
@@ -611,6 +647,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(rep).toHaveAttribute('placeholder', '5');
 
   // A note stays with the exercise.
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
   await page.getByRole('button', { name: 'Add note' }).click();
   await page.getByLabel('Note', { exact: true }).fill('Grip one finger wider');
   await page.getByRole('button', { name: 'Save note' }).click();
@@ -622,14 +659,16 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   expect.soft(profil.maksimumi).toEqual({ vojnicki: 60 });
   expect.soft(profil.ocjenjivanje).toBe('rir');
 
-  // The finish sheet takes a note for the whole workout.
+  // Stretching done on its own screen, then the finish sheet takes a note for the whole workout.
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Done, finish the workout' }).click();
   await page.getByLabel('Workout note (optional)').fill('Short on time');
   await page.getByLabel('Workout note (optional)').blur();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
   await page.waitForURL('**/kraj/*');
   await doSazetka(page);
   expect.soft((await tablica(page, 'treninzi'))[0].biljeska).toBe('Short on time');
+  expect.soft((await tablica(page, 'treninzi'))[0].istezanje).toBe(true);
   await expect(page.locator('.kontrola-red', { hasText: 'Warm-up' })).toContainText('Skipped');
   await expect(page.locator('.kontrola-red', { hasText: 'Workout' })).toContainText('1 exercise · 1 set');
 
