@@ -440,9 +440,13 @@ export function Trening() {
   /** One row of the sets table: done (tap to edit), the one being typed, or a planned one still to come. */
   const redSerije = (s: Serija | undefined, prosla: Serija | undefined, oznaka: string, uredi_: string, cekaUnos: boolean, cilj?: { kg?: number; ponavljanja: number; amrap?: boolean } | null) => {
     const aktivna = !s && cekaUnos && !uredi;
+    // The set being logged (or edited) turns into a warm-up by tapping its number, as in Hevy: no extra room needed.
+    const prekidac = oznaka !== 'D' && v!.tip !== 'vrijeme' && (aktivna || (!!s && s.id === uredi));
     return (
       <tr key={s?.id ?? `${oznaka}-novi`} className={aktivna || (s && s.id === uredi) ? 'aktivna' : ''}>
-        <td style={{ fontWeight: aktivna ? 700 : 400, color: aktivna ? 'var(--text)' : 'var(--text2)' }}>{oznaka}{cilj?.amrap ? '+' : ''}</td>
+        <td style={{ fontWeight: aktivna ? 700 : 400, color: aktivna ? 'var(--text)' : 'var(--text2)' }}>
+          {prekidac ? zagPrekidac(oznaka) : <>{oznaka}{cilj?.amrap ? '+' : ''}</>}
+        </td>
         <td className="sporedno">
           {/* Tapping last time's set copies it into today's inputs. */}
           {prosla && !s ? (
@@ -466,6 +470,13 @@ export function Trening() {
       </tr>
     );
   };
+
+  /** The set number that switches the set being logged between a working set and a warm-up (W). */
+  const zagPrekidac = (oznaka: string) => (
+    <button type="button" className={`set-prekidac${zag ? ' zag' : ''}`} aria-pressed={zag} aria-label={`Set ${oznaka}: warm-up set`} onClick={() => setZag(!zag)}>
+      {zag ? 'W' : oznaka}
+    </button>
+  );
 
   return (
     <main className="ekran bez-nav trening" style={{ paddingBottom: visinaDna + 12 }}>
@@ -507,6 +518,7 @@ export function Trening() {
           <ol className="uputa-popis">
             <li>Pick a weight you can lift with clean form for the reps shown, and type it in.</li>
             <li>After each set, tap how it felt, then <strong>Finish set</strong>. The rest timer starts by itself.</li>
+            <li>A warm-up set? Tap the set's number so it shows <strong>W</strong>. Warm-ups don't count.</li>
             <li>From the next workout on, the app fills in the weights and raises them when you're ready.</li>
           </ol>
           <button type="button" className="gumb glavni" onClick={procitajUputu}>Okay</button>
@@ -606,7 +618,7 @@ export function Trening() {
             <tbody>
               {serijeVjezbe.filter((s) => s.zagrijavanje).map((s) => (
                 <tr key={s.id}>
-                  <td><span className="zag-oznaka">W</span></td>
+                  <td>{s.id === uredi ? zagPrekidac('W') : <span className="zag-oznaka">W</span>}</td>
                   <td className="sporedno">–</td>
                   <td><button type="button" onClick={() => urediSeriju(s)} style={{ background: 'none', border: 0, padding: 0, color: 'var(--text2)', minHeight: 44 }}>{opisSerije(s, v, true)}</button></td>
                   <td style={{ textAlign: 'right' }}>
@@ -692,16 +704,10 @@ export function Trening() {
               </span>
             );
           })()}
-          {v.tip !== 'vrijeme' && !naZagrijavanju && (
-            <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={zag ? 'Warm-up set' : pitanjeNapora}>
-              {/* A warm-up set is one tick away, in the rating's own line: it isn't rated and doesn't count for rank or sets per muscle. */}
-              <div className="napor-glava">
-                <span>{zag ? "Warm-up set: no rating, doesn't count" : pitanjeNapora}</span>
-                {(iduca === 'radna' || uredi) && (
-                  <label className="zag-kucica"><input type="checkbox" checked={zag} onChange={(e) => setZag(e.target.checked)} />Warm-up</label>
-                )}
-              </div>
-              {!zag && <div className="red" style={{ gap: 6, flexWrap: 'wrap' }}>
+          {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
+            <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
+              <span>{pitanjeNapora}</span>
+              <div className="red" style={{ gap: 6, flexWrap: 'wrap' }}>
                 {p.profil.ocjenjivanje === 'rir' ? RIR_OPCIJE.map((o) => (
                   <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={jeNapor({ rir: o.v })}
                     onClick={() => birajNapor({ rir: o.v })}>{o.naziv}</button>
@@ -713,7 +719,7 @@ export function Trening() {
                     {o === 'lako' ? 'Easy' : o === 'taman' ? 'Just right' : 'Hard'}
                   </button>
                 ))}
-              </div>}
+              </div>
             </div>
           )}
           </>)}

@@ -189,12 +189,10 @@ p { margin: 0; text-wrap: pretty; }
 .drop-razdjel span::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--primary) 45%, transparent); }
 .drop-razdjel strong { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
 .serije .drop-razdjel + tr td { border-top: 0; }
-/* Warm-up set: a tick in the rating box's own line, so it costs no room. */
-.napor-glava { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 20px; }
-.napor-glava > span { font-size: 12px; color: var(--text2); }
-.zag-kucica { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; cursor: pointer; position: relative; }
-.zag-kucica::after { content: ''; position: absolute; inset: -10px -8px; }
-.zag-kucica input { width: 18px; height: 18px; margin: 0; accent-color: var(--reward); position: relative; z-index: 1; }
+/* The number of the set being logged: tap it and the set is a warm-up (W), tap again and it's a working set. */
+.set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
+.set-prekidac::after { content: ''; position: absolute; inset: -8px -10px; }
+.set-prekidac.zag { border: 1.5px solid var(--reward); background: var(--reward-soft); color: var(--reward); }
 .zag-red { min-height: 34px; margin-top: -4px; }
 .trening .superserija-koraci button { min-height: var(--kontrola); padding: 4px 10px; }
 .trening .superserija-naziv { display: block; white-space: nowrap; text-overflow: ellipsis; }

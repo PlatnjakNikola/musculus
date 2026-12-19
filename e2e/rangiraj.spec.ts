@@ -189,13 +189,18 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
     await expect(priprema).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
-    // A warm-up set by hand is one tick in the rating box; the tick clears itself after the set.
-    const zagKucica = page.getByRole('checkbox', { name: 'Warm-up' });
-    await zagKucica.check();
+    // A warm-up set by hand: tap the number of the set being logged, it shows W; after the set it's a working set again.
+    const zagPrekidac = page.getByRole('button', { name: /^Set \d+: warm-up set$/ });
+    await expect(zagPrekidac).toHaveText('1');
+    await zagPrekidac.click();
+    await expect(zagPrekidac).toHaveAttribute('aria-pressed', 'true');
+    await expect(zagPrekidac).toHaveText('W');
+    await expect(page.getByRole('group', { name: 'How did it feel?' }), 'a warm-up is not rated').toHaveCount(0);
     await upisi(kg, '40');
     await upisi(rep, '10');
     await page.getByRole('button', { name: 'Save warm-up set' }).click();
-    await expect.soft(zagKucica, 'the tick clears itself').not.toBeChecked();
+    await expect.soft(zagPrekidac, 'back to a working set').toHaveAttribute('aria-pressed', 'false');
+    await expect.soft(zagPrekidac).toHaveText('1');
     // Nothing is copied into the next set, not even the warm-up weight.
     await expect.soft(kg).toHaveValue('');
     await expect.soft(rep).toHaveValue('');
