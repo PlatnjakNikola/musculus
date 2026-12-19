@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
+  azurirajProfil,
   azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
@@ -105,6 +106,7 @@ export function Trening() {
   // Stretches for the muscles that worked today, for the cool-down after the last set.
   const istezanja = useMemo(() => istezanjaZa(ove, p.vjezbe, p.profil.problemi ?? []), [ove, p.vjezbe, p.profil.problemi]);
   const [istezanjeOtvoreno, setIstezanjeOtvoreno] = useState(false);
+  const [uputaProcitana, setUputaProcitana] = useState(false);
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const minute = uMinutama(v);
@@ -163,7 +165,6 @@ export function Trening() {
   const prosliDrop = prosli.filter((s) => s.drop);
 
   // First time with this workout: none of its exercises was ever done before.
-  const prviPut = !!t && t.vjezbe.length > 0 && !p.serije.some((s) => s.treningId !== t.id && t.vjezbe.some((x) => x.vjezbaId === s.vjezbaId));
   // Drop sets are lighter on purpose, so they never move the progression.
   const savjet = v && pv ? prijedlog(v, pv, prosliNormalne, kontekstProgresije) : null;
   /** The suggestion for a new set: today's last working set, or the progression from last time. */
@@ -203,6 +204,14 @@ export function Trening() {
     smjer.current = idx > prosliIdx.current ? 'naprijed' : 'natrag';
     prosliIdx.current = idx;
   }
+  // An empty free workout opens straight on the exercise picker, once the warm-up screen is out of the way.
+  const praznoOtvoreno = useRef(false);
+  useEffect(() => {
+    if (!t || praznoOtvoreno.current || t.vjezbe.length > 0 || t.vrsta) return;
+    if (!t.zagrijavanje && !t.zglobovi && !t.bezPripreme) return;
+    praznoOtvoreno.current = true;
+    setSheet('dodaj');
+  }, [t]);
   // A new exercise starts at the top of the screen, whatever was scrolled before.
   useEffect(() => { window.scrollTo({ top: 0 }); }, [idx]);
   // The bar at the bottom grows with the rest timer; the page leaves exactly that much room under the content.
@@ -332,7 +341,8 @@ export function Trening() {
 
   /** The end of the workout: stretching first, on its own screen, unless done or skipped; then the finish. */
   function otvoriKraj(upravoSerija = false) {
-    if (!t!.istezanje && !t!.bezIstezanja && (istezanja.length > 0 || upravoSerija)) setIstezanjeOtvoreno(true);
+    // Not after a rest-day activity: a walk or mobility needs no cool-down of its own.
+    if (t!.vrsta !== 'oporavak' && !t!.istezanje && !t!.bezIstezanja && (istezanja.length > 0 || upravoSerija)) setIstezanjeOtvoreno(true);
     else setSheet('zavrsi');
   }
 
@@ -408,6 +418,14 @@ export function Trening() {
   // What comes after this set, shown small inside the main button so it needs no line of its own.
   const daljeOpis = uredi ? null : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
   const podnaslov = daljeOpis ? <span className="gumb-pod" aria-hidden="true">{daljeOpis}</span> : null;
+  // Before the very first workout, once: how logging works. Read (Okay or closed), it never comes back.
+  const uputaVidljiva = !p.profil.uputaPrvogTreninga && !uputaProcitana && t.vrsta !== 'oporavak' && t.vjezbe.length > 0
+    && !p.treninzi.some((x) => x.zavrseno && x.vrsta !== 'oporavak') && ove.every((s) => s.zagrijavanje)
+    && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme) && !istezanjeOtvoreno;
+  function procitajUputu() {
+    setUputaProcitana(true);
+    void azurirajProfil({ uputaPrvogTreninga: true });
+  }
   // Warm-up and mobility come first, on their own screen, until done or skipped; never once a set is logged.
   const pripremaEkran = !t.zagrijavanje && !t.zglobovi && !t.bezPripreme && ove.length === 0;
   const zagrijavanjeOpis = p.profil.zagrijavanje || PREDLOZENO_ZAGRIJAVANJE;
@@ -483,13 +501,15 @@ export function Trening() {
       )}
 
 
-      {prviPut && ove.every((s) => s.zagrijavanje) && (
-        <section className="kartica uska" style={{ gap: 6 }}>
-          <span className="oznaka plava">First time with this workout</span>
-          <span style={{ fontSize: 15 }}>
-            Type in every weight yourself today: pick one you can lift with clean form for the reps shown. From the next time on, the app fills in the weights for you and raises them when you are ready.
-          </span>
-        </section>
+      {uputaVidljiva && (
+        <Sheet naslov="Your first workout" onZatvori={procitajUputu}>
+          <ol className="uputa-popis">
+            <li>Pick a weight you can lift with clean form for the reps shown, and type it in.</li>
+            <li>After each set, tap how it felt, then <strong>Finish set</strong>. The rest timer starts by itself.</li>
+            <li>From the next workout on, the app fills in the weights and raises them when you're ready.</li>
+          </ol>
+          <button type="button" className="gumb glavni" onClick={procitajUputu}>Okay</button>
+        </Sheet>
       )}
 
       {!v || !pv ? (

@@ -148,6 +148,20 @@ p { margin: 0; text-wrap: pretty; }
 .priprema-popis .sporedno { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .priprema-ekran, .priprema-ekran.odlazi { animation-duration: .01s; } }
 
+/* Workout mode is calmer than the rest of the app: softer text, a quieter main button and muted accents, so mid-set
+   the eye finds the next thing without being pulled around. The rest of the app keeps its strong contrast. */
+.trening {
+  --text: #2E2822; --text2: #7C7266; --muted: #B3A99B; --border: #E9E1D4;
+  --primary: #B4592F; --primary-soft: #F7E8DE; --cta: #3B342D; --on-cta: #F2EDE3;
+  --reward: #8F6E22; --ss: #7D62C9; --ss-soft: #F1ECFB; --danger: #A8404C;
+}
+:root[data-theme='tamna'] .trening {
+  --text: #D9D2C7; --text2: #8E8579; --muted: #5C554C; --border: #221E19; --surface: #13110E; --chip: #1A1713; --track: #201C17;
+  --primary: #D9805C; --primary-soft: rgba(217, 128, 92, 0.10); --cta: #CFC8BC; --on-cta: #12100E;
+  --reward: #CDB062; --reward-soft: rgba(205, 176, 98, 0.10); --ss: #9686CC; --ss-soft: rgba(150, 134, 204, 0.09); --on-ss: #12100E; --danger: #D98A8E;
+}
+.trening h1, .trening h2, .trening h3 { font-weight: 500; }
+
 /* The workout screen fits one screen on any phone: sizes follow the screen's height between a floor (small phones stay
    easy to tap and read) and a ceiling (big phones and tablets don't get oversized buttons). */
 .trening {
@@ -207,6 +221,12 @@ p { margin: 0; text-wrap: pretty; }
   .trening .napor-kutija { padding: 6px 10px 8px; gap: 4px; }
   .trening .superserija-koraci button { min-height: 38px; }
 }
+.info-gumb { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--border); background: var(--chip); color: var(--text2); font-weight: 700; font-size: 15px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.info-gumb { position: relative; }
+.info-gumb::after { content: ''; position: absolute; inset: -8px; }
+.info-gumb:active { transform: scale(.94); }
+.pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.4; }
+.uputa-popis { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.4; }
 .istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--primary); white-space: nowrap; flex: none; }
 
 /* The workout preview after Start: supersets and drop sets marked next to the exercise. */
@@ -611,6 +631,18 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .put-liga-korak { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
 .put-liga-korak.tvoja { color: var(--text); }
 .prijatelji-liga { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
+.mala-liga { display: flex; flex-direction: column; gap: 8px; }
+.mala-liga-ime { color: inherit; text-decoration: none; min-width: 0; }
+.mala-liga-ime h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mala-liga-tablica { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+.mini-tablica { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mini-tablica li { display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; border-top: 1px solid var(--border); }
+.mini-tablica li:first-child { border-top: 0; }
+.mini-tablica li.ja .mini-xp { color: var(--primary); }
+.mini-mjesto { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--text2); text-align: center; }
+.mini-ime { gap: 0; min-width: 0; }
+.mini-ime strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-xp { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hrpa { display: flex; } .hrpa .avatar { border: 2px solid var(--surface); } .hrpa .avatar + .avatar { margin-left: -10px; }
 .liga-hero.slavi { --sjaj: var(--liga); }
 .liga-hero.slavi .grb { animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both, grbLebdi 4s ease-in-out 1.6s infinite; }

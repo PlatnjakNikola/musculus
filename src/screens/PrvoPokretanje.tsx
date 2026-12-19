@@ -6,7 +6,7 @@ import { Dobrodoslica } from '../components/Dobrodoslica';
 import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { db } from '../db';
 import { procitajKopiju } from '../lib/kopija';
-import { SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
+import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
 import { mapaVjezbi } from '../stanje';
 import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
 import type { UvezenPlan } from './UvozPlana';
@@ -20,7 +20,7 @@ interface Odgovori {
   godinaRodjenja: string;
   visina: string;
   kilaza: string;
-  cilj: Cilj | null;
+  ciljevi: Cilj[];
   splitId: string | null;
   trajanje: number | null;
   mjesta: Oprema[];
@@ -52,7 +52,7 @@ const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'at the gym', doma: 'at
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', cilj: null, splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', ciljevi: [], splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
   const [sprema, setSprema] = useState(false);
   // Their own plan, checked, waiting for the last questions; saved with the profile at the end.
   const [uvoz, setUvoz] = useState<UvezenPlan | null>(null);
@@ -66,7 +66,7 @@ export function PrvoPokretanje() {
 
   const valjan: boolean[] = [
     !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && Number(o.kilaza.replace(',', '.')) >= 30 && Number(o.kilaza.replace(',', '.')) <= 250,
-    !!o.cilj, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
+    o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
   ];
 
   const mjesta = glavnoIDrugo(o.mjesta);
@@ -77,7 +77,7 @@ export function PrvoPokretanje() {
     setSprema(true);
     const profil: Profil = {
       id: 'ja', ime: o.ime.trim(), spol: o.spol!, godinaRodjenja: Number(o.godinaRodjenja), visina: Number(o.visina),
-      cilj: o.cilj!, daniTjedno: uvoz && uvozi ? uvoz.plan.dani.length : SPLITOVI.find((s) => s.id === o.splitId)!.dani.length,
+      cilj: glavniCilj(o.ciljevi), ciljevi: o.ciljevi, daniTjedno: uvoz && uvozi ? uvoz.plan.dani.length : SPLITOVI.find((s) => s.id === o.splitId)!.dani.length,
       trajanje: uvoz && uvozi ? trajanjePlana(uvoz.plan) : o.trajanje!, ...mjesta, ...(mozeTrupDoma && o.trupDoma ? { trupDoma: true } : {}),
       problemi: o.problemi, ocjenjivanje: o.ocjenjivanje!, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
       kreirano: new Date().toISOString()
@@ -161,8 +161,9 @@ export function PrvoPokretanje() {
 
           {korak === 1 && (
             <>
-              <h1>What's your goal?</h1>
-              <Izbor vrijednost={o.cilj} onChange={(cilj) => postavi({ cilj })} opcije={[
+              <h1>What are your goals?</h1>
+              <p className="sporedno">Pick one or more.</p>
+              <Izbor vise vrijednost={o.ciljevi} onChange={(c) => postavi({ ciljevi: o.ciljevi.includes(c) ? o.ciljevi.filter((x) => x !== c) : [...o.ciljevi, c] })} opcije={[
                 { v: 'snaga', naziv: 'Strength', opis: 'Lift as much as you can, ranks climb fastest' },
                 { v: 'misici', naziv: 'Muscle', opis: 'Bigger, firmer muscles and a better shape' },
                 { v: 'mrsavljenje', naziv: 'Weight loss', opis: 'Lose kilos and get fitter' },

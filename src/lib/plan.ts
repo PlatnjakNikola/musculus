@@ -188,12 +188,23 @@ export function splitZaDane(dani: number): Split {
   return SPLITOVI[5];
 }
 
-export function rasponPonavljanja(cilj: Cilj, uloga: Uloga, v: Vjezba): [number, number] {
+/** With several goals, the one the lifting is built around: muscle or strength shape the sets; weight loss and health ride along. */
+export function glavniCilj(ciljevi: Cilj[]): Cilj {
+  if (ciljevi.includes('misici')) return 'misici';
+  if (ciljevi.includes('snaga')) return 'snaga';
+  if (ciljevi.includes('mrsavljenje')) return 'mrsavljenje';
+  return 'zdravlje';
+}
+
+export function rasponPonavljanja(cilj: Cilj, uloga: Uloga, v: Vjezba, ciljevi: Cilj[] = [cilj]): [number, number] {
   // Isolation work has its own range: shoulders, calves and arms grow on more reps whatever the goal.
   if (v.raspon) return v.raspon;
   if (uloga === 'trup') return [8, 15];
+  // Strength and muscle together: the main lifts a little heavier than for muscle alone, the rest in between.
+  const obje = ciljevi.includes('snaga') && ciljevi.includes('misici');
   const [od, doo]: [number, number] =
-    cilj === 'snaga' ? (uloga === 'glavna' ? [4, 6] : [8, 10])
+    obje ? (uloga === 'glavna' ? [5, 8] : [8, 12])
+    : cilj === 'snaga' ? (uloga === 'glavna' ? [4, 6] : [8, 10])
       : cilj === 'misici' ? (uloga === 'glavna' ? [6, 10] : [10, 12])
         : uloga === 'glavna' ? [8, 12] : [10, 15];
   // Sets above 10 reps do not count for rank, so lifts that carry a rank stay at 10 or fewer.
@@ -243,7 +254,7 @@ export function odaberi(izbor: string[], k: Kontekst, iskoristene: Set<string>):
     .find((v): v is Vjezba => !!v && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.has(v.id) && !opterecuje(v, k.problemi)) ?? null;
 }
 
-type ProfilPlana = Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene' | 'drugoMjesto' | 'trupDoma'>;
+type ProfilPlana = Pick<Profil, 'daniTjedno' | 'trajanje' | 'cilj' | 'ciljevi' | 'oprema' | 'problemi' | 'iskljuceneVjezbe' | 'zamjene' | 'drugoMjesto' | 'trupDoma'>;
 
 /** Core goes home only from the gym, and only when there is a home to go to. */
 const trupIde = (p: ProfilPlana) => !!p.trupDoma && p.oprema === 'teretana' && !!p.drugoMjesto && p.drugoMjesto !== p.oprema;
@@ -262,7 +273,7 @@ export function napraviPlan(p: ProfilPlana, vlastite: Vjezba[] = [], splitId?: s
     const v = odaberi(slot.izbor, k, iskoristene);
     if (!v) continue;
     iskoristene.add(v.id);
-    const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v);
+    const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v, p.ciljevi);
     vjezbe.push({ vjezbaId: v.id, serije: 3, repMin, repMax });
   }
   return { ...plan, trup: { naziv: 'Home core', vjezbe } };
@@ -295,7 +306,7 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
       if (!v) continue;
       iskoristene.add(v.id);
       if (!spojen) blokova++;
-      const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga, v);
+      const [repMin, repMax] = rasponPonavljanja(p.cilj, slot.uloga, v, p.ciljevi);
       vjezbe.push({ vjezbaId: v.id, serije: slot.serije ?? 3, repMin, repMax, ...(spojen ? { uz: true } : {}) });
     }
     const trupSlotova = !sTrupom ? 0 : p.trajanje <= 30 ? 1 : d.trup.length;
@@ -303,7 +314,7 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
       const v = odaberi(slot.izbor, k, iskoristene);
       if (!v) continue;
       iskoristene.add(v.id);
-      const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v);
+      const [repMin, repMax] = rasponPonavljanja(p.cilj, 'trup', v, p.ciljevi);
       vjezbe.push({ vjezbaId: v.id, serije: v.tip === 'vrijeme' ? 3 : 2, repMin, repMax });
     }
     return { naziv: d.naziv, vjezbe };

@@ -56,7 +56,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   const tezina = pr.sakrijKilazu ? undefined : [...p.mjerenja].filter((m) => m.kg && m.datum <= (t.zavrseno ?? t.datum)).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1)?.kg;
   red.push('## About me');
   red.push(`- ${pr.spol === 'z' ? 'Female' : 'Male'}, ${pocetak.getFullYear() - pr.godinaRodjenja} years${pr.visina ? `, ${pr.visina} cm` : ''}${tezina ? `, ${br(tezina)} kg bodyweight` : ''}`);
-  red.push(`- Goal: ${CILJ[pr.cilj]}; training ${pr.daniTjedno} days a week, about ${pr.trajanje} min`);
+  red.push(`- Goal: ${(pr.ciljevi?.length ? pr.ciljevi : [pr.cilj]).map((c) => CILJ[c]).join(' and ')}; training ${pr.daniTjedno} days a week, about ${pr.trajanje} min`);
   if (pr.problemi.length) red.push(`- Sore or weak spots: ${pr.problemi.map((x) => BOLNO[x] ?? x).join(', ')}`);
   red.push(`- Effort is rated as: ${NAPOR[pr.ocjenjivanje ?? 'osjecaj']}`);
   red.push('');

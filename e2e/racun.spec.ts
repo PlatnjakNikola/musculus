@@ -169,7 +169,7 @@ async function prvaPitanja(page: Page) {
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
   for (const r of ['Muscle', 'Full body, 3 days', '45 minutes']) {
-    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click();
     await page.getByRole('button', { name: 'Next' }).click();
   }
   await page.getByRole('checkbox', { name: /At the gym/ }).click();
@@ -352,7 +352,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // What it takes: the next person to pass and the line to cross.
     await expect(page.getByText('+181 XP passes Ana K.')).toBeVisible();
     await expect(page.getByText('+181 XP to go up')).toBeVisible();
-    const grupa = page.locator('section', { has: page.getByRole('heading', { name: 'Your group' }) });
+    const grupa = page.locator('section', { has: page.getByRole('heading', { name: "This week's group" }) });
     await expect(grupa.getByRole('list', { name: 'Top three' })).toContainText('Ana K.');
     await expect(grupa.getByText('1st place goes up to Wolf on Monday')).toBeVisible();
     await expect(grupa.getByText('Last place drops to Mouse')).toBeVisible();
@@ -366,6 +366,13 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(izlog).toContainText('2nd of 4');
     await page.keyboard.press('Escape');
     await expect(izlog).toHaveCount(0);
+    // The rules sit behind a small question mark.
+    await page.getByRole('button', { name: 'How leagues work' }).click();
+    const pravila = page.getByRole('dialog', { name: 'How leagues work' });
+    await expect(pravila).toContainText('Most XP comes from effective sets');
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-pravila.png` });
+    await pravila.getByRole('button', { name: 'Got it' }).click();
+    await expect(pravila).toHaveCount(0);
   });
 
   await test.step('your name and hiding', async () => {
@@ -376,11 +383,11 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: /Shown as Niko$/ })).toBeVisible();
     await expect(page.getByText(/from next Monday off the weekly league/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your group' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "This week's group" })).toBeVisible();
     await page.getByRole('button', { name: 'Show me again' }).click();
     await page.getByRole('dialog').getByRole('checkbox').check();
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('heading', { name: 'Your group' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: "This week's group" })).toBeVisible();
   });
 
   await test.step('friends: create a league and share its link', async () => {
@@ -397,6 +404,19 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/pridruzi\/MINE2345$/);
     await page.getByRole('tab', { name: 'Strength' }).click();
     await expect(page.locator('li[aria-current="true"]')).toContainText('301');
+    // Back on Friends: the league as a small card with its table and invite; the global group never lists it.
+    await page.goto('/liga');
+    await page.getByRole('tab', { name: 'Friends' }).click();
+    const kartica = page.getByRole('link', { name: 'Gym crew: open the league' });
+    await expect(kartica).toContainText('Just you so far');
+    await expect(kartica).toContainText('Niko');
+    await expect(page.getByRole('button', { name: 'Invite' })).toBeVisible();
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-prijatelji.png` });
+    await page.getByRole('tab', { name: 'Global' }).click();
+    await expect(page.getByText('Gym crew')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Friends' }).click();
+    await kartica.click();
+    await expect(page.getByRole('heading', { name: 'Gym crew' })).toBeVisible();
     await page.getByRole('button', { name: 'Delete league' }).click();
     await page.getByRole('button', { name: 'Delete league' }).click();
     await expect(page.getByRole('heading', { name: 'League', exact: true })).toBeVisible();

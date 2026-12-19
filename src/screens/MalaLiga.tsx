@@ -6,7 +6,7 @@ import { Natrag } from '../components/Natrag';
 import { RankIcon } from '../components/RankIcon';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import {
-  azurirajLigu, izbaciIzMaleLige, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, type ClanMale, type MalaLiga as Liga
+  azurirajLigu, izbaciIzMaleLige, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, podijeliPozivnicu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
 import { useRacun } from '../lib/racun';
 
@@ -158,24 +158,8 @@ function IzbaciGumb({ clan, aktivno, onPitaj }: { clan: ClanMale; aktivno: boole
 function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
   const [kopirano, setKopirano] = useState(false);
   const link = linkPozivnice(liga.kod);
-  const podijeli = async () => {
-    const tekst = `Join my league "${liga.ime}" on Musculus`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: liga.ime, text: tekst, url: link });
-        return;
-      } catch (e) {
-        if ((e as Error).name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(link);
-      setKopirano(true);
-    } catch {
-      // Neither works (an old browser): the link is on screen to copy by hand.
-      setKopirano(false);
-    }
-  };
+  // Neither sharing nor copying works in an old browser: the link is on screen to copy by hand.
+  const podijeli = async () => setKopirano((await podijeliPozivnicu(liga.ime, liga.kod)) === 'kopirano');
   return (
     <section className="kartica" style={{ gap: 8, ...(nova ? { borderColor: 'var(--primary)' } : {}) }}>
       {nova && <strong>Now invite your friends</strong>}

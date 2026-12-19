@@ -15,7 +15,7 @@ import { kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaOporavak, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
-import type { Mjerenje, Oprema, Plan, PlanDan, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
@@ -173,6 +173,15 @@ export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<vo
  * A rest day with an activity of your own: a walk on the treadmill, a run, a bike ride or anything from the library.
  * Timed activities ask for 20 to 60 minutes, holds 30 to 60 seconds, anything else 3 sets of 8 to 12.
  */
+/** A free workout from a ready day (a program's day), without touching the plan: its exercises, warm-up first. */
+export async function zapocniGotovTrening(naziv: string, vjezbe: PlanVjezba[]): Promise<number> {
+  return db.transaction('rw', db.treninzi, async () => {
+    const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
+    if (otvoren) return otvoren.id!;
+    return (await db.treninzi.add({ datum: sad(), danNaziv: naziv, izPlana: false, vjezbe, zagrijavanje: false, zglobovi: false, istezanje: false })) as number;
+  });
+}
+
 export async function zapocniOporavak(vjezbaId: string): Promise<number> {
   return db.transaction('rw', [db.treninzi, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();

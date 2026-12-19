@@ -7,6 +7,7 @@ import { ZVIJERI_PUTEVI } from '../data/zivotinje';
 import { LIGE } from './LigaDijelovi';
 import { Grb, type Metal, type OpisGrba } from './Grb';
 import { Iskre } from './RankIcon';
+import { Sheet } from './Sheet';
 
 
 export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
@@ -260,14 +261,27 @@ export function PutLiga({ liga }: { liga: number }) {
 
 /** The ladder of leagues and how a week works. */
 export function PravilaLige({ liga = 0, gost = false }: { liga?: number; gost?: boolean }) {
+  const [otvoreno, setOtvoreno] = useState(false);
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <h2 style={{ fontSize: 18 }}>Eight leagues to climb</h2>
+      <div className="red razmak">
+        <h2 style={{ fontSize: 18 }}>Eight leagues to climb</h2>
+        <button type="button" className="info-gumb" aria-label="How leagues work" onClick={() => setOtvoreno(true)}>?</button>
+      </div>
       <PutLiga liga={liga} />
-      <p className="sporedno" style={{ fontSize: 14 }}>
-        {gost ? 'Everyone starts in Mouse. ' : ''}Each week, Monday to Sunday, you're in a group of up to 20 people from your league. The top 5 by XP go up a league and the bottom 5 go down; in a smaller group, a quarter.
-        Most XP comes from effective sets: hard sets close to failure count in full, easy ones less, a heavier load a little more, and past about 6 sets one muscle earns less and less. So more muscles trained well beats more days or more junk sets. A new best 1RM adds a bonus, and XP has a daily max.
-      </p>
+      {otvoreno && (
+        <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(false)}>
+          <ul className="pravila-popis">
+            {gost && <li>Everyone starts in Mouse.</li>}
+            <li>Each week, Monday to Sunday, you're in a group of up to 20 people from your league.</li>
+            <li>The top 5 by XP go up a league and the bottom 5 go down. In a smaller group, a quarter.</li>
+            <li>Most XP comes from effective sets: hard sets close to failure count in full, easy ones less, a heavier load a little more.</li>
+            <li>Past about 6 sets, one muscle earns less and less, so more muscles trained well beats junk sets.</li>
+            <li>A new best 1RM adds a bonus. XP has a daily max.</li>
+          </ul>
+          <button type="button" className="gumb" onClick={() => setOtvoreno(false)}>Got it</button>
+        </Sheet>
+      )}
     </section>
   );
 }

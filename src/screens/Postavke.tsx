@@ -13,6 +13,7 @@ import { br, lokalnoVrijeme, mn, OCJENA_NAZIV, parseBroj } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
 import { ucitajOblak, useRacun } from '../lib/racun';
+import { glavniCilj } from '../lib/plan';
 import { formatDatum } from '../lib/vrijeme';
 import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../lib/zagrijavanje';
 import type { Cilj, Tema, TipUnosa, Trening } from '../types';
@@ -158,7 +159,12 @@ export function Postavke() {
           <Ikona ime="strelica" velicina={18} />
         </Link>
         <span className="sporedno mali">Goal</span>
-        <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.cilj} onChange={(cilj) => plan({ cilj })} />
+        <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.ciljevi ?? [prof.cilj]} onChange={(c) => {
+          // One or more goals; the last one picked can't be taken away.
+          const sada = prof.ciljevi ?? [prof.cilj];
+          const nova = sada.includes(c) ? sada.filter((x) => x !== c) : [...sada, c];
+          if (nova.length) plan({ ciljevi: nova, cilj: glavniCilj(nova) });
+        }} />
         <span className="sporedno mali">Workout length</span>
         <Cipovi oznaka="Workout length" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
         <span className="sporedno mali">Changing your goal, workout length, places or joints rebuilds the plan from scratch. History and ranks stay.</span>

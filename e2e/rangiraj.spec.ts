@@ -85,7 +85,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByLabel('Bodyweight (kg)').fill('85');
     await page.getByRole('button', { name: 'Next' }).click();
     for (const r of ['Muscle', 'Upper and lower, 4 days', '60 minutes']) {
-      await page.getByRole('radio', { name: r }).click();
+      await page.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click();
       await page.getByRole('button', { name: 'Next' }).click();
     }
     await page.getByRole('checkbox', { name: /At the gym/ }).click();
@@ -147,6 +147,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await page.getByRole('button', { name: 'Skip warm-up' }).click();
+    // Before the very first workout, once: how logging works, closed with Okay for good.
+    const uputa = page.getByRole('dialog', { name: 'Your first workout' });
+    await uputa.getByRole('button', { name: 'Okay' }).click();
+    await expect(uputa).toHaveCount(0);
+    await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaPrvogTreninga).toBe(true);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     const odbaci = page.getByRole('button', { name: 'Hold to discard workout' });
     // A tap, or letting go early, does nothing.
@@ -183,6 +188,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(priprema.getByRole('list', { name: 'Joint mobility moves' }).locator('li')).toHaveCount(6);
     await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
     await expect(priprema).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
     // A warm-up set by hand comes from the exercise's menu; the switch turns itself off after the set.
     await page.getByRole('button', { name: 'More for this exercise' }).click();
     await page.getByRole('button', { name: 'Log a warm-up set' }).click();
@@ -480,7 +486,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
   for (const r of ['Muscle', 'Push, Pull, Legs + Upper and Lower, 5 days', '30 minutes']) {
-    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click();
     await page.getByRole('button', { name: 'Next' }).click();
   }
   await page.getByRole('checkbox', { name: /At the gym/ }).click();
@@ -503,6 +509,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
+  await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
   // Sets change during the workout, for today only: one more, then two fewer.
@@ -575,7 +582,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
   for (const r of ['Strength', 'Full body, 3 days', '60 minutes']) {
-    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole(r === 'Strength' ? 'checkbox' : 'radio', { name: r }).click();
     await page.getByRole('button', { name: 'Next' }).click();
   }
   await page.getByRole('checkbox', { name: /At the gym/ }).click();
@@ -612,6 +619,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
+  await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
   await expect(page.locator('h1').first()).toHaveText('Overhead Press (Barbell)');
 
   // No history yet: the 1RM is asked for, then every set gets its weight. Week 1 opens at 58.5%.
@@ -693,7 +701,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
   for (const r of ['Muscle', 'Push, Pull, Legs + Upper and Lower, 5 days', '60 minutes']) {
-    await page.getByRole('radio', { name: r }).click();
+    await page.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click();
     await page.getByRole('button', { name: 'Next' }).click();
   }
   await page.getByRole('checkbox', { name: /At the gym/ }).click();
@@ -798,8 +806,12 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(aktivnosti.getByRole('list', { name: 'Activities' })).toContainText('Incline Walk (Treadmill)');
   await page.keyboard.press('Escape');
   await page.reload();
+  // A tap shows what it is first; Let's go starts it, with no warm-up screen in the way.
   await page.getByRole('button', { name: /^Mobility/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Mobility' }).getByRole('list', { name: 'The whole workout' })).toContainText('Cat-Cow');
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
+  await expect(page.getByRole('dialog', { name: 'Warm up' })).toHaveCount(0);
   await expect(page.locator('h1').first()).toHaveText('Cat-Cow');
   const oporavak = (await tablica(page, 'treninzi')).at(-1)!;
   expect(oporavak.vrsta).toBe('oporavak');
@@ -818,7 +830,7 @@ test('bringing in your own plan: from the first questions, a guess fixed, a Hevy
   await page.getByLabel('Height (cm)').fill('180');
   await page.getByLabel('Bodyweight (kg)').fill('85');
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('radio', { name: 'Muscle' }).click();
+  await page.getByRole('checkbox', { name: 'Muscle' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
   await test.step('"How do you want to train?" offers your own plan, read right there as the next step', async () => {

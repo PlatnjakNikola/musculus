@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { azurirajProfil, odbijManjiSplit, zapocniOporavak, zapocniTrening } from '../akcije';
+import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
+import { planIzPrograma, PROGRAMI } from '../lib/programi';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
@@ -16,10 +17,10 @@ import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto, splitZaDane } from '../lib/plan';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
-import type { Oprema, Trening } from '../types';
+import type { Oprema, PlanVjezba, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
-import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
+import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
 import { usePozivnica } from '../lib/pozivnica';
@@ -42,6 +43,8 @@ export function Danas() {
   const [krece, setKrece] = useState(false);
   // Start first shows the whole workout; its own button starts it.
   const [pregled, setPregled] = useState(false);
+  // Free workout: start empty and add as you go, or a ready day from the program library.
+  const [slobodni, setSlobodni] = useState(false);
   const [izvjestaj, setIzvjestaj] = useState(false);
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
   // The weekly report: this week from Sunday, last week on Monday.
@@ -195,7 +198,7 @@ export function Danas() {
               {p.plan!.dani.map((d, i) => (
                 <button key={d.naziv} type="button" className="cip" aria-pressed={i === dan} onClick={() => { setDan(i); setBiraDan(false); }}>{d.naziv}</button>
               ))}
-              <button type="button" className="cip" disabled={krece} onClick={() => kreni(null)}>Free workout</button>
+              <button type="button" className="cip" disabled={krece} onClick={() => { setBiraDan(false); setSlobodni(true); }}>Free workout</button>
             </div>
           )}
           <ol className="popis" style={{ fontSize: 14 }}>
@@ -234,6 +237,12 @@ export function Danas() {
               : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={`Start: ${trupDan.naziv}`}>Start</button>}
           </div>
         </section>
+      )}
+
+      {slobodni && (
+        <SlobodniTrening mjesto={mjesto} krece={krece} onPrazan={() => { setSlobodni(false); void kreni(null); }}
+          onGotov={async (naziv, vjezbe) => { setKrece(true); await zapocniGotovTrening(naziv, vjezbe); navigate('/trening'); }}
+          onZatvori={() => setSlobodni(false)} />
       )}
 
       {pregled && planDan && (
@@ -393,10 +402,78 @@ function SvojaAktivnost({ onOdaberi, onZatvori }: { onOdaberi: (vjezbaId: string
   );
 }
 
+/** How much each place has: a program fits where its equipment is there. */
+const RAZINA_OPREME: Record<Oprema, number> = { bez: 0, doma: 1, teretana: 2 };
+
+/**
+ * A free workout: start empty and add exercises as you go (whatever is free in the gym), or pick a ready day from the
+ * program library, see it, and go. The plan stays as it is either way.
+ */
+function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
+  mjesto: Oprema; krece: boolean; onPrazan: () => void; onGotov: (naziv: string, vjezbe: PlanVjezba[]) => void; onZatvori: () => void;
+}) {
+  const { p } = useStanje();
+  const [baza, setBaza] = useState(false);
+  const [odabran, setOdabran] = useState<{ naziv: string; vjezbe: PlanVjezba[] } | null>(null);
+  if (odabran) {
+    return (
+      <PregledTreninga naziv={odabran.naziv} vjezbe={odabran.vjezbe} minuta={odabran.vjezbe.length * 8 + 14} katalog={p.vjezbe} krece={krece}
+        onKreni={() => onGotov(odabran.naziv, odabran.vjezbe)} onZatvori={() => setOdabran(null)} />
+    );
+  }
+  const programi = PROGRAMI.filter((pr) => RAZINA_OPREME[pr.oprema] <= RAZINA_OPREME[mjesto]);
+  return (
+    <Sheet naslov={baza ? 'Pick a ready workout' : 'Free workout'} onZatvori={onZatvori}>
+      {!baza ? (
+        <div className="stup" style={{ gap: 8 }}>
+          <button type="button" className="opcija-odmora" disabled={krece} onClick={onPrazan}>
+            <span className="opcija-ikona"><Ikona ime="plus" velicina={18} /></span>
+            <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <strong>Start empty</strong>
+              <span className="sporedno mali">Add exercises as you go, with whatever is free.</span>
+            </span>
+            <Ikona ime="strelica" velicina={16} />
+          </button>
+          <button type="button" className="opcija-odmora" onClick={() => setBaza(true)}>
+            <span className="opcija-ikona"><Ikona ime="povijest" velicina={18} /></span>
+            <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
+              <strong>Pick a ready workout</strong>
+              <span className="sporedno mali">A day from one of the programs. Your plan stays as it is.</span>
+            </span>
+            <Ikona ime="strelica" velicina={16} />
+          </button>
+        </div>
+      ) : (
+        <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 14 }} aria-label="Programs">
+          {programi.map((pr) => (
+            <li key={pr.id} className="stup" style={{ gap: 6 }}>
+              <span className="stup" style={{ gap: 0 }}>
+                <strong>{pr.naziv}</strong>
+                <span className="sporedno mali">{pr.razina} · {pr.cilj}</span>
+              </span>
+              <div className="cipovi">
+                {pr.dani.map((d, i) => (
+                  <button key={`${d.naziv}-${i}`} type="button" className="cip" onClick={() => {
+                    const dan = planIzPrograma(pr, { ...p.profil, oprema: mjesto }, p.vlastite).dani[i];
+                    if (dan) setOdabran({ naziv: `${pr.naziv}: ${d.naziv}`, vjezbe: dan.vjezbe.map((v) => vjezbaUTjednu(v, 1, null)) });
+                  }}>{d.naziv}</button>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Sheet>
+  );
+}
+
 function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
   kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onSvoje: (vjezbaId: string) => void; onIpak: () => void;
 }) {
+  const { p } = useStanje();
   const [bira, setBira] = useState(false);
+  // What a tap opens: the activity's summary first, and only its own button starts it.
+  const [pregled, setPregled] = useState<{ oporavak: Oporavak } | { vjezbaId: string } | null>(null);
   const opcije: [Oporavak, string, string, 'zgib' | 'trcanje'][] = [
     ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'zgib'],
     ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
@@ -416,7 +493,7 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
       )}
       <div className="stup" style={{ gap: 8 }}>
         {opcije.map(([o, ime, opis, ikona]) => (
-          <button key={o} type="button" className="opcija-odmora" disabled={krece} onClick={() => onKreni(o)}>
+          <button key={o} type="button" className="opcija-odmora" disabled={krece} onClick={() => setPregled({ oporavak: o })}>
             <span className="opcija-ikona"><Ikona ime={ikona} velicina={18} /></span>
             <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
               <strong>{ime}</strong>
@@ -434,7 +511,23 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
           <Ikona ime="strelica" velicina={16} />
         </button>
       </div>
-      {bira && <SvojaAktivnost onOdaberi={(id) => { setBira(false); onSvoje(id); }} onZatvori={() => setBira(false)} />}
+      {bira && <SvojaAktivnost onOdaberi={(id) => { setBira(false); setPregled({ vjezbaId: id }); }} onZatvori={() => setBira(false)} />}
+      {pregled && (() => {
+        if ('oporavak' in pregled) {
+          const dan = oporavakZa(pregled.oporavak, p.profil.problemi ?? []);
+          const [, ime, opis] = opcije.find(([o]) => o === pregled.oporavak)!;
+          return (
+            <PregledTreninga naziv={ime} vjezbe={dan.vjezbe} opis={opis} spremno="Ready? No warm-up needed, just start." katalog={p.vjezbe} krece={krece}
+              onKreni={() => onKreni(pregled.oporavak)} onZatvori={() => setPregled(null)} />
+          );
+        }
+        const v = p.vjezbe.get(pregled.vjezbaId);
+        return (
+          <PregledTreninga naziv={v?.naziv ?? 'Your activity'} vjezbe={[{ vjezbaId: pregled.vjezbaId, serije: 1, repMin: 1, repMax: 1 }]}
+            opis={v?.tip === 'vrijeme' ? 'Go at your own pace and log how long you went.' : 'Log your sets as you go.'} spremno="Ready? No warm-up needed, just start."
+            katalog={p.vjezbe} krece={krece} onKreni={() => onSvoje(pregled.vjezbaId)} onZatvori={() => setPregled(null)} />
+        );
+      })()}
       <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onIpak}>{naziv ? `Train anyway: ${naziv}` : 'Train anyway'}</button>
     </section>
   );

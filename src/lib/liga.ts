@@ -54,3 +54,22 @@ export const obrisiMaluLigu = (id: string) => poziv<null>('obrisi_malu_ligu', { 
 export const izbaciIzMaleLige = (id: string, clan: number) => poziv<null>('izbaci_iz_male_lige', { p_id: id, p_clan: clan });
 
 export const linkPozivnice = (kod: string) => `${location.origin}/pridruzi/${kod}`;
+
+/** Sends a league's invite link through the phone's share sheet, or copies it; says which happened (null: neither). */
+export async function podijeliPozivnicu(ime: string, kod: string): Promise<'podijeljeno' | 'kopirano' | null> {
+  const url = linkPozivnice(kod);
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: ime, text: `Join my league "${ime}" on Musculus`, url });
+      return 'podijeljeno';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return null;
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    return 'kopirano';
+  } catch {
+    return null;
+  }
+}

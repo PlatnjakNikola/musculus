@@ -7,7 +7,7 @@ import { Izlog } from '../components/Izlog';
 import { Avatar, bojaLige, GrbLige, sjajLige, Motivacija, Odbrojavanje, Podij, PravilaLige, RedLige, ZonaOznaka, redni, stanjeUMaloj, tekstDolje, tekstGore, type Natjecatelj, type Zona } from '../components/LigaPrikaz';
 import { Sheet } from '../components/Sheet';
 import {
-  azurirajLigu, dotsLjestvica, malaLiga, mojaLiga, mojeMaleLige, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, stvoriMaluLigu,
+  azurirajLigu, dotsLjestvica, malaLiga, mojaLiga, mojeMaleLige, podijeliPozivnicu, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, stvoriMaluLigu,
   type DotsLjestvica, type MalaLiga, type MalaLigaKratko, type MojaLiga, type Pozivnica
 } from '../lib/liga';
 import { spremiSad } from '../lib/oblak';
@@ -204,9 +204,9 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
         <>
           <Motivacija lista={lista} gore={gore} dolje={dolje} gdjeGore={gdjeGore} gdjeDolje={gdjeDolje} />
           <section className="kartica" style={{ gap: 6 }}>
-            <div className="red razmak">
-              <h2 style={{ fontSize: 18 }}>Your group</h2>
-              <span className="sporedno mali">{n === 1 ? 'Just you so far' : `${n} people`}</span>
+            <div className="stup" style={{ gap: 0 }}>
+              <h2 style={{ fontSize: 18 }}>This week's group</h2>
+              <span className="sporedno mali">{naziv} League · {n === 1 ? 'just you so far' : `${n} people`}</span>
             </div>
             {gore > 0 && gore <= odPodija && n > 1 && <span className="zona-oznaka gore" style={{ padding: '2px 0 0' }}><Ikona ime="gore" velicina={14} />{tekstGore(gore, gdjeGore!)} on Monday</span>}
             {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
@@ -384,32 +384,9 @@ function Prijatelji() {
         </section>
       ) : (
         <>
-          <div className="red razmak">
-            <h2 style={{ fontSize: 18 }}>Your leagues</h2>
-            <Odbrojavanje prefiks="Resets in" />
-          </div>
-          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
-            {lige.podaci.map((m) => {
-              const clanovi = m.detalji?.clanovi ?? [];
-              return (
-                <li key={m.id}>
-                  <Link to={`/liga/${m.id}`} className="kartica prijatelji-liga">
-                    <div className="red razmak" style={{ gap: 8 }}>
-                      <strong style={{ fontSize: 17, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{m.ime}</strong>
-                      <span className="sporedno mali" style={{ flex: 'none' }}>{m.clanova === 1 ? 'Just you' : `${m.clanova} people`}</span>
-                    </div>
-                    <div className="red" style={{ gap: 12 }}>
-                      <span className="hrpa">{clanovi.slice(0, 4).map((c, i) => <Avatar key={i} ime={c.ime} velicina={36} ja={c.ja} />)}</span>
-                      <span className="stup" style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                        <strong>{m.clanova === 1 ? 'Waiting for friends' : m.mjesto === 1 ? 'You\'re 1st 👑' : `You're ${redni(m.mjesto)}`}</strong>
-                        <span className="sporedno mali">{clanovi.length ? stanjeUMaloj(clanovi) : 'Open to see the table'}</span>
-                      </span>
-                      <Ikona ime="strelica" velicina={18} />
-                    </div>
-                  </Link>
-                </li>
-              );
-            })}
+          <div className="red" style={{ justifyContent: 'flex-end' }}><Odbrojavanje prefiks="Resets in" /></div>
+          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
+            {lige.podaci.map((m) => <KarticaMaleLige key={m.id} m={m} />)}
           </ul>
         </>
       )}
@@ -417,6 +394,56 @@ function Prijatelji() {
       <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it and you can join from here.</span>
       {nova && <NovaLiga onZatvori={() => setNova(false)} />}
     </>
+  );
+}
+
+/**
+ * A friend league in short: its name, the people at the top with rank and this week's XP (you always among them), and
+ * the invite link one tap away. Tapping the table opens the whole league.
+ */
+function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
+  const [kopirano, setKopirano] = useState(false);
+  const clanovi = [...(m.detalji?.clanovi ?? [])].sort((a, b) => b.xp - a.xp);
+  const ja = clanovi.findIndex((c) => c.ja);
+  // The top three, and you under them when you're further down.
+  const prikaz = clanovi.map((c, i) => ({ c, mjesto: i + 1 })).filter(({ mjesto }) => mjesto <= 3 || mjesto === ja + 1);
+  const sam = clanovi.length <= 1;
+  const pozovi = async () => {
+    if (!m.detalji) return;
+    setKopirano((await podijeliPozivnicu(m.ime, m.detalji.kod)) === 'kopirano');
+  };
+  return (
+    <li className="kartica mala-liga">
+      <div className="red razmak" style={{ gap: 8 }}>
+        <Link to={`/liga/${m.id}`} className="mala-liga-ime"><h2 style={{ fontSize: 18 }}>{m.ime}</h2></Link>
+        {m.detalji && (
+          <button type="button" className="tekst-gumb mali red" style={{ gap: 6, flex: 'none' }} onClick={() => void pozovi()}>
+            <Ikona ime="podijeli" velicina={16} />{kopirano ? 'Link copied' : 'Invite'}
+          </button>
+        )}
+      </div>
+      <Link to={`/liga/${m.id}`} className="mala-liga-tablica" aria-label={`${m.ime}: open the league`}>
+        {clanovi.length > 0 ? (
+          <ol className="mini-tablica">
+            {prikaz.map(({ c, mjesto }) => (
+              <li key={mjesto} className={c.ja ? 'ja' : ''}>
+                <span className="mini-mjesto">{mjesto}</span>
+                <Avatar ime={c.ime} velicina={30} ja={c.ja} />
+                <span className="stup mini-ime">
+                  <strong>{c.ime}{c.ja ? <span className="sporedno"> · you</span> : null}</strong>
+                  {c.rang && <span className="sporedno mali">{c.rang}</span>}
+                </span>
+                <span className="mini-xp">{c.xp} XP</span>
+              </li>
+            ))}
+          </ol>
+        ) : <span className="sporedno">Open to see the table</span>}
+        <span className="red razmak sporedno mali" style={{ gap: 8 }}>
+          <span>{sam ? 'Just you so far. Invite friends to race them.' : stanjeUMaloj(clanovi)}</span>
+          <span className="red" style={{ gap: 2, flex: 'none' }}>{clanovi.length > prikaz.length ? `All ${clanovi.length}` : 'Open'}<Ikona ime="strelica" velicina={14} /></span>
+        </span>
+      </Link>
+    </li>
   );
 }
 

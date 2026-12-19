@@ -72,7 +72,10 @@ export interface Profil {
   spol: Spol;
   godinaRodjenja: number;
   visina: number;
+  /** The goal the plan is built around; with several picked, see `ciljevi`. */
   cilj: Cilj;
+  /** Every goal picked, in the order picked (weight loss and muscle, say). Missing on profiles from before. */
+  ciljevi?: Cilj[];
   daniTjedno: number;
   trajanje: number;
   /** Main place: the plan is built for it. */
@@ -88,6 +91,8 @@ export interface Profil {
   tema: Tema;
   sakrijKilazu: boolean;
   kreirano: string;
+  /** The how-to before the first workout was read, so it never shows again. */
+  uputaPrvogTreninga?: boolean;
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */

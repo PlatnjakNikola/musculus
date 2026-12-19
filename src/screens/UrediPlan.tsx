@@ -80,7 +80,7 @@ export function UrediPlan() {
 
   /** Reps a new exercise starts with: its own range for isolation work, otherwise by goal and place in the day. */
   const raspon = (v: Vjezba, k: KljucDana, i: number) =>
-    rasponPonavljanja(prof.cilj, v.kategorija === 'trup' || k === 'trup' ? 'trup' : i === 0 ? 'glavna' : 'pomocna', v);
+    rasponPonavljanja(prof.cilj, v.kategorija === 'trup' || k === 'trup' ? 'trup' : i === 0 ? 'glavna' : 'pomocna', v, prof.ciljevi);
 
   function zamijeni(k: KljucDana, i: number, nova: Vjezba) {
     const stara = danIz(k)!.vjezbe[i].vjezbaId;
