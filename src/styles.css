@@ -125,14 +125,27 @@ p { margin: 0; text-wrap: pretty; }
 .napor-kutija { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
 .napor-kutija > span { font-size: 12px; color: var(--text2); }
 
-/* Before the first set: two short rows to tick, each opening the full list. */
-.priprema-red { gap: 12px; min-height: 52px; }
-.priprema-red input { width: 24px; height: 24px; flex: none; }
-.priprema-otvori { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 6px 0; text-align: left; color: inherit; }
-.priprema-otvori > svg { flex: none; color: var(--text2); }
+/* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
+.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s ease-out; }
+.priprema-ekran.odlazi { animation: pripremaOdlazi .28s ease-in forwards; pointer-events: none; }
+@keyframes pripremaUlazi { from { opacity: 0; transform: translateY(16px); } }
+@keyframes pripremaOdlazi { to { opacity: 0; transform: translateY(-24px); } }
+.priprema-sadrzaj { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 20px 16px; display: flex; flex-direction: column; gap: 26px; }
+.priprema-dno { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; gap: 8px; }
+.priprema-korak { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
+.priprema-broj { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+.priprema-korak h3 { font-size: 20px; line-height: 34px; }
 .priprema-tekst { margin: 0; font-size: 18px; font-weight: 600; }
-.priprema-popis { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 10px; font-size: 17px; line-height: 1.35; }
+.priprema-popis { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+.priprema-popis li { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 17px; line-height: 1.3; }
+.priprema-popis li:first-child { border-top: 0; padding-top: 4px; }
 .priprema-popis strong { font-weight: 700; }
+.priprema-popis .sporedno { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .priprema-ekran, .priprema-ekran.odlazi { animation-duration: .01s; } }
+
+/* The workout preview after Start: supersets and drop sets marked next to the exercise. */
+.pregled-oznaka { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
+.pregled-oznaka.ss { background: color-mix(in srgb, var(--ss) 22%, transparent); color: var(--ss); }
 .napor-kutija.fali { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
 .popis { list-style: none; margin: 0; padding: 0; }
@@ -315,10 +328,6 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 @keyframes kontrolaPop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
 @keyframes kontrolaCrta { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .kontrola-krug path { stroke-dashoffset: 0; } }
-
-/* Before the first set: once warm-up and mobility are ticked, the card says so and folds away. */
-.priprema-gotova { animation: pripremaNestaje .5s ease-in .6s forwards; overflow: hidden; }
-@keyframes pripremaNestaje { 0% { opacity: 1; max-height: 420px; } 100% { opacity: 0; max-height: 0; padding-top: 0; padding-bottom: 0; margin-bottom: -14px; border-width: 0; } }
 
 /* Points: lines slide in one after another, the total counts up, the week bar fills. */
 .xp-red { animation: xpUlaz .45s cubic-bezier(.2, .8, .25, 1.05) both; }

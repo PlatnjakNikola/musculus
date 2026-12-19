@@ -106,7 +106,7 @@ export function Danas() {
   const glavne = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija !== 'trup') ?? [];
   const trup = planDan?.vjezbe.filter((v) => p.vjezbe.get(v.vjezbaId)?.kategorija === 'trup') ?? [];
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
-  // This week's version of each exercise (the wave's sets, a deload), as the workout will start it.
+  // This week's version of each exercise (a drop set in this week's wave), as the workout will start it.
   const uTjednu = (v: (typeof glavne)[number]) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null);
   const procjena = glavne.length * 8 + trup.length * 3 + 14;
 
@@ -237,8 +237,7 @@ export function Danas() {
       )}
 
       {pregled && planDan && (
-        <PregledTreninga naziv={planDan.naziv} glavne={glavne.map(uTjednu)} trup={trup.map(uTjednu)} minuta={procjena}
-          vjezbe={p.vjezbe} treninzi={p.treninzi} serije={p.serije} krece={krece}
+        <PregledTreninga naziv={planDan.naziv} vjezbe={planDan.vjezbe.map(uTjednu)} minuta={procjena} katalog={p.vjezbe} krece={krece}
           onKreni={() => kreni(dan)} onZatvori={() => setPregled(false)} />
       )}
 

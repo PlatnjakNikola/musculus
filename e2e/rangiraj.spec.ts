@@ -155,13 +155,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('warm-up, sets and typed entries', async () => {
-    // The warm-up opens as a readable list and is ticked from there.
-    await page.getByRole('button', { name: /^Joint mobility/ }).click();
-    await expect(page.getByRole('dialog').locator('.priprema-popis li')).toHaveCount(6);
-    await page.getByRole('dialog').getByRole('button', { name: 'Done, let\'s go' }).click();
-    // Both ticked: the card says so for a moment and folds away.
-    await expect(page.getByText("Warmed up. Let's go")).toBeVisible();
-    await expect(page.getByRole('checkbox', { name: 'Warm-up done' })).toHaveCount(0);
+    // Warm-up and mobility come first on their own screen, as one page; Done takes it away and opens the workout.
+    const priprema = page.getByRole('dialog', { name: 'Warm up' });
+    await expect(priprema.getByRole('list', { name: 'Joint mobility moves' }).locator('li')).toHaveCount(6);
+    await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
+    await expect(priprema).toHaveCount(0);
     await page.locator('label:has-text("Warm-up set") input').check();
     await upisi(kg, '40');
     await upisi(rep, '10');
@@ -381,6 +379,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
+    await page.getByRole('button', { name: 'Skip warm-up' }).click();
     await expect.soft(page.locator('table.serije')).toContainText('62.5 × 8');
     for (const [k, r] of [['85', '6'], ['85', '5']]) {
       await upisi(kg, k);
@@ -472,6 +471,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
+  await page.getByRole('button', { name: 'Skip warm-up' }).click();
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
   // Sets change during the workout, for today only: one more, then two fewer.
@@ -576,6 +576,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
+  await page.getByRole('button', { name: 'Skip warm-up' }).click();
   await expect(page.locator('h1').first()).toHaveText('Overhead Press (Barbell)');
 
   // No history yet: the 1RM is asked for, then every set gets its weight. Week 1 opens at 58.5%.
