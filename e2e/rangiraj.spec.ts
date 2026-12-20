@@ -172,19 +172,30 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaZagrijavanja).toBe(true);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     const odbaci = page.getByRole('button', { name: 'Hold to discard workout' });
-    // A tap, or letting go early, does nothing.
+    // The phone's vibrations, where it allows them, are written down instead.
+    await page.evaluate(() => {
+      const w = window as unknown as { vibracije: (number | number[])[] };
+      w.vibracije = [];
+      navigator.vibrate = (u: number | number[]) => { w.vibracije.push(u); return true; };
+    });
+    const vibracije = () => page.evaluate(() => (window as unknown as { vibracije: (number | number[])[] }).vibracije);
+    // A tap, or letting go early, does nothing; the rumble that started stops.
     await odbaci.click();
     await odbaci.hover();
     await page.mouse.down();
     await page.clock.fastForward(500);
     await page.mouse.up();
     expect((await tablica(page, 'treninzi')).filter((t) => !t.zavrseno)).toHaveLength(1);
-    // Held to the end, the workout goes.
+    const prijeKraja = await vibracije();
+    expect(Array.isArray(prijeKraja[0]) && (prijeKraja[0] as number[]).length > 6, 'a building rumble while held').toBe(true);
+    expect(prijeKraja.at(-1), 'stopped when let go').toBe(0);
+    // Held to the end, the workout goes, with one stronger buzz.
     await odbaci.hover();
     await page.mouse.down();
     await page.clock.fastForward(1100);
     await page.mouse.up();
     await expect.poll(async () => (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno).length).toBe(0);
+    expect((await vibracije()).at(-1)).toBe(45);
     await page.goto('/');
   });
 

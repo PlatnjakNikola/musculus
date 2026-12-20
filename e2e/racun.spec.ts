@@ -345,7 +345,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   await test.step('weekly: your league, last week, your group with who moves up and down', async () => {
     await expect(page.locator('.liga-hero')).toContainText('Snake League');
     await expect(page.locator('.liga-hero')).toContainText('2nd of 4');
-    await expect(page.getByText(/Ends in \d+d \d+h/)).toBeVisible();
+    // Days and hours, or on the last day hours and minutes (then minutes and seconds).
+    await expect(page.getByText(/Ends in (\d+d \d+h|\d+h \d+m|\d+m \d+s)/)).toBeVisible();
     // Promoted last week: the celebration plays the first time, then it's a note.
     await expect(page.getByRole('heading', { name: 'Welcome to Snake League' })).toBeVisible();
     await expect(page.getByText(/Last week: 1st of 4 with 340 XP\./)).toBeVisible();
