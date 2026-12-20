@@ -828,13 +828,49 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .preskoci-zag { position: absolute; right: 0; bottom: 3px; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
 .preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }
 
-/* Rest day: a cup of coffee with rising steam, and the joke of the day. */
-.kava-dana { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, #8B5E3C 16%, var(--chip)); border: 1px solid color-mix(in srgb, #8B5E3C 35%, transparent); }
-.kava-salica { flex: none; color: color-mix(in srgb, var(--text2) 80%, transparent); }
+/* Rest day: a cup of coffee with rising steam and the joke of the day. Tapped, the cup tips over and pours out,
+   while today's circle in the week fills with coffee and turns into a cup. */
+.kava-dana { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, #8B5E3C 16%, var(--chip)); border: 1px solid color-mix(in srgb, #8B5E3C 35%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.kava-dana:active { transform: scale(.985); }
+.kava-salica { flex: none; overflow: visible; color: color-mix(in srgb, var(--text2) 80%, transparent); }
 .kava-naslov { font-size: 17px; }
 .kava-sala { font-size: 14px; line-height: 1.35; color: var(--text2); }
+.kava-dodir { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #C08A5B; margin-top: 2px; }
 .kava-para path { animation: kavaPara 2.6s ease-in-out infinite; opacity: 0; }
 .kava-para path:nth-child(2) { animation-delay: .5s; }
 .kava-para path:nth-child(3) { animation-delay: 1s; }
 @keyframes kavaPara { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .kava-para path { animation: none; opacity: .7; } }
+.kava-cup { transform-box: view-box; transform-origin: 38px 56px; }
+.kava-mlaz { stroke-dasharray: 100 200; stroke-dashoffset: 100; opacity: 0; }
+.kava-kap { opacity: 0; }
+.kd-lije .kava-para { display: none; }
+.kd-lije .kava-cup { animation: kavaNagni 1.7s cubic-bezier(.4, 0, .2, 1) forwards; }
+.kd-lije .kava-mlaz { animation: kavaMlaz 1.7s linear forwards; }
+.kd-lije .kava-kap { animation: kavaKap .7s ease-in forwards; }
+.kd-lije .kava-kap:nth-of-type(1) { animation-delay: .6s; }
+.kd-lije .kava-kap:nth-of-type(2) { animation-delay: .78s; }
+.kd-lije .kava-kap:nth-of-type(3) { animation-delay: .96s; }
+.kd-lije .kava-kap:nth-of-type(4) { animation-delay: 1.14s; }
+.kd-lije .kava-povrsina { animation: kavaPrazni 1.7s forwards; }
+.kd-ne .kava-cup { animation: kavaNe .9s ease-in-out; }
+/* Had: an empty cup, no steam. */
+.kd-popijena .kava-povrsina, .kd-popijena .kava-para { opacity: 0; animation: none; }
+@keyframes kavaNagni { 0% { transform: translateY(0) rotate(0); } 12% { transform: translateY(-5px) rotate(4deg); } 35%, 78% { transform: translateY(-6px) rotate(-62deg); } 100% { transform: translateY(0) rotate(0); } }
+@keyframes kavaMlaz { 0%, 31% { stroke-dashoffset: 100; opacity: 0; } 32% { stroke-dashoffset: 100; opacity: 1; } 55%, 78% { stroke-dashoffset: 0; opacity: 1; } 92% { stroke-dashoffset: -100; opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes kavaKap { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(-4px, 34px); } }
+@keyframes kavaPrazni { 0%, 35% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes kavaNe { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+.dan-kruzic.kava { background: #6F4E37; color: #F3E6D3; }
+.dan-kruzic.kava.danas { border-color: #6F4E37; }
+.dan-kruzic.kava-puni { position: relative; overflow: hidden; background: transparent; color: #F3E6D3; }
+.kava-tekucina { position: absolute; left: -50%; width: 200%; height: 200%; top: 100%; background: #6F4E37; border-radius: 42%; animation: kavaRaste 1.25s .55s cubic-bezier(.3, 0, .3, 1) forwards, kavaVrti 1.6s .55s linear; }
+.kava-puni svg { position: relative; opacity: 0; transform: scale(0); animation: kavaPop .45s 1.7s cubic-bezier(.3, 1.6, .5, 1) forwards; }
+@keyframes kavaRaste { to { top: -10%; } }
+@keyframes kavaVrti { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+@keyframes kavaPop { to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .kava-para path { animation: none; opacity: .7; }
+  .kd-lije .kava-cup, .kd-lije .kava-mlaz, .kd-lije .kava-kap, .kd-lije .kava-povrsina, .kd-ne .kava-cup, .kava-tekucina, .kava-puni svg { animation: none; }
+  .kava-tekucina { top: -10%; }
+  .kava-puni svg { opacity: 1; transform: none; }
+}

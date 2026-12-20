@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
 import { planIzPrograma, PROGRAMI } from '../lib/programi';
@@ -20,7 +20,7 @@ import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, PlanVjezba, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
-import { KavaDana } from '../components/KavaDana';
+import { IkonaKave, KavaDana, kljucDana, TRAJANJE_KAVE } from '../components/KavaDana';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
@@ -78,6 +78,18 @@ export function Danas() {
   const planDrugdje = useMemo(() => (drugdje && p.plan ? planZaMjesto(prof, p.vlastite, p.plan.splitId, mjesto) : null), [drugdje, p.plan, prof, p.vlastite, mjesto]);
   const planDan = (planDrugdje ?? p.plan)?.dani[dan];
   const danasIdx = (new Date().getDay() + 6) % 7;
+  // Coffee days: had on a rest day by tapping the cup. While it pours, today's circle in the week fills with coffee.
+  const kavaDani = new Set(p.profil.kavaDani ?? []);
+  const kavaDanas = kavaDani.has(kljucDana(danas));
+  const [kavaTece, setKavaTece] = useState(false);
+  const tjedanRef = useRef<HTMLElement>(null);
+  const popijKavu = () => {
+    const kljuc = kljucDana(new Date());
+    void azurirajProfil({ kavaDani: [...(p.profil.kavaDani ?? []).filter((k) => k !== kljuc).slice(-59), kljuc] });
+    setKavaTece(true);
+    window.setTimeout(() => tjedanRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 250);
+    window.setTimeout(() => setKavaTece(false), TRAJANJE_KAVE + 700);
+  };
   const nazivMjesta = (m: Oprema) => MJESTA.find(([x]) => x === m)?.[1] ?? m;
   const trupDan = p.plan?.trup;
   const trupDanas = p.treninzi.some((t) => t.vrsta === 'trup' && new Date(t.datum).toDateString() === new Date().toDateString());
@@ -174,7 +186,8 @@ export function Danas() {
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
       ) : danOdmora ? (
-        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }} />
+        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }}
+          kava={kavaDanas} onKava={popijKavu} />
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
@@ -266,7 +279,7 @@ export function Danas() {
         </section>
       )}
 
-      <section className="kartica">
+      <section className="kartica" ref={tjedanRef}>
         <div className="red razmak">
           <h3>This week</h3>
           <span className="sporedno">{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
@@ -278,12 +291,16 @@ export function Danas() {
             // With fixed days: training days are ringed, rest days stay plain.
             const trening = imaRaspored(prof) && prof.daniTreninga!.includes(i);
             const odmorDan = imaRaspored(prof) && !trening;
+            const kava = !gotov && !oporavak && kavaDani.has(kljucDana(dodajDane(pocetakTjedna(danas), i)));
+            const puni = kava && kavaTece && i === danasIdx;
             return (
               <div key={d} className="stup" style={{ alignItems: 'center', gap: 6, color: i === danasIdx ? 'var(--text)' : undefined, fontWeight: i === danasIdx ? 600 : 400 }}
-                aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : trening ? 'training day' : odmorDan ? 'rest day' : ''}`}>
-                <span className={`dan-kruzic${gotov ? ' gotov' : oporavak ? ' oporavak' : ''}${!gotov && trening ? ' dk-plan' : ''}${!gotov && odmorDan ? ' dk-odmor' : ''}${i === danasIdx ? ' danas' : ''}`}>
+                aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : kava ? 'coffee day' : trening ? 'training day' : odmorDan ? 'rest day' : ''}`}>
+                <span className={`dan-kruzic${gotov ? ' gotov' : oporavak ? ' oporavak' : ''}${puni ? ' kava-puni' : kava ? ' kava' : ''}${!gotov && !kava && trening ? ' dk-plan' : ''}${!gotov && !kava && odmorDan ? ' dk-odmor' : ''}${i === danasIdx ? ' danas' : ''}`}>
                   {gotov && <Ikona ime="kvacica" velicina={16} debljina={2.4} />}
                   {oporavak && <Ikona ime="kvacica" velicina={14} debljina={2.2} />}
+                  {puni && <span className="kava-tekucina" />}
+                  {kava && <IkonaKave velicina={16} />}
                 </span>
                 {d}
               </div>
@@ -468,8 +485,9 @@ function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
   );
 }
 
-function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
+function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
   kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onSvoje: (vjezbaId: string) => void; onIpak: () => void;
+  kava: boolean; onKava: () => void;
 }) {
   const { p } = useStanje();
   const [bira, setBira] = useState(false);
@@ -491,7 +509,7 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
           <Ikona ime="kvacica" velicina={16} />{gotov.danNaziv} done{(gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : ''}
         </Link>
       )}
-      <KavaDana />
+      <KavaDana popijena={kava} onPopij={onKava} />
       <div className="stup" style={{ gap: 8 }}>
         <span className="sporedno mali">Feel like moving anyway?</span>
         {opcije.map(([o, ime, opis, ikona]) => (
