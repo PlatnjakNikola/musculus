@@ -97,7 +97,7 @@ export interface Profil {
   uputaZagrijavanja?: boolean;
   /** Warm-up sets added to compound lifts on their own; false turns them off. On unless turned off. */
   zagSerije?: boolean;
-  /** Rest days the coffee was had (tapped on Today), as "2026-12-20"; the last couple of months. */
+  /** One entry per coffee had on a rest day (tapped on Today), as "2026-12-20": the same day twice is two coffees. */
   kavaDani?: string[];
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;

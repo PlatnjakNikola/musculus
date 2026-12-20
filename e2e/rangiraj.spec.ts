@@ -852,24 +852,25 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.locator('.kava-naslov')).not.toBeEmpty();
   await expect(page.getByText(/Doing nothing/)).toHaveCount(0);
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/odmor-kava.png` });
-  // Tapping the cup has today's coffee: it pours out while today's circle in the week fills and turns into a cup.
+  // Tapping the cup is a coffee: a sip, then the caffeine kicks in. Today's circle in the week turns into a cup.
   await page.getByRole('button', { name: "Coffee day: have today's coffee" }).click();
   if (process.env.SNIMKE) {
     await page.evaluate(() => document.getAnimations().forEach((a) => a.pause()));
-    for (const t of [700, 1100, 1500, 2400]) {
-      await page.evaluate((t) => document.getAnimations().forEach((a) => { if (!(a.effect as KeyframeEffect | null)?.target?.closest?.('.kava-para')) a.currentTime = t; }), t);
+    for (const t of [300, 600, 1000, 1150, 1400]) {
+      await page.evaluate((t) => document.getAnimations().forEach((a) => { if (!(a.effect as KeyframeEffect | null)?.target?.closest?.('.kava-para > path')) a.currentTime = t; }), t);
       await page.locator('.kava-dana').screenshot({ path: `${process.env.SNIMKE}/kava-${t}.png` });
-      await page.getByLabel(/: coffee day$/).screenshot({ path: `${process.env.SNIMKE}/kava-dan-${t}.png` });
     }
     await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
   }
   await expect(page.getByLabel(/: coffee day$/)).toHaveCount(1);
   await expect.poll(async () => (await tablica(page, 'profil'))[0].kavaDani?.length).toBe(1);
   await expect(page.locator('.kava-naslov')).toHaveText('Coffee logged');
-  // A second one? The cup shakes its head.
-  await page.getByRole('button', { name: "Coffee day: already had today's coffee" }).click();
-  await expect(page.locator('.kava-naslov')).toHaveText("One's enough");
-  expect((await tablica(page, 'profil'))[0].kavaDani).toHaveLength(1);
+  // Never is one enough: every tap is another, it plays again, and the week counts them.
+  await page.getByRole('button', { name: 'Coffee day: 1 so far today, have another' }).click();
+  await expect(page.locator('.kava-naslov')).toHaveText('Coffee number two');
+  await expect(page.getByLabel(/: coffee day, 2 coffees$/)).toContainText('×2');
+  expect((await tablica(page, 'profil'))[0].kavaDani).toHaveLength(2);
+  if (process.env.SNIMKE) await page.locator('section.kartica', { hasText: 'This week' }).screenshot({ path: `${process.env.SNIMKE}/kava-tjedan.png` });
   expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);
   expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain(danas);
   // Training anyway brings the next workout of the week, the one the rest day named.
