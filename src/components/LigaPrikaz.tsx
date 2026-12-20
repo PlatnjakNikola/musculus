@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { Ikona, type ImeIkone } from './Ikona';
@@ -203,7 +202,11 @@ export function Motivacija({ lista, gore = 0, dolje = 0, gdjeGore, gdjeDolje }: 
   } else if (i === 0) {
     const iza = lista[1];
     const razlika = ja.vrijednost - iza.vrijednost;
-    ciljevi.push({ ikona: 'kruna', naslov: razlika > 0 ? `You lead by ${razlika} XP` : `Level with ${iza.ime}`, tekst: `${iza.ime} is right behind you. ${treninga(razlika + 1, poTreningu)} keeps first place safe.`, jak: true });
+    // Close or far behind reads differently: "right behind" only when one workout could pass you.
+    const tekst = razlika <= 0 ? 'One workout puts you ahead.'
+      : razlika < poTreningu ? `${iza.ime} is right behind you: one workout could pass you.`
+        : `${iza.ime} is next and would need ${treninga(razlika + 1, poTreningu)} to pass you.`;
+    ciljevi.push({ ikona: 'kruna', naslov: razlika > 0 ? `You lead by ${razlika} XP` : `Level with ${iza.ime}`, tekst, jak: true });
   } else {
     const ispred = lista[i - 1];
     const treba = ispred.vrijednost - ja.vrijednost + 1;
@@ -240,7 +243,6 @@ export function Motivacija({ lista, gore = 0, dolje = 0, gdjeGore, gdjeDolje }: 
           </li>
         ))}
       </ul>
-      <Link to="/" className="gumb glavni"><Ikona ime="plamen" velicina={18} />Train now</Link>
     </section>
   );
 }

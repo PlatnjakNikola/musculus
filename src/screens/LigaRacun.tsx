@@ -230,7 +230,6 @@ function TjednaLiga({ liga, onPrikazi }: { liga: MojaLiga; onPrikazi: () => void
               <span className="sporedno" style={{ fontSize: 14 }}>Finish a workout this week and you're put in a group with up to 20 people from the {naziv} League.</span>
             </span>
           </span>
-          <Link to="/" className="gumb glavni"><Ikona ime="plamen" velicina={18} />Train now</Link>
         </section>
       )}
       <PravilaLige liga={liga.liga} />
