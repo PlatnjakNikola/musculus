@@ -866,3 +866,28 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   .kava-para path { animation: none; opacity: .7; }
   .kd-pije, .kd-pije .kava-cup, .kd-pije .kava-slurp, .kd-pije .kava-para, .kd-pije .kava-munja, .kd-pije .kava-iskre, .kd-hiper .kava-cup, .dan-kruzic.kava-nova svg, .kava-broj { animation: none !important; }
 }
+
+/* ---------- The league ladder: division, bar, boss, standings ---------- */
+.rang-divizija { font-size: .62em; color: var(--liga); letter-spacing: .02em; }
+.rang-traka-okvir { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rang-traka { position: relative; height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 65%, var(--track)); border: 1px solid var(--border); overflow: hidden; }
+.rang-traka > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga, var(--primary)) 70%, #000), var(--liga, var(--primary)), color-mix(in srgb, var(--liga, var(--primary)) 55%, #fff)); box-shadow: 0 0 12px color-mix(in srgb, var(--liga, var(--primary)) 60%, transparent); transition: width 1.1s cubic-bezier(.2, .8, .25, 1); }
+.rang-traka > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-100%); animation: rangSjaj 2.8s ease-in-out infinite; }
+@keyframes rangSjaj { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.rang-traka-tekst { font-size: 13px; color: var(--text2); }
+.rang-traka-tekst strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 15px; }
+.boss-traka { position: relative; width: 100%; max-width: 340px; padding: 14px 12px 12px; margin-top: 6px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); box-shadow: 0 0 24px color-mix(in srgb, var(--danger) 25%, transparent); animation: bossPuls 2.4s ease-in-out infinite; }
+.boss-oznaka { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.boss-zivot { display: flex; gap: 6px; }
+.boss-zivot span { width: 26px; height: 8px; border-radius: 4px; background: var(--danger); box-shadow: 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent); }
+.boss-zivot span.pogoden { background: var(--track); box-shadow: none; }
+@keyframes bossPuls { 0%, 100% { box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 18%, transparent); } 50% { box-shadow: 0 0 30px color-mix(in srgb, var(--danger) 38%, transparent); } }
+.boss-mete { list-style: none; margin: 0; padding: 0; gap: 6px; }
+.boss-mete li { padding: 10px 12px; border-radius: 12px; background: var(--chip); gap: 10px; }
+.rang-plus { font-family: 'Space Grotesk', sans-serif; font-size: 20px; color: var(--reward); }
+.rang-nakon.slavi { box-shadow: 0 0 0 1.5px var(--liga), 0 0 26px color-mix(in srgb, var(--liga) 35%, transparent); }
+.legende { background: radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--mythic) 16%, transparent), transparent 60%), var(--surface); }
+@media (prefers-reduced-motion: reduce) {
+  .rang-traka > span::after, .boss-traka { animation: none; }
+  .rang-traka > span { transition: none; }
+}

@@ -21,6 +21,7 @@ import type { Oprema, PlanVjezba, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
 import { IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
+import { RangKratko } from '../components/RangLige';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
@@ -320,10 +321,7 @@ export function Danas() {
           )}
         </Link>
         <Link to="/liga" className="kartica uska" style={{ gap: 8 }}>
-          <span className="sporedno mali">Points this week</span>
-          <span className="broj" style={{ fontSize: 20, color: 'var(--reward)' }}>{pr.xpOvajTjedan} XP</span>
-          <div className="traka"><span style={{ width: `${Math.min(100, (pr.xpOvajTjedan / (p.profil.daniTjedno * 140 + 150)) * 100)}%`, background: 'var(--reward)' }} /></div>
-          <span className="sporedno mali">Leagues come with accounts</span>
+          <RangKratko r={pr.rangLige} />
         </Link>
       </div>
 

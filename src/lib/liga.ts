@@ -1,5 +1,5 @@
 import { porukaGreske } from './oblak';
-import { procitajJavno, type Javno } from './racun';
+import { procitajJavno, procitajLjestvicu, type Javno, type Ljestvica } from './racun';
 import { supabase } from './supabase';
 
 /**
@@ -20,10 +20,16 @@ export interface MojaLiga {
   gore: number | null;
   dolje: number | null;
 }
+/** One person in the season's standings. */
+export interface RedRanga { ime: string; rang: string | null; liga: number; divizija: number; xp: number; bodovi: number; mjesto: number; ja: boolean }
+export interface RangServer {
+  sezona: number; ime: string; vidljiv: boolean; mjesto: number | null; od: number;
+  oko: RedRanga[] | null; vrh: RedRanga[] | null; legende: RedRanga[] | null;
+}
 export interface DotsRed { ime: string; rang: string | null; dots: number; mjesto: number; ja: boolean }
 export interface DotsLjestvica { lista: DotsRed[]; mjesto: number | null; od: number }
 export interface MalaLigaKratko { id: string; ime: string; vlasnik: boolean; clanova: number; mjesto: number }
-export interface ClanMale { clan: number | null; ime: string; rang: string | null; xp: number; dots: number | null; ja: boolean; vlasnik: boolean }
+export interface ClanMale { clan: number | null; ime: string; rang: string | null; liga: number; divizija: number; xp: number; bodovi: number; dots: number | null; ja: boolean; vlasnik: boolean }
 export interface MalaLiga { id: string; ime: string; kod: string; vlasnik: boolean; clanovi: ClanMale[] }
 export interface Pozivnica { id: string; ime: string; vlasnik: string | null; clanova: number; clan: boolean; izbacen: boolean }
 
@@ -41,6 +47,10 @@ async function poziv<T>(ime: string, argumenti?: Record<string, unknown>): Promi
 
 /** This week's XP from the backup, plus rank and DOTS, then a place in a group once there is XP. */
 export const azurirajLigu = (javno: Javno | null = procitajJavno()) => poziv<null>('azuriraj_ligu', { p_javno: javno });
+/** After each backup: your rank and DOTS, and your place on the ladder (the server checks it against the backup's XP). */
+export const objaviRang = (stanje: Ljestvica | null = procitajLjestvicu(), javno: Javno | null = procitajJavno()) =>
+  poziv<null>('objavi_rang', { p_stanje: stanje, p_javno: javno });
+export const rangLigeServer = () => poziv<RangServer>('rang_lige');
 export const mojaLiga = () => poziv<MojaLiga>('moja_liga');
 export const postaviIgraca = (ime: string, vidljiv: boolean) => poziv<string>('postavi_igraca', { p_ime: ime, p_vidljiv: vidljiv });
 export const dotsLjestvica = () => poziv<DotsLjestvica>('dots_ljestvica');

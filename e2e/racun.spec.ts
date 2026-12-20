@@ -51,6 +51,8 @@ interface Oblak {
   liga?: LaznaLiga;
   /** What the app sent with each league update (rank, DOTS, sex). */
   javno?: (Red | null)[];
+  /** The places on the ladder the app sent with each update. */
+  stanja?: (Red | null)[];
 }
 
 /** The league's answers, with just enough state to create, join and leave friend leagues. */
@@ -65,20 +67,24 @@ interface LaznaLiga {
 function novaLiga(): LaznaLiga {
   return {
     ja: {
-      tjedan: '2026-12-14', ime: 'Nikola P.', vidljiv: true, liga: 1, xp: 120,
-      ishod: { tjedan: '2026-12-07', mjesto: 1, od: 4, xp: 340, promjena: 1, liga: 1 },
-      grupa: [
-        { ime: 'Ana K.', rang: 'Athlete II', xp: 300, mjesto: 1, ja: false },
-        { ime: 'Nikola P.', rang: 'Rookie I', xp: 120, mjesto: 2, ja: true },
-        { ime: 'Ivan H.', rang: null, xp: 80, mjesto: 3, ja: false },
-        { ime: 'Marko M.', rang: 'Beginner III', xp: 0, mjesto: 4, ja: false }
+      sezona: 1, ime: 'Nikola P.', vidljiv: true, mjesto: 3, od: 5,
+      oko: [
+        { ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
+        { ime: 'Ana K.', rang: 'Athlete II', liga: 2, divizija: 1, xp: 300, bodovi: 3000, mjesto: 2, ja: false },
+        { ime: 'Nikola P.', rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 3, ja: true },
+        { ime: 'Ivan H.', rang: null, liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 4, ja: false },
+        { ime: 'Marko M.', rang: 'Beginner III', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 5, ja: false }
       ],
-      gore: 1, dolje: 1
+      vrh: [
+        { ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
+        { ime: 'Ana K.', rang: 'Athlete II', liga: 2, divizija: 1, xp: 300, bodovi: 3000, mjesto: 2, ja: false }
+      ],
+      legende: [{ ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false }]
     },
     dots: { lista: [{ ime: 'Ana K.', rang: 'Athlete II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Rookie I', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
     male: new Map(),
     tude: new Map([['FRND2345', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
-      { clan: null, ime: 'Ivan H.', rang: 'Athlete I', xp: 260, dots: 350, ja: false, vlasnik: true }
+      { clan: null, ime: 'Ivan H.', rang: 'Athlete I', liga: 1, divizija: 2, xp: 260, bodovi: 1860, dots: 350, ja: false, vlasnik: true }
     ] }]])
   };
 }
@@ -124,9 +130,8 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
       const odg = f(t, oblak.liga);
       return r.fulfill({ contentType: 'application/json', body: JSON.stringify(odg ?? null) });
     });
-  await rpc('azuriraj_ligu', (t) => { (oblak.javno ??= []).push(t.p_javno ?? null); });
-  // Hiding counts from next week: this week's group stays.
-  await rpc('moja_liga', (_, l) => l.ja);
+  await rpc('objavi_rang', (t) => { (oblak.javno ??= []).push(t.p_javno ?? null); (oblak.stanja ??= []).push(t.p_stanje ?? null); });
+  await rpc('rang_lige', (_, l) => l.ja);
   await rpc('postavi_igraca', (t, l) => {
     l.ja = { ...l.ja, ime: t.p_ime.trim(), vidljiv: t.p_vidljiv };
     return l.ja.ime;
@@ -135,7 +140,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   await rpc('moje_male_lige', (_, l) => [...l.male.values()].map((m) => ({ id: m.id, ime: m.ime, vlasnik: m.vlasnik, clanova: m.clanovi.length, mjesto: 1 })));
   await rpc('stvori_malu_ligu', (t, l) => {
     const m = { id: `44444444-4444-4444-8444-00000000000${l.male.size}`, ime: t.p_ime.trim(), kod: 'MINE2345', vlasnik: true, clanovi: [
-      { clan: null, ime: l.ja.ime, rang: 'Rookie I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: true }
+      { clan: null, ime: l.ja.ime, rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: true }
     ] };
     l.male.set(m.id, m);
     return { id: m.id, kod: m.kod };
@@ -147,7 +152,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   });
   await rpc('pridruzi_se', (t, l) => {
     const m = l.tude.get(String(t.p_kod).toUpperCase())!;
-    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Rookie I', xp: l.ja.xp, dots: 301.2, ja: true, vlasnik: false }] });
+    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: false }] });
     return m.id;
   });
   await rpc('napusti_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
@@ -204,8 +209,8 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     let google = 0;
     page.on('request', (z) => { if (z.url().startsWith('https://accounts.google.com')) google++; });
     await page.goto('/liga');
-    await expect(page.getByRole('heading', { name: 'Leagues need a Google account' })).toBeVisible();
-    await expect(page.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'See where you stand among everyone' })).toBeVisible();
+    await expect(page.getByText(/never your weights, bodyweight, age or measurements/i)).toBeVisible();
     await page.goto('/postavke');
     await expect(racun(page).getByText(/Optional\. Sign in to keep a copy/)).toBeVisible();
     expect(google).toBe(0);
@@ -342,38 +347,33 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
-  await test.step('weekly: your league, last week, your group with who moves up and down', async () => {
-    await expect(page.locator('.liga-hero')).toContainText('Snake League');
-    await expect(page.locator('.liga-hero')).toContainText('2nd of 4');
-    // Days and hours, or on the last day hours and minutes (then minutes and seconds).
-    await expect(page.getByText(/Ends in (\d+d \d+h|\d+h \d+m|\d+m \d+s)/)).toBeVisible();
-    // Promoted last week: the celebration plays the first time, then it's a note.
-    await expect(page.getByRole('heading', { name: 'Welcome to Snake League' })).toBeVisible();
-    await expect(page.getByText(/Last week: 1st of 4 with 340 XP\./)).toBeVisible();
-    // What it takes: the next person to pass and the line to cross.
-    await expect(page.getByText('+181 XP passes Ana K.')).toBeVisible();
-    await expect(page.getByText('+181 XP to go up')).toBeVisible();
-    const grupa = page.locator('section', { has: page.getByRole('heading', { name: "This week's group" }) });
-    await expect(grupa.getByRole('list', { name: 'Top three' })).toContainText('Ana K.');
-    await expect(grupa.getByText('1st place goes up to Wolf on Monday')).toBeVisible();
-    await expect(grupa.getByText('Last place drops to Mouse')).toBeVisible();
-    await expect(grupa.locator('li.zona-dolje')).toContainText('Marko M.');
-    await expect(grupa.locator('[aria-current="true"]')).toContainText('Nikola P.');
-    await expect(grupa.locator('[aria-current="true"]')).toContainText('120 XP');
-    // The crest opens the league up close: place, XP and the six leagues; Escape closes it.
-    await page.getByRole('button', { name: 'Snake League: show it up close' }).click();
-    const izlog = page.getByRole('dialog', { name: 'Snake League' });
-    await expect(izlog).toContainText('League 2 of 8');
-    await expect(izlog).toContainText('2nd of 4');
-    await page.keyboard.press('Escape');
-    await expect(izlog).toHaveCount(0);
+  await test.step('global: your place on the ladder, the season standings and the Legends', async () => {
+    // Your league comes from this phone: a new account starts in Mouse III.
+    await expect(page.locator('.liga-hero')).toContainText('League 1 of 8');
+    await expect(page.locator('.liga-hero')).toContainText('Mouse III');
+    await expect(page.locator('.liga-hero')).toContainText(/\d+ \/ 300 XP/);
+    await expect(page.locator('.liga-hero')).toContainText(/Season 1 · \d+ days left/);
+    // The phone sends its place with the backup, as counts only.
+    await expect.poll(() => (oblak.stanja ?? []).at(-1)).toMatchObject({ sezona: 1, liga: 0, divizija: 0, boss: null });
+    // The standings from the server: where you are, the top, the people around you, the Legends.
+    const sezona = page.locator('section', { has: page.getByRole('heading', { name: 'This season' }) });
+    await expect(sezona).toContainText('3rd of 5');
+    await expect(sezona.locator('li.ja')).toContainText('Nikola P.');
+    await expect(sezona).toContainText('Wolf II');
+    const legende = page.locator('section', { has: page.getByRole('heading', { name: 'Legends' }) });
+    await expect(legende).toContainText('Dora V.');
+    await expect(legende).toContainText('4,200 XP');
+    // The weekly race is gone: no groups, no zones.
+    await expect(page.getByText("This week's group")).toHaveCount(0);
     // The rules sit behind a small question mark.
     await page.getByRole('button', { name: 'How leagues work' }).click();
     const pravila = page.getByRole('dialog', { name: 'How leagues work' });
-    await expect(pravila).toContainText('Most XP comes from effective sets');
+    await expect(pravila).toContainText('boss');
+    await expect(pravila).toContainText('1 January and 1 July');
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-pravila.png` });
     await pravila.getByRole('button', { name: 'Got it' }).click();
     await expect(pravila).toHaveCount(0);
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-global.png`, fullPage: true });
   });
 
   await test.step('your name and hiding', async () => {
@@ -383,12 +383,11 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await sheet.getByRole('checkbox').uncheck();
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: /Shown as Niko$/ })).toBeVisible();
-    await expect(page.getByText(/from next Monday off the weekly league/)).toBeVisible();
-    await expect(page.getByRole('heading', { name: "This week's group" })).toBeVisible();
+    await expect(page.getByText(/hidden from the standings/)).toBeVisible();
     await page.getByRole('button', { name: 'Show me again' }).click();
     await page.getByRole('dialog').getByRole('checkbox').check();
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('heading', { name: "This week's group" })).toBeVisible();
+    await expect(page.getByText(/hidden from the standings/)).toHaveCount(0);
   });
 
   await test.step('friends: create a league and share its link', async () => {
@@ -449,13 +448,13 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByText(/Run by Ivan H\. · 1 person/)).toBeVisible();
     await novi.getByRole('button', { name: 'Join' }).click();
     await expect(novi.getByRole('heading', { name: 'Gym bros' })).toBeVisible();
-    await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('260 XP');
+    await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('Snake I');
     await expect(novi.getByText(/XP passes Ivan H\./)).toBeVisible();
     // Stats: who leads what, side by side.
     await novi.getByRole('tab', { name: 'Stats' }).click();
-    await expect(novi.locator('.stat-vodi', { hasText: 'Most XP this week' })).toContainText('Ivan H.');
-    await expect(novi.locator('.stat-tablica tr.ja')).toContainText('120');
-    await novi.getByRole('tab', { name: 'This week' }).click();
+    await expect(novi.locator('.stat-vodi', { hasText: 'Highest league' })).toContainText('Ivan H.');
+    await expect(novi.locator('.stat-tablica tr.ja')).toContainText('Mouse III');
+    await novi.getByRole('tab', { name: 'League' }).click();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
     await novi.getByRole('button', { name: 'Leave league' }).click();
     await novi.getByRole('button', { name: 'Leave league' }).click();

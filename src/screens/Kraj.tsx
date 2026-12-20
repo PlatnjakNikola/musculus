@@ -1,3 +1,6 @@
+import { RangNakonTreninga } from '../components/RangLige';
+import { rangLige } from '../lib/rangLiga';
+import { ulazRanga } from '../stanje';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
@@ -72,6 +75,10 @@ export function Kraj() {
   const [znackaRedni, setZnackaRedni] = useState(() => (sessionStorage.getItem(kljucZnacki) === '1' ? Infinity : 0));
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
 
+  // Where the ladder stood before this workout, to show what it did: only for the last one finished.
+  const rangPrije = useMemo(() => (t && p.treninzi.filter((x) => !x.vrsta).at(-1)?.id === t.id ? rangLige(ulazRanga(p, new Date(), t.id)) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t?.id, p.xp.length, p.treninzi.length]);
   const izracun = useMemo(() => {
     if (!t) return null;
     const pocetak = new Date(t.datum);
@@ -236,6 +243,12 @@ export function Kraj() {
           <div className="traka xp-traka"><span style={{ width: `${Math.min(100, ((pr.xpOvajTjedan - ukupnoXp + brojXp) / ciljTjedna) * 100)}%` }} /></div>
         </Link>
       </section>
+
+      {rangPrije && (
+        <Link to="/liga" style={{ display: 'contents' }}>
+          <RangNakonTreninga prije={rangPrije} poslije={pr.rangLige} xp={ukupnoXp} />
+        </Link>
+      )}
 
       {rekordi.length > 0 && (
         <section className="kartica">

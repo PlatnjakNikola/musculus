@@ -1,25 +1,21 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { useStanje } from '../kontekst';
-import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
-import { Ikona, type ImeIkone } from './Ikona';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ZVIJERI_PUTEVI } from '../data/zivotinje';
 import { LIGE } from './LigaDijelovi';
 import { Grb, type Metal, type OpisGrba } from './Grb';
 import { Iskre } from './RankIcon';
-import { Sheet } from './Sheet';
 
 
 export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
-/** One line on where you stand in a friend league. */
-export function stanjeUMaloj(clanovi: { ime: string; xp: number; ja: boolean }[]): string {
+/** One line on where you stand in a friend league, by place on the ladder (best first). */
+export function stanjeUMaloj(clanovi: { ime: string; bodovi: number; ja: boolean }[]): string {
   const i = clanovi.findIndex((c) => c.ja);
   if (clanovi.length <= 1 || i < 0) return 'Send the link to bring your friends in';
   if (i === 0) {
-    const razlika = clanovi[0].xp - clanovi[1].xp;
-    return razlika > 0 ? `Leading by ${razlika} XP` : `Level with ${clanovi[1].ime}`;
+    const razlika = clanovi[0].bodovi - clanovi[1].bodovi;
+    return razlika > 0 ? `Ahead by ${razlika} XP` : `Level with ${clanovi[1].ime}`;
   }
-  return `+${clanovi[i - 1].xp - clanovi[i].xp + 1} XP passes ${clanovi[i - 1].ime}`;
+  return `+${clanovi[i - 1].bodovi - clanovi[i].bodovi + 1} XP passes ${clanovi[i - 1].ime}`;
 }
 
 export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].srednja;
@@ -39,7 +35,6 @@ const METALI_LIGA: Metal[] = [
   { svijetla: '#FFD6C4', srednja: '#FF4824', tamna: '#5C0905', sjaj: '#FF3B2A', dubina: '#160101' }
 ];
 const NAJVISA = METALI_LIGA.length - 1;
-export const sjajLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].sjaj;
 
 /**
  * Each league's crest has its own outline and grows more around it: Mouse (bronze) is a plain round-topped shield,
@@ -74,30 +69,6 @@ export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false, 
       onClick={vrti ? () => setOkrece(true) : undefined} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setOkrece(false); }}>
       <Grb opis={opis} m={m} detalji={velicina >= 40} />
       {sjaj && <Iskre razina={l + 1} />}
-    </span>
-  );
-}
-
-/** When this week's league closes: Monday 00:00. */
-export const krajTjedna = (sada = new Date()) => dodajDane(pocetakTjedna(sada), 7);
-
-/** Time left in the week, ticking: days and hours, then hours and minutes, then minutes and seconds. */
-export function Odbrojavanje({ prefiks = 'Ends in' }: { prefiks?: string }) {
-  const [sada, setSada] = useState(() => Date.now());
-  const ostalo = Math.max(0, krajTjedna(new Date(sada)).getTime() - sada);
-  const sekunde = Math.floor(ostalo / 1000);
-  useEffect(() => {
-    const t = setInterval(() => setSada(Date.now()), sekunde < 3600 ? 1000 : 30000);
-    return () => clearInterval(t);
-  }, [sekunde < 3600]);
-  const d = Math.floor(sekunde / 86400);
-  const h = Math.floor((sekunde % 86400) / 3600);
-  const m = Math.floor((sekunde % 3600) / 60);
-  const s = sekunde % 60;
-  const tekst = d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m ${String(s).padStart(2, '0')}s`;
-  return (
-    <span className={`odbrojavanje${d === 0 ? ' hitno' : ''}`}>
-      <Ikona ime="sat" velicina={14} />{prefiks} <strong>{tekst}</strong>
     </span>
   );
 }
@@ -141,9 +112,6 @@ export function Podij({ prva }: { prva: Natjecatelj[] }) {
 
 export type Zona = 'gore' | 'dolje' | null;
 
-export const tekstGore = (n: number, liga: string) => (n === 1 ? `1st place goes up to ${liga}` : `Top ${n} go up to ${liga}`);
-export const tekstDolje = (n: number, liga: string) => (n === 1 ? `Last place drops to ${liga}` : `Bottom ${n} drop to ${liga}`);
-
 /** One row of a league table: place, face, name, a bar against the leader, and the score. */
 export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number; c: Natjecatelj; najvise: number; zona?: Zona; dodatak?: ReactNode }) {
   return (
@@ -161,92 +129,6 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
   );
 }
 
-export function ZonaOznaka({ zona, tekst }: { zona: 'gore' | 'dolje'; tekst: string }) {
-  return (
-    <li aria-hidden="true" className={`zona-oznaka ${zona}`}>
-      <Ikona ime={zona === 'gore' ? 'gore' : 'dolje'} velicina={14} />{tekst}
-    </li>
-  );
-}
-
-/** XP a workout usually brings, from the last two months of workouts on this phone (100 before the first). */
-export function useXpPoTreningu(): number {
-  const { p } = useStanje();
-  const od = dodajDane(new Date(), -56).toISOString();
-  const poTreningu = new Map<number, number>();
-  for (const x of p.xp) if (x.treningId !== undefined && x.datum >= od) poTreningu.set(x.treningId, (poTreningu.get(x.treningId) ?? 0) + x.xp);
-  const zbrojevi = [...poTreningu.values()];
-  return zbrojevi.length ? Math.round(zbrojevi.reduce((a, b) => a + b, 0) / zbrojevi.length) : 100;
-}
-
-const treninga = (xp: number, poTreningu: number) => {
-  const n = Math.max(1, Math.ceil(xp / Math.max(1, poTreningu)));
-  return n === 1 ? 'about one workout' : `about ${n} workouts`;
-};
-
-/**
- * What it takes from here: the next person to pass, and the line to cross (into promotion, out of the drop).
- * The numbers come from the table, so they are exact for this moment.
- */
-export function Motivacija({ lista, gore = 0, dolje = 0, gdjeGore, gdjeDolje }: {
-  lista: Natjecatelj[]; gore?: number; dolje?: number; gdjeGore?: string; gdjeDolje?: string;
-}) {
-  const poTreningu = useXpPoTreningu();
-  const i = lista.findIndex((c) => c.ja);
-  if (i < 0) return null;
-  const ja = lista[i];
-  const n = lista.length;
-  const ciljevi: { ikona: ImeIkone; naslov: string; tekst: string; jak?: boolean }[] = [];
-  if (n === 1) {
-    ciljevi.push({ ikona: 'plus', naslov: 'Just you so far', tekst: 'Others join as they train this week. Keep your lead.' });
-  } else if (i === 0) {
-    const iza = lista[1];
-    const razlika = ja.vrijednost - iza.vrijednost;
-    // Close or far behind reads differently: "right behind" only when one workout could pass you.
-    const tekst = razlika <= 0 ? 'One workout puts you ahead.'
-      : razlika < poTreningu ? `${iza.ime} is right behind you: one workout could pass you.`
-        : `${iza.ime} is next and would need ${treninga(razlika + 1, poTreningu)} to pass you.`;
-    ciljevi.push({ ikona: 'kruna', naslov: razlika > 0 ? `You lead by ${razlika} XP` : `Level with ${iza.ime}`, tekst, jak: true });
-  } else {
-    const ispred = lista[i - 1];
-    const treba = ispred.vrijednost - ja.vrijednost + 1;
-    ciljevi.push({ ikona: 'gore', naslov: `+${treba} XP passes ${ispred.ime}`, tekst: `That's ${treninga(treba, poTreningu)}. You'd be ${redni(i)}.`, jak: true });
-  }
-  if (gore > 0 && n > 1) {
-    if (i < gore) {
-      const prvi = lista[gore];
-      if (prvi) {
-        const prednost = ja.vrijednost - prvi.vrijednost;
-        ciljevi.push({ ikona: 'stit', naslov: 'In the promotion zone', tekst: `${prednost > 0 ? `${prednost} XP` : 'Nothing'} ahead of ${prvi.ime}, the first one outside it. Hold on to go up${gdjeGore ? ` to ${gdjeGore}` : ''}.` });
-      }
-    } else {
-      const zadnji = lista[gore - 1];
-      const treba = zadnji.vrijednost - ja.vrijednost + 1;
-      ciljevi.push({ ikona: 'zastava', naslov: `+${treba} XP to go up`, tekst: `${gdjeGore ? tekstGore(gore, gdjeGore) : `The top ${gore} go up`} on Monday. That's ${treninga(treba, poTreningu)}.` });
-    }
-  }
-  if (dolje > 0 && n > 1 && i >= n - dolje) {
-    const sigurni = lista[n - dolje - 1];
-    const treba = sigurni ? sigurni.vrijednost - ja.vrijednost + 1 : 0;
-    ciljevi.push({ ikona: 'dolje', naslov: `In the drop zone`, tekst: `+${treba} XP gets you out before the week ends${gdjeDolje ? `, or you drop to ${gdjeDolje}` : ''}.` });
-  }
-  return (
-    <section className="kartica motivacija">
-      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
-        {ciljevi.map((c, k) => (
-          <li key={k} className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
-            <span className={`motivacija-ikona${c.jak ? ' jak' : ''}`}><Ikona ime={c.ikona} velicina={18} /></span>
-            <span className="stup" style={{ gap: 2 }}>
-              <strong style={{ fontSize: c.jak ? 17 : 15 }}>{c.naslov}</strong>
-              <span className="sporedno" style={{ fontSize: 14 }}>{c.tekst}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
 /** The leagues as a path, yours lit up. */
 export function PutLiga({ liga }: { liga: number }) {
   return (
@@ -258,32 +140,5 @@ export function PutLiga({ liga }: { liga: number }) {
         </div>
       ))}
     </div>
-  );
-}
-
-/** The ladder of leagues and how a week works. */
-export function PravilaLige({ liga = 0, gost = false }: { liga?: number; gost?: boolean }) {
-  const [otvoreno, setOtvoreno] = useState(false);
-  return (
-    <section className="kartica" style={{ gap: 12 }}>
-      <div className="red razmak">
-        <h2 style={{ fontSize: 18 }}>Eight leagues to climb</h2>
-        <button type="button" className="info-gumb" aria-label="How leagues work" onClick={() => setOtvoreno(true)}>?</button>
-      </div>
-      <PutLiga liga={liga} />
-      {otvoreno && (
-        <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(false)}>
-          <ul className="pravila-popis">
-            {gost && <li>Everyone starts in Mouse.</li>}
-            <li>Each week, Monday to Sunday, you're in a group of up to 20 people from your league.</li>
-            <li>The top 5 by XP go up a league and the bottom 5 go down. In a smaller group, a quarter.</li>
-            <li>Most XP comes from effective sets: hard sets close to failure count in full, easy ones less, a heavier load a little more.</li>
-            <li>Past about 6 sets, one muscle earns less and less, so more muscles trained well beats junk sets.</li>
-            <li>A new best 1RM adds a bonus. XP has a daily max.</li>
-          </ul>
-          <button type="button" className="gumb" onClick={() => setOtvoreno(false)}>Got it</button>
-        </Sheet>
-      )}
-    </section>
   );
 }

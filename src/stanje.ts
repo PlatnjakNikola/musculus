@@ -1,7 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { VJEZBE } from './data/vjezbe';
 import { db } from './db';
-import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, ukupniRang, type RangKategorije } from './lib/analiza';
+import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, rekordiUTreningu, ukupniRang, type RangKategorije } from './lib/analiza';
+import { rangLige, type StanjeRanga, type UlazRanga } from './lib/rangLiga';
+import { imaRaspored } from './lib/raspored';
 import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
 import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } from './lib/tijelo';
@@ -78,6 +80,23 @@ export interface Pregled {
   /** Three weeks in a row with fewer workouts than the plan's days: a shorter split to offer. Not for a program from the library. */
   manjiSplit: PrijedlogSplita | null;
   kontekstZnacki: ZnackaKontekst;
+  /** Your place on the league ladder this season (lib/rangLiga.ts). */
+  rangLige: StanjeRanga;
+}
+
+/** What the league ladder is worked out from; `bez` leaves one workout out (where you stood before it). */
+export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga {
+  const kilaza = prosjekKilaze(p.mjerenja);
+  const serije = serijeGotovih(p);
+  return {
+    xp: bez === undefined ? p.xp : p.xp.filter((e) => e.treningId !== bez),
+    treninzi: bez === undefined ? p.treninzi : p.treninzi.filter((t) => t.id !== bez),
+    rekordi: (id) => rekordiUTreningu(id, serije, p.vjezbe, kilaza).map((r) => r.vjezbaId),
+    daniTreninga: imaRaspored(p.profil) ? p.profil.daniTreninga : null,
+    daniTjedno: p.profil.daniTjedno,
+    tjedniOdmora: odmorZa(p.profil, p.treninzi, sada).tjedniOdmora,
+    sada
+  };
 }
 
 export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
@@ -155,7 +174,8 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     odmor,
     manjiSplit: !p.plan || p.plan.programId || odmor.uOdmoru ? null
       : prijedlogManjegSplita(datumi, p.profil.daniTjedno, sada, p.profil.splitBrojiOd ? new Date(p.profil.splitBrojiOd) : null, odmor.tjedniOdmora),
-    kontekstZnacki
+    kontekstZnacki,
+    rangLige: rangLige(ulazRanga(p, sada))
   };
 }
 

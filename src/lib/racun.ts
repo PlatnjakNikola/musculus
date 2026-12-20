@@ -79,6 +79,14 @@ export const ucitajOblak = () => import('./oblak');
 /** What the league may show about you besides your name and weekly XP: rank and DOTS. Kept up to date by the app,
  * sent after each backup. */
 export interface Javno { rang: string | null; dots: number | null }
+/** Your place on the league ladder as the server keeps it (only counts for a boss, never which exercises). */
+export interface Ljestvica {
+  sezona: number; liga: number; divizija: number; xp: number; najbolji_bodovi: number;
+  boss: { potrebno: number; pr: number; treninga: number } | null;
+}
+let ljestvica: Ljestvica | null = null;
+export const postaviLjestvicu = (l: Ljestvica) => { ljestvica = l; };
+export const procitajLjestvicu = () => ljestvica;
 
 let javno: Javno | null = null;
 export const postaviJavno = (j: Javno) => { javno = j; };

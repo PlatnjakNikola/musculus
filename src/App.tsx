@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
-import { postaviJavno, trebaOblak, ucitajOblak } from './lib/racun';
+import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak } from './lib/racun';
+import { bodoviZa } from './lib/rangLiga';
 import { danasKljuc } from './lib/vrijeme';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
@@ -68,7 +69,13 @@ export function App() {
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
   // What the league may show besides the name, sent with each backup.
   useEffect(() => {
-    if (pregled) postaviJavno({ rang: pregled.ukupno?.naziv ?? null, dots: pregled.dots === null ? null : Math.round(pregled.dots * 10) / 10 });
+    if (!pregled) return;
+    postaviJavno({ rang: pregled.ukupno?.naziv ?? null, dots: pregled.dots === null ? null : Math.round(pregled.dots * 10) / 10 });
+    const r = pregled.rangLige;
+    postaviLjestvicu({
+      sezona: r.sezona.broj, liga: r.liga, divizija: r.divizija, xp: r.xp, najbolji_bodovi: bodoviZa(r.najbolje.liga, r.najbolje.divizija, 0),
+      boss: r.boss && { potrebno: r.boss.potrebno, pr: r.boss.pr.length, treninga: r.boss.treninga }
+    });
   }, [p, pregled]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
   // when the data is in; never on the very first launch and never when the app opens straight into a workout.
