@@ -1,17 +1,19 @@
 import { useEffect, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { Avatar, GrbLige, Podij, redni, RedLige, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
 import { mjestoRanga } from '../components/RangLige';
 import { Natrag } from '../components/Natrag';
 import { RankIcon } from '../components/RankIcon';
+import { Sheet } from '../components/Sheet';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import {
-  izbaciIzMaleLige, objaviRang, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, podijeliPozivnicu, type ClanMale, type MalaLiga as Liga
+  izbaciIzMaleLige, objaviRang, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, podijeliPozivnicu, preimenujMaluLigu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
 import { useRacun } from '../lib/racun';
 
-/** One friend league: this week's XP or strength, the invite link, and leaving, removing or deleting. */
+/** One friend league: places or strength, the invite link, and renaming, leaving, removing or deleting. */
 export default function MalaLiga() {
   const { id } = useParams();
   const racun = useRacun();
@@ -23,6 +25,7 @@ export default function MalaLiga() {
   const [prikaz, setPrikaz] = useState<'liga' | 'dots' | 'stat'>('liga');
   const [potvrda, setPotvrda] = useState<number | 'izlaz' | null>(null);
   const [radi, setRadi] = useState(false);
+  const [preimenuj, setPreimenuj] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -74,8 +77,17 @@ export default function MalaLiga() {
     <main className="ekran">
       <div className="red" style={{ gap: 12 }}>
         <Natrag />
-        <h1 style={{ fontSize: 26, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{liga?.ime ?? 'League'}</h1>
+        <h1 style={{ fontSize: 26, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
+        {liga?.vlasnik && (
+          <button type="button" className="ikona-gumb" aria-label="Rename league" onClick={() => setPreimenuj(true)} style={{ flexShrink: 0 }}>
+            <Ikona ime="olovka" velicina={18} />
+          </button>
+        )}
       </div>
+      {preimenuj && liga && (
+        <Preimenuj ime={liga.ime} onZatvori={() => setPreimenuj(false)}
+          onSpremi={async (ime) => { const novo = await preimenujMaluLigu(liga.id, ime); setLiga({ ...liga, ime: novo }); setPreimenuj(false); }} />
+      )}
       {greska && (
         <section className="kartica uska" role="alert" style={{ gap: 6 }}>
           <span style={{ fontSize: 15 }}>{greska}</span>
@@ -228,5 +240,36 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
         <span className="sporedno mali" style={{ padding: '4px 8px 0' }}>League is this season's. Rank and DOTS come from each person's best lifts, never their weights.</span>
       </section>
     </>
+  );
+}
+
+function Preimenuj({ ime: staro, onZatvori, onSpremi }: { ime: string; onZatvori: () => void; onSpremi: (ime: string) => Promise<void> }) {
+  const [ime, setIme] = useState(staro);
+  const [radi, setRadi] = useState(false);
+  const [greska, setGreska] = useState<string | null>(null);
+  const isto = ime.trim().replace(/\s+/g, ' ') === staro;
+  const spremi = async () => {
+    if (!ime.trim() || isto || radi) return;
+    setRadi(true);
+    setGreska(null);
+    try {
+      await onSpremi(ime);
+    } catch (e) {
+      setGreska((e as Error).message);
+      setRadi(false);
+    }
+  };
+  return createPortal(
+    <Sheet naslov="Rename league" onZatvori={onZatvori}>
+      <label className="polje">
+        <span>Name</span>
+        <input value={ime} maxLength={40} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setIme(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') void spremi(); }} />
+      </label>
+      <span className="sporedno mali">Everyone in the league sees the new name, and so does anyone who opens the invite link.</span>
+      {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
+      <button type="button" className="gumb glavni" disabled={radi || !ime.trim() || isto} onClick={() => void spremi()}>{radi ? 'Saving…' : 'Save'}</button>
+    </Sheet>,
+    document.body
   );
 }

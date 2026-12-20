@@ -157,6 +157,11 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   });
   await rpc('napusti_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
   await rpc('obrisi_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
+  await rpc('preimenuj_malu_ligu', (t, l) => {
+    const m = l.male.get(t.p_id)!;
+    m.ime = String(t.p_ime).trim().replace(/\s+/g, ' ');
+    return m.ime;
+  });
   await rpc('izbaci_iz_male_lige', () => null);
   await context.route(`${SUPABASE}/rest/v1/kopije**`, (r) => {
     const polja = (new URL(r.request().url()).searchParams.get('select') ?? '').split(',').map((s) => s.trim());
@@ -417,6 +422,18 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await page.getByRole('tab', { name: 'Friends' }).click();
     await kartica.click();
     await expect(page.getByRole('heading', { name: 'Gym crew' })).toBeVisible();
+    // The owner renames it: the same name can't be saved, a new one shows at once and stays after reopening.
+    await page.getByRole('button', { name: 'Rename league' }).click();
+    const prozor = page.getByRole('dialog', { name: 'Rename league' });
+    await expect(prozor.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await prozor.getByLabel('Name').fill('Morning  crew ');
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-preimenuj.png` });
+    await prozor.getByLabel('Name').press('Enter');
+    await expect(prozor).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Morning crew' })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Morning crew' })).toBeVisible();
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-preimenovana.png` });
     await page.getByRole('button', { name: 'Delete league' }).click();
     await page.getByRole('button', { name: 'Delete league' }).click();
     await expect(page.getByRole('heading', { name: 'League', exact: true })).toBeVisible();
@@ -456,6 +473,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.locator('.stat-tablica tr.ja')).toContainText('Mouse III');
     await novi.getByRole('tab', { name: 'League' }).click();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
+    await expect(novi.getByRole('button', { name: 'Rename league' })).toHaveCount(0);
     await novi.getByRole('button', { name: 'Leave league' }).click();
     await novi.getByRole('button', { name: 'Leave league' }).click();
     await novi.getByRole('tab', { name: 'Friends' }).click();

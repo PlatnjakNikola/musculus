@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 const KOPIJE = readFileSync(new URL('../../supabase/migrations/0001_kopije.sql', import.meta.url), 'utf8');
 const LIGA = readFileSync(new URL('../../supabase/migrations/0002_liga.sql', import.meta.url), 'utf8');
 const OSAM_LIGA = readFileSync(new URL('../../supabase/migrations/0003_osam_liga.sql', import.meta.url), 'utf8');
+const PREIMENUJ = readFileSync(new URL('../../supabase/migrations/0005_preimenuj_ligu.sql', import.meta.url), 'utf8');
 
 const SUPABASE = `
   create role anon nologin;
@@ -75,6 +76,8 @@ beforeEach(async () => {
   await db.exec(LIGA);
   await db.exec(OSAM_LIGA);
   await db.exec(OSAM_LIGA);
+  await db.exec(PREIMENUJ);
+  await db.exec(PREIMENUJ);
   await db.exec(POMICNI_SAT);
   await sada('2026-12-16 12:00');
 });
@@ -284,6 +287,22 @@ describe('league rules', () => {
     const b = await korisnik(2);
     await expect(kao(b, 'select public.stvori_malu_ligu($1)', [' '])).rejects.toThrow(/1 to 40/);
     await expect(kao(b, 'select public.stvori_malu_ligu($1)', ['x'.repeat(41)])).rejects.toThrow(/1 to 40/);
+  });
+
+  it('only the owner renames a league, within the same 1 to 40 characters', async () => {
+    const [vl, prij, stranac] = [await korisnik(1), await korisnik(2), await korisnik(3)];
+    const l = await jedan<{ id: string; kod: string }>(vl, 'select public.stvori_malu_ligu($1) as r', ['Gym bros']);
+    await kao(prij, 'select public.pridruzi_se($1)', [l.kod]);
+    expect(await jedan(vl, 'select public.preimenuj_malu_ligu($1, $2) as r', [l.id, '  Morning   crew '])).toBe('Morning crew');
+    expect((await jedan<{ ime: string }>(prij, 'select public.mala_liga($1) as r', [l.id])).ime).toBe('Morning crew');
+    expect(await jedan(prij, 'select public.pozivnica($1) as r', [l.kod])).toMatchObject({ ime: 'Morning crew' });
+    for (const tko of [prij, stranac]) {
+      await expect(kao(tko, 'select public.preimenuj_malu_ligu($1, $2)', [l.id, 'Mine now'])).rejects.toThrow(/Only the person who made/);
+    }
+    await expect(kao(vl, 'select public.preimenuj_malu_ligu($1, $2)', [l.id, ' '])).rejects.toThrow(/1 to 40/);
+    await expect(kao(vl, 'select public.preimenuj_malu_ligu($1, $2)', [l.id, 'x'.repeat(41)])).rejects.toThrow(/1 to 40/);
+    await expect(kao(null, 'select public.preimenuj_malu_ligu($1, $2)', [l.id, 'x'])).rejects.toThrow(/permission denied/);
+    expect((await jedan<{ ime: string }>(vl, 'select public.mala_liga($1) as r', [l.id])).ime).toBe('Morning crew');
   });
 
   it('anonymous visitors can call nothing, and nobody reaches the tables directly', async () => {

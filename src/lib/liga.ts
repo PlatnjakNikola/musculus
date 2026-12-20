@@ -60,6 +60,7 @@ export const pridruziSe = (kod: string) => poziv<string>('pridruzi_se', { p_kod:
 export const mojeMaleLige = () => poziv<MalaLigaKratko[]>('moje_male_lige');
 export const malaLiga = (id: string) => poziv<MalaLiga | null>('mala_liga', { p_id: id });
 export const napustiMaluLigu = (id: string) => poziv<null>('napusti_malu_ligu', { p_id: id });
+export const preimenujMaluLigu = (id: string, ime: string) => poziv<string>('preimenuj_malu_ligu', { p_id: id, p_ime: ime });
 export const obrisiMaluLigu = (id: string) => poziv<null>('obrisi_malu_ligu', { p_id: id });
 export const izbaciIzMaleLige = (id: string, clan: number) => poziv<null>('izbaci_iz_male_lige', { p_id: id, p_clan: clan });
 
