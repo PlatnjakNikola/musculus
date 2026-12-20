@@ -24,7 +24,7 @@ import { jeSmith, ploceZaKilazu, sipkaZa } from '../lib/ploce';
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
-import { jeSlozena, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, RAMPA, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
+import { jeSlozena, opisRampe, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
@@ -77,6 +77,15 @@ const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc
  */
 const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
+/** What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets. */
+function opisPloca(kg: number, sipka: number): string {
+  if (kg < sipka) return `That's less than the ${br(sipka)} kg bar. Write the total, bar included.`;
+  if (kg === sipka) return `Just the bar: ${br(sipka)} kg.`;
+  const u = ploceZaKilazu(kg, sipka);
+  return `${br(sipka)} kg bar + ${u.poStrani.map((x) => br(x)).join(' + ')} per side`
+    + (Math.abs(u.ukupno - kg) > 1e-9 ? ` (that makes ${br(u.ukupno)} kg, the plates can't make ${br(kg)})` : '');
+}
+
 /** Working sets from the last three finished workouts (other than this one) that had an exercise, newest first. */
 function prosliTreninziVjezbe(treninzi: TreningZapis[], serije: Serija[], vjezbaId: string, ovajId: number | undefined): Serija[][] {
   const r: Serija[][] = [];
@@ -121,6 +130,8 @@ export function Trening() {
   const [uputaProcitana, setUputaProcitana] = useState(false);
   const [uputaZagProcitana, setUputaZagProcitana] = useState(false);
   const [uputaZagKvacica, setUputaZagKvacica] = useState(false);
+  /** Exercises of this workout whose automatic warm-up sets were skipped ("index-exercise"). */
+  const [bezRampe, setBezRampe] = useState<ReadonlySet<string>>(new Set());
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const minute = uMinutama(v);
@@ -160,24 +171,6 @@ export function Trening() {
   /** Working sets from the last three finished workouts that had this exercise, newest first. */
   const prosliTreninzi = useMemo(() => (pv ? prosliTreninziVjezbe(p.treninzi, p.serije, pv.vjezbaId, t?.id) : []), [p.serije, p.treninzi, pv, t?.id]);
 
-  // The first compound lift of the workout, and the warm-up sets that ramp up to today's weight for it
-  // (null when that weight isn't known yet, empty when it's too light to ramp).
-  const preporukaZag = useMemo(() => {
-    if (!t) return null;
-    const j = t.vjezbe.findIndex((x) => { const vj = p.vjezbe.get(x.vjezbaId); return !!vj && jeSlozena(vj); });
-    if (j < 0) return null;
-    const pvj = t.vjezbe[j];
-    const vj = p.vjezbe.get(pvj.vjezbaId)!;
-    const povijest = prosliTreninziVjezbe(p.treninzi, p.serije, pvj.vjezbaId, t.id);
-    const zadnji = (povijest[0] ?? []).filter((s) => !s.drop);
-    const kontekst = {
-      ranije: povijest.slice(1).map((ss) => ss.filter((s) => !s.drop)),
-      danaOdZadnjeg: povijest[0]?.length ? Math.floor((Date.now() - new Date(povijest[0][0].datum).getTime()) / 864e5) : undefined
-    };
-    const posto = pvj.setovi?.[0]?.posto ?? pvj.posto;
-    const kg = posto ? kilazaIzPostotka(posto, p.profil.maksimumi?.[vj.id] ?? null, korak(vj)) ?? undefined : prijedlog(vj, pvj, zadnji, kontekst)?.kg;
-    return { idx: j, vjezba: vj, serije: kg ? zagrijavajuce(kg, korak(vj), sipkaZa(vj, p.profil) ?? korak(vj)) : null };
-  }, [t, p.vjezbe, p.treninzi, p.serije, p.profil]);
   const prosli = prosliTreninzi[0] ?? [];
 
   const prosliNormalne = prosli.filter((s) => !s.drop);
@@ -199,12 +192,21 @@ export function Trening() {
     return unosZa(normalne.at(-1) ?? savjet);
   };
 
-  // Warm-up sets are never added on their own (often the muscles are already warm). Ticking "Warm-up set"
-  // makes one by hand; "Add warm-up sets" works out a ramp from today's working weight, finished one tap at a time.
   const radnaKg = parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
   const sipkaVjezbe = v ? sipkaZa(v, p.profil) : null;
   const najlaksaKg = v ? sipkaVjezbe ?? korak(v) : 0;
-  const zagRedovi = zagPlan;
+  // Every compound lift starts with its warm-up sets, worked out from today's weight (the progression from last time,
+  // or the plan's percentage): 40%, 60% and 80% for 10, 5 and 3 reps, ticked off one at a time. First time with a
+  // barbell lift there's no weight to work from yet, so it's the empty bar for 10. Done ones drop off; Skip removes the rest.
+  // Any other set can be made a warm-up by tapping its number, and "Add warm-up sets" ramps up to a typed weight.
+  const kljucRampe = `${idx}-${pv?.vjezbaId}`;
+  const ciljnaKg = ciljReda(0)?.kg ?? savjet?.kg;
+  const slozena = !!v && jeSlozena(v);
+  const autoRampa: ZagrijavajucaSerija[] = !v || !slozena || normalne.length > 0 || bezRampe.has(kljucRampe) ? []
+    : (ciljnaKg ? zagrijavajuce(ciljnaKg, korak(v), najlaksaKg) : sipkaVjezbe ? [{ kg: sipkaVjezbe, ponavljanja: 10 }] : [])
+      .slice(serijeVjezbe.filter((s) => s.zagrijavanje).length);
+  const zagRedovi = zagPlan.length ? zagPlan : autoRampa;
+  const preskociZagrijavanje = () => { setZagPlan([]); setBezRampe((s) => new Set(s).add(kljucRampe)); };
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
 
   // Moving to another exercise (or swapping it) starts fresh.
@@ -441,7 +443,9 @@ export function Trening() {
     : poslije.idx === idx ? (poslije.drop ? 'Then the drop set, straight away.' : 'Then rest, and the next set.')
     : `Up next: ${oznakaUSuperseriji(poslije.idx) ? `${oznakaUSuperseriji(poslije.idx)} ` : ''}${p.vjezbe.get(t.vjezbe[poslije.idx].vjezbaId)?.naziv}${poslije.odmor ? ', after rest' : ', no rest'}`;
   // What comes after this set, shown small inside the main button so it needs no line of its own.
-  const daljeOpis = uredi ? null : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
+  const daljeOpis = uredi ? null
+    : naZagrijavanju ? (zagRedovi[1] ? `Next warm-up: ${br(zagRedovi[1].kg, 2)} × ${zagRedovi[1].ponavljanja}` : 'Then your first working set')
+      : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
   const podnaslov = daljeOpis ? <span className="gumb-pod" aria-hidden="true">{daljeOpis}</span> : null;
   // Before the very first workout, once: how logging works. Read (Okay or closed), it never comes back.
   const uputaVidljiva = !p.profil.uputaPrvogTreninga && !uputaProcitana && t.vrsta !== 'oporavak' && t.vjezbe.length > 0
@@ -564,19 +568,13 @@ export function Trening() {
             Tap the number of the set you're logging. It turns into <strong>W</strong> and the set is saved as a warm-up: no rating,
             and it doesn't count for rank or sets per muscle. Tap it again and it's a working set.
           </p>
-          {preporukaZag && preporukaZag.serije?.length !== 0 && (
-            <div className="zag-preporuka-kutija">
-              <span className="oznaka">Today, before {preporukaZag.vjezba.naziv}</span>
-              <strong>
-                {preporukaZag.serije
-                  ? preporukaZag.serije.map((z) => `${br(z.kg, 2)} kg × ${z.ponavljanja}`).join(' · ')
-                  : `2 or 3 lighter sets: about ${RAMPA.map(([u]) => `${Math.round(u * 100)}%`).join(', ')} of your working weight`}
-              </strong>
-              <span className="sporedno mali">
-                {preporukaZag.serije ? 'Each as W, then your working sets.' : `For ${RAMPA.map(([, n]) => n).join(', ')} reps, each as W, then your working sets.`} It's on the exercise too.
-              </span>
-            </div>
-          )}
+          <div className="zag-preporuka-kutija">
+            <span className="oznaka">Before every compound lift</span>
+            <strong>3 warm-up sets, ready for you: {opisRampe()}</strong>
+            <span className="sporedno mali">
+              Worked out from last time's weight. Tick each one off, or tap Skip warm-up sets. First time with a barbell lift: the empty bar for 10.
+            </span>
+          </div>
           <label className="potvrda">
             <input type="checkbox" checked={uputaZagKvacica} onChange={(e) => setUputaZagKvacica(e.target.checked)} />
             I've read this
@@ -636,9 +634,9 @@ export function Trening() {
             )}
             {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
             {savjet && !naPostotku && <p className="sporedno">{savjet.poruka}</p>}
-            {preporukaZag && idx === preporukaZag.idx && normalne.length === 0 && zagPlan.length === 0 && !uredi && preporukaZag.serije?.length !== 0 && (
+            {slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi && (
               <span className="zag-preporuka">
-                <span className="zag-oznaka">W</span> Warm up first{preporukaZag.serije ? `: ${preporukaZag.serije.map((z) => `${br(z.kg, 2)} × ${z.ponavljanja}`).join(' · ')}` : ' with 2 or 3 lighter sets'}
+                <span className="zag-oznaka">W</span> First time: one light set to feel it, as a warm-up (tap the set number)
               </span>
             )}
           </section>
@@ -678,7 +676,12 @@ export function Trening() {
 
           <table className="serije">
             <thead>
-              <tr><th style={{ width: 52 }}>Set</th><th>Last time</th><th>Today</th><th style={{ width: 44 }}><span className="sr">Done</span></th></tr>
+              <tr>
+                <th style={{ width: 52 }}>Set</th><th>Last time</th><th>Today</th>
+                <th style={{ width: 44, position: 'relative' }}>
+                  {naZagrijavanju ? <button type="button" className="preskoci-zag" onClick={preskociZagrijavanje}>Skip warm-up sets</button> : <span className="sr">Done</span>}
+                </th>
+              </tr>
             </thead>
             <tbody>
               {serijeVjezbe.filter((s) => s.zagrijavanje).map((s) => (
@@ -697,8 +700,7 @@ export function Trening() {
                   <td className="sporedno">–</td>
                   <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>{br(z.kg, 2)} × {z.ponavljanja}</td>
                   <td style={{ textAlign: 'right' }}>
-                    <button type="button" aria-label={`Done: warm-up ${br(z.kg, 2)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}
-                      style={{ width: 44, height: 44, background: 'none', border: 0, padding: 8 }}><span style={{ display: 'block', width: 28, height: 28, borderRadius: '50%', border: '2px dashed var(--reward)' }} /></button>
+                    <button type="button" className="zag-krug" aria-label={`Done: warm-up ${br(z.kg, 2)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}><span /></button>
                   </td>
                 </tr>
               ))}
@@ -717,7 +719,10 @@ export function Trening() {
             </section>
           )}
 
-          {unosVidljiv && (<>
+          {unosVidljiv && naZagrijavanju && sipkaVjezbe !== null && (
+            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca(zagRedovi[0].kg, sipkaVjezbe)}</span>
+          )}
+          {unosVidljiv && !naZagrijavanju && (<>
           <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Assistance (kg)</span>
@@ -755,20 +760,9 @@ export function Trening() {
           {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
             <span className="sporedno" style={{ fontSize: 14 }}>Write the total: Smith bar plus plates. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
           )}
-          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (() => {
-            // What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets.
-            const sipka = sipkaVjezbe;
-            const kg = (parseBroj(unos.kg) ?? parseBroj(naslov.kg))!;
-            const u = ploceZaKilazu(kg, sipka);
-            return (
-              <span className="sporedno" style={{ fontSize: 14 }}>
-                {kg < sipka ? `That's less than the ${br(sipka)} kg bar. Write the total, bar included.`
-                  : kg === sipka ? `Just the bar: ${br(sipka)} kg.`
-                    : `${br(sipka)} kg bar + ${u.poStrani.map((x) => br(x)).join(' + ')} per side`}
-                {kg > sipka && Math.abs(u.ukupno - kg) > 1e-9 ? ` (that makes ${br(u.ukupno)} kg, the plates can't make ${br(kg)})` : ''}
-              </span>
-            );
-          })()}
+          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (
+            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((parseBroj(unos.kg) ?? parseBroj(naslov.kg))!, sipkaVjezbe)}</span>
+          )}
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
               <span>{pitanjeNapora}</span>
@@ -809,7 +803,7 @@ export function Trening() {
             <button type="button" className="dno-strelica" aria-label="Previous" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={20} /></button>
             {unosVidljiv && naZagrijavanju ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={spremam} onClick={() => odradiZagrijavanje(zagRedovi[0])}>
-                <span>Finish warm-up {br(zagRedovi[0].kg, 2)} × {zagRedovi[0].ponavljanja}</span>{podnaslov}
+                <span>Finish warm-up set</span>{podnaslov}
               </button>
             ) : unosVidljiv ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={!valjano || spremam} onClick={spremi}>
@@ -891,7 +885,7 @@ export function Trening() {
               !v.vlastita && ['How to do it', () => setSheet('kako')],
               ['Swap exercise', () => setSheet('zamijeni')],
               [p.profil.biljeske?.[v.id] ? 'Edit note' : 'Add note', () => setSheet('biljeska')],
-              v.tip === 'kg' && normalne.length === 0 && zagPlan.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg
+              v.tip === 'kg' && normalne.length === 0 && zagRedovi.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg
                 && zagrijavajuce(radnaKg, korak(v), najlaksaKg).length > 0
                 && ['Add warm-up sets', () => { setZagPlan(zagrijavajuce(radnaKg, korak(v), najlaksaKg)); setSheet(null); }],
               ['Add exercise', () => setSheet('dodaj')]

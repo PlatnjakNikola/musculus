@@ -820,3 +820,8 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   .zag-demo-red, .zag-demo-gumb { height: 40px; }
   .potvrda { min-height: 40px; }
 }
+/* Automatic warm-up sets: tick-off circles as tall as a row, and Skip in the table's header line (no extra height). */
+.zag-krug { width: 44px; height: var(--red, 44px); background: none; border: 0; padding: 0; display: inline-grid; place-items: center; }
+.zag-krug span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--reward); }
+.preskoci-zag { position: absolute; right: 0; bottom: 3px; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
+.preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }

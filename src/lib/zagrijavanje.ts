@@ -9,6 +9,12 @@ export interface ZagrijavajucaSerija {
 /** The ramp before the first working set: 10 reps at 40 %, 5 at 60 %, 3 at 80 % of the working weight. */
 export const RAMPA = [[0.4, 10], [0.6, 5], [0.8, 3]] as const;
 
+const i = (dijelovi: string[]) => `${dijelovi.slice(0, -1).join(', ')} and ${dijelovi.at(-1)}`;
+/** The ramp in words: "40%, 60% and 80% of today's working weight, for 10, 5 and 3 reps". */
+export const opisRampe = () => `${i(RAMPA.map(([u]) => `${Math.round(u * 100)}%`))} of today's working weight, for ${i(RAMPA.map(([, n]) => String(n)))} reps`;
+/** The ramp in one short line: "40% × 10 · 60% × 5 · 80% × 3". */
+export const kratkaRampa = () => RAMPA.map(([u, n]) => `${Math.round(u * 100)}% × ${n}`).join(' · ');
+
 /** A compound lift with a weight: the first one of a workout is worth ramping up to. */
 export const jeSlozena = (v: Vjezba) => v.tip === 'kg' && !v.raspon && !v.istezanje && v.misic !== 'kardio'
   && (['potisak', 'vuca', 'noge', 'kuk', 'iznad'] as string[]).includes(v.kategorija);
