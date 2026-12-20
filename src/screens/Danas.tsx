@@ -20,6 +20,7 @@ import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, PlanVjezba, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
+import { KavaDana } from '../components/KavaDana';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
@@ -485,13 +486,14 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak }: {
       <span className="sporedno" style={{ fontSize: 14 }}>
         Muscles grow between workouts, not during them.{naziv && kada ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong> {kada}.</> : null}
       </span>
-      <span className="sporedno" style={{ fontSize: 14 }}>Doing nothing is a fine choice. If you want to move, pick one:</span>
       {gotov && (
         <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, color: 'var(--emerald)', fontWeight: 600, fontSize: 14 }}>
           <Ikona ime="kvacica" velicina={16} />{gotov.danNaziv} done{(gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : ''}
         </Link>
       )}
+      <KavaDana />
       <div className="stup" style={{ gap: 8 }}>
+        <span className="sporedno mali">Feel like moving anyway?</span>
         {opcije.map(([o, ime, opis, ikona]) => (
           <button key={o} type="button" className="opcija-odmora" disabled={krece} onClick={() => setPregled({ oporavak: o })}>
             <span className="opcija-ikona"><Ikona ime={ikona} velicina={18} /></span>

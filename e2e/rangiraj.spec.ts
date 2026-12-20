@@ -847,6 +847,11 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Full body A');
   await page.getByRole('button', { name: 'Save and start' }).click();
   await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
+  // A rest day is coffee day: a cup and the joke of the day, above the optional activities.
+  await expect(page.locator('.kava-dana')).toBeVisible();
+  await expect(page.locator('.kava-naslov')).not.toBeEmpty();
+  await expect(page.getByText(/Doing nothing/)).toHaveCount(0);
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/odmor-kava.png` });
   expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);
   expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain(danas);
   // Training anyway brings the next workout of the week, the one the rest day named.

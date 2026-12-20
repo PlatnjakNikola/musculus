@@ -827,3 +827,14 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .zag-krug span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--reward); }
 .preskoci-zag { position: absolute; right: 0; bottom: 3px; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
 .preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }
+
+/* Rest day: a cup of coffee with rising steam, and the joke of the day. */
+.kava-dana { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, #8B5E3C 16%, var(--chip)); border: 1px solid color-mix(in srgb, #8B5E3C 35%, transparent); }
+.kava-salica { flex: none; color: color-mix(in srgb, var(--text2) 80%, transparent); }
+.kava-naslov { font-size: 17px; }
+.kava-sala { font-size: 14px; line-height: 1.35; color: var(--text2); }
+.kava-para path { animation: kavaPara 2.6s ease-in-out infinite; opacity: 0; }
+.kava-para path:nth-child(2) { animation-delay: .5s; }
+.kava-para path:nth-child(3) { animation-delay: 1s; }
+@keyframes kavaPara { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .kava-para path { animation: none; opacity: .7; } }
