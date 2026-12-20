@@ -202,12 +202,14 @@ export function Trening() {
   const kljucRampe = `${idx}-${pv?.vjezbaId}`;
   const ciljnaKg = ciljReda(0)?.kg ?? savjet?.kg;
   const slozena = !!v && jeSlozena(v);
-  const autoRampa: ZagrijavajucaSerija[] = !v || !slozena || normalne.length > 0 || bezRampe.has(kljucRampe) ? []
+  const autoRampa: ZagrijavajucaSerija[] = !v || !slozena || normalne.length > 0 || bezRampe.has(kljucRampe) || p.profil.zagSerije === false ? []
     : (ciljnaKg ? zagrijavajuce(ciljnaKg, korak(v), najlaksaKg) : sipkaVjezbe ? [{ kg: sipkaVjezbe, ponavljanja: 10 }] : [])
       .slice(serijeVjezbe.filter((s) => s.zagrijavanje).length);
   const zagRedovi = zagPlan.length ? zagPlan : autoRampa;
   const preskociZagrijavanje = () => { setZagPlan([]); setBezRampe((s) => new Set(s).add(kljucRampe)); };
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
+  // While warming up the boxes hold the warm-up set shown, in grey: type to change it, or just finish it as it is.
+  const sivo = naZagrijavanju ? { ...naslov, kg: br(zagRedovi[0].kg, 2), rep: String(zagRedovi[0].ponavljanja) } : naslov;
 
   // Moving to another exercise (or swapping it) starts fresh.
   useEffect(() => {
@@ -388,11 +390,15 @@ export function Trening() {
   }
 
   /** Saves one generated warm-up set as done. */
-  async function odradiZagrijavanje(z: ZagrijavajucaSerija) {
+  /** Saves a warm-up set as done: what was typed in the boxes, or the suggested weight and reps. */
+  async function odradiZagrijavanje(z: ZagrijavajucaSerija, upisano = false) {
     if (!pv || spremam) return;
     setSpremam(true);
-    await spremiSeriju({ treningId: t!.id!, vjezbaId: pv.vjezbaId, redni: Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1, kg: z.kg, ponavljanja: z.ponavljanja, zagrijavanje: true });
+    const kg = (upisano ? parseBroj(unos.kg) : null) ?? z.kg;
+    const ponavljanja = (upisano ? parseBroj(unos.rep) : null) ?? z.ponavljanja;
+    await spremiSeriju({ treningId: t!.id!, vjezbaId: pv.vjezbaId, redni: Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1, kg, ponavljanja, zagrijavanje: true });
     setZagPlan((plan) => plan.filter((x) => x !== z));
+    if (upisano) setUnos(prazanUnos(naslov));
     setSpremam(false);
   }
 
@@ -516,7 +522,7 @@ export function Trening() {
   );
 
   return (
-    <main className="ekran bez-nav trening" style={{ paddingBottom: visinaDna + 12 }}>
+    <main className={`ekran bez-nav trening${naZagrijavanju ? ' na-zagrijavanju' : ''}`} style={{ paddingBottom: visinaDna + 12 }}>
       {istezanjeOtvoreno && (
         <IstezanjeEkran istezanja={istezanja}
           onGotovo={async () => { await azurirajTrening(t.id!, { istezanje: true }); setIstezanjeOtvoreno(false); setSheet('zavrsi'); }}
@@ -572,7 +578,7 @@ export function Trening() {
             <span className="oznaka">Before every compound lift</span>
             <strong>3 warm-up sets, ready for you: {opisRampe()}</strong>
             <span className="sporedno mali">
-              Worked out from last time's weight. Tick each one off, or tap Skip warm-up sets. First time with a barbell lift: the empty bar for 10.
+              Worked out from last time's weight. Type your own weight or reps if you like, or tap Skip warm-up sets. Don't do them? Turn them off in Settings.
             </span>
           </div>
           <label className="potvrda">
@@ -633,7 +639,7 @@ export function Trening() {
               </span>
             )}
             {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
-            {savjet && !naPostotku && <p className="sporedno">{savjet.poruka}</p>}
+            {savjet && !naPostotku && <p className="sporedno savjet-red">{savjet.poruka}</p>}
             {slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi && (
               <span className="zag-preporuka">
                 <span className="zag-oznaka">W</span> First time: one light set to feel it, as a warm-up (tap the set number)
@@ -698,7 +704,9 @@ export function Trening() {
                 <tr key={`zag-${i}`} className={naZagrijavanju && i === 0 ? 'aktivna' : ''}>
                   <td><span className="zag-oznaka">W</span></td>
                   <td className="sporedno">–</td>
-                  <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>{br(z.kg, 2)} × {z.ponavljanja}</td>
+                  <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>
+                    {naZagrijavanju && i === 0 ? `${unos.kg || br(z.kg, 2)} × ${unos.rep || z.ponavljanja}` : `${br(z.kg, 2)} × ${z.ponavljanja}`}
+                  </td>
                   <td style={{ textAlign: 'right' }}>
                     <button type="button" className="zag-krug" aria-label={`Done: warm-up ${br(z.kg, 2)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}><span /></button>
                   </td>
@@ -719,10 +727,7 @@ export function Trening() {
             </section>
           )}
 
-          {unosVidljiv && naZagrijavanju && sipkaVjezbe !== null && (
-            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca(zagRedovi[0].kg, sipkaVjezbe)}</span>
-          )}
-          {unosVidljiv && !naZagrijavanju && (<>
+          {unosVidljiv && (<>
           <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Assistance (kg)</span>
@@ -731,12 +736,12 @@ export function Trening() {
             )}
             {v.tip === 'kg' && (
               <label className="unos"><span>Weight (kg{v.poRuci ? ' each' : sipkaVjezbe !== null || jeSmith(v) ? ', with bar' : ''})</span>
-                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={naslov.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={sivo.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
             {v.tip !== 'vrijeme' && (
               <label className="unos"><span>Reps</span>
-                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={naslov.rep || '0'} onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') spremi(); }} />
+                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={sivo.rep || '0'} onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') { if (naZagrijavanju) void odradiZagrijavanje(zagRedovi[0], true); else spremi(); } }} />
               </label>
             )}
             {v.tip === 'vrijeme' && (
@@ -760,8 +765,8 @@ export function Trening() {
           {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
             <span className="sporedno" style={{ fontSize: 14 }}>Write the total: Smith bar plus plates. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
           )}
-          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? 0) > 0 && (
-            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((parseBroj(unos.kg) ?? parseBroj(naslov.kg))!, sipkaVjezbe)}</span>
+          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(sivo.kg) ?? 0) > 0 && (
+            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((parseBroj(unos.kg) ?? parseBroj(sivo.kg))!, sipkaVjezbe)}</span>
           )}
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
@@ -802,7 +807,7 @@ export function Trening() {
           <div className="dno-red">
             <button type="button" className="dno-strelica" aria-label="Previous" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={20} /></button>
             {unosVidljiv && naZagrijavanju ? (
-              <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={spremam} onClick={() => odradiZagrijavanje(zagRedovi[0])}>
+              <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={spremam} onClick={() => odradiZagrijavanje(zagRedovi[0], true)}>
                 <span>Finish warm-up set</span>{podnaslov}
               </button>
             ) : unosVidljiv ? (
@@ -888,6 +893,7 @@ export function Trening() {
               v.tip === 'kg' && normalne.length === 0 && zagRedovi.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg
                 && zagrijavajuce(radnaKg, korak(v), najlaksaKg).length > 0
                 && ['Add warm-up sets', () => { setZagPlan(zagrijavajuce(radnaKg, korak(v), najlaksaKg)); setSheet(null); }],
+              autoRampa.length > 0 && ['Turn off warm-up sets', () => { void azurirajProfil({ zagSerije: false }); setSheet(null); }],
               ['Add exercise', () => setSheet('dodaj')]
             ].filter(Boolean) as [string, () => void][]).map(([naziv, radnja]) => (
               <li key={naziv}><button type="button" className="popis-red" onClick={radnja}><span style={{ fontWeight: 600 }}>{naziv}</span><Ikona ime="strelica" velicina={18} /></button></li>

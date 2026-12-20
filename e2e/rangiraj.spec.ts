@@ -209,11 +209,17 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
     await expect(page.getByRole('dialog', { name: /warm-up sets$/i }), 'ticked once, never again').toHaveCount(0);
     // Every compound lift starts with its warm-up sets. First time with a barbell lift there's no weight to work from,
-    // so it's the empty bar for 10, with the plates shown and no inputs or rating while warming up.
+    // so it's the empty bar for 10: in grey in the boxes, with the plates, and no rating while warming up.
     await expect(page.getByRole('button', { name: 'Done: warm-up 20 × 10' })).toBeVisible();
+    await expect(kg).toHaveAttribute('placeholder', '20');
+    await expect(rep).toHaveAttribute('placeholder', '10');
     await expect(page.getByText('Just the bar: 20 kg.')).toBeVisible();
-    await expect(kg).toHaveCount(0);
+    await expect(page.getByRole('group', { name: 'How did it feel?' })).toHaveCount(0);
     await expect(page.locator('.dno')).toContainText('Then your first working set');
+    // What's typed replaces the suggestion, in the row and in what's saved.
+    await upisi(kg, '25');
+    await upisi(rep, '8');
+    await expect(page.locator('table.serije tr.aktivna')).toContainText('25 × 8');
     await page.getByRole('button', { name: 'Finish warm-up set' }).click();
     // A warm-up set by hand: tap the number of the set being logged, it shows W; after the set it's a working set again.
     const zagPrekidac = page.getByRole('button', { name: /^Set \d+: warm-up set$/ });
@@ -245,7 +251,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(kg, 'two decimals stay, typed with a comma and shown with a point').toHaveAttribute('placeholder', '61.25');
     await expect(rep).toHaveAttribute('placeholder', '7');
     const serije = (await tablica(page, 'serije')).filter((s) => s.treningId === prviTrening.id);
-    expect.soft(serije.map((s) => [s.redni, s.zagrijavanje, s.kg])).toEqual([[1, true, 20], [2, true, 40], [3, false, 62.5], [4, false, 62.5], [5, false, 61.25]]);
+    expect.soft(serije.map((s) => [s.redni, s.zagrijavanje, s.kg])).toEqual([[1, true, 25], [2, true, 40], [3, false, 62.5], [4, false, 62.5], [5, false, 61.25]]);
     await page.clock.fastForward('03:00');
   });
 
@@ -450,6 +456,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(page.locator('table.serije')).toContainText('62.5 × 8');
     // With last time's weight known, the bench gets its three warm-up sets; Skip takes them away for today.
     await expect(page.getByRole('button', { name: /^Done: warm-up/ })).toHaveCount(3);
+    // Someone who never does them can turn them off from the exercise's menu (or Settings).
+    await page.getByRole('button', { name: 'More for this exercise' }).click();
+    await expect(page.getByRole('button', { name: 'Turn off warm-up sets' })).toBeVisible();
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
     await expect(page.getByRole('button', { name: /^Done: warm-up/ })).toHaveCount(0);
     for (const [k, r] of [['85', '6'], ['85', '5']]) {

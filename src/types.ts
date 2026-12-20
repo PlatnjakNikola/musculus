@@ -95,6 +95,8 @@ export interface Profil {
   uputaPrvogTreninga?: boolean;
   /** The window on warm-up sets (tap the set number for W) was read and ticked; it shows once, to old users too. */
   uputaZagrijavanja?: boolean;
+  /** Warm-up sets added to compound lifts on their own; false turns them off. On unless turned off. */
+  zagSerije?: boolean;
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */

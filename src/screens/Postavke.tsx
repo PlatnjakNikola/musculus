@@ -273,6 +273,13 @@ export function Postavke() {
       <section className="kartica" id="zagrijavanje">
         <h2 style={{ fontSize: 18 }}>Warm-up</h2>
         <span className="sporedno mali">What you do before the first set. The app suggests one; write your own if you warm up differently.</span>
+        <label className="red razmak" style={{ minHeight: 48 }}>
+          <span className="stup" style={{ gap: 0 }}>
+            <span>Warm-up sets before compound lifts</span>
+            <span className="sporedno mali">3 lighter sets ready to tick off: 40%, 60% and 80% of the working weight, for 10, 5 and 3 reps</span>
+          </span>
+          <input type="checkbox" checked={prof.zagSerije !== false} onChange={(e) => azurirajProfil({ zagSerije: e.target.checked ? undefined : false })} style={{ width: 22, height: 22 }} />
+        </label>
         <label className="polje" style={{ marginTop: 6 }}>
           <span>General warm-up</span>
           <input key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}

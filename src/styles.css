@@ -235,6 +235,8 @@ p { margin: 0; text-wrap: pretty; }
   .trening .napor-kutija { padding: 6px 10px 8px; gap: 4px; }
   .trening .napor-kutija .cip { min-height: 34px; }
   .trening .vjezba-glava { gap: 2px; }
+  /* On a small screen the advice for the working sets waits until the warm-up sets are done. */
+  .trening.na-zagrijavanju .savjet-red { display: none; }
   .trening .superserija-koraci button { min-height: 38px; }
   .trening .superserija { padding: 0 4px 4px; }
   .superserija-legenda { font-size: 10px; line-height: 1; }
