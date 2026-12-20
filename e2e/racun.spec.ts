@@ -387,12 +387,19 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await sheet.getByLabel('Name').fill('Niko');
     await sheet.getByRole('checkbox').uncheck();
     await sheet.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByRole('button', { name: /Shown as Niko$/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Shown as Niko,/ })).toBeVisible();
     await expect(page.getByText(/hidden from the standings/)).toBeVisible();
     await page.getByRole('button', { name: 'Show me again' }).click();
     await page.getByRole('dialog').getByRole('checkbox').check();
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText(/hidden from the standings/)).toHaveCount(0);
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-ime.png` });
+    // Settings has a way in too: it opens the same sheet on the League screen.
+    await page.goto('/postavke#racun');
+    await page.getByRole('link', { name: 'Change your name in leagues' }).click();
+    await expect(page.getByRole('dialog', { name: 'How others see you' }).getByLabel('Name')).toHaveValue('Niko');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+    await expect(page).toHaveURL(/\/liga$/);
   });
 
   await test.step('friends: create a league and share its link', async () => {

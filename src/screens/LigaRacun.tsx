@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { DotsObjasnjenje, MojDots } from '../components/LigaDijelovi';
 import { Avatar, GrbLige, Podij, RedLige, redni, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
@@ -49,7 +49,9 @@ const Greska = ({ tekst, onPonovo }: { tekst: string; onPonovo: () => void }) =>
 export default function LigaRacun() {
   const [kartica, setKartica] = useState<'tjedna' | 'prijatelji' | 'dots'>('tjedna');
   const liga = useUcitaj(svjeziRang);
-  const [uredi, setUredi] = useState(false);
+  // Settings links here with #ime to open the name sheet straight away.
+  const [uredi, setUredi] = useState(useLocation().hash === '#ime');
+  const navigate = useNavigate();
   const racun = useRacun();
   const l = liga.podaci;
 
@@ -58,8 +60,9 @@ export default function LigaRacun() {
       <div className="red razmak" style={{ alignItems: 'flex-end' }}>
         <h1>League</h1>
         {l && (
-          <button type="button" className="tekst-gumb mali" onClick={() => setUredi(true)} style={{ color: 'var(--text2)', fontWeight: 500 }}>
-            Shown as <strong style={{ color: 'var(--text)' }}>{l.ime}</strong>
+          <button type="button" className="cip ime-cip" onClick={() => setUredi(true)} aria-label={`Shown as ${l.ime}, change your name`}>
+            <span className="ime-cip-tekst">{l.ime}</span>
+            <Ikona ime="olovka" velicina={15} />
           </button>
         )}
       </div>
@@ -73,7 +76,11 @@ export default function LigaRacun() {
       {kartica === 'tjedna' && <Globalno s={l} greska={liga.greska} onPonovo={liga.osvjezi} onPrikazi={() => setUredi(true)} />}
       {kartica === 'prijatelji' && <Prijatelji />}
       {kartica === 'dots' && <Snaga />}
-      {uredi && l && <UrediIme liga={l} onGotovo={(promijenjeno) => { setUredi(false); if (promijenjeno) liga.osvjezi(); }} />}
+      {uredi && l && <UrediIme liga={l} onGotovo={(promijenjeno) => {
+        setUredi(false);
+        if (location.hash) navigate('/liga', { replace: true });
+        if (promijenjeno) liga.osvjezi();
+      }} />}
     </main>
   );
 }

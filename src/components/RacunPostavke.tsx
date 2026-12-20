@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Ikona } from './Ikona';
 import { mn } from '../lib/format';
 import { obrisiRacun, odjavi, rijesiSukob, spremiSad, useOblak, type OblakMeta, type Sazetak } from '../lib/oblak';
 import { useRacun } from '../lib/racun';
@@ -75,6 +77,7 @@ export function RacunPostavke() {
         <strong>{o.korisnik.ime ?? o.korisnik.email}</strong>
         {o.korisnik.ime && <span className="sporedno mali">{o.korisnik.email}</span>}
       </div>
+      <Link to="/liga#ime" className="gumb"><Ikona ime="olovka" velicina={18} />Change your name in leagues</Link>
       <span className="mali" role="status" style={{ color: o.sinkronizacija === 'greska' ? 'var(--danger)' : 'var(--text2)' }}>{stanje}</span>
       {o.sukob && <Sukob ovdje={o.sukob.ovdje} oblak={o.sukob.oblak} />}
       {o.radi === 'vracanje' && <span className="sporedno mali" role="status">Bringing your workouts back…</span>}
