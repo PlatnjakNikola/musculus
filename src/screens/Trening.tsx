@@ -24,10 +24,11 @@ import { jeSmith, ploceZaKilazu, sipkaZa } from '../lib/ploce';
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
-import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
+import { jeSlozena, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, RAMPA, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
+import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
-import type { Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
+import type { Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
 
 function useSat(): number {
@@ -76,6 +77,17 @@ const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc
  */
 const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
+/** Working sets from the last three finished workouts (other than this one) that had an exercise, newest first. */
+function prosliTreninziVjezbe(treninzi: TreningZapis[], serije: Serija[], vjezbaId: string, ovajId: number | undefined): Serija[][] {
+  const r: Serija[][] = [];
+  for (let i = treninzi.length - 1; i >= 0 && r.length < 3; i--) {
+    if (treninzi[i].id === ovajId) continue;
+    const s = serije.filter((x) => x.treningId === treninzi[i].id && x.vjezbaId === vjezbaId && !x.zagrijavanje);
+    if (s.length) r.push(s.sort((a, b) => a.id! - b.id!));
+  }
+  return r;
+}
+
 export function Trening() {
   const { p, pr } = useStanje();
   const navigate = useNavigate();
@@ -107,6 +119,8 @@ export function Trening() {
   const istezanja = useMemo(() => istezanjaZa(ove, p.vjezbe, p.profil.problemi ?? []), [ove, p.vjezbe, p.profil.problemi]);
   const [istezanjeOtvoreno, setIstezanjeOtvoreno] = useState(false);
   const [uputaProcitana, setUputaProcitana] = useState(false);
+  const [uputaZagProcitana, setUputaZagProcitana] = useState(false);
+  const [uputaZagKvacica, setUputaZagKvacica] = useState(false);
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const minute = uMinutama(v);
@@ -144,16 +158,26 @@ export function Trening() {
   };
 
   /** Working sets from the last three finished workouts that had this exercise, newest first. */
-  const prosliTreninzi = useMemo(() => {
-    const r: Serija[][] = [];
-    if (!pv) return r;
-    for (let i = p.treninzi.length - 1; i >= 0 && r.length < 3; i--) {
-      if (p.treninzi[i].id === t?.id) continue;
-      const s = p.serije.filter((x) => x.treningId === p.treninzi[i].id && x.vjezbaId === pv.vjezbaId && !x.zagrijavanje);
-      if (s.length) r.push(s.sort((a, b) => a.id! - b.id!));
-    }
-    return r;
-  }, [p.serije, p.treninzi, pv, t?.id]);
+  const prosliTreninzi = useMemo(() => (pv ? prosliTreninziVjezbe(p.treninzi, p.serije, pv.vjezbaId, t?.id) : []), [p.serije, p.treninzi, pv, t?.id]);
+
+  // The first compound lift of the workout, and the warm-up sets that ramp up to today's weight for it
+  // (null when that weight isn't known yet, empty when it's too light to ramp).
+  const preporukaZag = useMemo(() => {
+    if (!t) return null;
+    const j = t.vjezbe.findIndex((x) => { const vj = p.vjezbe.get(x.vjezbaId); return !!vj && jeSlozena(vj); });
+    if (j < 0) return null;
+    const pvj = t.vjezbe[j];
+    const vj = p.vjezbe.get(pvj.vjezbaId)!;
+    const povijest = prosliTreninziVjezbe(p.treninzi, p.serije, pvj.vjezbaId, t.id);
+    const zadnji = (povijest[0] ?? []).filter((s) => !s.drop);
+    const kontekst = {
+      ranije: povijest.slice(1).map((ss) => ss.filter((s) => !s.drop)),
+      danaOdZadnjeg: povijest[0]?.length ? Math.floor((Date.now() - new Date(povijest[0][0].datum).getTime()) / 864e5) : undefined
+    };
+    const posto = pvj.setovi?.[0]?.posto ?? pvj.posto;
+    const kg = posto ? kilazaIzPostotka(posto, p.profil.maksimumi?.[vj.id] ?? null, korak(vj)) ?? undefined : prijedlog(vj, pvj, zadnji, kontekst)?.kg;
+    return { idx: j, vjezba: vj, serije: kg ? zagrijavajuce(kg, korak(vj), sipkaZa(vj, p.profil) ?? korak(vj)) : null };
+  }, [t, p.vjezbe, p.treninzi, p.serije, p.profil]);
   const prosli = prosliTreninzi[0] ?? [];
 
   const prosliNormalne = prosli.filter((s) => !s.drop);
@@ -427,6 +451,15 @@ export function Trening() {
     setUputaProcitana(true);
     void azurirajProfil({ uputaPrvogTreninga: true });
   }
+  // Once for everyone, old users too, before the first set of a workout: how a warm-up set is marked, with today's
+  // ramp for the first compound lift. Closed only by ticking that it was read.
+  const uputaZagVidljiva = !p.profil.uputaZagrijavanja && !uputaZagProcitana && !uputaVidljiva && t.vrsta !== 'oporavak' && !sheet
+    && t.vjezbe.some((x) => { const vj = p.vjezbe.get(x.vjezbaId); return !!vj && vj.tip !== 'vrijeme'; })
+    && ove.every((s) => s.zagrijavanje) && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme) && !istezanjeOtvoreno;
+  function procitajUputuZag() {
+    setUputaZagProcitana(true);
+    void azurirajProfil({ uputaZagrijavanja: true });
+  }
   // Warm-up and mobility come first, on their own screen, until done or skipped; never once a set is logged.
   const pripremaEkran = !t.zagrijavanje && !t.zglobovi && !t.bezPripreme && ove.length === 0;
   const zagrijavanjeOpis = p.profil.zagrijavanje || PREDLOZENO_ZAGRIJAVANJE;
@@ -518,10 +551,37 @@ export function Trening() {
           <ol className="uputa-popis">
             <li>Pick a weight you can lift with clean form for the reps shown, and type it in.</li>
             <li>After each set, tap how it felt, then <strong>Finish set</strong>. The rest timer starts by itself.</li>
-            <li>A warm-up set? Tap the set's number so it shows <strong>W</strong>. Warm-ups don't count.</li>
             <li>From the next workout on, the app fills in the weights and raises them when you're ready.</li>
           </ol>
           <button type="button" className="gumb glavni" onClick={procitajUputu}>Okay</button>
+        </Sheet>
+      )}
+
+      {uputaZagVidljiva && (
+        <Sheet naslov={p.treninzi.some((x) => x.zavrseno && x.vrsta !== 'oporavak') ? 'New: warm-up sets' : 'Warm-up sets'} onZatvori={() => {}} obavezno>
+          <ZagDemo />
+          <p className="uputa-tekst">
+            Tap the number of the set you're logging. It turns into <strong>W</strong> and the set is saved as a warm-up: no rating,
+            and it doesn't count for rank or sets per muscle. Tap it again and it's a working set.
+          </p>
+          {preporukaZag && preporukaZag.serije?.length !== 0 && (
+            <div className="zag-preporuka-kutija">
+              <span className="oznaka">Today, before {preporukaZag.vjezba.naziv}</span>
+              <strong>
+                {preporukaZag.serije
+                  ? preporukaZag.serije.map((z) => `${br(z.kg, 2)} kg × ${z.ponavljanja}`).join(' · ')
+                  : `2 or 3 lighter sets: about ${RAMPA.map(([u]) => `${Math.round(u * 100)}%`).join(', ')} of your working weight`}
+              </strong>
+              <span className="sporedno mali">
+                {preporukaZag.serije ? 'Each as W, then your working sets.' : `For ${RAMPA.map(([, n]) => n).join(', ')} reps, each as W, then your working sets.`} It's on the exercise too.
+              </span>
+            </div>
+          )}
+          <label className="potvrda">
+            <input type="checkbox" checked={uputaZagKvacica} onChange={(e) => setUputaZagKvacica(e.target.checked)} />
+            I've read this
+          </label>
+          <button type="button" className="gumb glavni" disabled={!uputaZagKvacica} onClick={procitajUputuZag}>Start the workout</button>
         </Sheet>
       )}
 
@@ -576,6 +636,11 @@ export function Trening() {
             )}
             {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
             {savjet && !naPostotku && <p className="sporedno">{savjet.poruka}</p>}
+            {preporukaZag && idx === preporukaZag.idx && normalne.length === 0 && zagPlan.length === 0 && !uredi && preporukaZag.serije?.length !== 0 && (
+              <span className="zag-preporuka">
+                <span className="zag-oznaka">W</span> Warm up first{preporukaZag.serije ? `: ${preporukaZag.serije.map((z) => `${br(z.kg, 2)} × ${z.ponavljanja}`).join(' · ')}` : ' with 2 or 3 lighter sets'}
+              </span>
+            )}
           </section>
 
           {naPostotku && (

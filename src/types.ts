@@ -93,6 +93,8 @@ export interface Profil {
   kreirano: string;
   /** The how-to before the first workout was read, so it never shows again. */
   uputaPrvogTreninga?: boolean;
+  /** The window on warm-up sets (tap the set number for W) was read and ticked; it shows once, to old users too. */
+  uputaZagrijavanja?: boolean;
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */

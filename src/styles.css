@@ -233,6 +233,8 @@ p { margin: 0; text-wrap: pretty; }
   .vjezba-glava { gap: 4px; }
   .vjezba-glava p, .vjezba-glava > span, .trening .vjezba-meta { font-size: 13px; }
   .trening .napor-kutija { padding: 6px 10px 8px; gap: 4px; }
+  .trening .napor-kutija .cip { min-height: 34px; }
+  .trening .vjezba-glava { gap: 2px; }
   .trening .superserija-koraci button { min-height: 38px; }
   .trening .superserija { padding: 0 4px 4px; }
   .superserija-legenda { font-size: 10px; line-height: 1; }
@@ -769,3 +771,52 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .or-krug { opacity: 0; }
 .or-ime { animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.3s both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
 @keyframes orIme { 0% { letter-spacing: .3em; transform: scale(1.25); opacity: 0; } 100% { letter-spacing: normal; transform: none; opacity: 1; } }
+
+/* ---------- Warm-up sets: the one-time window with its looping picture, and the ramp under the first compound lift ---------- */
+.zag-preporuka { font-size: 14px; color: var(--text2); }
+.zag-preporuka .zag-oznaka { margin-right: 4px; }
+.uputa-tekst { margin: 0; font-size: 15px; line-height: 1.45; }
+.zag-preporuka-kutija { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--reward) 45%, transparent); background: var(--reward-soft); }
+.zag-preporuka-kutija strong { font-size: 16px; font-variant-numeric: tabular-nums; }
+.potvrda { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; font-weight: 600; cursor: pointer; }
+.potvrda input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--primary); }
+
+.zag-demo { --zd: 4.2s; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; border-radius: 16px; background: var(--chip); }
+.zag-demo-glava, .zag-demo-red { display: grid; grid-template-columns: 48px 1fr 1fr 28px; align-items: center; padding: 0 8px; }
+.zag-demo-glava { font-size: 11px; color: var(--text2); }
+.zag-demo-red { height: 46px; border-radius: 10px; background: var(--primary-soft); font-variant-numeric: tabular-nums; }
+.zag-demo-prosli { font-size: 14px; color: var(--text2); text-decoration: underline dotted; text-underline-offset: 3px; }
+.zag-demo-danas { font-weight: 600; color: var(--primary); }
+.zag-demo-krug { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); justify-self: end; }
+.zag-demo-broj { position: relative; display: grid; place-items: center; width: 32px; height: 28px; border-radius: 8px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); color: var(--text); font-weight: 700; animation: zdBroj var(--zd) infinite; }
+.zag-demo-broj > .zd-a, .zag-demo-broj > .zd-b, .zag-demo-gumb > span { grid-area: 1 / 1; }
+.zag-demo .zd-a { animation: zdA var(--zd) infinite; }
+.zag-demo .zd-b { opacity: 0; animation: zdB var(--zd) infinite; }
+.zag-demo-gumb { display: grid; place-items: center; height: 46px; margin-top: 6px; border-radius: 14px; background: var(--cta); color: var(--on-cta); font-weight: 700; }
+.zag-demo-prst { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255, 255, 255, .5); box-shadow: 0 0 0 6px rgba(255, 255, 255, .15); opacity: 0; pointer-events: none; animation: zdPrst var(--zd) infinite; }
+@keyframes zdA { 0%, 33% { opacity: 1; } 37%, 86% { opacity: 0; } 91%, 100% { opacity: 1; } }
+@keyframes zdB { 0%, 33% { opacity: 0; } 37%, 86% { opacity: 1; } 91%, 100% { opacity: 0; } }
+@keyframes zdBroj {
+  0%, 34% { border-style: dashed; border-color: color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); }
+  36%, 87% { border-style: solid; border-color: var(--reward); background: var(--reward-soft); color: var(--reward); }
+  90%, 100% { border-style: dashed; border-color: color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); }
+}
+@keyframes zdPrst {
+  0%, 16% { opacity: 0; transform: translate(22px, 26px) scale(1.15); }
+  26% { opacity: 1; transform: translate(0, 0) scale(1); }
+  32% { opacity: 1; transform: scale(.78); }
+  42%, 100% { opacity: 0; transform: scale(1.35); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zag-demo *, .zag-demo-broj { animation: none !important; }
+  .zag-demo .zd-a { opacity: 0; }
+  .zag-demo .zd-b { opacity: 1; }
+  .zag-demo-broj { border-style: solid; border-color: var(--reward); background: var(--reward-soft); color: var(--reward); }
+  .zag-demo-prst { display: none; }
+}
+@media (max-height: 700px) {
+  .uputa-tekst { font-size: 14px; line-height: 1.4; }
+  .zag-demo { padding: 10px 10px 12px; }
+  .zag-demo-red, .zag-demo-gumb { height: 40px; }
+  .potvrda { min-height: 40px; }
+}

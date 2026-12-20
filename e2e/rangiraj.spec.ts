@@ -58,6 +58,14 @@ test.beforeEach(async ({ context }) => {
 });
 
 /** The setup step that asks how sets are rated: nothing is picked for you. */
+/** The one-time window on warm-up sets: it closes only by ticking that it was read. */
+async function uputaZagrijavanja(page: Page) {
+  const d = page.getByRole('dialog', { name: /warm-up sets$/i });
+  await d.getByRole('checkbox', { name: "I've read this" }).check();
+  await d.getByRole('button', { name: 'Start the workout' }).click();
+  await expect(d).toHaveCount(0);
+}
+
 async function ocjenjivanje(page: Page, naziv = 'By feel') {
   await expect(page.getByRole('heading', { name: 'How do you want to rate your sets?' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -142,7 +150,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(page.getByText('Home core')).toBeVisible();
   });
 
-  await test.step('discarding a workout takes a two-second hold', async () => {
+  await test.step('discarding a workout takes a one-second hold', async () => {
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
@@ -152,6 +160,15 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await uputa.getByRole('button', { name: 'Okay' }).click();
     await expect(uputa).toHaveCount(0);
     await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaPrvogTreninga).toBe(true);
+    // Then, once for everyone: how a warm-up set is marked, with today's ramp for the first compound lift.
+    const zagUputa = page.getByRole('dialog', { name: 'Warm-up sets' });
+    await expect(zagUputa).toContainText('Today, before Bench Press (Barbell)');
+    await expect(zagUputa.getByRole('button', { name: 'Close' })).toHaveCount(0);
+    await expect(zagUputa.getByRole('button', { name: 'Start the workout' })).toBeDisabled();
+    await page.keyboard.press('Escape');
+    await expect(zagUputa, 'only the tick closes it').toBeVisible();
+    await uputaZagrijavanja(page);
+    await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaZagrijavanja).toBe(true);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     const odbaci = page.getByRole('button', { name: 'Hold to discard workout' });
     // A tap, or letting go early, does nothing.
@@ -189,6 +206,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await priprema.getByRole('button', { name: 'Done, start the workout' }).click();
     await expect(priprema).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: /warm-up sets$/i }), 'ticked once, never again').toHaveCount(0);
+    // The first compound lift says to warm up first, until its first working set.
+    await expect(page.locator('.zag-preporuka')).toContainText('Warm up first with 2 or 3 lighter sets');
     // A warm-up set by hand: tap the number of the set being logged, it shows W; after the set it's a working set again.
     const zagPrekidac = page.getByRole('button', { name: /^Set \d+: warm-up set$/ });
     await expect(zagPrekidac).toHaveText('1');
@@ -514,6 +534,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
+  await uputaZagrijavanja(page);
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
   // Sets change during the workout, for today only: one more, then two fewer.
@@ -624,6 +645,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up' }).click();
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
+  await uputaZagrijavanja(page);
   await expect(page.locator('h1').first()).toHaveText('Overhead Press (Barbell)');
 
   // No history yet: the 1RM is asked for, then every set gets its weight. Week 1 opens at 58.5%.
