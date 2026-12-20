@@ -873,7 +873,8 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   // Never is one enough: every tap is another, it plays again, and the week counts them.
   await page.getByRole('button', { name: 'Coffee day: 1 so far today, have another' }).click();
   await expect(page.locator('.kava-naslov')).toHaveText('Coffee number two');
-  await expect(page.getByLabel(/: coffee day, 2 coffees$/)).toContainText('×2');
+  await expect(page.getByLabel(/: coffee day$/)).toHaveCount(1);
+  await expect(page.getByLabel(/: coffee day$/), 'just the cup, no count').not.toContainText('2');
   expect((await tablica(page, 'profil'))[0].kavaDani).toHaveLength(2);
   if (process.env.SNIMKE) await page.locator('section.kartica', { hasText: 'This week' }).screenshot({ path: `${process.env.SNIMKE}/kava-tjedan.png` });
   expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);

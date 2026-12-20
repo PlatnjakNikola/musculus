@@ -20,7 +20,7 @@ import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, PlanVjezba, Trening } from '../types';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
-import { IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
+import { brojKave, IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
 import { RangKratko } from '../components/RangLige';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
@@ -185,7 +185,7 @@ export function Danas() {
         </section>
       ) : danOdmora ? (
         <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }}
-          kava={kavaDanas} onKava={popijKavu} />
+          kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
@@ -289,16 +289,14 @@ export function Danas() {
             // With fixed days: training days are ringed, rest days stay plain.
             const trening = imaRaspored(prof) && prof.daniTreninga!.includes(i);
             const odmorDan = imaRaspored(prof) && !trening;
-            const brojKava = gotov || oporavak ? 0 : kave.get(kljucDana(dodajDane(pocetakTjedna(danas), i))) ?? 0;
-            const kava = brojKava > 0;
+            const kava = !gotov && !oporavak && (kave.get(kljucDana(dodajDane(pocetakTjedna(danas), i))) ?? 0) > 0;
             return (
               <div key={d} className="stup" style={{ alignItems: 'center', gap: 6, color: i === danasIdx ? 'var(--text)' : undefined, fontWeight: i === danasIdx ? 600 : 400 }}
-                aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : kava ? (brojKava > 1 ? `coffee day, ${brojKava} coffees` : 'coffee day') : trening ? 'training day' : odmorDan ? 'rest day' : ''}`}>
+                aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : kava ? 'coffee day' : trening ? 'training day' : odmorDan ? 'rest day' : ''}`}>
                 <span className={`dan-kruzic${gotov ? ' gotov' : oporavak ? ' oporavak' : ''}${kava ? ' kava' : ''}${kava && kavaNova && i === danasIdx ? ' kava-nova' : ''}${!gotov && !kava && trening ? ' dk-plan' : ''}${!gotov && !kava && odmorDan ? ' dk-odmor' : ''}${i === danasIdx ? ' danas' : ''}`}>
                   {gotov && <Ikona ime="kvacica" velicina={16} debljina={2.4} />}
                   {oporavak && <Ikona ime="kvacica" velicina={14} debljina={2.2} />}
                   {kava && <IkonaKave velicina={16} />}
-                  {brojKava > 1 && <span key={brojKava} className="kava-broj">×{brojKava}</span>}
                 </span>
                 {d}
               </div>

@@ -28,13 +28,17 @@ export function natpisKave(n: number): [string, string] {
   if (n === 2) return ['Coffee number two', 'You can now hear colours. Still counts as rest.'];
   if (n === 3) return ['Third coffee', 'You could deadlift the sofa right now. Please don\'t.'];
   if (n === 4) return ['Four coffees', 'Your heart is doing the cardio so you don\'t have to.'];
+  if (n >= 10) return ['Ten coffees', 'Counter reset before you start vibrating. Next one is number one again.'];
   return [`Coffee number ${n}`, 'At this point it\'s a pre-workout. On a rest day.'];
 }
 
+/** Coffees are counted 1 to 10, then the count starts over (the day stays a coffee day). */
+export const brojKave = (ukupno: number) => (ukupno <= 0 ? 0 : ((ukupno - 1) % 10) + 1);
+
 /**
  * The rest day's cup of coffee, with the joke of the day. Every tap is another coffee: the cup is lifted for a sip
- * ("slurp"), then the caffeine hits: it shakes, sparks fly and a bolt flashes. The more coffees today, the harder it
- * shakes, and from the third on it never quite stops trembling.
+ * ("slurp"), then the caffeine hits: it shakes and sparks fly. The more coffees today, the harder it shakes, and from
+ * the third on it never quite stops trembling; after the tenth the count starts over.
  */
 export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void }) {
   const [naslov, sala] = salaDana();
@@ -61,7 +65,6 @@ export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void 
           <path d="M43 18c-3-3 3-6 0-10" />
           <path d="M52 18c-3-3 3-6 0-10" />
         </g>
-        <path className="kava-munja" d="M47 0 L38 13 H45 L40 24 L53 9 H46 L51 0 Z" fill="#F2C14E" />
         <g className="kava-iskre" stroke="#F2C14E" strokeWidth="2.4" strokeLinecap="round">
           <path d="M16 22 l-7-4" /><path d="M14 36 l-8 0" /><path d="M20 12 l-5-6" />
           <path d="M70 18 l7-5" /><path d="M74 32 l8 0" /><path d="M66 8 l4-7" />

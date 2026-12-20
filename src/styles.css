@@ -841,12 +841,11 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .kava-para path:nth-child(3) { animation-delay: 1s; }
 @keyframes kavaPara { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }
 .kava-cup { transform-box: view-box; transform-origin: 43px 55px; }
-.kava-munja, .kava-iskre, .kava-slurp { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.kava-iskre, .kava-slurp { opacity: 0; transform-box: fill-box; transform-origin: center; }
 /* One coffee: lifted for a sip, then the caffeine kicks in (harder with every coffee: --jak). */
 .kd-pije .kava-cup { animation: kavaGutljaj .85s cubic-bezier(.4, 0, .3, 1), kavaTrese .09s .85s linear 9; }
 .kd-pije .kava-slurp { animation: kavaSlurp .9s .15s ease-out; }
 .kd-pije .kava-para { animation: kavaParaGore .5s .85s ease-out; }
-.kd-pije .kava-munja { animation: kavaMunja .7s .9s ease-out; }
 .kd-pije .kava-iskre { animation: kavaIskre .55s .9s ease-out; }
 .kd-pije { animation: kavaSjaj 1s .85s ease-out; }
 .kd-hiper:not(.kd-pije) .kava-cup { animation: kavaTrese .12s linear infinite; --jak: .5; }
@@ -854,17 +853,15 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 @keyframes kavaTrese { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(calc(var(--jak) * 1.6px), calc(var(--jak) * -1px)) rotate(calc(var(--jak) * 2deg)); } 75% { transform: translate(calc(var(--jak) * -1.6px), calc(var(--jak) * 1px)) rotate(calc(var(--jak) * -2deg)); } }
 @keyframes kavaSlurp { 0% { opacity: 0; transform: translate(0, 4px) scale(.8); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -10px) scale(1.1); } }
 @keyframes kavaParaGore { 0% { transform: translateY(0) scaleY(1); } 100% { transform: translateY(-10px) scaleY(1.5); opacity: 0; } }
-@keyframes kavaMunja { 0% { opacity: 0; transform: scale(.3) rotate(-10deg); } 25% { opacity: 1; transform: scale(1.25) rotate(4deg); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05) translateY(-4px); } }
 @keyframes kavaIskre { 0% { opacity: 0; transform: scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(1.35); } }
 @keyframes kavaSjaj { 0% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0); } 20% { box-shadow: 0 0 0 4px rgba(242, 193, 78, .35); } 100% { box-shadow: 0 0 0 14px rgba(242, 193, 78, 0); } }
 .dan-kruzic.kava { position: relative; background: #6F4E37; color: #F3E6D3; }
 .dan-kruzic.kava.danas { border-color: #6F4E37; }
 .dan-kruzic.kava-nova svg { animation: kavaPop .5s cubic-bezier(.3, 1.6, .5, 1); }
-.kava-broj { position: absolute; top: -6px; right: -9px; min-width: 18px; height: 16px; padding: 0 4px; border-radius: 8px; background: #F2C14E; color: #2B1D12; font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; animation: kavaPop .4s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes kavaPop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .kava-para path { animation: none; opacity: .7; }
-  .kd-pije, .kd-pije .kava-cup, .kd-pije .kava-slurp, .kd-pije .kava-para, .kd-pije .kava-munja, .kd-pije .kava-iskre, .kd-hiper .kava-cup, .dan-kruzic.kava-nova svg, .kava-broj { animation: none !important; }
+  .kd-pije, .kd-pije .kava-cup, .kd-pije .kava-slurp, .kd-pije .kava-para, .kd-pije .kava-iskre, .kd-hiper .kava-cup, .dan-kruzic.kava-nova svg { animation: none !important; }
 }
 
 /* ---------- The league ladder: division, bar, boss, standings ---------- */
