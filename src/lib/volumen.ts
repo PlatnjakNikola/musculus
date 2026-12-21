@@ -28,11 +28,11 @@ export function preporukaSerija(m: Misic): [number, number] {
 }
 
 /** Working sets per muscle since a date: the main muscle counts 1, a secondary one 0.5. Warm-ups don't count. */
-export function serijePoMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od: Date): Partial<Record<Misic, number>> {
+export function serijePoMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od: Date, doo?: Date): Partial<Record<Misic, number>> {
   const r: Partial<Record<Misic, number>> = {};
   const dodaj = (m: Misic, n: number) => { r[m] = (r[m] ?? 0) + n; };
   for (const s of serije) {
-    if (s.zagrijavanje || new Date(s.datum) < od) continue;
+    if (s.zagrijavanje || !uRazdoblju(s.datum, od, doo)) continue;
     const v = vjezbe.get(s.vjezbaId);
     if (!v || v.istezanje) continue;
     const glavni = misicVjezbe(v);
@@ -42,11 +42,17 @@ export function serijePoMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od
   return r;
 }
 
-/** What gave a muscle its sets since a date: each exercise, its sets and whether the muscle was the main one. */
-export function doprinosiMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od: Date, m: Misic): { vjezba: Vjezba; serije: number; glavni: boolean }[] {
+/** A set's date from `od` up to, but not including, `doo` (open-ended without it). */
+const uRazdoblju = (datum: string, od: Date, doo?: Date) => {
+  const d = new Date(datum);
+  return d >= od && (!doo || d < doo);
+};
+
+/** What gave a muscle its sets in a period: each exercise, its sets and whether the muscle was the main one. */
+export function doprinosiMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od: Date, m: Misic, doo?: Date): { vjezba: Vjezba; serije: number; glavni: boolean }[] {
   const r = new Map<string, { vjezba: Vjezba; serije: number; glavni: boolean }>();
   for (const s of serije) {
-    if (s.zagrijavanje || new Date(s.datum) < od) continue;
+    if (s.zagrijavanje || !uRazdoblju(s.datum, od, doo)) continue;
     const v = vjezbe.get(s.vjezbaId);
     if (!v || v.istezanje) continue;
     const glavni = misicVjezbe(v) === m;

@@ -775,7 +775,14 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(page.getByRole('img', { name: /Front delts: Rookie I,/ }).first()).toBeVisible();
   await expect(page.getByRole('img', { name: /Biceps: no result yet/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Sets per muscle' }).click();
+  // The sets map counts this week, from Monday; last week had nothing yet.
+  await expect(page.getByRole('button', { name: 'This week', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('img', { name: /Front delts: 1 set,/ }).first()).toBeVisible();
+  await expect(page.getByText('The week starts again every Monday.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Last week', exact: true }).click();
+  await expect(page.getByText('No working sets last week.')).toBeVisible();
+  await page.getByRole('button', { name: 'Month', exact: true }).click();
+  await expect(page.getByRole('img', { name: /Front delts: / }).first()).toBeVisible();
   expect(greske, 'console without errors').toEqual([]);
 });
 

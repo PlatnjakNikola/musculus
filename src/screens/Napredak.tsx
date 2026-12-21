@@ -18,7 +18,7 @@ import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
 import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
-import { formatDatum } from '../lib/vrijeme';
+import { dodajDane, formatDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
 
 /** The muscles tab: a rank for every muscle, or the sets each one got. */
@@ -80,22 +80,34 @@ function RangoviMisica() {
   );
 }
 
-/** Working sets per muscle over the last 7 days, on a body map and as bars against the weekly target. */
+const RAZDOBLJA = { ovaj: 'This week', prosli: 'Last week', mjesec: 'Month' } as const;
+type Razdoblje = keyof typeof RAZDOBLJA;
+const U_RAZDOBLJU: Record<Razdoblje, string> = { ovaj: 'this week', prosli: 'last week', mjesec: 'in the last 30 days' };
+
+/** Working sets per muscle this week (from Monday), last week or the last 30 days, on a body map and as bars. */
 function SerijeMisica() {
   const { p } = useStanje();
-  const [dana, setDana] = useState(7);
+  const [razdoblje, setRazdoblje] = useState<Razdoblje>('ovaj');
   const [odabran, setOdabran] = useState<Misic | null>(null);
-  const od = useMemo(() => new Date(Date.now() - dana * 864e5), [dana]);
-  const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, od), [p, od]);
-  const doprinosi = useMemo(() => (odabran ? doprinosiMisicu(serijeGotovih(p), p.vjezbe, od, odabran) : []), [p, od, odabran]);
+  // A week starts again on Monday; 30 days stays a rolling window, shown as a weekly average.
+  const { od, doo, dana } = useMemo(() => {
+    const ponedjeljak = pocetakTjedna(new Date());
+    if (razdoblje === 'ovaj') return { od: ponedjeljak, doo: undefined, dana: 7 };
+    if (razdoblje === 'prosli') return { od: dodajDane(ponedjeljak, -7), doo: ponedjeljak, dana: 7 };
+    return { od: new Date(Date.now() - 30 * 864e5), doo: undefined, dana: 30 };
+  }, [razdoblje]);
+  const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, od, doo), [p, od, doo]);
+  const doprinosi = useMemo(() => (odabran ? doprinosiMisicu(serijeGotovih(p), p.vjezbe, od, odabran, doo) : []), [p, od, doo, odabran]);
   const ukupno = Object.values(vrijednosti).reduce((a, b) => a + (b ?? 0), 0);
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
         <div className="red razmak" style={{ flexWrap: 'wrap', gap: 8 }}>
           <h2 style={{ fontSize: 18 }}>Sets per muscle</h2>
-          <div className="cipovi" role="group" aria-label="Period" style={{ flexWrap: 'nowrap' }}>
-            {[7, 30].map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{d} days</button>)}
+          <div className="cipovi cipovi-uski" role="group" aria-label="Period" style={{ flexWrap: 'nowrap' }}>
+            {(Object.keys(RAZDOBLJA) as Razdoblje[]).map((r) => (
+              <button key={r} type="button" className="cip" aria-pressed={razdoblje === r} onClick={() => setRazdoblje(r)}>{RAZDOBLJA[r]}</button>
+            ))}
           </div>
         </div>
         <TijeloKarta {...kartaVolumena(dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana])))}
@@ -107,7 +119,7 @@ function SerijeMisica() {
               <span className="sporedno mali tablicni">{br(Math.round((vrijednosti[odabran] ?? 0) * 2) / 2)} sets · target {preporukaSerija(odabran).join('–')}/week</span>
             </div>
             {doprinosi.length === 0
-              ? <span className="sporedno mali">Nothing for this muscle in the last {dana} days.</span>
+              ? <span className="sporedno mali">Nothing for this muscle {U_RAZDOBLJU[razdoblje]}.</span>
               : doprinosi.slice(0, 6).map((d) => (
                 <div key={d.vjezba.id} className="red razmak" style={{ fontSize: 14 }}>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.vjezba.naziv}</span>
@@ -117,7 +129,8 @@ function SerijeMisica() {
           </div>
         ) : (
           <span className="sporedno mali">
-            {ukupno ? `Tap a muscle to see what worked it. The main muscle counts 1 set, a helping muscle half.${dana === 30 ? ' Colours show the weekly average.' : ''}` : 'No working sets in this period yet.'}
+            {ukupno ? `Tap a muscle to see what worked it. The main muscle counts 1 set, a helping muscle half.${dana === 30 ? ' Month is the last 30 days; colours show the weekly average.' : ''}` : razdoblje === 'ovaj' ? 'No working sets this week yet.' : `No working sets ${U_RAZDOBLJU[razdoblje]}.`}
+            {razdoblje === 'ovaj' && ' The week starts again every Monday.'}
           </span>
         )}
       </section>
@@ -127,15 +140,15 @@ function SerijeMisica() {
           {g.misici.map(([m, naziv]) => {
             const n = vrijednosti[m] ?? 0;
             const tjedno = (n * 7) / dana;
-            const [od, doo] = preporukaSerija(m);
+            const [ciljOd, ciljDo] = preporukaSerija(m);
             const stanje = stanjeVolumena(m, tjedno);
             return (
               <div key={m} className="stup" style={{ gap: 4 }}>
                 <div className="red razmak" style={{ fontSize: 14 }}>
                   <span>{naziv}</span>
-                  <span className="sporedno tablicni">{br(Math.round(n * 2) / 2)} {Math.round(n * 2) / 2 === 1 ? 'set' : 'sets'}{dana !== 7 ? ` · ${br(Math.round(tjedno * 2) / 2)}/week` : ''} · target {od}–{doo}/week</span>
+                  <span className="sporedno tablicni">{br(Math.round(n * 2) / 2)} {Math.round(n * 2) / 2 === 1 ? 'set' : 'sets'}{dana !== 7 ? ` · ${br(Math.round(tjedno * 2) / 2)}/week` : ''} · target {ciljOd}–{ciljDo}/week</span>
                 </div>
-                <div className="traka"><span style={{ width: `${Math.min(100, (tjedno / doo) * 100)}%`, background: BOJA_VOLUMENA[stanje] }} /></div>
+                <div className="traka"><span style={{ width: `${Math.min(100, (tjedno / ciljDo) * 100)}%`, background: BOJA_VOLUMENA[stanje] }} /></div>
               </div>
             );
           })}

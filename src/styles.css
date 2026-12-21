@@ -109,6 +109,9 @@ p { margin: 0; text-wrap: pretty; }
 .cipovi.klizni::-webkit-scrollbar { display: none; }
 .cipovi.klizni .cip { flex: none; }
 .cip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
+/* Three periods side by side, each on one line even on a 320 px phone. */
+.cipovi-uski { gap: 5px; }
+.cipovi-uski .cip { padding: 0 8px; white-space: nowrap; }
 .ime-cip { display: inline-flex; align-items: center; gap: 6px; max-width: 55%; min-height: 40px; color: var(--text); }
 .ime-cip-tekst { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ime-cip svg { flex: none; color: var(--text2); }

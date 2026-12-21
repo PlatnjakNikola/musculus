@@ -78,6 +78,19 @@ describe('sets per muscle', () => {
     expect(stanjeVolumena('prsa', 14)).toBe('taman');
     expect(stanjeVolumena('prsa', 26)).toBe('puno');
   });
+
+  it('a week counts from Monday up to, not including, the next Monday', () => {
+    const ponedjeljak = new Date(2026, 11, 14);
+    const iduci = new Date(2026, 11, 21);
+    const serije = [
+      serija('bench', 80, 8, new Date(2026, 11, 13, 23, 30).toISOString()),
+      serija('bench', 80, 8, new Date(2026, 11, 14, 0, 0).toISOString()),
+      serija('bench', 80, 8, new Date(2026, 11, 20, 23, 59).toISOString()),
+      serija('bench', 80, 8, new Date(2026, 11, 21, 6, 0).toISOString())
+    ];
+    expect(serijePoMisicu(serije, mapa, ponedjeljak, iduci).prsa).toBe(2);
+    expect(serijePoMisicu(serije, mapa, iduci).prsa).toBe(1);
+  });
 });
 
 describe('weekly report', () => {
