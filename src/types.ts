@@ -212,6 +212,8 @@ export interface Trening {
   izPlana: boolean;
   /** Where it was done, when not at the main place. */
   mjesto?: Oprema;
+  /** The Smith bar for this workout, when it differs from Settings (another gym). */
+  smithSipka?: number;
   /** 'trup' is the short core session at home, 'oporavak' mobility or a walk on a rest day: small XP, not a workout
    * for the weekly goal. */
   vrsta?: 'trup' | 'oporavak';
@@ -242,6 +244,8 @@ export interface Serija {
   sekunde?: number;
   /** Kilos of help on an assisted set (band or machine); less help is progress. */
   pomoc?: number;
+  /** The Smith bar inside kg on a Smith machine set, so an edit splits it back into plates and bar. */
+  sipka?: number;
   zagrijavanje: boolean;
   /** The drop set after the last planned set: lighter, to failure, does not move the progression. */
   drop?: boolean;

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajProfil,
   azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
@@ -106,6 +106,9 @@ export function Trening() {
   const sada = useSat();
   const [idx, setIdx] = useState(0);
   const [unos, setUnos] = useState<Unos>(unosIz());
+  // The Smith bar box: this workout's bar (set here at another gym), else the one from Settings.
+  const sipkaTreninga = t?.smithSipka ?? p.profil.smithSipka;
+  const [sipkaTekst, setSipkaTekst] = useState(br(sipkaTreninga, 2));
   const [naslov, setNaslov] = useState<Unos>(unosIz());
   const [zag, setZag] = useState(false);
   const [uredi, setUredi] = useState<number | null>(null);
@@ -192,8 +195,14 @@ export function Trening() {
     return unosZa(normalne.at(-1) ?? savjet);
   };
 
-  const radnaKg = parseBroj(unos.kg) ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
-  const sipkaVjezbe = v ? sipkaZa(v, p.profil) : null;
+  // On a Smith machine the weight is typed as plates and bar in two boxes; everything else still works with the total.
+  const smith = !!v && v.tip === 'kg' && jeSmith(v);
+  const sipkaUnosa = smith ? parseBroj(sipkaTekst) ?? 0 : 0;
+  const ploceUnosa = parseBroj(unos.kg);
+  const kgUnosa = ploceUnosa === undefined ? undefined : ploceUnosa + sipkaUnosa;
+  const kgTekst = unos.kg && kgUnosa !== undefined ? br(kgUnosa, 2) : unos.kg;
+  const radnaKg = kgUnosa ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
+  const sipkaVjezbe = v ? (smith ? (sipkaUnosa > 0 ? sipkaUnosa : null) : sipkaZa(v, p.profil)) : null;
   const najlaksaKg = v ? sipkaVjezbe ?? korak(v) : 0;
   // Every compound lift starts with its warm-up sets, worked out from today's weight (the progression from last time,
   // or the plan's percentage): 40%, 60% and 80% for 10, 5 and 3 reps, ticked off one at a time. First time with a
@@ -210,6 +219,23 @@ export function Trening() {
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
   // While warming up the boxes hold the warm-up set shown, in grey: type to change it, or just finish it as it is.
   const sivo = naZagrijavanju ? { ...naslov, kg: br(zagRedovi[0].kg, 2), rep: String(zagRedovi[0].ponavljanja) } : naslov;
+  // The grey plates on a Smith machine: the suggested total less the bar.
+  const sivePloce = (() => {
+    const k = parseBroj(sivo.kg);
+    return k === undefined ? '' : br(Math.max(0, k - sipkaUnosa), 2);
+  })();
+
+  // Back to this workout's bar when an edit ends or the bar is changed for the workout.
+  useEffect(() => {
+    if (!uredi) setSipkaTekst(br(sipkaTreninga, 2));
+  }, [sipkaTreninga, uredi]);
+  /** A bar typed here counts for this workout only; the first one ever also goes to Settings. */
+  function spremiSipku(tekst = sipkaTekst) {
+    const n = parseBroj(tekst);
+    if (!t?.id || uredi || n === undefined || n < 0 || n > 40) return;
+    if (n !== sipkaTreninga) void azurirajTrening(t.id, { smithSipka: n });
+    if (p.profil.smithSipka === undefined && n > 0) void azurirajProfil({ smithSipka: n });
+  }
 
   // Moving to another exercise (or swapping it) starts fresh.
   useEffect(() => {
@@ -288,7 +314,7 @@ export function Trening() {
       if (!v.pomoc || pomoc === 0) return { ponavljanja: rep, pomoc: undefined };
       return pomoc > 0 && pomoc <= 200 ? { ponavljanja: rep, pomoc } : null;
     }
-    const kg = parseBroj(unos.kg);
+    const kg = kgUnosa;
     return kg && kg > 0 && kg <= 500 ? { kg, ponavljanja: rep } : null;
   }
   // Every new working or drop set is rated before it is saved: warm-up sets, timed holds and edits of old sets are not.
@@ -304,12 +330,14 @@ export function Trening() {
     setSpremam(true);
     const uredjena = ove.find((x) => x.id === uredi);
     const jeDrop = !uredjena && !zag && iduca === 'drop';
+    if (smith) spremiSipku();
     const spremljena = await spremiSeriju({
       id: uredjena?.id,
       treningId: t!.id!,
       vjezbaId: uredjena?.vjezbaId ?? pv.vjezbaId,
       redni: uredjena?.redni ?? Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1,
       ...vrijednosti,
+      ...(smith ? { sipka: sipkaUnosa } : {}),
       ...(napor && !zag ? poljaNapora(napor) : {}),
       zagrijavanje: zag,
       ...(jeDrop ? { drop: true } : {})
@@ -376,7 +404,12 @@ export function Trening() {
 
   function urediSeriju(s: Serija) {
     setUredi(s.id!);
-    setUnos(unosZa(s));
+    if (smith) {
+      // Split the saved total back into plates and the bar it was done with.
+      const sipka = s.sipka ?? sipkaUnosa;
+      setSipkaTekst(br(sipka, 2));
+      setUnos({ ...unosZa(s), kg: s.kg === undefined ? '' : br(Math.max(0, s.kg - sipka), 2) });
+    } else setUnos(unosZa(s));
     setNapor(naporSerije(s));
     setZag(s.zagrijavanje);
     setStoperica(null);
@@ -394,9 +427,13 @@ export function Trening() {
   async function odradiZagrijavanje(z: ZagrijavajucaSerija, upisano = false) {
     if (!pv || spremam) return;
     setSpremam(true);
-    const kg = (upisano ? parseBroj(unos.kg) : null) ?? z.kg;
+    const kg = (upisano ? kgUnosa : null) ?? z.kg;
     const ponavljanja = (upisano ? parseBroj(unos.rep) : null) ?? z.ponavljanja;
-    await spremiSeriju({ treningId: t!.id!, vjezbaId: pv.vjezbaId, redni: Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1, kg, ponavljanja, zagrijavanje: true });
+    if (smith) spremiSipku();
+    await spremiSeriju({
+      treningId: t!.id!, vjezbaId: pv.vjezbaId, redni: Math.max(0, ...serijeVjezbe.map((s) => s.redni)) + 1, kg, ponavljanja, zagrijavanje: true,
+      ...(smith ? { sipka: sipkaUnosa } : {})
+    });
     setZagPlan((plan) => plan.filter((x) => x !== z));
     if (upisano) setUnos(prazanUnos(naslov));
     setSpremam(false);
@@ -503,7 +540,7 @@ export function Trening() {
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
             </button>
-          ) : aktivna ? (v!.tip === 'kg' ? `${unos.kg || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
+          ) : aktivna ? (v!.tip === 'kg' ? `${kgTekst || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${br(cilj.kg, 2)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
         <td style={{ textAlign: 'right' }}>
@@ -705,7 +742,7 @@ export function Trening() {
                   <td><span className="zag-oznaka">W</span></td>
                   <td className="sporedno">–</td>
                   <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>
-                    {naZagrijavanju && i === 0 ? `${unos.kg || br(z.kg, 2)} × ${unos.rep || z.ponavljanja}` : `${br(z.kg, 2)} × ${z.ponavljanja}`}
+                    {naZagrijavanju && i === 0 ? `${kgTekst || br(z.kg, 2)} × ${unos.rep || z.ponavljanja}` : `${br(z.kg, 2)} × ${z.ponavljanja}`}
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <button type="button" className="zag-krug" aria-label={`Done: warm-up ${br(z.kg, 2)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}><span /></button>
@@ -728,14 +765,23 @@ export function Trening() {
           )}
 
           {unosVidljiv && (<>
-          <div style={{ display: 'grid', gridTemplateColumns: v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: 12 }}>
+          <div className={smith ? 'unos-tri' : undefined} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Assistance (kg)</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="none" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) })} />
               </label>
             )}
-            {v.tip === 'kg' && (
-              <label className="unos"><span>Weight (kg{v.poRuci ? ' each' : sipkaVjezbe !== null || jeSmith(v) ? ', with bar' : ''})</span>
+            {smith && (<>
+              <label className="unos"><span>Plates (kg)</span>
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={sivePloce || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
+              </label>
+              <label className="unos"><span>Bar (kg)</span>
+                <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={sipkaTekst} placeholder="0" onBlur={(e) => spremiSipku(e.target.value)}
+                  onChange={(e) => setSipkaTekst(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} />
+              </label>
+            </>)}
+            {v.tip === 'kg' && !smith && (
+              <label className="unos"><span>Weight (kg{v.poRuci ? ' each' : sipkaVjezbe !== null ? ', with bar' : ''})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={sivo.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
@@ -762,11 +808,14 @@ export function Trening() {
               <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Delete</button>
             </div>
           )}
-          {v.tip === 'kg' && jeSmith(v) && p.profil.smithSipka === undefined && (
-            <span className="sporedno" style={{ fontSize: 14 }}>Write the total: Smith bar plus plates. <Link to="/postavke">Set your Smith bar weight</Link> and the plates per side are worked out.</span>
+          {smith && !sipkaTekst && (
+            <span className="sporedno" style={{ fontSize: 14 }}>Type your Smith bar's weight once. It's saved in Settings and filled in next time.</span>
           )}
-          {sipkaVjezbe !== null && (parseBroj(unos.kg) ?? parseBroj(sivo.kg) ?? 0) > 0 && (
-            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((parseBroj(unos.kg) ?? parseBroj(sivo.kg))!, sipkaVjezbe)}</span>
+          {smith && !uredi && sipkaTekst && p.profil.smithSipka !== undefined && sipkaUnosa !== p.profil.smithSipka && (
+            <span className="sporedno" style={{ fontSize: 14 }}>A {br(sipkaUnosa, 2)} kg bar for this workout only. Settings keep {br(p.profil.smithSipka, 2)} kg.</span>
+          )}
+          {sipkaVjezbe !== null && (kgUnosa ?? parseBroj(sivo.kg) ?? 0) > 0 && (
+            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((kgUnosa ?? parseBroj(sivo.kg))!, sipkaVjezbe)}</span>
           )}
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>

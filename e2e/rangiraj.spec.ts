@@ -582,7 +582,27 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: 'Remove a set' }).click();
   await page.getByRole('button', { name: 'Remove a set' }).click();
   await expect(broj).toHaveText('2');
-  await serija('30', '8');
+  // Smith machine: plates, bar and reps side by side. No bar in Settings yet, so the bar box is empty with a hint;
+  // the first bar typed goes to Settings, and the set is saved as the total.
+  const ploce = page.getByLabel('Plates (kg)');
+  const sipka = page.getByLabel('Bar (kg)');
+  await expect(sipka).toHaveValue('');
+  await expect(page.getByText("Type your Smith bar's weight once")).toBeVisible();
+  await upisi(sipka, '10');
+  await sipka.blur();
+  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(10);
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await upisi(ploce, '30');
+  await upisi(rep, '8');
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/smith-unos.png` });
+  await zavrsiSet(page, /^Finish set$/);
+  const smithSerija = async () => (await tablica(page, 'serije')).find((x: { vjezbaId: string }) => x.vjezbaId.includes('smith'));
+  expect(await smithSerija()).toMatchObject({ kg: 40, sipka: 10, ponavljanja: 8 });
+  // An edit splits the total back into plates and the bar it was done with.
+  await page.getByRole('button', { name: 'Edit set 1' }).click();
+  await expect(ploce).toHaveValue('30');
+  await expect(sipka).toHaveValue('10');
+  await page.getByRole('button', { name: 'Cancel editing' }).click();
   // Short on time: one fewer and the exercise is done. A set already done can't be taken away.
   await page.getByRole('button', { name: 'Remove a set' }).click();
   await expect(broj).toHaveText('1');
@@ -625,6 +645,11 @@ test('superset, finished sets move on, and the last one opens the finish', async
   const serije = (await tablica(page, 'serije'));
   expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
   expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
+  // A new bar in Settings is for new sets: the Smith set already done keeps its weight and bar.
+  await page.goto('/postavke');
+  await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '15 kg' }).click();
+  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(15);
+  expect(await smithSerija()).toMatchObject({ kg: 40, sipka: 10 });
   expect(greske, 'console without errors').toEqual([]);
 });
 
