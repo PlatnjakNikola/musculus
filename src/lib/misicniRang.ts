@@ -30,22 +30,22 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
     // The machine's stack is for both arms and its lever makes the number big: Strength Level's machine standards are
     // about 3.3 times the dumbbell's at every level, so one machine kilo is worth 0.3 of a dumbbell kilo. A cable kilo
     // is worth about one.
-    vjezbe: { lateralno: 1, lean_away_lateral_raise: 1, lateralno_kabel: 1, cable_y_raise: 1.3, lateralno_sprava: 0.3 }
+    vjezbe: { lateralno: 1, lean_away_lateral_raise: 1, lateralno_kabel: 1, cable_y_raise: 1.3, lateralno_sprava: 0.3, upright_row_cable: 0.26, upright_row_barbell: 0.28, behind_the_neck_press: 0.29, upright_row_dumbbell: 0.66, incline_y_raise_dumbbell: 0.86 }
   }],
   straznje_rame: [
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.03, 0.1, 0.22, 0.4, 0.6]), z: izRazina([0.03, 0.08, 0.16, 0.26, 0.39]) },
-      vjezbe: { reverse_fly_dumbbell: 1, chest_supported_reverse_fly: 1 }
+      vjezbe: { reverse_fly_dumbbell: 1, chest_supported_reverse_fly: 1, face_pull_dumbbell: 0.78 }
     },
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.15, 0.3, 0.5, 0.75, 1.05]), z: izRazina([0.17, 0.31, 0.52, 0.77, 1.06]) },
-      vjezbe: { face_pull: 1, reverse_pec_deck: 1 }
+      vjezbe: { face_pull: 1, reverse_pec_deck: 0.73 }
     }
   ],
   biceps: [
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.25, 0.4, 0.6, 0.8, 1.05]), z: izRazina([0.1, 0.25, 0.4, 0.55, 0.75]) },
-      vjezbe: { barbell_curl: 1, ez_bar_curl: 1, preacher_curl_ez: 1, cable_curl: 0.95, pregib_sprava: 0.83 }
+      vjezbe: { barbell_curl: 1, ez_bar_curl: 1, preacher_curl_ez: 1, cable_curl: 0.95, pregib_sprava: 0.83, cheat_curl_barbell: 0.69, overhead_cable_curl: 1.23 }
     },
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.075, 0.16, 0.29, 0.45, 0.64]), z: izRazina([0.05, 0.125, 0.22, 0.33, 0.48]) },
@@ -55,18 +55,18 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
   triceps: [
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.25, 0.45, 0.7, 1.05, 1.4]), z: izRazina([0.15, 0.25, 0.45, 0.7, 0.95]) },
-      vjezbe: { triceps_kabel: 1, rope_pushdown: 1.2, single_arm_pushdown: 2, skull_crusher_ez: 1.3, kickback_cable: 2.5 }
+      vjezbe: { triceps_kabel: 1, rope_pushdown: 1.2, single_arm_pushdown: 2, skull_crusher_ez: 1.3, kickback_cable: 2.5, kickback_dumbbell: 2.98, skull_crusher_dumbbell: 2.62, seated_dip_machine: 0.52, triceps_iznad: 2.48, tate_press: 2.21, jm_press: 0.84, triceps_extension_machine: 0.78, triceps_iznad_kabel: 1.28 }
     },
     { mjera: 'ponavljanja', pragovi: { m: izRazina([1, 8, 20, 34, 49]) }, vjezbe: { triceps_dip: 1 } }
   ],
   podlaktice: [{
     mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.2, 0.35, 0.55, 0.75]), z: izRazina([0.05, 0.12, 0.24, 0.39, 0.57]) },
-    vjezbe: { wrist_curl_dumbbell: 1, wrist_curl_barbell: 0.5 }
+    vjezbe: { wrist_curl_dumbbell: 1, wrist_curl_barbell: 0.58, reverse_wrist_curl_dumbbell: 1.57, reverse_curl_dumbbell: 1.39, reverse_curl_barbell: 0.7, reverse_wrist_curl_barbell: 0.61 }
   }],
   listovi: [
     {
       mjera: 'omjer', pragovi: { m: izRazina([0.5, 1, 1.75, 2.75, 3.75]), z: izRazina([0.25, 0.75, 1.25, 2.25, 3.25]) },
-      vjezbe: { list: 1, standing_calf_raise_smith: 1, donkey_calf_raise: 1, leg_press_calf_raise: 0.8 }
+      vjezbe: { list: 1, standing_calf_raise_smith: 1, donkey_calf_raise: 1, leg_press_calf_raise: 0.8, standing_calf_raise_dumbbell: 3.69, walking_calf_raise_dumbbell: 3.13 }
     },
     { mjera: 'omjer', pragovi: { m: izRazina([0.28, 0.66, 1.25, 2.03, 2.94]), z: izRazina([0.2, 0.55, 1.08, 1.8, 2.63]) }, vjezbe: { list_sjedeci: 1 } }
   ],
@@ -86,12 +86,19 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
   ],
   trapez: [{
     mjera: 'omjer', pragovi: { m: izRazina([0.55, 0.9, 1.35, 1.9, 2.5]), z: izRazina([0.35, 0.6, 0.95, 1.4, 1.9]) },
-    vjezbe: { shrug_barbell: 1, shrug_smith: 1, shrug_machine: 0.9, shrug_dumbbell: 2 }
+    vjezbe: { shrug_barbell: 1, shrug_smith: 1, shrug_machine: 0.9, shrug_dumbbell: 2.82, high_pull_dumbbell: 4.02, clean_high_pull: 1.51, shrug_cable: 1.21, power_shrug_barbell: 0.84 }
   }],
   trbuh: [{
     mjera: 'ponavljanja', pragovi: { m: izRazina([1, 7, 17, 31, 45]) },
     vjezbe: { podizanje_nogu: 1, toes_to_bar: 1.3, captains_chair_leg_raise: 0.8, podizanje_koljena: 0.6 }
-  }]
+  }, {
+    // Loaded crunches, on Strength Level's cable crunch. A plate held on the chest is an estimate: about a third of the stack.
+    mjera: 'omjer', pragovi: { m: izRazina([0.33, 0.55, 0.85, 1.21, 1.63]) },
+    vjezbe: { cable_crunch: 1, standing_cable_crunch: 1.02, trbusnjaci_sprava: 0.89, weighted_crunch: 2.4, decline_sit_up_weighted: 2.4 }
+  }],
+  kosi: [{ mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.24, 0.46, 0.75, 1.1]) }, vjezbe: { rotacija_kabel: 1, side_bend_dumbbell: 1.06 } }],
+  rotatori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.09, 0.21, 0.4, 0.64]) }, vjezbe: { external_rotation_dumbbell: 1, external_rotation_cable: 0.78 } }],
+  vrat: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.15, 0.36, 0.69, 1.09]) }, vjezbe: { neck_flexion_plate: 1, neck_extension_plate: 0.95 } }]
 };
 
 /**
