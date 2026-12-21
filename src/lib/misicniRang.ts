@@ -27,7 +27,10 @@ interface StandardMisica {
 export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
   bocno_rame: [{
     mjera: 'omjer', pragovi: { m: izRazina([0.05, 0.1, 0.2, 0.3, 0.45]), z: izRazina([0.05, 0.1, 0.15, 0.2, 0.3]) },
-    vjezbe: { lateralno: 1, lean_away_lateral_raise: 1, lateralno_kabel: 1.2, cable_y_raise: 1.3, lateralno_sprava: 0.5 }
+    // The machine's stack is for both arms and its lever makes the number big: Strength Level's machine standards are
+    // about 3.3 times the dumbbell's at every level, so one machine kilo is worth 0.3 of a dumbbell kilo. A cable kilo
+    // is worth about one.
+    vjezbe: { lateralno: 1, lean_away_lateral_raise: 1, lateralno_kabel: 1, cable_y_raise: 1.3, lateralno_sprava: 0.3 }
   }],
   straznje_rame: [
     {

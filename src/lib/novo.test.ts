@@ -279,6 +279,15 @@ describe('rank per muscle', () => {
     }
   });
 
+  it('a lateral raise ranks the same on dumbbells, a cable or a machine, at the same Strength Level', () => {
+    // An 80 kg man's 1RM on each, intermediate and advanced: the machine's stack reads about 3.3 times the dumbbell.
+    for (const [bucica, kabel, sprava] of [[16, 16, 61], [25, 27, 84]]) {
+      const rang = (id: string, kg: number) => rangoviMisica([serija(id, kg, 1)], mapa, ja, 80, sada).bocno_rame?.info.rang;
+      expect(rang('lateralno_kabel', kabel)).toBe(rang('lateralno', bucica));
+      expect(rang('lateralno_sprava', sprava)).toBe(rang('lateralno', bucica));
+    }
+  });
+
   it('isolation sets rank muscles no main lift covers, high reps counted on the safe side', () => {
     // 12 kg lateral raise for 15 reps: 1RM 18 kg, 0.225 x 80 kg, between Gold (0.2) and Platinum (0.25).
     const r = rangoviMisica([serija('lateralno', 12, 15), serija('triceps_dip', undefined, 20), serija('list', 100, 20)], mapa, ja, 80, sada);
