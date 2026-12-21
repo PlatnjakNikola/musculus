@@ -7,7 +7,7 @@ export const TRAJANJE_DRZANJA = 1000;
 /**
  * A button for something that can't be undone: it fills while held and acts only when full. Letting go early drains it
  * back and nothing happens, so a stray tap never deletes anything. Works with touch, mouse, and Space or Enter held down.
- * Where the phone allows it (Android), it rumbles more and more while held and buzzes once when it's done.
+ * Where the phone allows it (Android), it vibrates the whole time it's held and buzzes twice when it's done.
  */
 export function DrziGumb({ onPotvrdi, children, className = 'gumb opasan', trajanje = TRAJANJE_DRZANJA }: {
   onPotvrdi: () => void;

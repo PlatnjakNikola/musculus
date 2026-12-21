@@ -179,7 +179,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
       navigator.vibrate = (u: number | number[]) => { w.vibracije.push(u); return true; };
     });
     const vibracije = () => page.evaluate(() => (window as unknown as { vibracije: (number | number[])[] }).vibracije);
-    // A tap, or letting go early, does nothing; the rumble that started stops.
+    // A tap, or letting go early, does nothing; the buzz that started stops.
     await odbaci.click();
     await odbaci.hover();
     await page.mouse.down();
@@ -187,15 +187,15 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.mouse.up();
     expect((await tablica(page, 'treninzi')).filter((t) => !t.zavrseno)).toHaveLength(1);
     const prijeKraja = await vibracije();
-    expect(Array.isArray(prijeKraja[0]) && (prijeKraja[0] as number[]).length > 6, 'a building rumble while held').toBe(true);
+    expect(prijeKraja[0], 'one steady buzz for the whole hold').toBe(910);
     expect(prijeKraja.at(-1), 'stopped when let go').toBe(0);
-    // Held to the end, the workout goes, with one stronger buzz.
+    // Held to the end, the workout goes, with two short buzzes.
     await odbaci.hover();
     await page.mouse.down();
     await page.clock.fastForward(1100);
     await page.mouse.up();
     await expect.poll(async () => (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno).length).toBe(0);
-    expect((await vibracije()).at(-1)).toBe(45);
+    expect((await vibracije()).at(-1)).toEqual([45, 70, 45]);
     await page.goto('/');
   });
 

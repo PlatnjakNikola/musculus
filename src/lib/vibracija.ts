@@ -1,24 +1,14 @@
-/**
- * A rumble that builds while a button is held: short pulses, far apart at first and closer and longer toward the end,
- * so it feels like something filling up in your hand. Alternating on/off in ms, as navigator.vibrate takes it, and it
- * ends a little before `trajanje` so the stronger buzz when it's done stands out.
- */
-export function uzorakDrzanja(trajanje: number): number[] {
-  const r: number[] = [];
-  let t = 0;
-  let puls = 10;
-  let razmak = 120;
-  while (t + puls + razmak <= trajanje - 40) {
-    r.push(puls, Math.round(razmak));
-    t += puls + Math.round(razmak);
-    puls = Math.min(24, puls + 1);
-    razmak = Math.max(8, razmak * 0.74);
-  }
-  return r;
-}
+/** The quiet gap before the hold is done, so the buzz that says "done" stands apart from the hold itself. */
+const STANKA_PRIJE_KRAJA = 90;
 
-/** The buzz when a hold is done. */
-export const VIBRACIJA_GOTOVO = 45;
+/**
+ * One steady buzz for the whole time a button is held, ending just before the hold does. A web app can't set how
+ * strong a vibration is, only how long, and short pulses are too faint to feel on most phones, so it stays on.
+ */
+export const uzorakDrzanja = (trajanje: number): number => Math.max(0, trajanje - STANKA_PRIJE_KRAJA);
+
+/** Two short buzzes when a hold is done. Alternating on/off in ms, as navigator.vibrate takes it. */
+export const VIBRACIJA_GOTOVO = [45, 70, 45];
 
 /** Vibrates where the phone lets a web app do it (Android); does nothing elsewhere (iPhone doesn't allow it). */
 export function vibriraj(uzorak: number | number[]): void {
