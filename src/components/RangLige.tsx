@@ -1,15 +1,17 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
 import type { RangServer, RedRanga } from '../lib/liga';
 import {
-  BROJ_LEGENDI, DIVIZIJE, KAZNA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
+  BROJ_LEGENDI, DIVIZIJE, KAZNA, ligaNakonReseta, POCETAK_RANGA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
 } from '../lib/rangLiga';
+import { vibriraj } from '../lib/vibracija';
+import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
-import { Avatar, bojaLige, GrbLige, PutLiga, redni } from './LigaPrikaz';
+import { Avatar, bojaLige, GrbLige, Podij, PutLiga, redni } from './LigaPrikaz';
 import { Sheet } from './Sheet';
 
 /** "Wolf II" */
@@ -34,9 +36,21 @@ function useNovo(r: StanjeRanga): { promaknut: boolean; novaSezona: boolean } {
   return { promaknut: prije.sezona === r.sezona.broj && r.liga > prije.liga, novaSezona: prije.sezona < r.sezona.broj };
 }
 
-/** Your league, division and bar; the boss when it's waiting; the shield; the season. */
-export function RangHero({ r }: { r: StanjeRanga }) {
+/** Your league, division and bar; the boss when it's waiting; the shield; the season. Tap the crest for the details. */
+export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: number; od: number } | null }) {
   const { promaknut, novaSezona } = useNovo(r);
+  const [udarac, setUdarac] = useState(0);
+  const [detalji, setDetalji] = useState(false);
+  const tajmer = useRef<number | null>(null);
+  useEffect(() => () => { if (tajmer.current !== null) window.clearTimeout(tajmer.current); }, []);
+  // The crest jumps and sparks first, then the details slide up while it settles.
+  const otvori = () => {
+    vibriraj(14);
+    setUdarac((n) => n + 1);
+    const mirno = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (tajmer.current !== null) window.clearTimeout(tajmer.current);
+    tajmer.current = window.setTimeout(() => setDetalji(true), mirno ? 0 : 420);
+  };
   const [naziv] = LIGE[r.liga];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   const posto = vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100);
@@ -56,11 +70,25 @@ export function RangHero({ r }: { r: StanjeRanga }) {
           const kut = (i / 18) * Math.PI * 2;
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
-        <GrbLige liga={r.liga} velicina={132} sjaj />
+        <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
+          {udarac > 0 && <span key={`b${udarac}`} className="grb-bljesak" aria-hidden="true" />}
+          {udarac > 0 && <span key={`v${udarac}`} className="grb-val" aria-hidden="true" />}
+          <span key={`u${udarac}`} className={`grb-udarac${udarac ? ' udaren' : ''}`}><GrbLige liga={r.liga} velicina={132} sjaj /></span>
+          {udarac > 0 && (
+            <span key={`p${udarac}`} className="grb-prasak" aria-hidden="true">
+              {ISKRE.concat(ISKRE).map((c, i) => {
+                const kut = (i / 12) * Math.PI * 2 + 0.3;
+                return <span key={i} style={{ '--dx': `${Math.cos(kut) * (78 + (i % 3) * 18)}px`, '--dy': `${Math.sin(kut) * (70 + (i % 2) * 22)}px`, '--c': c } as CSSProperties} />;
+              })}
+            </span>
+          )}
+        </button>
         {promaknut && <span className="or-bljesak" aria-hidden="true" />}
         {promaknut && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {promaknut ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
-        <span className="liga-hero-mjesto">{naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span></span>
+        <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
+          {naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span>
+        </button>
         {r.boss ? <BossTraka r={r} /> : (
           <div className="rang-traka-okvir" aria-label={vrh ? `${tisuce(r.xp)} XP in Dragon I` : `${r.xp} of ${r.velicina} XP to ${sljedece}`}>
             <div className="rang-traka"><span style={{ width: `${posto}%` }} /></div>
@@ -81,6 +109,7 @@ export function RangHero({ r }: { r: StanjeRanga }) {
           {r.stit && <span className="dolje"><Ikona ime="stit" velicina={14} />Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}</span>}
         </div>
       </section>
+      {detalji && <RangDetalji r={r} mjesto={mjesto ?? null} onZatvori={() => setDetalji(false)} />}
       {r.boss && <BossKartica r={r} />}
       {r.stit && !r.boss && (
         <section className="kartica uska" style={{ gap: 4 }}>
@@ -91,6 +120,127 @@ export function RangHero({ r }: { r: StanjeRanga }) {
         </section>
       )}
     </>
+  );
+}
+
+const IZVORI_XP: Record<TipXp, string> = {
+  trening: 'Planned workouts', dodatni: 'Extra workouts', rad: 'Hard sets', zagrijavanje: 'Warm-up and mobility', trup: 'Core work',
+  oporavak: 'Recovery days', rekord: 'PRs', tjedni_cilj: 'Weekly goal', mjerenje: 'Measurements', test: 'Fitness tests'
+};
+
+function Plocica({ naslov, children }: { naslov: string; children: ReactNode }) {
+  return (
+    <div className="rd-plocica">
+      <span className="sporedno mali">{naslov}</span>
+      <strong>{children}</strong>
+    </div>
+  );
+}
+
+/** Everything about your place on the ladder: the way up, the season so far, where the XP came from, misses, the reset. */
+function RangDetalji({ r, mjesto, onZatvori }: { r: StanjeRanga; mjesto: { mjesto: number; od: number } | null; onZatvori: () => void }) {
+  const { p } = useStanje();
+  const naziv = LIGE[r.liga][0];
+  const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
+  const sezona = useMemo(() => {
+    const od = Math.max(r.sezona.od.getTime(), POCETAK_RANGA.getTime());
+    const doo = r.sezona.do.getTime();
+    const u = p.xp.filter((x) => { const t = new Date(x.datum).getTime(); return t >= od && t < doo && x.xp > 0; });
+    const poIzvoru = new Map<TipXp, number>();
+    for (const x of u) poIzvoru.set(x.tip, (poIzvoru.get(x.tip) ?? 0) + x.xp);
+    const treninzi = new Set(p.treninzi.filter((t) => t.zavrseno && !t.vrsta && t.id !== undefined && new Date(t.datum).getTime() >= od && new Date(t.datum).getTime() < doo).map((t) => t.id!));
+    const izTreninga = u.filter((x) => x.treningId !== undefined && treninzi.has(x.treningId)).reduce((a, x) => a + x.xp, 0);
+    return {
+      izvori: [...poIzvoru].sort((a, b) => b[1] - a[1]),
+      treninga: treninzi.size,
+      prosjek: treninzi.size ? Math.round(izTreninga / treninzi.size) : 0
+    };
+  }, [p.xp, p.treninzi, r.sezona]);
+  const najviseIzvor = sezona.izvori[0]?.[1] ?? 0;
+  const fali = r.velicina - r.xp;
+  const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : null;
+  const kaznaUkupno = r.kazne.reduce((a, k) => a + k.xp, 0);
+  const nakonReseta = ligaNakonReseta(r.liga);
+  return (
+    <Sheet naslov={mjestoRanga(r.liga, r.divizija)} onZatvori={onZatvori}>
+      <div className="rd" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
+      <div className="rd-vrh">
+        <GrbLige liga={r.liga} velicina={92} sjaj vrti />
+        <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]} of III{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
+      </div>
+
+      <section className="rd-dio" aria-label={`The way through ${naziv}`}>
+        <ol className="rd-put">
+          {[0, 1, 2].map((d) => (
+            <li key={d} className={d < r.divizija ? 'prosla' : d === r.divizija ? 'sada' : ''}>
+              <span className="rd-cvor">{d < r.divizija ? <Ikona ime="kvacica" velicina={14} debljina={2.6} /> : DIVIZIJE[d]}</span>
+              <span className="mali">{naziv} {DIVIZIJE[d]}</span>
+            </li>
+          ))}
+          {r.liga < ZADNJA_LIGA && (
+            <li className={r.boss ? 'sada boss' : 'boss'}>
+              <span className="rd-cvor"><GrbLige liga={r.liga + 1} velicina={26} zakljucan={!r.boss} /></span>
+              <span className="mali">Boss</span>
+            </li>
+          )}
+        </ol>
+        <span style={{ fontSize: 15 }}>
+          {r.boss
+            ? <>The {LIGE[r.boss.liga][0]} boss: <strong>{r.boss.pr.length} of {r.boss.potrebno}</strong> PRs, {TRENINGA_ZA_BOSSA - r.boss.treninga} {TRENINGA_ZA_BOSSA - r.boss.treninga === 1 ? 'workout' : 'workouts'} left.</>
+            : vrh ? <>The top of the ladder. Every XP now counts toward the Legends.</>
+              : sljedece ? <><strong>{tisuce(fali)} XP</strong> to {sljedece}.</>
+                : <><strong>{tisuce(fali)} XP</strong> to the {LIGE[r.liga + 1][0]} boss: then {PR_ZA_BOSSA[r.liga + 1] === 1 ? 'a new PR' : `${PR_ZA_BOSSA[r.liga + 1]} new PRs`} within {TRENINGA_ZA_BOSSA} workouts takes you up.</>}
+        </span>
+        {!r.boss && !vrh && sezona.prosjek > 0 && (
+          <span className="sporedno mali">At your average of {sezona.prosjek} XP a workout, that's about {Math.max(1, Math.ceil(fali / sezona.prosjek))} {Math.ceil(fali / sezona.prosjek) <= 1 ? 'workout' : 'workouts'}.</span>
+        )}
+      </section>
+
+      <section className="rd-dio">
+        <h3 className="rd-naslov">Season {r.sezona.broj} so far</h3>
+        <div className="rd-plocice">
+          <Plocica naslov="XP this season">{tisuce(r.xpSezone)}</Plocica>
+          <Plocica naslov="Workouts">{sezona.treninga}</Plocica>
+          <Plocica naslov="Average a workout">{sezona.prosjek ? `${sezona.prosjek} XP` : '–'}</Plocica>
+          <Plocica naslov="Best this season">{mjestoRanga(r.najbolje.liga, r.najbolje.divizija)}</Plocica>
+        </div>
+      </section>
+
+      {sezona.izvori.length > 0 && (
+        <section className="rd-dio">
+          <h3 className="rd-naslov">Where your XP came from</h3>
+          <ul className="rd-izvori">
+            {sezona.izvori.map(([tip, xp]) => (
+              <li key={tip}>
+                <span className="red razmak"><span>{IZVORI_XP[tip]}</span><strong className="tablicni">{tisuce(xp)} XP</strong></span>
+                <span className="rd-izvor-traka"><span style={{ width: `${Math.max(3, (xp / najviseIzvor) * 100)}%` }} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="rd-dio">
+        <h3 className="rd-naslov">Missed workouts</h3>
+        {r.kazne.length === 0
+          ? <span className="sporedno" style={{ fontSize: 14 }}>None this season. Keep it that way: each one costs {KAZNA} XP, rest weeks never do.</span>
+          : (
+            <span className="sporedno" style={{ fontSize: 14 }}>
+              <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
+            </span>
+          )}
+        {r.stit && <span className="sporedno" style={{ fontSize: 14 }}><Ikona ime="stit" velicina={14} /> Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}.</span>}
+      </section>
+
+      <section className="rd-dio">
+        <h3 className="rd-naslov">Season end</h3>
+        <span className="sporedno" style={{ fontSize: 14 }}>
+          {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]} III</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
+        </span>
+      </section>
+      </div>
+      <button type="button" className="gumb" onClick={onZatvori}>Close</button>
+    </Sheet>
   );
 }
 
@@ -180,48 +330,78 @@ export function PutIPravila({ liga }: { liga: number }) {
   );
 }
 
-function RedPoretka({ c }: { c: RedRanga }) {
+/** A season standings row: place, face ringed in their league's colour, name and strength rank, and their league with
+ * how far into the division they are. */
+function RedPoretka({ c, i, desno }: { c: RedRanga; i: number; desno?: ReactNode }) {
+  const vrhLjestvice = c.liga === ZADNJA_LIGA && c.divizija === 2;
+  const posto = vrhLjestvice ? 100 : Math.min(100, (c.xp / VELICINA_DIVIZIJE[c.liga]) * 100);
   return (
-    <li className={`red-lige${c.ja ? ' ja' : ''}`}>
-      <span className="red-lige-mjesto">{c.mjesto}</span>
-      <Avatar ime={c.ime} ja={c.ja} />
-      <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
-        <span className="red-lige-ime">{c.ime}{c.ja ? ' · you' : ''}</span>
+    <li className={`poredak-red${c.ja ? ' ja' : ''}${c.mjesto <= 3 ? ` m${c.mjesto}` : ''}`} aria-current={c.ja ? 'true' : undefined}
+      style={{ '--liga': bojaLige(c.liga), '--i': i } as CSSProperties}>
+      <span className="poredak-mjesto">{c.mjesto}</span>
+      <span className="poredak-lice"><Avatar ime={c.ime} velicina={38} ja={c.ja} /></span>
+      <span className="poredak-sredina">
+        <span className="poredak-ime">{c.ime}{c.ja && <span className="poredak-ti">You</span>}</span>
         {c.rang && <span className="sporedno mali">{c.rang}</span>}
       </span>
-      <span className="red" style={{ gap: 6, whiteSpace: 'nowrap', fontWeight: 600, fontSize: 14 }}>
-        <GrbLige liga={c.liga} velicina={22} />{mjestoRanga(c.liga, c.divizija)}
-      </span>
+      {desno ?? (
+        <span className="poredak-liga">
+          <GrbLige liga={c.liga} velicina={30} />
+          <span className="poredak-liga-tekst">
+            <strong>{mjestoRanga(c.liga, c.divizija)}</strong>
+            <span className="poredak-traka" aria-hidden="true"><span style={{ width: `${Math.max(4, posto)}%` }} /></span>
+          </span>
+        </span>
+      )}
     </li>
   );
 }
 
-/** The season's standings: where you are among everyone, who's around you, the top and the Legends. */
+/** Rows in place order, with a quiet gap where places are skipped. */
+function Redovi({ redovi, desno }: { redovi: RedRanga[]; desno?: (c: RedRanga) => ReactNode }) {
+  return (
+    <ol className="poredak">
+      {redovi.map((c, i) => (
+        <RedOdvojen key={c.mjesto} razmak={i > 0 && c.mjesto > redovi[i - 1].mjesto + 1}>
+          <RedPoretka c={c} i={i} desno={desno?.(c)} />
+        </RedOdvojen>
+      ))}
+    </ol>
+  );
+}
+
+function RedOdvojen({ razmak, children }: { razmak: boolean; children: ReactNode }) {
+  return <>{razmak && <li className="poredak-razmak" aria-hidden="true"><span /><span /><span /></li>}{children}</>;
+}
+
+/** The season's standings: the top three on the podium, then everyone the server sent in order, and the Legends. */
 export function Poredak({ s }: { s: RangServer }) {
-  const oko = s.oko ?? [];
-  const vrh = (s.vrh ?? []).filter((c) => !oko.some((o) => o.mjesto === c.mjesto));
+  const redovi = useMemo(() => {
+    const svi = new Map<number, RedRanga>();
+    for (const c of [...(s.vrh ?? []), ...(s.oko ?? [])]) svi.set(c.mjesto, c);
+    return [...svi.values()].sort((a, b) => a.mjesto - b.mjesto);
+  }, [s]);
+  const vrh3 = redovi.filter((c) => c.mjesto <= 3);
+  const podij = vrh3.length >= 2 && vrh3[0].mjesto === 1;
+  const ostali = podij ? redovi.filter((c) => c.mjesto > 3) : redovi;
   return (
     <>
-      <section className="kartica" style={{ gap: 8 }}>
-        <div className="red razmak" style={{ alignItems: 'flex-end' }}>
+      <section className="kartica" style={{ gap: 12 }}>
+        <div className="red razmak" style={{ alignItems: 'center' }}>
           <h2 style={{ fontSize: 18 }}>This season</h2>
-          {s.mjesto && <span className="sporedno"><strong style={{ color: 'var(--text)' }}>{redni(s.mjesto)}</strong> of {tisuce(s.od)}</span>}
+          {s.mjesto && <span className="poredak-cip"><strong>{redni(s.mjesto)}</strong> of {tisuce(s.od)}</span>}
         </div>
-        {vrh.length > 0 && (
-          <>
-            <span className="oznaka">At the top</span>
-            <ol className="lista-lige">{vrh.map((c) => <RedPoretka key={c.mjesto} c={c} />)}</ol>
-          </>
+        {podij && (
+          <Podij prva={vrh3.map((c) => ({
+            ime: c.ime, vrijednost: c.bodovi, tekst: mjestoRanga(c.liga, c.divizija), ja: c.ja,
+            ikona: <GrbLige liga={c.liga} velicina={20} />
+          }))} />
         )}
-        {oko.length > 0 ? (
-          <>
-            {vrh.length > 0 && <span className="oznaka">Around you</span>}
-            <ol className="lista-lige">{oko.map((c) => <RedPoretka key={c.mjesto} c={c} />)}</ol>
-          </>
-        ) : <span className="sporedno" style={{ fontSize: 14 }}>Finish a workout and you're on the board.</span>}
+        {ostali.length > 0 && <Redovi redovi={ostali} />}
+        {redovi.length === 0 && <span className="sporedno" style={{ fontSize: 14 }}>Finish a workout and you're on the board.</span>}
       </section>
       {s.legende && s.legende.length > 0 && (
-        <section className="kartica legende" style={{ gap: 8 }}>
+        <section className="kartica legende" style={{ gap: 10 }}>
           <div className="red" style={{ gap: 10 }}>
             <GrbLige liga={ZADNJA_LIGA} velicina={34} sjaj />
             <span className="stup" style={{ gap: 0 }}>
@@ -229,16 +409,7 @@ export function Poredak({ s }: { s: RangServer }) {
               <span className="sporedno mali">The {BROJ_LEGENDI} Dragons with the most XP this season</span>
             </span>
           </div>
-          <ol className="lista-lige">
-            {s.legende.map((c) => (
-              <li key={c.mjesto} className={`red-lige${c.ja ? ' ja' : ''}`}>
-                <span className="red-lige-mjesto">{c.mjesto}</span>
-                <Avatar ime={c.ime} ja={c.ja} />
-                <span className="red-lige-ime" style={{ flex: 1 }}>{c.ime}{c.ja ? ' · you' : ''}</span>
-                <span style={{ fontWeight: 700 }}>{tisuce(c.xp)} XP</span>
-              </li>
-            ))}
-          </ol>
+          <Redovi redovi={s.legende} desno={(c) => <strong className="poredak-xp">{tisuce(c.xp)} XP</strong>} />
         </section>
       )}
     </>

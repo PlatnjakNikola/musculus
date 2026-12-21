@@ -88,6 +88,7 @@ describe('the league ladder', () => {
     // Fixed days Monday and Wednesday: 21 Dec (Mon) trained 340 XP → Mouse II with 40; Wed 23 missed → III with 290.
     const s = rangLige(ulaz([{ dan: '2026-12-21', xp: 340 }], '2026-12-24T10:00:00', { daniTreninga: [0, 2] }));
     expect([s.divizija, s.xp]).toEqual([0, 290]);
+    expect(s.kazne).toEqual([{ dan: '2026-12-23', xp: 50 }]);
   });
 
   it('at 0 in division III a shield holds for 7 days, then a missed workout drops you a league', () => {
@@ -117,6 +118,7 @@ describe('the league ladder', () => {
     // Goal 3 a week; week of 21 Dec: one workout of 290 XP, so 2 missed: 290 - 100 = 190.
     const s = rangLige(ulaz([{ dan: '2026-12-22', xp: 290 }], '2026-12-28T10:00:00', { daniTjedno: 3 }));
     expect([s.divizija, s.xp]).toEqual([0, 190]);
+    expect(s.kazne).toEqual([{ dan: '2026-12-27', xp: 100 }]);
   });
 
   it('rest-day activities give XP but are not workouts: they neither fight the boss nor count as trained', () => {

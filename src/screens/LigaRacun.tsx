@@ -104,7 +104,7 @@ function Globalno({ s, greska, onPonovo, onPrikazi }: { s: RangServer | null; gr
   const r = pr.rangLige;
   return (
     <>
-      <RangHero r={r} />
+      <RangHero r={r} mjesto={s?.mjesto ? { mjesto: s.mjesto, od: s.od } : null} />
       {s && !s.vidljiv && (
         <section className="kartica uska" style={{ gap: 6 }}>
           <span style={{ fontSize: 15 }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>

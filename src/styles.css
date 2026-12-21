@@ -682,7 +682,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .liga-hero.slavi .grb { animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both, grbLebdi 4s ease-in-out 1.6s infinite; }
 /* The league's reveal: the hero goes dark, energy gathers into the crest in shadow, a flash, then the welcome. */
 .liga-hero .or-zatamni { position: absolute; inset: 0; z-index: 2; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
-.liga-hero.slavi > .grb, .liga-hero .or-energija, .liga-hero .or-bljesak { position: relative; z-index: 3; }
+.liga-hero.slavi .grb-gumb, .liga-hero .or-energija, .liga-hero .or-bljesak { position: relative; z-index: 3; }
 .liga-hero .or-energija, .liga-hero .or-bljesak { position: absolute; top: 80px; left: 50%; margin: -3px 0 0 -3px; }
 .liga-hero .or-bljesak { margin: -90px 0 0 -90px; }
 .liga-hero .iskra-lige { position: absolute; z-index: 3; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 2px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
@@ -901,4 +901,77 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
   .rang-traka > span::after, .boss-traka { animation: none; }
   .rang-traka > span { transition: none; }
+}
+
+/* The crest in the league hero is a button: it jumps, flashes, sends a ring and sparks out, then the details open. */
+.grb-gumb { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; }
+.grb-udarac { position: relative; z-index: 1; display: grid; }
+.grb-udarac.udaren { animation: grbUdarac .62s cubic-bezier(.3, 1.4, .5, 1); }
+.grb-bljesak, .grb-val { position: absolute; left: 50%; top: 50%; border-radius: 50%; pointer-events: none; }
+.grb-bljesak { width: 190px; height: 190px; margin: -95px; background: radial-gradient(circle, color-mix(in srgb, var(--liga, var(--primary)) 75%, #fff) 0%, color-mix(in srgb, var(--liga, var(--primary)) 35%, transparent) 38%, transparent 68%); opacity: 0; animation: grbBljesak .65s ease-out; }
+.grb-val { z-index: 0; width: 128px; height: 128px; margin: -64px; border: 4px solid color-mix(in srgb, var(--liga, var(--primary)) 80%, #fff); box-shadow: 0 0 18px var(--liga, var(--primary)); opacity: 0; animation: grbVal .75s cubic-bezier(.2, .8, .3, 1); }
+.grb-prasak { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.grb-prasak span { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 3px; background: var(--c); box-shadow: 0 0 8px var(--c); opacity: 0; animation: grbIskra .8s var(--ease-out) .08s both; }
+@keyframes grbUdarac { 0% { transform: scale(1); } 16% { transform: scale(.84) rotate(-6deg); } 44% { transform: scale(1.14) rotate(4deg); } 68% { transform: scale(.97) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes grbBljesak { 0% { opacity: 0; transform: scale(.5); } 25% { opacity: .95; } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes grbVal { 0% { opacity: 1; transform: scale(.55); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes grbIskra { 0% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.35) rotate(170deg); } }
+.liga-hero-gumb { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+/* League details */
+.rd { display: flex; flex-direction: column; gap: 12px; }
+.rd-vrh { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 2px; text-align: center; }
+.rd-dio { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--chip) 65%, transparent); border: 1px solid var(--border); animation: rdUlaz .45s var(--ease-out) both; }
+.rd-dio:nth-of-type(2) { animation-delay: .05s; } .rd-dio:nth-of-type(3) { animation-delay: .1s; } .rd-dio:nth-of-type(4) { animation-delay: .15s; } .rd-dio:nth-of-type(5) { animation-delay: .2s; }
+@keyframes rdUlaz { from { opacity: 0; transform: translateY(10px); } }
+.rd-naslov { margin: 0; font-size: 15px; }
+.rd-put { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.rd-put li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); text-align: center; }
+.rd-put li + li::before { content: ''; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; border-radius: 2px; background: var(--track); }
+.rd-put li.prosla::before, .rd-put li.sada::before { background: var(--liga); }
+.rd-cvor { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--track); font: 700 12px/1 'Space Grotesk', sans-serif; color: var(--text2); }
+.rd-put li.prosla .rd-cvor { background: var(--liga); border-color: var(--liga); color: #fff; }
+.rd-put li.sada { color: var(--text); font-weight: 600; }
+.rd-put li.sada .rd-cvor { border-color: var(--liga); color: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--liga) 28%, transparent); animation: rdPuls 2.2s ease-in-out infinite; }
+.rd-put li.boss .rd-cvor { border-style: dashed; }
+@keyframes rdPuls { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--liga) 10%, transparent); } }
+.rd-plocice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rd-plocica { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+.rd-plocica strong { font: 700 18px/1.2 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-izvori { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
+.rd-izvori li { display: flex; flex-direction: column; gap: 5px; }
+.rd-izvor-traka { display: block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.rd-izvor-traka span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga) 70%, #000), var(--liga)); animation: trakaRaste .9s var(--ease-out) .25s both; transform-origin: left; }
+
+/* Season standings */
+.poredak-cip { padding: 5px 12px; border-radius: 999px; background: var(--chip); font-size: 13px; color: var(--text2); }
+.poredak-cip strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 15px; }
+.poredak { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.poredak-red { display: grid; grid-template-columns: 26px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 62px; padding: 8px 12px 8px 8px; border-radius: 16px;
+  background: color-mix(in srgb, var(--chip) 55%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  animation: poredakUlaz .5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes poredakUlaz { from { opacity: 0; transform: translateY(8px); } }
+.poredak-red.ja { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 24%, transparent), color-mix(in srgb, var(--primary) 7%, transparent)); border-color: color-mix(in srgb, var(--primary) 45%, transparent); box-shadow: inset 3px 0 0 var(--primary); }
+.poredak-mjesto { justify-self: center; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; font: 700 14px/1 'Space Grotesk', sans-serif; color: var(--text2); font-variant-numeric: tabular-nums; }
+.poredak-red.m1 .poredak-mjesto { color: #4A3300; background: linear-gradient(180deg, #F9DA6A, #C08C0C); }
+.poredak-red.m2 .poredak-mjesto { color: #2B3440; background: linear-gradient(180deg, #E6EBF0, #8E9AAA); }
+.poredak-red.m3 .poredak-mjesto { color: #3A1E0A; background: linear-gradient(180deg, #EDB58A, #A8643A); }
+.poredak-lice { display: grid; padding: 2px; border-radius: 50%; background: conic-gradient(from 210deg, var(--liga), color-mix(in srgb, var(--liga) 40%, #fff), var(--liga)); }
+.poredak-lice .avatar { box-shadow: 0 0 0 2px var(--surface); }
+.poredak-sredina { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.poredak-ime { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poredak-ti { flex: none; padding: 2px 6px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.poredak-liga { display: flex; align-items: center; gap: 8px; }
+.poredak-liga-tekst { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.poredak-liga-tekst strong { font-size: 14px; white-space: nowrap; }
+.poredak-traka { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.poredak-traka span { display: block; height: 100%; border-radius: inherit; background: var(--liga); animation: trakaRaste .9s var(--ease-out) .2s both; transform-origin: left; }
+.poredak-xp { font-family: 'Space Grotesk', sans-serif; font-size: 15px; white-space: nowrap; }
+.poredak-razmak { display: flex; justify-content: center; gap: 5px; padding: 2px 0; }
+.poredak-razmak span { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .6; }
+.podij-xp { display: inline-flex; align-items: center; gap: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .grb-udarac.udaren, .grb-bljesak, .grb-val, .grb-prasak span, .rd-dio, .rd-put li.sada .rd-cvor, .poredak-red { animation: none; }
 }

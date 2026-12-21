@@ -74,6 +74,8 @@ export interface StanjeRanga {
   bodovi: number;
   /** Where the season started (after the reset). */
   pocetnaLiga: number;
+  /** Missed planned workouts this season that cost XP: the day and how much. */
+  kazne: { dan: string; xp: number }[];
 }
 
 export interface UlazRanga {
@@ -152,6 +154,7 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
   let boss = null as Boss | null;
   let stit = null as Date | null;
   let xpSezone = 0;
+  const kazne: { dan: string; xp: number }[] = [];
   let najbolje = { liga, divizija };
   const velicina = () => VELICINA_DIVIZIJE[liga];
   const zapamti = () => { if (bodoviZa(liga, divizija, 0) > bodoviZa(najbolje.liga, najbolje.divizija, 0)) najbolje = { liga, divizija }; };
@@ -170,6 +173,7 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
 
   const kazni = (koliko: number, dan: Date) => {
     if (boss || koliko <= 0) return;
+    kazne.push({ dan: kljucDana(dan), xp: koliko });
     xp -= koliko;
     while (xp < 0 && divizija > 0) { divizija--; xp += velicina(); }
     if (xp >= 0) return;
@@ -230,6 +234,6 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
   const bodovi = bodoviZa(liga, divizija, xp);
   const stitDo = stit;
   return {
-    sezona, liga, divizija, xp, velicina: velicina(), boss, stit: stitDo ? kljucDana(stitDo) : null, najbolje, xpSezone, bodovi, pocetnaLiga
+    sezona, liga, divizija, xp, velicina: velicina(), boss, stit: stitDo ? kljucDana(stitDo) : null, najbolje, xpSezone, bodovi, pocetnaLiga, kazne
   };
 }

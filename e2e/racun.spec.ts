@@ -363,11 +363,36 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // The standings from the server: where you are, the top, the people around you, the Legends.
     const sezona = page.locator('section', { has: page.getByRole('heading', { name: 'This season' }) });
     await expect(sezona).toContainText('3rd of 5');
-    await expect(sezona.locator('li.ja')).toContainText('Nikola P.');
-    await expect(sezona).toContainText('Wolf II');
+    // The top three stand on the podium (you're third here), the rest follow in rows with their league.
+    const podij = sezona.getByRole('list', { name: 'Top three' });
+    await expect(podij.locator('[aria-current="true"]')).toContainText('Nikola P.');
+    await expect(podij).toContainText('Wolf II');
+    await expect(sezona.locator('li.poredak-red', { hasText: 'Ivan H.' })).toContainText('Mouse III');
+    if (process.env.SNIMKE) await sezona.screenshot({ path: `${process.env.SNIMKE}/poredak.png` });
     const legende = page.locator('section', { has: page.getByRole('heading', { name: 'Legends' }) });
     await expect(legende).toContainText('Dora V.');
     await expect(legende).toContainText('4,200 XP');
+    // Tapping the crest opens your league's details: the way through it, the season so far, misses and the reset.
+    if (process.env.SNIMKE) {
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await sezona.screenshot({ path: `${process.env.SNIMKE}/poredak-tamno.png` });
+      await page.locator('.liga-hero').scrollIntoViewIfNeeded();
+    }
+    await page.getByRole('button', { name: 'Mouse III: league details' }).click();
+    if (process.env.SNIMKE) {
+      await page.waitForTimeout(140);
+      await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-1.png` });
+      await page.waitForTimeout(110);
+      await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-2.png` });
+    }
+    const detalji = page.getByRole('dialog', { name: 'Mouse III' });
+    await expect(detalji).toContainText('League 1 of 8 · division III of III · 3rd of 5');
+    await expect(detalji).toContainText(/\d+ XP to Mouse II/);
+    for (const t of ['XP this season', 'Workouts', 'Best this season', 'Missed workouts', 'Season end']) await expect(detalji).toContainText(t);
+    await expect(detalji).toContainText('season 2 would start you in Mouse III');
+    if (process.env.SNIMKE) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SNIMKE}/rang-detalji.png` }); await page.emulateMedia({ colorScheme: 'light' }); }
+    await detalji.getByRole('button', { name: 'Close' }).last().click();
+    await expect(detalji).toHaveCount(0);
     // The weekly race is gone: no groups, no zones.
     await expect(page.getByText("This week's group")).toHaveCount(0);
     // The rules sit behind a small question mark.

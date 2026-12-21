@@ -86,7 +86,7 @@ export function Avatar({ ime, velicina = 36, ja = false }: { ime: string; velici
   );
 }
 
-export interface Natjecatelj { ime: string; vrijednost: number; tekst: string; ja: boolean; podnaslov?: string | null }
+export interface Natjecatelj { ime: string; vrijednost: number; tekst: string; ja: boolean; podnaslov?: string | null; ikona?: ReactNode }
 
 /** The top three on steps: first in the middle and highest. */
 export function Podij({ prva }: { prva: Natjecatelj[] }) {
@@ -101,7 +101,7 @@ export function Podij({ prva }: { prva: Natjecatelj[] }) {
             {mjesto === 1 && <span className="kruna" aria-hidden="true">👑</span>}
             <Avatar ime={c.ime} velicina={mjesto === 1 ? 58 : 46} ja={c.ja} />
             <span className="podij-ime">{c.ime}</span>
-            <span className="podij-xp">{c.tekst}</span>
+            <span className="podij-xp">{c.ikona}{c.tekst}</span>
             <span className="podij-stepenica"><span><span className="sr">Place </span>{mjesto}</span></span>
           </div>
         );
