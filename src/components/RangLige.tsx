@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
 import type { RangServer, RedRanga } from '../lib/liga';
@@ -39,20 +40,10 @@ function useNovo(r: StanjeRanga): { promaknut: boolean; novaSezona: boolean } {
 /** Your league, division and bar; the boss when it's waiting; the shield; the season. Tap the crest for the details. */
 export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: number; od: number } | null }) {
   const { promaknut, novaSezona } = useNovo(r);
-  const [udarac, setUdarac] = useState(0);
+  // A tap lifts the crest out of the hero into the full-screen reveal; it flies back here when the details close.
   const [detalji, setDetalji] = useState(false);
-  const tajmer = useRef<number | null>(null);
-  useEffect(() => () => { if (tajmer.current !== null) window.clearTimeout(tajmer.current); }, []);
-  // The crest plays the rank-up reveal (dark, spinning silhouette, energy in, flash, full colour, sparks), with a buzz
-  // that builds to the flash; the details slide up once it stands.
-  const otvori = () => {
-    const mirno = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (tajmer.current !== null) window.clearTimeout(tajmer.current);
-    if (mirno) { setDetalji(true); return; }
-    vibriraj(VIBRACIJA_OTKRIVANJA);
-    setUdarac((n) => n + 1);
-    tajmer.current = window.setTimeout(() => setDetalji(true), TRAJANJE_OTKRIVANJA);
-  };
+  const grb = useRef<HTMLSpanElement>(null);
+  const otvori = () => setDetalji(true);
   const [naziv] = LIGE[r.liga];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   const posto = vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100);
@@ -66,21 +57,19 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]} III. Climb back.</span>
         </div>
       )}
-      <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}${udarac ? ' udar' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
+      <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
         {promaknut && <span className="or-zatamni" aria-hidden="true" />}
-        {udarac > 0 && <Otkrivanje key={udarac} />}
         {promaknut && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
           const kut = (i / 18) * Math.PI * 2;
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
-          {udarac > 0 && <span key={`v${udarac}`} className="grb-val" aria-hidden="true" />}
-          <span key={`u${udarac}`} className={`grb-udarac${udarac ? ' udaren' : ''}`}><GrbLige liga={r.liga} velicina={132} sjaj /></span>
+          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} velicina={132} sjaj /></span>
         </button>
         {promaknut && <span className="or-bljesak" aria-hidden="true" />}
         {promaknut && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {promaknut ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
-        <button key={`m${udarac}`} type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
+        <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
           {naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span>
         </button>
         {r.boss ? <BossTraka r={r} /> : (
@@ -103,7 +92,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           {r.stit && <span className="dolje"><Ikona ime="stit" velicina={14} />Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}</span>}
         </div>
       </section>
-      {detalji && <RangDetalji r={r} mjesto={mjesto ?? null} onZatvori={() => setDetalji(false)} />}
+      {detalji && <RangDetalji r={r} mjesto={mjesto ?? null} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)} />}
       {r.boss && <BossKartica r={r} />}
       {r.stit && !r.boss && (
         <section className="kartica uska" style={{ gap: 4 }}>
@@ -117,26 +106,38 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
   );
 }
 
-/** How long the reveal on a tap takes before the details open (the crest stands in full colour by then). */
-const TRAJANJE_OTKRIVANJA = 1750;
-/** Short buzzes closer and closer together while the energy gathers, then a strong one at the flash (about 1 s in). */
-const VIBRACIJA_OTKRIVANJA = [20, 220, 25, 190, 30, 150, 40, 110, 50, 60, 180];
+/** The whole reveal, from the tap until the crest sits in the details: lift (0.35 s), the show (to 1.45 s), the landing. */
+const TRAJANJE = 2200;
+/** The flying crest is drawn this big and scaled to every place it passes, so it stays sharp in the middle. */
+const VEL_LETA = 240;
+/** Short buzzes closer and closer together while the energy gathers, a strong one at the flash (1.13 s), a tick as it lands. */
+const VIBRACIJA_OTKRIVANJA = [15, 335, 20, 140, 25, 110, 30, 90, 35, 70, 40, 55, 45, 40, 50, 30, 260, 520, 25];
 
-/** The rank-up reveal inside the hero: the dark, the energy gathering into the crest, the flash and the sparks. */
-function Otkrivanje() {
+const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const preko = (q: { x: number; y: number; w: number }) => `translate(${q.x}px, ${q.y}px) scale(${q.w / VEL_LETA})`;
+const kvadrat = (d: DOMRect) => ({ x: d.left, y: d.top, w: d.width });
+
+/** The show around the crest in the middle: the dark, the rays, energy pulled in, the flash, shock waves and sparks. */
+function Prizor() {
   return (
     <>
-      <span className="or-zatamni" aria-hidden="true" />
-      {Array.from({ length: 12 }, (_, i) => {
-        const kut = (i / 12) * Math.PI * 2;
-        const d = 120 + (i % 3) * 18;
-        return <span key={`e${i}`} className="or-energija" aria-hidden="true" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.25 + (i % 4) * 0.12).toFixed(2)}s` } as CSSProperties} />;
-      })}
-      <span className="or-bljesak" aria-hidden="true" />
-      {ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
-        const kut = (i / 18) * Math.PI * 2;
-        return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
-      })}
+      <span className="ot-zastor" />
+      <span className="ot-centar">
+        <span className="ot-zrake-okvir"><span className="ot-zrake" /></span>
+        <span className="ot-sjaj" />
+        {Array.from({ length: 22 }, (_, i) => {
+          const kut = (i / 22) * Math.PI * 2 + (i % 2) * 0.12;
+          const d = 190 + (i % 4) * 36;
+          return <span key={`e${i}`} className="ot-energija" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.36 + (i % 6) * 0.09).toFixed(2)}s` } as CSSProperties} />;
+        })}
+        {[1.12, 1.2, 1.32].map((t, i) => <span key={`v${i}`} className="ot-val" style={{ animationDelay: `${t}s` }} />)}
+        {ISKRE.concat(ISKRE, ISKRE, ISKRE, ISKRE).map((c, i) => {
+          const kut = (i / 30) * Math.PI * 2;
+          const d = 130 + (i % 5) * 38;
+          return <span key={`i${i}`} className="ot-iskra" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, '--c': c, '--r': `${((kut * 180) / Math.PI).toFixed(0)}deg`, animationDelay: `${(1.1 + (i % 4) * 0.03).toFixed(2)}s` } as CSSProperties} />;
+        })}
+      </span>
+      <span className="ot-bljesak" />
     </>
   );
 }
@@ -156,8 +157,53 @@ function Plocica({ naslov, children }: { naslov: string; children: ReactNode }) 
 }
 
 /** Everything about your place on the ladder: the way up, the season so far, where the XP came from, misses, the reset. */
-function RangDetalji({ r, mjesto, onZatvori }: { r: StanjeRanga; mjesto: { mjesto: number; od: number } | null; onZatvori: () => void }) {
+function RangDetalji({ r, mjesto, izvor, onZatvori }: {
+  r: StanjeRanga; mjesto: { mjesto: number; od: number } | null; izvor: () => DOMRect | null; onZatvori: () => void;
+}) {
   const { p } = useStanje();
+  // ulaz: the crest flies to the middle, puts on the show and lands in the header while the screen builds around it.
+  // otvoreno: the details, with the crest in its place. izlaz: the screen comes apart and the crest flies home.
+  const [faza, setFaza] = useState<'ulaz' | 'otvoreno' | 'izlaz'>(() => (mirnije() ? 'otvoreno' : 'ulaz'));
+  const let_ = useRef<HTMLDivElement>(null);
+  const mjestoGrba = useRef<HTMLDivElement>(null);
+  const zatvoriGumb = useRef<HTMLButtonElement>(null);
+  const zatvori = () => { if (mirnije()) onZatvori(); else setFaza((f) => (f === 'izlaz' ? f : 'izlaz')); };
+  const zatvoriRef = useRef(zatvori);
+  zatvoriRef.current = zatvori;
+
+  useEffect(() => {
+    const prije = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    zatvoriGumb.current?.focus({ preventScroll: true });
+    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape') zatvoriRef.current(); };
+    window.addEventListener('keydown', tipka);
+    return () => { document.body.style.overflow = prije; window.removeEventListener('keydown', tipka); };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (faza === 'otvoreno') return;
+    const el = let_.current;
+    const cilj = mjestoGrba.current?.getBoundingClientRect();
+    const odakle = izvor();
+    if (!el || !cilj || !odakle) { if (faza === 'ulaz') setFaza('otvoreno'); else onZatvori(); return; }
+    let a: Animation;
+    if (faza === 'ulaz') {
+      vibriraj(VIBRACIJA_OTKRIVANJA);
+      const sredina = { x: window.innerWidth / 2 - VEL_LETA / 2, y: window.innerHeight * 0.42 - VEL_LETA / 2, w: VEL_LETA };
+      a = el.animate([
+        { transform: preko(kvadrat(odakle)), easing: 'cubic-bezier(.2, .85, .25, 1)' },
+        { transform: preko(sredina), offset: 0.16 },
+        { transform: preko(sredina), offset: 0.66, easing: 'cubic-bezier(.6, 0, .25, 1)' },
+        { transform: preko(kvadrat(cilj)) }
+      ], { duration: TRAJANJE, fill: 'both' });
+      a.onfinish = () => setFaza('otvoreno');
+    } else {
+      a = el.animate([{ transform: preko(kvadrat(cilj)) }, { transform: preko(kvadrat(odakle)) }], { duration: 440, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'both' });
+      a.onfinish = () => onZatvori();
+    }
+    return () => a.cancel();
+  }, [faza]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const naziv = LIGE[r.liga][0];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   const sezona = useMemo(() => {
@@ -179,13 +225,20 @@ function RangDetalji({ r, mjesto, onZatvori }: { r: StanjeRanga; mjesto: { mjest
   const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : null;
   const kaznaUkupno = r.kazne.reduce((a, k) => a + k.xp, 0);
   const nakonReseta = ligaNakonReseta(r.liga);
-  return (
-    <Sheet naslov={mjestoRanga(r.liga, r.divizija)} onZatvori={onZatvori}>
-      <div className="rd" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
-      <div className="rd-vrh">
-        <GrbLige liga={r.liga} velicina={92} sjaj vrti />
-        <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]} of III{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
-      </div>
+  const naslov = mjestoRanga(r.liga, r.divizija);
+  return createPortal(
+    <div className={`ot faza-${faza}`} role="dialog" aria-modal="true" aria-label={naslov} style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
+      <div className="ot-pozadina" />
+      <div className="ot-ekran">
+        <div className="ot-traka">
+          <button ref={zatvoriGumb} type="button" className="ikona-gumb" aria-label="Close" onClick={zatvori}><Ikona ime="zatvori" velicina={18} /></button>
+        </div>
+        <div className="ot-zaglavlje">
+          <div className="ot-mjesto" ref={mjestoGrba}>{faza === 'otvoreno' && <GrbLige liga={r.liga} velicina={104} sjaj vrti />}</div>
+          <h2 className="ot-naslov">{naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span></h2>
+          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]} of III{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
+        </div>
+        <div className="rd">
 
       <section className="rd-dio" aria-label={`The way through ${naziv}`}>
         <ol className="rd-put">
@@ -256,9 +309,19 @@ function RangDetalji({ r, mjesto, onZatvori }: { r: StanjeRanga; mjesto: { mjest
           {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]} III</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
         </span>
       </section>
+        </div>
+        <button type="button" className="gumb ot-zatvori" onClick={zatvori}>Close</button>
       </div>
-      <button type="button" className="gumb" onClick={onZatvori}>Close</button>
-    </Sheet>
+      {faza !== 'otvoreno' && (
+        <div className="ot-scena" aria-hidden="true">
+          {faza === 'ulaz' && <Prizor />}
+          <div className="ot-let" ref={let_}>
+            <div className={faza === 'ulaz' ? 'ot-grb' : undefined}><GrbLige liga={r.liga} velicina={VEL_LETA} sjaj /></div>
+          </div>
+        </div>
+      )}
+    </div>,
+    document.body
   );
 }
 

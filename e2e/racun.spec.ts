@@ -378,12 +378,18 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
       await sezona.screenshot({ path: `${process.env.SNIMKE}/poredak-tamno.png` });
       await page.locator('.liga-hero').scrollIntoViewIfNeeded();
     }
+    // Slowed down twenty times when filming, so each step of the reveal can be looked at.
+    const cdp = process.env.SNIMKE ? await page.context().newCDPSession(page) : null;
+    if (cdp) { await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.05 }); }
     await page.getByRole('button', { name: 'Mouse III: league details' }).click();
-    if (process.env.SNIMKE) {
-      for (const [n, ms] of [[1, 250], [2, 350], [3, 300], [4, 250]]) {
-        await page.waitForTimeout(ms);
-        await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-${n}.png`, animations: 'allow' });
+    if (cdp) {
+      let bilo = 0;
+      for (const [n, t] of [[1, 0.12], [2, 0.5], [3, 0.95], [4, 1.18], [5, 1.5], [6, 1.65], [7, 1.8], [8, 2.3]] as const) {
+        await page.waitForTimeout((t - bilo) * 20000);
+        bilo = t;
+        await page.screenshot({ path: `${process.env.SNIMKE}/ot-${n}.png`, animations: 'allow' });
       }
+      await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
     }
     const detalji = page.getByRole('dialog', { name: 'Mouse III' });
     await expect(detalji).toContainText('League 1 of 8 · division III of III · 3rd of 5');

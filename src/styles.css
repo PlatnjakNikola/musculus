@@ -678,11 +678,11 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .mini-ime strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mini-xp { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
 .hrpa { display: flex; } .hrpa .avatar { border: 2px solid var(--surface); } .hrpa .avatar + .avatar { margin-left: -10px; }
-.liga-hero.slavi, .liga-hero.udar { --sjaj: var(--liga); }
+.liga-hero.slavi { --sjaj: var(--liga); }
 .liga-hero.slavi .grb { animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both, grbLebdi 4s ease-in-out 1.6s infinite; }
 /* The league's reveal: the hero goes dark, energy gathers into the crest in shadow, a flash, then the welcome. */
 .liga-hero .or-zatamni { position: absolute; inset: 0; z-index: 2; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
-.liga-hero.slavi .grb-gumb, .liga-hero.udar .grb-gumb, .liga-hero .or-energija, .liga-hero .or-bljesak { position: relative; z-index: 3; }
+.liga-hero.slavi .grb-gumb, .liga-hero .or-energija, .liga-hero .or-bljesak { position: relative; z-index: 3; }
 .liga-hero .or-energija, .liga-hero .or-bljesak { position: absolute; top: 80px; left: 50%; margin: -3px 0 0 -3px; }
 .liga-hero .or-bljesak { margin: -90px 0 0 -90px; }
 .liga-hero .iskra-lige { position: absolute; z-index: 3; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 2px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
@@ -903,23 +903,17 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   .rang-traka > span { transition: none; }
 }
 
-/* The crest in the league hero is a button: a tap plays the rank-up reveal on it, then the details open. */
+/* The crest in the league hero is a button: a tap lifts it into the full-screen reveal (.ot below). */
 .grb-gumb { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 .grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; }
 .grb-udarac { position: relative; z-index: 1; display: grid; }
-.grb-udarac.udaren { animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both; }
-.grb-val { position: absolute; left: 50%; top: 50%; z-index: 0; width: 140px; height: 140px; margin: -70px; border-radius: 50%; pointer-events: none;
-  border: 3px solid color-mix(in srgb, var(--liga, var(--primary)) 80%, #fff); box-shadow: 0 0 18px var(--liga, var(--primary)); opacity: 0; animation: grbVal .9s cubic-bezier(.2, .8, .3, 1) 1.05s both; }
-@keyframes grbVal { 0% { opacity: 0; transform: scale(.6); } 8% { opacity: 1; } 100% { opacity: 0; transform: scale(2); } }
-.liga-hero.udar .liga-hero-mjesto { position: relative; z-index: 3; animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.2s both; text-shadow: 0 0 18px color-mix(in srgb, var(--liga) 45%, transparent); }
+.grb-udarac.skriven { visibility: hidden; }
 .liga-hero-gumb { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
 /* League details */
 .rd { display: flex; flex-direction: column; gap: 12px; }
 .rd-vrh { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 2px; text-align: center; }
-.rd-dio { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--chip) 65%, transparent); border: 1px solid var(--border); animation: rdUlaz .45s var(--ease-out) both; }
-.rd-dio:nth-of-type(2) { animation-delay: .05s; } .rd-dio:nth-of-type(3) { animation-delay: .1s; } .rd-dio:nth-of-type(4) { animation-delay: .15s; } .rd-dio:nth-of-type(5) { animation-delay: .2s; }
-@keyframes rdUlaz { from { opacity: 0; transform: translateY(10px); } }
+.rd-dio { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--chip) 65%, transparent); border: 1px solid var(--border); }
 .rd-naslov { margin: 0; font-size: 15px; }
 .rd-put { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .rd-put li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); text-align: center; }
@@ -968,5 +962,75 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .podij-xp { display: inline-flex; align-items: center; gap: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .grb-udarac.udaren, .grb-val, .rd-dio, .rd-put li.sada .rd-cvor, .poredak-red, .liga-hero.udar .liga-hero-mjesto { animation: none; }
+  .rd-put li.sada .rd-cvor, .poredak-red { animation: none; }
+  .ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otPojava .25s ease-out both; animation-delay: 0s; }
+}
+
+/* League details, full screen. A tap on the crest: it flies out of the hero to the middle (0-0.35 s), the screen goes
+   dark, rays turn, energy is pulled in, it spins faster as a silhouette and everything shakes, then a flash, shock waves
+   and sparks with the crest in full colour (1.13 s); from 1.45 s it shrinks into the header while the details build up
+   around it, so it is one movement. Times follow TRAJANJE (2.2 s) in RangLige.tsx. Closing flies it back. */
+.ot { position: fixed; inset: 0; z-index: 90; }
+.ot-pozadina { position: absolute; inset: 0; background: var(--bg); }
+.faza-ulaz .ot-pozadina { animation: otPozadina 2.2s linear both; }
+@keyframes otPozadina { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
+.faza-izlaz .ot-pozadina { animation: otNestani .34s ease-in .1s both; }
+@keyframes otNestani { to { opacity: 0; } }
+.ot-ekran { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ot-ekran { display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) max(16px, calc(50% - 264px)) calc(env(safe-area-inset-bottom) + 28px); }
+.faza-izlaz .ot-ekran { animation: otRastavi .3s ease-in both; }
+@keyframes otRastavi { to { opacity: 0; transform: translateY(32px); } }
+.ot-traka { display: flex; justify-content: flex-end; }
+.ot-zaglavlje { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-top: -8px; }
+.ot-mjesto { width: 104px; height: 104px; display: grid; place-items: center; }
+.ot-naslov { margin: 6px 0 0; font: 700 34px/1.05 'Space Grotesk', sans-serif; letter-spacing: -.02em; }
+.ot-zatvori { margin-top: 4px; }
+.ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otSlozi .6s var(--ease-out) both; animation-delay: calc(1.45s + var(--k, 0) * 70ms); }
+.ot-zaglavlje > .sporedno { --k: 1; }
+.rd > :nth-child(1) { --k: 2; } .rd > :nth-child(2) { --k: 3; } .rd > :nth-child(3) { --k: 4; } .rd > :nth-child(4) { --k: 5; } .rd > :nth-child(5) { --k: 6; }
+.ot-zatvori { --k: 7; }
+@keyframes otSlozi { from { opacity: 0; transform: translateY(28px) scale(.98); } }
+@keyframes otPojava { from { opacity: 0; } }
+
+.ot-scena { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.faza-ulaz .ot-scena { animation: otTresi 1.45s linear both; }
+@keyframes otTresi {
+  0%, 34% { transform: none; }
+  38% { transform: translate(1px, -1px); } 42% { transform: translate(-1px, 1px); } 46% { transform: translate(2px, 0); } 50% { transform: translate(-2px, 1px); }
+  54% { transform: translate(2px, -2px); } 58% { transform: translate(-3px, 2px); } 62% { transform: translate(3px, -1px); } 66% { transform: translate(-3px, -2px); }
+  70% { transform: translate(4px, 2px); } 73% { transform: translate(-4px, 1px); } 76% { transform: translate(0, 0); }
+  78% { transform: translate(-12px, 7px); } 80% { transform: translate(10px, -9px); } 82% { transform: translate(-8px, -6px); } 84% { transform: translate(7px, 6px); }
+  86% { transform: translate(-4px, 3px); } 89% { transform: translate(3px, -2px); } 92% { transform: translate(-1px, 1px); } 100% { transform: none; }
+}
+.ot-zastor { position: absolute; inset: -24px; background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--liga) 22%, #0a0705) 0%, #000 72%); opacity: 0; animation: otZastor 2.2s linear both; }
+@keyframes otZastor { 0% { opacity: 0; } 13%, 64% { opacity: .96; } 90%, 100% { opacity: 0; } }
+.ot-centar { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
+.ot-zrake-okvir { position: absolute; left: -330px; top: -330px; width: 660px; height: 660px; opacity: 0; animation: otZrakeOkvir 2.2s linear both; }
+@keyframes otZrakeOkvir {
+  0%, 12% { opacity: 0; transform: scale(.6); } 22% { opacity: .5; transform: scale(.9); } 49% { opacity: .7; transform: scale(.95); }
+  53% { opacity: 1; transform: scale(1.35); } 66% { opacity: .5; transform: scale(1.1); } 84%, 100% { opacity: 0; transform: scale(1.2); }
+}
+.ot-zrake { position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--liga) 75%, #fff) 0deg 4deg, transparent 4deg 15deg);
+  -webkit-mask: radial-gradient(circle, #000 6%, transparent 68%); mask: radial-gradient(circle, #000 6%, transparent 68%); animation: otVrti 6s linear infinite; }
+@keyframes otVrti { to { transform: rotate(360deg); } }
+.ot-sjaj { position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%; opacity: 0; animation: otSjaj 2.2s linear both;
+  background: radial-gradient(circle, color-mix(in srgb, var(--liga) 80%, #fff) 0%, color-mix(in srgb, var(--liga) 40%, transparent) 30%, transparent 66%); }
+@keyframes otSjaj { 0%, 14% { opacity: 0; transform: scale(.5); } 30% { opacity: .35; transform: scale(.75); } 49% { opacity: .8; transform: scale(.9); } 53% { opacity: 1; transform: scale(1.45); } 66% { opacity: .5; transform: scale(1); } 85%, 100% { opacity: 0; } }
+.ot-energija { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--liga) 55%, #fff); box-shadow: 0 0 14px 4px var(--liga); opacity: 0; animation: otEnergija .45s cubic-bezier(.6, 0, .95, .4) both; }
+@keyframes otEnergija { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0) scale(1.5); } }
+.ot-val { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--liga) 65%, #fff); box-shadow: 0 0 30px var(--liga), inset 0 0 20px var(--liga); opacity: 0; animation: otVal .85s cubic-bezier(.1, .7, .3, 1) both; }
+@keyframes otVal { 0% { opacity: 0; transform: scale(.3); } 6% { opacity: 1; } 100% { opacity: 0; transform: scale(3.6); } }
+.ot-iskra { position: absolute; left: -7px; top: -2px; width: 14px; height: 4px; border-radius: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: 0; animation: otIskra 1.15s cubic-bezier(.15, .8, .3, 1) both; }
+@keyframes otIskra { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--r)) scale(1); } 4%, 65% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 80px)) rotate(var(--r)) scale(.5); } }
+.ot-bljesak { position: absolute; inset: -24px; background: radial-gradient(circle at 50% 42%, #fff 0%, color-mix(in srgb, var(--liga) 65%, #fff) 25%, transparent 75%); opacity: 0; animation: otBljesak 2.2s linear both; }
+@keyframes otBljesak { 0%, 49% { opacity: 0; } 51.5% { opacity: 1; } 60% { opacity: .15; } 66%, 100% { opacity: 0; } }
+.ot-let { position: absolute; left: 0; top: 0; width: 240px; height: 240px; transform-origin: 0 0; will-change: transform; }
+.ot-grb { width: 100%; height: 100%; display: grid; place-items: center; animation: otGrb 1.45s linear both; will-change: transform, filter; }
+@keyframes otGrb {
+  0% { transform: perspective(900px) rotateY(0) scale(1); filter: brightness(1) saturate(1) drop-shadow(0 0 0 transparent); }
+  20% { transform: perspective(900px) rotateY(0) scale(1); filter: brightness(.22) saturate(0) drop-shadow(0 0 6px var(--liga)); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  76% { transform: perspective(900px) rotateY(1080deg) scale(.94); filter: brightness(.5) saturate(.3) drop-shadow(0 0 34px var(--liga)); }
+  80% { transform: perspective(900px) rotateY(1080deg) scale(1.24); filter: brightness(2.8) saturate(1.2) drop-shadow(0 0 60px var(--liga)); }
+  90% { transform: perspective(900px) rotateY(1080deg) scale(.95); filter: brightness(1.15) saturate(1) drop-shadow(0 0 26px var(--liga)); }
+  100% { transform: perspective(900px) rotateY(1080deg) scale(1); filter: brightness(1) saturate(1) drop-shadow(0 0 0 transparent); }
 }
