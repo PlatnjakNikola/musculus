@@ -43,13 +43,15 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
   const [detalji, setDetalji] = useState(false);
   const tajmer = useRef<number | null>(null);
   useEffect(() => () => { if (tajmer.current !== null) window.clearTimeout(tajmer.current); }, []);
-  // The crest jumps and sparks first, then the details slide up while it settles.
+  // The crest plays the rank-up reveal (dark, spinning silhouette, energy in, flash, full colour, sparks), with a buzz
+  // that builds to the flash; the details slide up once it stands.
   const otvori = () => {
-    vibriraj(14);
-    setUdarac((n) => n + 1);
     const mirno = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (tajmer.current !== null) window.clearTimeout(tajmer.current);
-    tajmer.current = window.setTimeout(() => setDetalji(true), mirno ? 0 : 420);
+    if (mirno) { setDetalji(true); return; }
+    vibriraj(VIBRACIJA_OTKRIVANJA);
+    setUdarac((n) => n + 1);
+    tajmer.current = window.setTimeout(() => setDetalji(true), TRAJANJE_OTKRIVANJA);
   };
   const [naziv] = LIGE[r.liga];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
@@ -64,29 +66,21 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]} III. Climb back.</span>
         </div>
       )}
-      <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
+      <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}${udarac ? ' udar' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
         {promaknut && <span className="or-zatamni" aria-hidden="true" />}
+        {udarac > 0 && <Otkrivanje key={udarac} />}
         {promaknut && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
           const kut = (i / 18) * Math.PI * 2;
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
-          {udarac > 0 && <span key={`b${udarac}`} className="grb-bljesak" aria-hidden="true" />}
           {udarac > 0 && <span key={`v${udarac}`} className="grb-val" aria-hidden="true" />}
           <span key={`u${udarac}`} className={`grb-udarac${udarac ? ' udaren' : ''}`}><GrbLige liga={r.liga} velicina={132} sjaj /></span>
-          {udarac > 0 && (
-            <span key={`p${udarac}`} className="grb-prasak" aria-hidden="true">
-              {ISKRE.concat(ISKRE).map((c, i) => {
-                const kut = (i / 12) * Math.PI * 2 + 0.3;
-                return <span key={i} style={{ '--dx': `${Math.cos(kut) * (78 + (i % 3) * 18)}px`, '--dy': `${Math.sin(kut) * (70 + (i % 2) * 22)}px`, '--c': c } as CSSProperties} />;
-              })}
-            </span>
-          )}
         </button>
         {promaknut && <span className="or-bljesak" aria-hidden="true" />}
         {promaknut && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {promaknut ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
-        <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
+        <button key={`m${udarac}`} type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
           {naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span>
         </button>
         {r.boss ? <BossTraka r={r} /> : (
@@ -119,6 +113,30 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           </span>
         </section>
       )}
+    </>
+  );
+}
+
+/** How long the reveal on a tap takes before the details open (the crest stands in full colour by then). */
+const TRAJANJE_OTKRIVANJA = 1750;
+/** Short buzzes closer and closer together while the energy gathers, then a strong one at the flash (about 1 s in). */
+const VIBRACIJA_OTKRIVANJA = [20, 220, 25, 190, 30, 150, 40, 110, 50, 60, 180];
+
+/** The rank-up reveal inside the hero: the dark, the energy gathering into the crest, the flash and the sparks. */
+function Otkrivanje() {
+  return (
+    <>
+      <span className="or-zatamni" aria-hidden="true" />
+      {Array.from({ length: 12 }, (_, i) => {
+        const kut = (i / 12) * Math.PI * 2;
+        const d = 120 + (i % 3) * 18;
+        return <span key={`e${i}`} className="or-energija" aria-hidden="true" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.25 + (i % 4) * 0.12).toFixed(2)}s` } as CSSProperties} />;
+      })}
+      <span className="or-bljesak" aria-hidden="true" />
+      {ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
+        const kut = (i / 18) * Math.PI * 2;
+        return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
+      })}
     </>
   );
 }

@@ -380,10 +380,10 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     }
     await page.getByRole('button', { name: 'Mouse III: league details' }).click();
     if (process.env.SNIMKE) {
-      await page.waitForTimeout(140);
-      await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-1.png` });
-      await page.waitForTimeout(110);
-      await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-2.png` });
+      for (const [n, ms] of [[1, 250], [2, 350], [3, 300], [4, 250]]) {
+        await page.waitForTimeout(ms);
+        await page.locator('.liga-hero').screenshot({ path: `${process.env.SNIMKE}/grb-udarac-${n}.png`, animations: 'allow' });
+      }
     }
     const detalji = page.getByRole('dialog', { name: 'Mouse III' });
     await expect(detalji).toContainText('League 1 of 8 · division III of III · 3rd of 5');
