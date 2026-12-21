@@ -110,6 +110,9 @@ p { margin: 0; text-wrap: pretty; }
 .cipovi.klizni .cip { flex: none; }
 .cip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
 /* Three periods side by side, each on one line even on a 320 px phone. */
+.ocjena-krug { position: relative; flex: none; display: grid; place-items: center; }
+.ocjena-krug svg { position: absolute; inset: 0; }
+.ocjena-krug span { position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
 .cipovi-uski { gap: 5px; }
 .cipovi-uski .cip { padding: 0 8px; white-space: nowrap; }
 .ime-cip { display: inline-flex; align-items: center; gap: 6px; max-width: 55%; min-height: 40px; color: var(--text); }
@@ -318,6 +321,8 @@ p { margin: 0; text-wrap: pretty; }
 .dan-kruzic { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; }
 .dan-kruzic.gotov { background: var(--primary); color: var(--on-primary); }
 .dan-kruzic.danas { border: 2px solid var(--primary); background: transparent; }
+/* Done today: filled like any done day, with a ring around it for today. */
+.dan-kruzic.gotov.danas { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--primary) 45%, transparent); }
 /* Fixed training days are ringed; rest days are smaller and quiet; a recovery session gets a green tick. */
 .dan-kruzic.dk-plan:not(.danas) { background: transparent; border: 2px dashed color-mix(in srgb, var(--primary) 55%, var(--border)); }
 .dan-kruzic.dk-odmor:not(.danas):not(.oporavak) { background: transparent; border: 1.5px solid var(--border); transform: scale(.72); }

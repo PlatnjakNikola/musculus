@@ -462,6 +462,18 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByText('Done for today')).toBeVisible();
     await expect(page.getByRole('img', { name: /^Score \d+ of 100$/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'View summary' })).toBeVisible();
+    // The number sits in the middle of the ring, and today's dot in the week is filled with its tick.
+    const krug = await page.locator('.ocjena-krug').boundingBox();
+    const broj = await page.locator('.ocjena-krug span').boundingBox();
+    expect(Math.abs(broj!.x + broj!.width / 2 - (krug!.x + krug!.width / 2))).toBeLessThan(1.5);
+    expect(Math.abs(broj!.y + broj!.height / 2 - (krug!.y + krug!.height / 2))).toBeLessThan(2.5);
+    const danas = page.locator('.dan-kruzic.danas');
+    await expect(danas).toHaveClass(/gotov/);
+    expect(await danas.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+    if (process.env.SNIMKE) {
+      await page.locator('section.kartica', { hasText: 'Done for today' }).screenshot({ path: `${process.env.SNIMKE}/gotovo-danas.png` });
+      await page.locator('section.kartica', { hasText: 'This week' }).first().screenshot({ path: `${process.env.SNIMKE}/tjedan-danas.png` });
+    }
     await page.getByRole('button', { name: 'Train again today' }).click();
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
