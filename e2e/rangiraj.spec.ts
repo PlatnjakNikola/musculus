@@ -475,6 +475,20 @@ test('from the first launch to the second workout', async ({ page, context }, in
       await page.locator('section.kartica', { hasText: 'This week' }).first().screenshot({ path: `${process.env.SNIMKE}/tjedan-danas.png` });
     }
     await page.getByRole('button', { name: 'Train again today' }).click();
+    // No gym today: a recovery day swaps the workout for the rest-day options, and stays after a reload.
+    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
+    await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Easy walk/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Something else/ })).toBeVisible();
+    await expect.poll(async () => (await tablica(page, 'profil'))[0].danOporavka).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    if (process.env.SNIMKE) await page.locator('section.kartica', { hasText: 'Recover today' }).screenshot({ path: `${process.env.SNIMKE}/dan-oporavka.png` });
+    await page.reload();
+    await page.getByRole('button', { name: 'Train again today' }).click();
+    await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
+    await page.getByRole('button', { name: "Back to today's workout" }).click();
+    await expect(page.getByText("Today's workout")).toBeVisible();
+    expect.soft((await tablica(page, 'profil'))[0].danOporavka).toBeUndefined();
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();

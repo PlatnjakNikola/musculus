@@ -67,7 +67,10 @@ export function Danas() {
   const prof = p.profil;
   // Fixed training days: on the others Today is a rest day, with mobility, a walk, or the workout anyway.
   const [ipakDanas, setIpakDanas] = useState(false);
-  const danOdmora = imaRaspored(prof) && !jeDanTreninga(prof, danas) && !p.aktivni && !ipakDanas;
+  const odmorPoRasporedu = imaRaspored(prof) && !jeDanTreninga(prof, danas);
+  // Or a training day turned into a recovery day: the plan's next workout simply waits.
+  const odabranOporavak = prof.danOporavka === kljucDana(danas);
+  const danOdmora = (odmorPoRasporedu || odabranOporavak) && !p.aktivni && !ipakDanas;
   const sljedeciDatum = sljedeciDanTreninga(prof, danas);
   const idxSljedeceg = (sljedeciDatum ? danPlanaZa(prof, brojDana, sljedeciDatum) : null) ?? pr.sljedeciDan;
   const sljedeci = p.plan?.dani[idxSljedeceg]?.naziv;
@@ -184,7 +187,11 @@ export function Danas() {
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
       ) : danOdmora ? (
-        <DanOdmora kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje} onIpak={() => { setDan(idxSljedeceg); setIpakDanas(true); }}
+        <DanOdmora odabran={odabranOporavak && !odmorPoRasporedu} kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje}
+          onIpak={() => {
+            if (odabranOporavak) void azurirajProfil({ danOporavka: undefined });
+            if (odmorPoRasporedu) { setDan(idxSljedeceg); setIpakDanas(true); }
+          }}
           kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
         <section className="kartica" style={{ gap: 14 }}>
@@ -211,6 +218,7 @@ export function Danas() {
                 <button key={d.naziv} type="button" className="cip" aria-pressed={i === dan} onClick={() => { setDan(i); setBiraDan(false); }}>{d.naziv}</button>
               ))}
               <button type="button" className="cip" disabled={krece} onClick={() => { setBiraDan(false); setSlobodni(true); }}>Free workout</button>
+              <button type="button" className="cip" disabled={krece} onClick={() => { setBiraDan(false); setIpakDanas(false); void azurirajProfil({ danOporavka: kljucDana(new Date()) }); }}>Recovery day</button>
             </div>
           )}
           <ol className="popis" style={{ fontSize: 14 }}>
@@ -478,7 +486,9 @@ function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
   );
 }
 
-function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
+function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
+  /** A training day the person turned into a recovery day, not a planned rest day. */
+  odabran: boolean;
   kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onSvoje: (vjezbaId: string) => void; onIpak: () => void;
   kava: number; onKava: () => void;
 }) {
@@ -492,10 +502,10 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, 
   ];
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <span className="oznaka" style={{ color: 'var(--emerald)' }}>Rest day</span>
+      <span className="oznaka" style={{ color: 'var(--emerald)' }}>{odabran ? 'Recovery day' : 'Rest day'}</span>
       <h2 style={{ fontSize: 26 }}>Recover today</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
-        Muscles grow between workouts, not during them.{naziv && kada ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong> {kada}.</> : null}
+        Muscles grow between workouts, not during them.{naziv ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong>{kada ? ` ${kada}` : ''}.</> : null}
       </span>
       {gotov && (
         <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, color: 'var(--emerald)', fontWeight: 600, fontSize: 14 }}>
@@ -541,7 +551,7 @@ function DanOdmora({ kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, 
             katalog={p.vjezbe} krece={krece} onKreni={() => onSvoje(pregled.vjezbaId)} onZatvori={() => setPregled(null)} />
         );
       })()}
-      <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onIpak}>{naziv ? `Train anyway: ${naziv}` : 'Train anyway'}</button>
+      <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onIpak}>{odabran ? "Back to today's workout" : naziv ? `Train anyway: ${naziv}` : 'Train anyway'}</button>
     </section>
   );
 }

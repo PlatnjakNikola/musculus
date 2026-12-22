@@ -99,6 +99,8 @@ export interface Profil {
   zagSerije?: boolean;
   /** One entry per coffee had on a rest day (tapped on Today), as "2026-12-20": the same day twice is two coffees. */
   kavaDani?: string[];
+  /** A training day turned into a recovery day (the date, YYYY-MM-DD): Today shows the rest-day options instead. */
+  danOporavka?: string;
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */
