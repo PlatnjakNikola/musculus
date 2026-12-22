@@ -1,3 +1,4 @@
+import { Ikona } from './Ikona';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { ZVIJERI_PUTEVI } from '../data/zivotinje';
 import { LIGE } from './LigaDijelovi';
@@ -98,7 +99,7 @@ export function Podij({ prva }: { prva: Natjecatelj[] }) {
         const mjesto = i === 1 ? 1 : i === 0 ? 2 : 3;
         return (
           <div key={i} role="listitem" className={`podij-stup m${mjesto}${c.ja ? ' ja' : ''}`} aria-current={c.ja ? 'true' : undefined}>
-            {mjesto === 1 && <span className="kruna" aria-hidden="true">👑</span>}
+            {mjesto === 1 && <span className="kruna" aria-hidden="true"><Ikona ime="kruna" velicina={24} debljina={2} /></span>}
             <Avatar ime={c.ime} velicina={mjesto === 1 ? 58 : 46} ja={c.ja} />
             <span className="podij-ime">{c.ime}</span>
             <span className="podij-xp">{c.ikona}{c.tekst}</span>

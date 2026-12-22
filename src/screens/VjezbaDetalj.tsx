@@ -120,7 +120,7 @@ export function VjezbaDetalj() {
           <section className="kartica" style={{ gap: 8 }}>
             <span className="oznaka">Best weight by reps</span>
             <table className="serije" style={{ fontSize: 14 }}>
-              <thead><tr><th>Reps</th><th>Best</th><th>Date</th></tr></thead>
+              <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
               <tbody>
                 {rekordi.map((r) => (
                   <tr key={r.ponavljanja}>

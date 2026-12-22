@@ -10,6 +10,7 @@ import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniPro
 import { useStanje } from '../kontekst';
 import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { br, lokalnoVrijeme, mn, OCJENA_NAZIV, parseBroj } from '../lib/format';
+import { vrsteDatoteka } from '../lib/android';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
 import { ucitajOblak, useRacun } from '../lib/racun';
@@ -296,7 +297,7 @@ export function Postavke() {
         {(prof.zagrijavanje || prof.razgibavanje) && (
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => azurirajProfil({ zagrijavanje: undefined, razgibavanje: undefined })}>Back to the suggested warm-up</button>
         )}
-        <span className="sporedno mali">Warm-up sets for a lift are up to you: tick "Warm-up set" under the weight, or tap "Add warm-up sets" for a ramp worked out from that day's working weight.</span>
+        <span className="sporedno mali">Any other set can be a warm-up too: tap its number before you finish it and it turns into W. For a ramp on any exercise, open its menu and tap "Add warm-up sets".</span>
       </section>
 
       <section className="kartica">
@@ -333,7 +334,7 @@ export function Postavke() {
         <span className="sporedno mali">{prof.zadnjaKopija ? `Last backup: ${formatDatum(new Date(prof.zadnjaKopija))}` : 'No backup yet.'}</span>
         <button type="button" className="gumb glavni" onClick={kopiraj}>Create backup</button>
         <button type="button" className="gumb" onClick={() => datotekaKopije.current?.click()}>Restore from backup</button>
-        <input ref={datotekaKopije} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajKopiju(f); e.target.value = ''; }} />
+        <input ref={datotekaKopije} type="file" accept={vrsteDatoteka('.json,application/json')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajKopiju(f); e.target.value = ''; }} />
         {kopija && (
           <div className="stup" style={{ gap: 8 }}>
             <span style={{ fontSize: 14 }}>
@@ -356,7 +357,7 @@ export function Postavke() {
         <span className="sporedno mali" style={{ marginTop: 8 }}>Import your history from Hevy or Strong (Settings → Export data in that app)</span>
         <Cipovi oznaka="Unit in the file" opcije={[['kg', 'kg'], ['lbs', 'lbs']]} vrijednost={jedinica} onChange={setJedinica} />
         {porukaZa('podaci')}
-        <input ref={datoteka} type="file" accept=".csv,text/csv" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajDatoteku(f); e.target.value = ''; }} />
+        <input ref={datoteka} data-datoteka="csv" type="file" accept={vrsteDatoteka('.csv,text/csv')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitajDatoteku(f); e.target.value = ''; }} />
         {uvoz ? (
           <div className="stup" style={{ gap: 8 }}>
             <span style={{ fontSize: 14 }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}.</span>

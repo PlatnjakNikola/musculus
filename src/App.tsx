@@ -49,6 +49,21 @@ function useTema(tema: Tema | undefined) {
   }, [tamna]);
 }
 
+/** Today, as a key. A phone can keep the app open overnight, so it looks again each time the app comes back to the front. */
+function useDan(): string {
+  const [dan, setDan] = useState(() => danasKljuc());
+  useEffect(() => {
+    const provjeri = () => { if (document.visibilityState === 'visible') setDan(danasKljuc()); };
+    document.addEventListener('visibilitychange', provjeri);
+    window.addEventListener('pageshow', provjeri);
+    return () => {
+      document.removeEventListener('visibilitychange', provjeri);
+      window.removeEventListener('pageshow', provjeri);
+    };
+  }, []);
+  return dan;
+}
+
 function SaNavigacijom() {
   const { pathname, hash } = useLocation();
   // A new screen starts at the top, unless the link points at a section of it.
@@ -67,7 +82,10 @@ export function App() {
   useEffect(() => {
     if (trebaOblak()) void ucitajOblak().then((m) => m.pokreni());
   }, []);
-  const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p]);
+  const dan = useDan();
+  // Worked out again on a new day too: the week, the streak, rest days and the league all depend on the date.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p, dan]);
   // What the league may show besides the name, sent with each backup.
   useEffect(() => {
     if (!pregled) return;
@@ -79,17 +97,17 @@ export function App() {
     });
   }, [p, pregled]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
-  // when the data is in; never on the very first launch and never when the app opens straight into a workout.
-  const citatOdluka = useRef<boolean | null>(null);
-  const [citatGotov, setCitatGotov] = useState(false);
-  if (citatOdluka.current === null && podaci) {
+  // a day when the data is in; never on the very first launch and never when the app opens straight into a workout.
+  const citatOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);
+  const [citatGotov, setCitatGotov] = useState<string | null>(null);
+  if (citatOdluka.current?.dan !== dan && podaci) {
     let vidjen = false;
     try {
       vidjen = localStorage.getItem('citat-dana') === danasKljuc();
     } catch {
       // Storage blocked: show it, it's only a quote.
     }
-    citatOdluka.current = podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && !/^\/(trening|kraj)/.test(location.pathname);
+    citatOdluka.current = { dan, pokazi: podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && !/^\/(trening|kraj)/.test(location.pathname) };
   }
   function zatvoriCitat() {
     // Marked as seen only once it is closed, so a reload while it is up (a new version arriving) shows it again.
@@ -98,7 +116,7 @@ export function App() {
     } catch {
       // Then it may come again later today; harmless.
     }
-    setCitatGotov(true);
+    setCitatGotov(dan);
   }
 
   // The sign-in sheet keeps its place while the screen under it changes (a restore swaps the welcome screen for the app).
@@ -109,9 +127,9 @@ export function App() {
     <StanjeKontekst.Provider value={{ p, pr: pregled }}>
       <BrowserRouter>
         <div className="app">
-          {citatOdluka.current && !citatGotov && <CitatDana onDalje={zatvoriCitat} />}
+          {citatOdluka.current?.pokazi && citatGotov !== dan && <CitatDana onDalje={zatvoriCitat} />}
           <Routes>
-            <Route path="/" element={<Danas />} />
+            <Route path="/" element={<Danas key={dan} />} />
             <Route path="/trening" element={<Trening />} />
             <Route path="/kraj/:id" element={<Kraj />} />
             <Route path="/napredak" element={<Napredak />} />

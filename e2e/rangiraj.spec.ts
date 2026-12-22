@@ -445,7 +445,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('import with a double click and export for Excel', async () => {
     await page.goto('/postavke');
-    await page.locator('input[type=file][accept^=".csv"]').setInputFiles('e2e/hevy.csv');
+    await page.locator('input[type=file][data-datoteka="csv"]').setInputFiles('e2e/hevy.csv');
     await page.getByRole('button', { name: 'Import', exact: true }).dblclick();
     await expect(page.getByText(/^Imported/)).toBeVisible();
     expect.soft((await tablica(page, 'treninzi')).filter((t) => ['Push', 'Legs'].includes(t.danNaziv))).toHaveLength(2);
@@ -773,7 +773,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: 'Add note' }).click();
   await page.getByLabel('Note', { exact: true }).fill('Grip one finger wider');
   await page.getByRole('button', { name: 'Save note' }).click();
-  await expect(page.getByText('📝 Grip one finger wider')).toBeVisible();
+  await expect(page.getByText('Grip one finger wider')).toBeVisible();
 
   const serije = await tablica(page, 'serije');
   expect.soft(serije.map((s) => [s.kg, s.ponavljanja, s.zagrijavanje])).toEqual([[20, 10, true], [27.5, 3, true], [35, 5, false]]);

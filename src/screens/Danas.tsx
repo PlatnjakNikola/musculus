@@ -146,7 +146,7 @@ export function Danas() {
         <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Strength rank: ${pr.ukupno.naziv}` : 'Strength rank'}
           style={{ minHeight: 44, padding: '6px 14px 6px 8px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 6 }}>
           {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="liga" />}
-          <span style={{ fontWeight: 600, fontSize: 14 }}>{pr.ukupno?.naziv ?? 'No rank'}</span>
+          <span style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap' }}>{pr.ukupno?.naziv ?? 'No rank'}</span>
         </Link>
       </header>
 
@@ -318,7 +318,7 @@ export function Danas() {
           <span className="sporedno mali">Strength rank</span>
           {pr.ukupno ? (
             <>
-              <span className="red broj" style={{ fontSize: 20, color: BOJA_RANGA[pr.ukupno.rang], gap: 6 }}><RankIcon rang={pr.ukupno.rang} size={26} />{pr.ukupno.naziv}</span>
+              <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang], gap: 6 }}><RankIcon rang={pr.ukupno.rang} size={26} />{pr.ukupno.naziv}</span>
               <div className="traka"><span style={{ width: `${pr.ukupno.napredak * 100}%`, background: ISPUNA_RANGA[pr.ukupno.rang] }} /></div>
               <span className="sporedno mali">{pr.najslabija ? `Weakest: ${KATEGORIJE_NAZIVI[pr.najslabija.kategorija].toLowerCase()}` : 'Train more categories'}</span>
             </>

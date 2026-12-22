@@ -29,6 +29,7 @@ import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import { naVrh } from '../lib/naVrh';
+import { krajTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
 
@@ -105,7 +106,9 @@ export function Trening() {
   useEkranUpaljen();
   const t = p.aktivni;
   const sada = useSat();
-  const [idx, setIdx] = useState(0);
+  // Back where this workout was left: Today and back, or the app closed by the phone and opened again.
+  const [ostavljeno] = useState(() => procitajTijek(t));
+  const [idx, setIdx] = useState(ostavljeno?.idx ?? 0);
   const [unos, setUnos] = useState<Unos>(unosIz());
   // The Smith bar box: this workout's bar (set here at another gym), else the one from Settings.
   const sipkaTreninga = t?.smithSipka ?? p.profil.smithSipka;
@@ -115,9 +118,9 @@ export function Trening() {
   const [uredi, setUredi] = useState<number | null>(null);
   // How hard the set was, picked with its weight and reps before it is saved.
   const [napor, setNapor] = useState<Napor | null>(null);
-  const [odmorDo, setOdmorDo] = useState<number | null>(null);
-  const [odmorUkupno, setOdmorUkupno] = useState(120);
-  const [stoperica, setStoperica] = useState<number | null>(null);
+  const [odmorDo, setOdmorDo] = useState<number | null>(ostavljeno?.odmorDo ?? null);
+  const [odmorUkupno, setOdmorUkupno] = useState(ostavljeno?.odmorUkupno ?? 120);
+  const [stoperica, setStoperica] = useState<number | null>(ostavljeno?.stoperica ?? null);
   const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'popis' | 'biljeska' | 'kako' | 'vise' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
@@ -135,7 +138,10 @@ export function Trening() {
   const [uputaZagProcitana, setUputaZagProcitana] = useState(false);
   const [uputaZagKvacica, setUputaZagKvacica] = useState(false);
   /** Exercises of this workout whose automatic warm-up sets were skipped ("index-exercise"). */
-  const [bezRampe, setBezRampe] = useState<ReadonlySet<string>>(new Set());
+  const [bezRampe, setBezRampe] = useState<ReadonlySet<string>>(() => new Set(ostavljeno?.bezRampe));
+  useEffect(() => {
+    if (t?.id) zapisiTijek(t, { idx, odmorDo, odmorUkupno, stoperica, bezRampe: [...bezRampe] });
+  }, [t?.id, t?.datum, idx, odmorDo, odmorUkupno, stoperica, bezRampe]);
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const minute = uMinutama(v);
@@ -238,8 +244,12 @@ export function Trening() {
     if (p.profil.smithSipka === undefined && n > 0) void azurirajProfil({ smithSipka: n });
   }
 
-  // Moving to another exercise (or swapping it) starts fresh.
+  // Moving to another exercise (or swapping it) starts fresh; coming back to the same one keeps its stopwatch running.
+  const naVjezbi = useRef(`${t?.id}-${idx}-${pv?.vjezbaId}`);
   useEffect(() => {
+    const sad = `${t?.id}-${idx}-${pv?.vjezbaId}`;
+    if (naVjezbi.current !== sad) setStoperica(null);
+    naVjezbi.current = sad;
     const n = pocetniUnos();
     setNaslov(n);
     setUnos(prazanUnos(n));
@@ -247,7 +257,6 @@ export function Trening() {
     setUpravoId(null);
     setZag(false);
     setUredi(null);
-    setStoperica(null);
     setZagPlan([]);
     setMijenjamRM(false);
   }, [t?.id, idx, pv?.vjezbaId]);
@@ -564,7 +573,8 @@ export function Trening() {
       {istezanjeOtvoreno && (
         <IstezanjeEkran istezanja={istezanja}
           onGotovo={async () => { await azurirajTrening(t.id!, { istezanje: true }); setIstezanjeOtvoreno(false); setSheet('zavrsi'); }}
-          onPreskoci={async () => { await azurirajTrening(t.id!, { bezIstezanja: true }); setIstezanjeOtvoreno(false); setSheet('zavrsi'); }} />
+          onPreskoci={async () => { await azurirajTrening(t.id!, { bezIstezanja: true }); setIstezanjeOtvoreno(false); setSheet('zavrsi'); }}
+          onNatrag={() => setIstezanjeOtvoreno(false)} />
       )}
       {pripremaEkran && (
         <PripremaEkran zagrijavanje={zagrijavanjeOpis} razgibavanje={razgibavanje}
@@ -676,7 +686,7 @@ export function Trening() {
                 Week {t.tjedan}{t.faza ? ` · ${t.faza}` : ''}{(() => { const n = p.plan?.faze?.find((f) => f.naziv === t.faza)?.napor; return n ? ` · ${n}` : ''; })()}
               </span>
             )}
-            {p.profil.biljeske?.[v.id] && <span style={{ fontSize: 14, whiteSpace: 'pre-wrap' }}>📝 {p.profil.biljeske[v.id]}</span>}
+            {p.profil.biljeske?.[v.id] && <span className="red" style={{ fontSize: 14, gap: 6, alignItems: 'flex-start' }}><span style={{ color: 'var(--text2)', flex: 'none', paddingTop: 2 }}><Ikona ime="olovka" velicina={15} /></span><span style={{ whiteSpace: 'pre-wrap', minWidth: 0 }}>{p.profil.biljeske[v.id]}</span></span>}
             {savjet && !naPostotku && <p className="sporedno savjet-red">{savjet.poruka}</p>}
             {slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi && (
               <span className="zag-preporuka">
@@ -981,7 +991,7 @@ export function Trening() {
             </>
           ) : (
             <>
-              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'working set')} in {formatVrijeme(proteklo)}.</p>
+              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'working set')} in {formatVrijeme(Math.max(0, (krajTreninga(ove, new Date(sada)).getTime() - new Date(t.datum).getTime()) / 1000))}.</p>
               <label className="polje"><span>Workout note (optional)</span>
                 <textarea rows={2} defaultValue={t.biljeska ?? ''} onBlur={(e) => azurirajTrening(t.id!, { biljeska: e.target.value.trim().slice(0, 300) || undefined })} placeholder="How it went, what to change next time" />
               </label>

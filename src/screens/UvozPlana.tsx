@@ -6,6 +6,7 @@ import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
 import type { RezultatUvoza } from '../lib/csv';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
+import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
 import type { Plan, Problem, Vjezba } from '../types';
 
@@ -77,7 +78,7 @@ export function UvozPlana() {
  * the library, and nothing is saved here: the checked plan goes to onGotovo. Works without a profile, so the
  * first questions can offer it as their own step.
  */
-export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo }: {
+export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo, aktivan = true }: {
   vjezbe: Map<string, Vjezba>;
   problemi?: Problem[];
   /** Replaces the back button row, given what back does right now (the first questions show their progress here). */
@@ -86,6 +87,8 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo 
   onNatrag: () => void;
   napomena?: string;
   onGotovo: (u: UvezenPlan) => Promise<void> | void;
+  /** On screen now; the first questions keep it mounted but hidden after its step. */
+  aktivan?: boolean;
 }) {
   const datoteka = useRef<HTMLInputElement>(null);
   const [izvor, setIzvor] = useState<Izvor>('biljeske');
@@ -100,6 +103,8 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo 
   const [bira, setBira] = useState<{ dan: number; red: number } | null>(null);
   const [spremam, setSpremam] = useState(false);
   const sve = useMemo(() => [...vjezbe.values()], [vjezbe]);
+  // Android's back from the check goes to the pasted text, like the arrow, and never throws the plan away.
+  useNatrag(aktivan && !!procitan && !bira, () => setProcitan(null));
 
   const zaglavlje = (natrag: () => void, naslov: string) => (vrh ? (
     <>
@@ -307,7 +312,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo 
         <textarea className="uvoz-tekst" value={tekst} placeholder={PRIMJER} spellCheck={false} autoCapitalize="sentences"
           onChange={(e) => { setTekst(e.target.value); setImeDatoteke(undefined); setGreska(null); }} />
       </label>
-      <input ref={datoteka} type="file" accept=".txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values" hidden
+      <input ref={datoteka} type="file" accept={vrsteDatoteka('.txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values')} hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
       <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose a file (.txt or .csv)</button>
       {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}

@@ -4,13 +4,15 @@ import { azurirajProfil, postaviMaks, spremiPlan } from '../akcije';
 import { mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA } from '../lib/faze';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
-import { Natrag } from '../components/Natrag';
+import { Natrag, natrag } from '../components/Natrag';
 import { TjedanTreninga } from '../components/DaniTreninga';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { mn, parseBroj, pocetneSerije } from '../lib/format';
 import { misicVjezbe } from '../data/vjezbe';
+import { useNatrag } from '../lib/android';
+import { pomakniEkran } from '../lib/naVrh';
 import { napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import type { Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
@@ -44,6 +46,9 @@ export function UrediPlan() {
   const [zamjene, setZamjene] = useState<Record<string, string>>(prof.zamjene ?? {});
   const [promijenjen, setPromijenjen] = useState(false);
   const [spremljeno, setSpremljeno] = useState(false);
+  /** The days were changed by hand here (the screen also proposes days on its own, and those aren't anyone's edits). */
+  const [daniDirani, setDaniDirani] = useState(false);
+  const mijenjajDane = (d: number[]) => { setDaniTreninga(d); setDaniDirani(true); };
   const [otvoren, setOtvoren] = useState<{ dan: KljucDana; i: number } | null>(null);
   const [bira, setBira] = useState<{ dan: KljucDana; i?: number } | null>(null);
   const [vuce, setVuce] = useState<{ dan: KljucDana; i: number } | null>(null);
@@ -57,6 +62,11 @@ export function UrediPlan() {
     setZamjene(p.profil.zamjene ?? {});
     setDaniTreninga(zaPlan(p.plan));
   }, [p.plan]);
+
+  // Leaving with changes that were not saved asks first, from the arrow and from Android's back alike.
+  const nespremljeno = !prvi && (promijenjen || daniDirani);
+  const odlazi = () => { if (confirm('Leave without saving? Your changes to the plan are lost.')) natrag(navigate); };
+  useNatrag(nespremljeno && !otvoren && !bira, odlazi);
 
   if (!plan) return null;
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
@@ -120,6 +130,7 @@ export function UrediPlan() {
     if (promijenjen) await spremiPlan(plan!, zamjene, daniPromijenjeni ? daniTreninga : undefined);
     else if (daniPromijenjeni) await azurirajProfil({ daniTreninga });
     setPromijenjen(false);
+    setDaniDirani(false);
     if (prvi) navigate('/', { replace: true, state: { dobrodoslica: true } });
     else navigate('/', { replace: true, state: { planSpremljen: true } });
   }
@@ -132,8 +143,8 @@ export function UrediPlan() {
     setVuce(vuceRef.current);
     const pomak = (ev: globalThis.PointerEvent) => {
       // Near the bottom bar or the top, the page scrolls along so every row can be reached.
-      if (ev.clientY > window.innerHeight - 150) window.scrollBy(0, 14);
-      else if (ev.clientY < 70) window.scrollBy(0, -14);
+      if (ev.clientY > window.innerHeight - 150) pomakniEkran(14);
+      else if (ev.clientY < 70) pomakniEkran(-14);
       const v = vuceRef.current;
       const red = (document.elementFromPoint(ev.clientX, ev.clientY) as HTMLElement | null)?.closest<HTMLElement>('[data-red]');
       if (!v || !red || red.dataset.dan !== String(v.dan)) return;
@@ -166,7 +177,7 @@ export function UrediPlan() {
   return (
     <main className="ekran bez-nav">
       <div className="red">
-        {!prvi && <Natrag />}
+        {!prvi && <Natrag onKlik={nespremljeno ? odlazi : undefined} />}
         <h1 style={{ fontSize: 26 }}>{prvi ? 'Your plan' : 'Edit plan'}</h1>
       </div>
       <p className="sporedno">
@@ -190,8 +201,8 @@ export function UrediPlan() {
           <h2 style={{ fontSize: 18 }}>Your week</h2>
           <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
         </div>
-        <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} onChange={setDaniTreninga} />
-        {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setDaniTreninga([])}>Any day (no fixed days)</button>}
+        <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} onChange={mijenjajDane} />
+        {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
       </section>
 
       <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); setSpremljeno(false); }}

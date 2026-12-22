@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { zapocniProgram } from '../akcije';
 import { Natrag } from '../components/Natrag';
@@ -6,7 +6,7 @@ import { Sheet } from '../components/Sheet';
 import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { mn } from '../lib/format';
-import { PROGRAMI, type Program, type Razina } from '../lib/programi';
+import { planIzPrograma, PROGRAMI, type Program, type Razina } from '../lib/programi';
 
 const RAZINE: Razina[] = ['Beginner', 'Intermediate', 'Advanced'];
 
@@ -22,7 +22,10 @@ export function Programi() {
   const [otvoren, setOtvoren] = useState<Program | null>(null);
   const [krece, setKrece] = useState(false);
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
-  const popis = PROGRAMI.filter((pr) => (!razina || pr.razina === razina) && (!dani || pr.daniTjedno === dani));
+  // A gym program at home without equipment would leave whole days empty, so only the ones that can be done are listed.
+  const moguci = useMemo(() => PROGRAMI.filter((pr) => planIzPrograma(pr, p.profil, p.vlastite).dani.every((d) => d.vjezbe.length > 0)), [p.profil, p.vlastite]);
+  const skriveno = PROGRAMI.length - moguci.length;
+  const popis = moguci.filter((pr) => (!razina || pr.razina === razina) && (!dani || pr.daniTjedno === dani));
   const naziv = (pr: Program) => MJESTA.find(([m]) => m === pr.oprema)?.[1] ?? pr.oprema;
 
   async function kreni(pr: Program) {
@@ -59,6 +62,7 @@ export function Programi() {
         ))}
       </ul>
       {!popis.length && <p className="sporedno">No program with those filters.</p>}
+      {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more program')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. Add a gym under Settings, Places, to see them.</p>}
 
       {otvoren && (
         <Sheet naslov={otvoren.naziv} onZatvori={() => setOtvoren(null)}>

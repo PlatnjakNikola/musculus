@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { ANDROID, useNatrag } from '../lib/android';
 import { Ikona } from './Ikona';
 
 /** Bottom sheet dialog. Closes on Escape and on a tap outside; an `obavezno` one only through its own buttons. */
@@ -7,10 +8,11 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false }: { naslo
   // Callers pass a new function on every render; keep the latest one so focus is set only once, on open.
   const zatvori = useRef(onZatvori);
   zatvori.current = onZatvori;
+  useNatrag(!obavezno, onZatvori);
   useEffect(() => {
     const prije = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno) zatvori.current(); };
+    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno && !ANDROID) zatvori.current(); };
     document.addEventListener('keydown', tipka);
     return () => { document.removeEventListener('keydown', tipka); prije?.focus?.(); };
   }, [obavezno]);

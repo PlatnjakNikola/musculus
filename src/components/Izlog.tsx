@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useNatrag } from '../lib/android';
 import { Ikona } from './Ikona';
 
 /**
@@ -7,6 +8,7 @@ import { Ikona } from './Ikona';
  * Tap outside the details, the cross or Escape to close.
  */
 export function Izlog({ sjaj, oznaka, grb, onZatvori, children }: { sjaj: string; oznaka: string; grb: ReactNode; onZatvori: () => void; children: ReactNode }) {
+  useNatrag(true, onZatvori);
   useEffect(() => {
     const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape') onZatvori(); };
     window.addEventListener('keydown', tipka);

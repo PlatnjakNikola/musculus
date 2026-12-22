@@ -87,7 +87,7 @@ export function Povijest() {
             <li key={v.id}>
               <Link to={`/vjezba/${v.id}`} className="popis-red" style={{ minHeight: 56 }}>
                 <span className="stup" style={{ gap: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
-                <span className="red" style={{ gap: 4 }}><span className="sporedno">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
+                <span className="red" style={{ gap: 4 }}><span className="sporedno vrijednost">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
               </Link>
             </li>
           ))}

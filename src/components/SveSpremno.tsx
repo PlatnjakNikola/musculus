@@ -3,6 +3,7 @@ import { useStanje } from '../kontekst';
 import { mn } from '../lib/format';
 import { SPLITOVI } from '../lib/plan';
 import { PROGRAMI } from '../lib/programi';
+import { useNatrag } from '../lib/android';
 import { zvukZnacke } from '../lib/zvuk';
 
 /**
@@ -11,6 +12,7 @@ import { zvukZnacke } from '../lib/zvuk';
  */
 export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
   const { p } = useStanje();
+  useNatrag(true, onZatvori);
   useEffect(() => {
     const sat = setTimeout(() => zvukZnacke(), 700);
     return () => clearTimeout(sat);

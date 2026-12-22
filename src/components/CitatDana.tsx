@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Citat } from '../data/citati';
+import { useNatrag } from '../lib/android';
 
 const DAN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -27,6 +28,8 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
     const mirno = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     window.setTimeout(onDalje, mirno ? 0 : 320);
   }
+
+  useNatrag(true, dalje);
 
   // Focus moves into the dialog (for screen readers and keys) without a focus ring on the button.
   useEffect(() => { okvir.current?.focus({ preventScroll: true }); }, []);

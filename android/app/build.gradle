@@ -17,8 +17,8 @@ android {
         targetSdk 36
         // Raise both for every new APK or bundle; the website itself updates without one.
         // Google Play needs the target at the newest Android within a year of its release (36 since August 2026).
-        versionCode 2
-        versionName '1.1'
+        versionCode 3
+        versionName '1.2'
         manifestPlaceholders = [adresa: adresa]
         resValue 'string', 'app_name', 'Musculus'
         resValue 'string', 'asset_statements',

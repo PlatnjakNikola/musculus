@@ -9,9 +9,10 @@ import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { radTreninga } from './lib/rad';
+import { krajTreninga } from './lib/tijek';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
-import { kljucTjedna } from './lib/vrijeme';
+import { danasKljuc, kljucTjedna } from './lib/vrijeme';
 import { XP, xpZaOporavak, xpZaTrening, xpZaTrup } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
@@ -63,6 +64,17 @@ const daniPlana = (plan: Plan) => PROGRAMI.find((p) => p.id === plan.programId)?
 const daniOd = (stari: Pick<Profil, 'daniTjedno'> | undefined, daniTjedno: number): Partial<Profil> =>
   stari?.daniTjedno === daniTjedno ? { daniTjedno } : { daniTjedno, splitBrojiOd: sad() };
 
+/** Changes to the profile, with the old training days and goal kept for the days before today when either one changes. */
+function uzRaspored(stari: Profil | undefined, promjene: Partial<Profil>): Partial<Profil> {
+  if (!stari) return promjene;
+  const dani = (d?: number[]) => (d?.length ? d : null);
+  const prije = { dani: dani(stari.daniTreninga), tjedno: stari.daniTjedno };
+  const poslije = { dani: 'daniTreninga' in promjene ? dani(promjene.daniTreninga) : prije.dani, tjedno: promjene.daniTjedno ?? prije.tjedno };
+  if (JSON.stringify(prije) === JSON.stringify(poslije)) return promjene;
+  const danas = danasKljuc();
+  return { ...promjene, rasporedi: [...(stari.rasporedi ?? [{ od: '', ...prije }]).filter((r) => r.od !== danas), { od: danas, ...poslije }] };
+}
+
 /**
  * Starts a program from the library as the plan: its exercises fitted to this user's equipment and joints.
  * Phases already set stay, and the program's weeks count from today.
@@ -76,7 +88,7 @@ export async function zapocniProgram(programId: string): Promise<void> {
     const stari = await db.plan.get('aktivni');
     const plan = planIzPrograma(program, profil, await db.vlastiteVjezbe.toArray());
     await db.plan.put(plan.faze || !stari?.faze ? plan : { ...plan, faze: stari.faze });
-    await db.profil.update('ja', daniOd(profil, program.daniTjedno));
+    await db.profil.update('ja', uzRaspored(profil, daniOd(profil, program.daniTjedno)));
   });
 }
 
@@ -106,7 +118,8 @@ export async function spremiBiljesku(vjezbaId: string, tekst: string): Promise<v
  */
 export async function spremiPlan(plan: Plan, zamjene: Record<string, string>, daniTreninga?: number[]): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, async () => {
-    await db.profil.update('ja', { zamjene, ...daniOd(await db.profil.get('ja'), daniPlana(plan)), ...(daniTreninga ? { daniTreninga } : {}) });
+    const profil = await db.profil.get('ja');
+    await db.profil.update('ja', uzRaspored(profil, { zamjene, ...daniOd(profil, daniPlana(plan)), ...(daniTreninga ? { daniTreninga } : {}) }));
     await db.plan.put({ ...plan, uredjen: true, pocetak: plan.pocetak ?? sad() });
   });
 }
@@ -123,7 +136,8 @@ export async function uveziPlan(plan: Plan, nove: Vjezba[], noviProfil?: Profil)
     const stari = await db.plan.get('aktivni');
     if (noviProfil) await db.profil.put({ ...noviProfil, daniTjedno: plan.dani.length, splitBrojiOd: sad() });
     await db.plan.put({ ...plan, uredjen: true, pocetak: sad(), ...(stari?.faze ? { faze: stari.faze } : {}) });
-    if (!noviProfil) await db.profil.update('ja', daniOd(await db.profil.get('ja'), plan.dani.length));
+    const profil = await db.profil.get('ja');
+    if (!noviProfil) await db.profil.update('ja', uzRaspored(profil, daniOd(profil, plan.dani.length)));
   });
 }
 
@@ -132,7 +146,7 @@ export async function azurirajProfil(promjene: Partial<Profil>, noviPlan = false
   await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
     const stari = await db.profil.get('ja');
     if (!stari) return;
-    const profil = { ...stari, ...promjene, ...(promjene.daniTjedno !== undefined ? daniOd(stari, promjene.daniTjedno) : {}) };
+    const profil = { ...stari, ...uzRaspored(stari, { ...promjene, ...(promjene.daniTjedno !== undefined ? daniOd(stari, promjene.daniTjedno) : {}) }) };
     await db.profil.put(profil);
     if (noviPlan) {
       // Phases and the start date belong to the plan, not to the exercises, so a rebuild keeps them.
@@ -286,7 +300,7 @@ export async function zavrsiTrening(id: number): Promise<void> {
     const p = await ucitajPodatke();
     const t = await db.treninzi.get(id);
     if (!p || !t || t.zavrseno) return false;
-    const kraj = new Date();
+    const kraj = krajTreninga(p.serije.filter((s) => s.treningId === id));
     const radne = p.serije.filter((s) => s.treningId === id && !s.zagrijavanje);
     const danas = kraj.toDateString();
     // The daily cap counts workout points only; measurements, tests and the weekly bonus sit outside it.
@@ -373,6 +387,13 @@ export async function obrisiMjerenje(m: Mjerenje): Promise<void> {
     await db.mjerenja.delete(m.id!);
     await tjedniBodovi('mjerenje', m.datum);
   });
+  // A typo (45 kg instead of 85) can hand out badges like a double bodyweight deadlift; deleting it takes back the
+  // ones that came the moment it was saved and aren't true without it. Every other badge stays.
+  const doTrenutka = new Date(new Date(m.datum).getTime() + 60_000).toISOString();
+  const p = await ucitajPodatke();
+  if (!p) return;
+  const k = izracunajPregled(p).kontekstZnacki;
+  await db.znacke.filter((z) => z.treningId === undefined && z.datum >= m.datum && z.datum <= doTrenutka && !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k))).delete();
 }
 
 export async function dodajTest(t: Omit<Test, 'id'>): Promise<void> {

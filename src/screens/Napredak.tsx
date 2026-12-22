@@ -197,7 +197,7 @@ function Snaga() {
           {RANG_KATEGORIJE.map((k) => {
             const r = pr.kategorije[k];
             const najslabija = slaba?.kategorija === k;
-            const red = { display: 'grid', gridTemplateColumns: '96px 1fr 120px', alignItems: 'center', gap: 12, minHeight: najslabija ? 54 : 46 } as const;
+            const red = { display: 'grid', gridTemplateColumns: 'minmax(66px, 96px) minmax(16px, 1fr) minmax(112px, auto)', alignItems: 'center', gap: 'clamp(6px, 3vw, 12px)', minHeight: najslabija ? 54 : 46 } as const;
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>

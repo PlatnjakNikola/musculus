@@ -94,7 +94,10 @@ export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga
     rekordi: (id) => rekordiUTreningu(id, serije, p.vjezbe, kilaza).map((r) => r.vjezbaId),
     daniTreninga: imaRaspored(p.profil) ? p.profil.daniTreninga : null,
     daniTjedno: p.profil.daniTjedno,
-    tjedniOdmora: odmorZa(p.profil, p.treninzi, sada).tjedniOdmora,
+    rasporedi: p.profil.rasporedi,
+    pocetak: p.profil.kreirano,
+    // Also with rest weeks turned off: otherwise turning them off would punish the ones already taken.
+    tjedniOdmora: odmorZa({ tjedanOdmora: true }, p.treninzi, sada).tjedniOdmora,
     sada
   };
 }

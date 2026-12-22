@@ -6,6 +6,7 @@ import type { RangServer, RedRanga } from '../lib/liga';
 import {
   BROJ_LEGENDI, DIVIZIJE, KAZNA, ligaNakonReseta, POCETAK_RANGA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
 } from '../lib/rangLiga';
+import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
@@ -170,6 +171,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
   const zatvori = () => { if (mirnije()) onZatvori(); else setFaza((f) => (f === 'izlaz' ? f : 'izlaz')); };
   const zatvoriRef = useRef(zatvori);
   zatvoriRef.current = zatvori;
+  useNatrag(true, zatvori);
 
   useEffect(() => {
     const prije = document.body.style.overflow;
@@ -297,7 +299,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           ? <span className="sporedno" style={{ fontSize: 14 }}>None this season. Keep it that way: each one costs {KAZNA} XP, rest weeks never do.</span>
           : (
             <span className="sporedno" style={{ fontSize: 14 }}>
-              <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
+              {kaznaUkupno > 0 ? <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> : 'Nothing lost, the bar was at 0,'} from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
             </span>
           )}
         {r.stit && <span className="sporedno" style={{ fontSize: 14 }}><Ikona ime="stit" velicina={14} /> Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}.</span>}
@@ -422,7 +424,7 @@ function RedPoretka({ c, i, desno }: { c: RedRanga; i: number; desno?: ReactNode
       <span className="poredak-mjesto">{c.mjesto}</span>
       <span className="poredak-lice"><Avatar ime={c.ime} velicina={38} ja={c.ja} /></span>
       <span className="poredak-sredina">
-        <span className="poredak-ime">{c.ime}{c.ja && <span className="poredak-ti">You</span>}</span>
+        <span className="poredak-ime"><span className="poredak-ime-tekst">{c.ime}</span>{c.ja && <span className="poredak-ti">You</span>}</span>
         {c.rang && <span className="sporedno mali">{c.rang}</span>}
       </span>
       {desno ?? (
@@ -503,7 +505,7 @@ export function RangKratko({ r }: { r: StanjeRanga }) {
   return (
     <>
       <span className="sporedno mali">League · season {r.sezona.broj}</span>
-      <span className="red broj" style={{ fontSize: 20, gap: 6 }}><GrbLige liga={r.liga} velicina={26} />{mjestoRanga(r.liga, r.divizija)}</span>
+      <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 6 }}><GrbLige liga={r.liga} velicina={26} />{mjestoRanga(r.liga, r.divizija)}</span>
       <div className="traka"><span style={{ width: `${vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100)}%`, background: bojaLige(r.liga) }} /></div>
       <span className="sporedno mali">
         {r.boss ? `Boss: ${r.boss.pr.length} of ${r.boss.potrebno} PRs` : vrh ? `${tisuce(r.xp)} XP` : `${tisuce(r.xp)} / ${tisuce(r.velicina)} XP`}

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { useNatrag } from '../lib/android';
 import type { RangInfo } from '../lib/rang';
 import { Ikona } from './Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
@@ -20,6 +21,7 @@ interface Props {
  */
 export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodijeli, greskaDijeljenja }: Props) {
   const sjaj = SJAJ_RANGA[poslije.rang];
+  useNatrag(true, onZatvori);
   const iskrice = [[-118, -92, sjaj, 18], [110, -104, 'var(--primary)', 14], [128, 18, sjaj, 16], [-126, 34, 'var(--primary)', 12], [-70, 118, '#fff', 14], [80, 112, sjaj, 18]] as const;
   return (
     <main className="ekran bez-nav otkrivanje-ranga" style={{ alignItems: 'center', gap: 20, '--sjaj': sjaj } as CSSProperties}>
@@ -27,7 +29,7 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodi
       <div style={{ alignSelf: 'stretch', display: 'flex', justifyContent: 'flex-end' }}>
         <button type="button" className="ikona-gumb" aria-label="Close" onClick={onZatvori}><Ikona ime="zatvori" velicina={18} /></button>
       </div>
-      <div style={{ position: 'relative', width: 280, height: 280, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div className="or-scena" style={{ position: 'relative', width: 280, height: 280, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${sjaj} 30%, transparent)`, animationDelay: '1.05s, 1.05s' } as CSSProperties} />
         <span className="otkrivanje-sjaj" style={{ animationDelay: '1.05s' }} />
         <span className="or-pozadina" style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ISPUNA_RANGA[poslije.rang]} 18%, transparent)` }} />

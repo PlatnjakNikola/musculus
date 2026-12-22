@@ -314,7 +314,7 @@ export function Kraj() {
       {greskaDijeljenja && <p role="alert" className="sporedno">Sharing didn't work. Try again.</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>
         {kartica && <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => podijeli(kartica)}><Ikona ime="podijeli" velicina={18} />Share</button>}
-        <Link to="/" className="gumb glavni" style={{ flex: 2 }}>Done</Link>
+        <Link to="/" replace className="gumb glavni" style={{ flex: 2 }}>Done</Link>
       </div>
     </main>
   );

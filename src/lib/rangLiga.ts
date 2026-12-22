@@ -86,6 +86,10 @@ export interface UlazRanga {
   /** Fixed training days (Monday = 0), or none for "any day". */
   daniTreninga?: number[] | null;
   daniTjedno: number;
+  /** Earlier schedules, each from its day on: a past day is judged by the days that were set then. */
+  rasporedi?: { od: string; dani: number[] | null; tjedno: number }[];
+  /** When this person started: nothing can be missed before it. */
+  pocetak?: string;
   /** Rest weeks (Monday keys): nothing is missed in them. */
   tjedniOdmora: string[];
   sada: Date;
@@ -173,7 +177,8 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
 
   const kazni = (koliko: number, dan: Date) => {
     if (boss || koliko <= 0) return;
-    kazne.push({ dan: kljucDana(dan), xp: koliko });
+    // What it really cost: a bar already at 0 has nothing left to lose.
+    kazne.push({ dan: kljucDana(dan), xp: Math.min(koliko, xp + divizija * velicina()) });
     xp -= koliko;
     while (xp < 0 && divizija > 0) { divizija--; xp += velicina(); }
     if (xp >= 0) return;
@@ -189,19 +194,28 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
 
   // Missed planned training, day by day from the season's start (not before the first day it counts) to yesterday.
   const odDana = pocetakDana(sezona.od < POCETAK_RANGA ? POCETAK_RANGA : sezona.od);
-  const odKazni = pocetakDana(odDana < POCETAK_KAZNI ? POCETAK_KAZNI : odDana);
+  const dosao = u.pocetak ? new Date(u.pocetak) : null;
+  const odKazni = pocetakDana(new Date(Math.max(POCETAK_KAZNI.getTime(), odDana.getTime(), dosao && Number.isFinite(dosao.getTime()) ? dosao.getTime() : 0)));
   const doDana = pocetakDana(kraj);
-  const fiksni = u.daniTreninga && u.daniTreninga.length ? new Set(u.daniTreninga) : null;
+  const rasporedNa = (dan: Date): { dani: number[] | null; tjedno: number } => {
+    if (!u.rasporedi?.length) return { dani: u.daniTreninga?.length ? u.daniTreninga : null, tjedno: u.daniTjedno };
+    const k = kljucDana(dan);
+    return u.rasporedi.reduce((r, x) => (x.od <= k ? x : r), u.rasporedi[0]);
+  };
   const kazneDana = (dan: Date): number => {
     if (odmori.has(kljucTjedna(dan))) return 0;
-    if (fiksni) return fiksni.has((dan.getDay() + 6) % 7) && !daniPravih.has(kljucDana(dan)) ? KAZNA : 0;
+    const r = rasporedNa(dan);
+    if (r.dani) return r.dani.includes((dan.getDay() + 6) % 7) && !daniPravih.has(kljucDana(dan)) ? KAZNA : 0;
     // Any day: on Sunday, the week's workouts under the goal (only weeks the season holds in full).
     if (dan.getDay() !== 0) return 0;
     const pon = pocetakTjedna(dan);
     if (pon < odKazni) return 0;
+    // A schedule changed during the week: the easier goal counts, and fixed days were already judged one by one.
+    const uPon = rasporedNa(pon);
+    if (uPon.dani) return 0;
     let n = 0;
     for (let k = 0; k < 7; k++) n += daniPravih.get(kljucDana(dodajDane(pon, k))) ?? 0;
-    return Math.max(0, u.daniTjedno - n) * KAZNA;
+    return Math.max(0, Math.min(r.tjedno, uPon.tjedno) - n) * KAZNA;
   };
 
   let i = dogadaji.findIndex((d) => d.vrijeme >= sezona.od.getTime() && d.vrijeme >= POCETAK_RANGA.getTime());

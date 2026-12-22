@@ -66,10 +66,11 @@ p { margin: 0; text-wrap: pretty; }
 .kostur { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: uvodniPuls 1.2s ease-in-out infinite; }
 /* Nothing inside may widen the page: the rays behind a badge once did, and on Android the whole screen slid sideways. */
 .app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; overflow-x: clip; }
-/* The installed Android app (class set in index.html): the browser draws its own bar beside a page that scrolls, whatever
+/* Android, the app and the browser alike (class set in index.html): the browser draws its own bar beside a page that scrolls, whatever
    the CSS says. So the page stands still and #root scrolls. The missing pixel keeps the browser from treating #root as the page. */
-.android-app, .android-app body { height: 100%; min-height: 0; overflow: hidden; }
-.android-app #root { height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; }
+/* No pull-to-refresh either: iPhone apps have none, and here one pull too many in the middle of a workout reloaded the app. */
+.android-app, .android-app body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+.android-app #root { height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
 .android-app .app { min-height: 100%; }
 .ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
@@ -276,6 +277,9 @@ p { margin: 0; text-wrap: pretty; }
 .popis > li + li { border-top: 1px solid var(--border); }
 .tablica-lige { list-style: none; margin: 4px -10px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+/* Long names wrap; the arrow never shrinks and a value never breaks in two. */
+.popis-red svg { flex: none; }
+.vrijednost { white-space: nowrap; }
 
 .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
@@ -284,7 +288,7 @@ p { margin: 0; text-wrap: pretty; }
 .dno { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
 
 .sheet-pozadina { position: fixed; inset: 0; background: rgba(5, 10, 20, 0.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; }
+.sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; }
 /* Sheets come up quickly and land softly; the page behind dims. */
 .sheet-pozadina { animation: sheetPozadina .2s ease-out both; }
 .sheet { animation: sheetUlaz .28s var(--ease-out) both; }
@@ -643,7 +647,9 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .m2 .podij-stepenica { height: 64px; background: linear-gradient(180deg, #DDE3EA, #8592A2); }
 .m3 .podij-stepenica { height: 48px; background: linear-gradient(180deg, #E9AE80, #A25F30); }
 .m2 .podij-stepenica::after { animation-delay: 1.6s; } .m3 .podij-stepenica::after { animation-delay: 2s; }
-.podij .kruna { position: absolute; top: -24px; font-size: 22px; animation: krunaLjulja 3s ease-in-out infinite; }
+/* Drawn, not an emoji: emoji look different on every phone. */
+.podij .kruna svg { fill: color-mix(in srgb, var(--gold-fill) 55%, transparent); }
+.podij .kruna { position: absolute; top: -26px; color: var(--reward); display: flex; animation: krunaLjulja 3s ease-in-out infinite; }
 @keyframes podijUlaz { from { opacity: 0; transform: translateY(28px); } }
 @keyframes krunaLjulja { 50% { transform: rotate(-9deg) translateY(-2px); } }
 .lista-lige { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -668,7 +674,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .motivacija-ikona.jak { background: var(--primary-soft); color: var(--primary); }
 .put-liga { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; position: relative; padding: 4px 0 0; }
 .put-liga::before { content: ''; position: absolute; left: 8%; right: 8%; top: 38%; height: 2px; background: repeating-linear-gradient(90deg, var(--border) 0 6px, transparent 6px 11px); z-index: 0; }
-.put-liga-korak { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); font-weight: 600; }
+.put-liga-korak { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: clamp(8.5px, 2.9vw, 11px); color: var(--muted); font-weight: 600; min-width: 0; }
 .put-liga-korak.tvoja { color: var(--text); }
 .prijatelji-liga { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
 .mala-liga { display: flex; flex-direction: column; gap: 8px; }
@@ -774,6 +780,14 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 
 /* Rank-up reveal: dark screen, silhouette, energy gathering in, a flash, then the emblem and its name. */
 .otkrivanje-ranga > :not(.or-zatamni):not(.dno) { position: relative; z-index: 31; }
+/* The buttons stay on top: on a short screen the text once lay over Continue and took its taps. They come in with the name. */
+.otkrivanje-ranga > .dno { z-index: 32; animation: orDno .4s ease-out 1.2s both; }
+@keyframes orDno { from { opacity: 0; } }
+.otkrivanje-ranga { padding-bottom: calc(env(safe-area-inset-bottom) + 176px); }
+@media (max-height: 760px) {
+  .otkrivanje-ranga { padding-top: calc(env(safe-area-inset-top) + 14px); gap: 6px !important; }
+  .otkrivanje-ranga .or-scena { zoom: .74; margin-top: -34px; }
+}
 .otkrivanje-ranga > .or-zatamni { position: fixed; inset: 0; z-index: 30; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
 @keyframes orZatamni { 0%, 55% { opacity: .94; } 100% { opacity: 0; } }
 .or-grb { position: relative; animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both; }
@@ -846,6 +860,13 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .zag-krug { width: 44px; height: var(--red, 44px); background: none; border: 0; padding: 0; display: inline-grid; place-items: center; }
 .zag-krug span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--reward); }
 .preskoci-zag { position: absolute; right: 0; bottom: 3px; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
+/* Very narrow: a small phone, or a normal one with Android's text size turned up. */
+@media (max-width: 345px) {
+  .preskoci-zag { font-size: 10px; }
+  .dani-odabir { gap: 4px; }
+  .dani-odabir .cip { font-size: 12px; }
+  .trening .dno .gumb.dvoredni { font-size: 14px; padding-inline: 6px; }
+}
 .preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }
 
 /* Rest day: a cup of coffee with rising steam and the joke of the day. Tapped, the cup tips over and pours out,
@@ -955,7 +976,8 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .poredak-lice { display: grid; padding: 2px; border-radius: 50%; background: conic-gradient(from 210deg, var(--liga), color-mix(in srgb, var(--liga) 40%, #fff), var(--liga)); }
 .poredak-lice .avatar { box-shadow: 0 0 0 2px var(--surface); }
 .poredak-sredina { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.poredak-ime { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.poredak-ime { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; white-space: nowrap; }
+.poredak-ime-tekst { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .poredak-ti { flex: none; padding: 2px 6px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 .poredak-liga { display: flex; align-items: center; gap: 8px; }
 .poredak-liga-tekst { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }

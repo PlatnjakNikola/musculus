@@ -132,7 +132,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   if (prvaSerija <= pv.repMin - 2) {
     const fali = pv.repMin - prvaSerija;
     const novo = Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize')));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} reps, below ${raspon(pv)}: ${kile(novo)} kg to land in the range.` };
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${kile(novo)} kg to land in the range.` };
   }
 
   const rezerve = naKg.map(rezerva);

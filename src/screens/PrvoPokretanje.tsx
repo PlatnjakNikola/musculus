@@ -7,6 +7,7 @@ import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { db } from '../db';
 import { procitajKopiju } from '../lib/kopija';
 import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
+import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
 import { mapaVjezbi } from '../stanje';
 import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
@@ -63,6 +64,8 @@ export function PrvoPokretanje() {
   const postavi = (p: Partial<Odgovori>) => setO((s) => ({ ...s, ...p }));
   // Each question starts at the top, also after a long list scrolled down to its last option.
   useEffect(() => { naVrh(); }, [korak]);
+  // Android's back goes one question back; before, it closed the app and every answer was gone.
+  useNatrag(korak >= 0 && !sprema, () => setKorak((k) => k - 1));
   const godina = new Date().getFullYear();
 
   const valjan: boolean[] = [
@@ -99,7 +102,7 @@ export function PrvoPokretanje() {
     return (
       <>
         <Dobrodoslica onStart={() => setKorak(0)} onKopija={() => datotekaKopije.current?.click()} greska={greskaKopije} />
-        <input ref={datotekaKopije} type="file" accept=".json,application/json" hidden onChange={async (e) => {
+        <input ref={datotekaKopije} type="file" accept={vrsteDatoteka('.json,application/json')} hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';
           if (!f) return;
@@ -126,9 +129,9 @@ export function PrvoPokretanje() {
   // Bringing their own plan is its own step in place of the workout length. It stays mounted (hidden) after,
   // so going back shows what they checked instead of an empty box.
   const uvozKorak = uvozi && (
-    <div hidden={korak !== 3}>
+    <div hidden={korak !== 3} data-bez-osvjezavanja>
       <Suspense fallback={null}>
-        <UvozTijek vjezbe={vjezbe} problemi={o.problemi} vrh={vrh} onNatrag={() => setKorak(2)}
+        <UvozTijek vjezbe={vjezbe} problemi={o.problemi} vrh={vrh} onNatrag={() => setKorak(2)} aktivan={korak === 3}
           onGotovo={(u) => { setUvoz(u); setKorak(4); }} />
       </Suspense>
     </div>
@@ -137,7 +140,7 @@ export function PrvoPokretanje() {
     <>
       {uvozKorak}
       {!(uvozi && korak === 3) && (
-        <main className="ekran bez-nav">
+        <main className="ekran bez-nav" data-bez-osvjezavanja>
           {vrh(() => setKorak(korak - 1))}
 
           {korak === 0 && (

@@ -33,13 +33,15 @@ navigator.storage?.persist?.().catch(() => undefined);
 window.addEventListener('vite:preloadError', () => window.location.reload());
 
 // A new version takes over as soon as it is downloaded, so the phone never shows an old one for a whole session.
-// Only not during a workout or its summary: the rest timer lives in memory and a reload would lose it.
-const usredTreninga = () => /^\/(trening|kraj)/.test(window.location.pathname);
+// Only not in the middle of something a reload would lose: a workout or its summary, a plan being edited or brought in,
+// the first questions, an open window or a box someone is typing in.
+const usredNecega = () => /^\/(trening|kraj|plan|uvoz)/.test(window.location.pathname)
+  || !!document.querySelector('[role="dialog"], [data-bez-osvjezavanja], input:focus, textarea:focus');
 const azuriraj = registerSW({
   immediate: true,
   onNeedRefresh() {
     const pokusaj = () => {
-      if (usredTreninga()) return false;
+      if (usredNecega()) return false;
       void azuriraj(true);
       return true;
     };

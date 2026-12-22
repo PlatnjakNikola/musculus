@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useNatrag } from '../lib/android';
 
 /**
  * A step of the workout on the whole screen (warm-up before, stretching after), so nothing else shows. It reads as one
  * page from top to bottom and is done in one go, not logged move by move. Done or skipped, it slides away.
  */
-export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, preskoci, onGotovo, onPreskoci }: {
+export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, preskoci, onGotovo, onPreskoci, onNatrag }: {
   oznaka: string;
   naslov: string;
   uvod: string;
@@ -14,7 +15,10 @@ export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, presk
   preskoci: string;
   onGotovo: () => void;
   onPreskoci: () => void;
+  /** Android's back: to the screen under it, neither done nor skipped. Without it back leaves the workout screen. */
+  onNatrag?: () => void;
 }) {
+  useNatrag(!!onNatrag, () => onNatrag?.());
   const [odlazi, setOdlazi] = useState(false);
   useEffect(() => {
     const prije = document.body.style.overflow;

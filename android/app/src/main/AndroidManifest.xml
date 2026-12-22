@@ -20,6 +20,9 @@
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/tamna_pozadina" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/svijetla_traka" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/tamna_traka" />
+            <!-- The hairline over the system's buttons, in the same colours so it isn't seen ("androix" is how the library spells it). -->
+            <meta-data android:name="androix.browser.trusted.NAVIGATION_BAR_DIVIDER_COLOR" android:resource="@color/svijetla_traka" />
+            <meta-data android:name="androix.browser.trusted.NAVIGATION_BAR_DIVIDER_COLOR_DARK" android:resource="@color/tamna_traka" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/ikona_pozadina" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
@@ -31,12 +34,16 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Links to the site (a league invite, say) open in the app. -->
+            <!-- Links to the site (a league invite, say) open in the app. Only the app's own pages: a link to a new
+                 Musculus.apk has to go to the browser, which downloads it. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="${adresa}" />
+                <data android:path="/" />
+                <data android:pathPrefix="/pridruzi/" />
+                <data android:pathPrefix="/liga" />
             </intent-filter>
         </activity>
 

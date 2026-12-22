@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NAZIV_RAZINE, razinaZnacke, type Znacka } from '../lib/znacke';
+import { useNatrag } from '../lib/android';
 import { zvukZnacke } from '../lib/zvuk';
 import { Medalja } from './Medalja';
 
@@ -17,6 +18,7 @@ const ISKRE = Array.from({ length: 16 }, (_, i) => {
 export function OtkrivanjeZnacke({ z, redni, ukupno, onDalje }: { z: Znacka; redni: number; ukupno: number; onDalje: () => void }) {
   const razina = razinaZnacke(z.id);
   const [okret, setOkret] = useState(0);
+  useNatrag(true, onDalje);
   useEffect(() => {
     // The chime lands with the coin, not when the screen opens.
     const t = setTimeout(zvukZnacke, 1900);

@@ -1,16 +1,14 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { prvaPitanja } from './pomoc';
 
-// The app as installed on an Android phone (the APK): a touch screen, Android's Chrome, no address bar.
-const { userAgent } = devices['Pixel 7'];
-test.use({ userAgent, isMobile: true, hasTouch: true, viewport: { width: 384, height: 830 } });
+// What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
+// Runs in the android project (playwright.config.ts).
+test.use({ viewport: { width: 384, height: 830 } });
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => {
     const d = new Date();
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
-    const pravi = window.matchMedia.bind(window);
-    window.matchMedia = (q: string) => (q === '(display-mode: standalone)' ? { ...pravi('all'), matches: true, media: q } as MediaQueryList : pravi(q));
   });
 });
 
@@ -82,4 +80,75 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   }
   expect(otkrivanja).toBeGreaterThan(1);
   await neMozeUStranu(page, 'the summary');
+});
+
+/** Android's back gesture, the way Chrome tells the page: desktop Chrome sends the same signal for Escape. */
+const natrag = (page: Page) => page.keyboard.press('Escape');
+
+test('back closes what is open, and goes one question back instead of closing the app', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Start' }).click();
+  await page.getByRole('button', { name: 'Male', exact: true }).click();
+  await page.getByLabel('Year of birth').fill('1990');
+  await page.getByLabel('Height (cm)').fill('180');
+  await page.getByLabel('Bodyweight (kg)').fill('85');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('checkbox', { name: 'Muscle' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('3 of 8')).toBeVisible();
+  await natrag(page);
+  await expect(page.getByText('2 of 8')).toBeVisible();
+  await natrag(page);
+  await expect(page.getByText('1 of 8')).toBeVisible();
+  await expect(page.getByLabel('Bodyweight (kg)')).toHaveValue('85');
+  await page.reload();
+
+  await prvaPitanja(page);
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await natrag(page);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+
+  // An edited plan asks before it's left, and staying keeps the change.
+  await page.goto('/postavke');
+  await page.getByRole('link', { name: /View and edit plan/ }).click();
+  await page.locator('.popis-red').first().click();
+  await page.getByRole('button', { name: 'Remove from plan' }).click();
+  const redova = await page.locator('main .popis li').count();
+  page.once('dialog', (d) => d.dismiss());
+  await natrag(page);
+  await expect(page).toHaveURL(/\/plan/);
+  expect(await page.locator('main .popis li').count()).toBe(redova);
+  page.once('dialog', (d) => d.accept());
+  await natrag(page);
+  await expect(page).toHaveURL(/\/postavke/);
+});
+
+test('a workout comes back where it was after Android closes the app', async ({ page }) => {
+  await prvaPitanja(page);
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
+  await page.waitForURL('**/trening');
+  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
+  await page.getByRole('button', { name: 'Okay' }).click();
+  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
+  await zag.getByRole('checkbox', { name: "I've read this" }).check();
+  await zag.getByRole('button', { name: 'Start the workout' }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const vjezba = (await page.locator('.vjezba-naslov h1').textContent())!;
+  await page.evaluate(() => {
+    const t = JSON.parse(localStorage.getItem('musculus-tijek')!);
+    localStorage.setItem('musculus-tijek', JSON.stringify({ ...t, odmorDo: Date.now() + 90_000, odmorUkupno: 120 }));
+  });
+  await page.reload();
+  await expect(page.locator('.vjezba-naslov h1')).toHaveText(vjezba);
+  await expect(page.getByText(/ · 3 of \d+$/)).toBeVisible();
+  await expect(page.locator('.odmor-broj')).toHaveText(/^1:[12]\d$/);
+  // The same through Today.
+  await page.getByRole('button', { name: /^Back to Today/ }).click();
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await expect(page.locator('.vjezba-naslov h1')).toHaveText(vjezba);
+  await expect(page.locator('.odmor-broj')).toBeVisible();
 });

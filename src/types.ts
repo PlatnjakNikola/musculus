@@ -125,6 +125,11 @@ export interface Profil {
   smithSipka?: number;
   /** Weekdays to train, 0 = Monday. The rest are rest days on Today. Empty: no fixed days; missing: not asked yet. */
   daniTreninga?: number[];
+  /**
+   * The training days and weekly goal as they were set, each from its day on (YYYY-MM-DD, '' for the start), oldest
+   * first. Written when they change, so a new schedule never turns past rest days into missed workouts in the league.
+   */
+  rasporedi?: { od: string; dani: number[] | null; tjedno: number }[];
   /** Own general warm-up, in place of the suggested one. */
   zagrijavanje?: string;
   /** Own joint mobility routine, one step per line, in place of the suggested one. */

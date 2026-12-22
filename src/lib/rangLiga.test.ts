@@ -154,4 +154,28 @@ describe('the league ladder', () => {
   it('each league asks more XP per division', () => {
     for (let l = 1; l < VELICINA_DIVIZIJE.length; l++) expect(VELICINA_DIVIZIJE[l]).toBeGreaterThan(VELICINA_DIVIZIJE[l - 1]);
   });
+
+  it('someone who joined today missed nothing before today', () => {
+    const svi = { daniTreninga: [0, 1, 2, 3, 4, 5, 6] };
+    expect(rangLige(ulaz([], '2027-01-10T10:00:00', { ...svi, pocetak: '2027-01-09T20:00:00' })).kazne.map((k) => k.dan)).toEqual(['2027-01-09']);
+    // Any day: the week they joined in isn't judged, the first full one is.
+    const s = rangLige(ulaz([{ dan: '2027-01-08', xp: 250 }], '2027-01-19T10:00:00', { daniTjedno: 3, pocetak: '2027-01-07T10:00:00' }));
+    expect(s.kazne).toEqual([{ dan: '2027-01-17', xp: 150 }]);
+  });
+
+  it('a new schedule counts from the day it was set, never backwards', () => {
+    const t = [{ dan: '2026-12-21', xp: 280 }, { dan: '2026-12-23', xp: 200 }, { dan: '2026-12-25', xp: 200 }];
+    // Monday, Wednesday, Friday all done; on Saturday the days change to Tuesday and Thursday.
+    const rasporedi = [{ od: '', dani: [0, 2, 4], tjedno: 3 }, { od: '2026-12-26', dani: [1, 3], tjedno: 2 }];
+    expect(rangLige(ulaz(t, '2026-12-28T10:00:00', { daniTreninga: [1, 3], daniTjedno: 2, rasporedi })).kazne).toEqual([]);
+    expect(rangLige(ulaz(t, '2026-12-30T10:00:00', { daniTreninga: [1, 3], daniTjedno: 2, rasporedi })).kazne).toEqual([{ dan: '2026-12-29', xp: 50 }]);
+    // A higher weekly goal set in the middle of a week waits for the next one.
+    const cilj = [{ od: '', dani: null, tjedno: 3 }, { od: '2026-12-25', dani: null, tjedno: 6 }];
+    expect(rangLige(ulaz(t, '2026-12-28T10:00:00', { daniTjedno: 6, rasporedi: cilj })).kazne).toEqual([]);
+  });
+
+  it('a bar at 0 has nothing left to lose', () => {
+    const s = rangLige(ulaz([{ dan: '2026-12-21', xp: 70 }], '2026-12-25T10:00:00', { daniTreninga: [0, 1, 2, 3, 4, 5, 6] }));
+    expect(s.kazne.map((k) => k.xp)).toEqual([50, 20, 0]);
+  });
 });

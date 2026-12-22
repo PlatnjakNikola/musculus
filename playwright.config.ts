@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 
 /** End-to-end check of the built app in a phone-sized Chrome. Locally, CHROME can point at an installed Chrome. */
 export default defineConfig({
@@ -16,6 +16,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     launchOptions: process.env.CHROME ? { executablePath: process.env.CHROME } : {}
   },
+  // Every test runs twice: as the website, and as the Android app (its Chrome, a touch screen), which has to behave the same.
+  projects: [
+    { name: 'web', testIgnore: 'android.spec.ts' },
+    { name: 'android', use: { userAgent: devices['Pixel 7'].userAgent, isMobile: true, hasTouch: true } }
+  ],
   webServer: {
     command: 'npx vite preview --host 127.0.0.1 --port 4175 --strictPort',
     url: 'http://127.0.0.1:4175',
