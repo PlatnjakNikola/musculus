@@ -6,6 +6,7 @@ import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
 import type { RezultatUvoza } from '../lib/csv';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
+import { naVrh } from '../lib/naVrh';
 import type { Plan, Problem, Vjezba } from '../types';
 
 type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
@@ -131,7 +132,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo 
     })));
     setNaziv(izAplikacije ? `${r.izvor} routine` : ime ? ime.replace(/\.[a-z]+$/i, '').slice(0, 40) : 'My plan');
     setProcitan(r);
-    window.scrollTo(0, 0);
+    naVrh();
   }
 
   async function ucitaj(f: File) {

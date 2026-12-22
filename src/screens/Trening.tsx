@@ -28,6 +28,7 @@ import { jeSlozena, opisRampe, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE,
 import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
+import { naVrh } from '../lib/naVrh';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
 
@@ -267,7 +268,7 @@ export function Trening() {
     setSheet('dodaj');
   }, [t]);
   // A new exercise starts at the top of the screen, whatever was scrolled before.
-  useEffect(() => { window.scrollTo({ top: 0 }); }, [idx]);
+  useEffect(() => { naVrh(); }, [idx]);
   // The bar at the bottom grows with the rest timer; the page leaves exactly that much room under the content.
   const [visinaDna, setVisinaDna] = useState(130);
   const promatrac = useRef<ResizeObserver | null>(null);

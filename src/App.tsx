@@ -4,6 +4,7 @@ import { CitatDana } from './components/CitatDana';
 import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak } from './lib/racun';
 import { bodoviZa } from './lib/rangLiga';
 import { danasKljuc } from './lib/vrijeme';
+import { naVrh } from './lib/naVrh';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
@@ -52,7 +53,7 @@ function SaNavigacijom() {
   const { pathname, hash } = useLocation();
   // A new screen starts at the top, unless the link points at a section of it.
   useEffect(() => {
-    if (!hash) window.scrollTo(0, 0);
+    if (!hash) naVrh();
   }, [pathname, hash]);
   const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan') || pathname.startsWith('/uvoz');
   return skrij ? null : <TabBar />;

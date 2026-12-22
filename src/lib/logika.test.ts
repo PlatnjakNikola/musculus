@@ -172,6 +172,12 @@ describe('streak and training age', () => {
 
 describe('progression', () => {
   const pv = { vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 12 };
+  it('a plan with one number of reps says "10", not "10–10"', () => {
+    const deset = { ...pv, repMin: 10, repMax: 10 };
+    expect(prijedlog(v('bench'), deset, []).poruka).toContain('lift for 10 clean reps');
+    expect(prijedlog(v('bench'), deset, [{ kg: 80, ponavljanja: 5 }]).poruka).toContain('below 10:');
+    expect(prijedlog(v('bench'), { ...pv, repMin: 8, repMax: 12 }, []).poruka).toContain('lift for 8–12 clean reps');
+  });
   it('all sets at the top: +2.5 kg', () => {
     const p = prijedlog(v('bench'), pv, [{ kg: 75, ponavljanja: 12 }, { kg: 75, ponavljanja: 12 }, { kg: 75, ponavljanja: 12 }]);
     expect(p).toMatchObject({ kg: 77.5, ponavljanja: 8 });

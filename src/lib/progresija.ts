@@ -19,6 +19,8 @@ export interface Prijedlog {
 }
 
 const kile = (n: number) => String(n);
+/** "8–12", or just "10" when the plan asks for exactly ten. */
+const raspon = (pv: PlanVjezba) => (pv.repMin === pv.repMax ? String(pv.repMin) : `${pv.repMin}–${pv.repMax}`);
 
 export function korak(v: Vjezba): number {
   if (v.poRuci) return 2;
@@ -103,14 +105,14 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     }
     if (pauza >= 21) return { ponavljanja: Math.max(1, najbolje - 2), poruka: `Back after ${tjedana} weeks: start at ${Math.max(1, najbolje - 2)} and build up again.` };
     if (najbolje >= Math.max(pv.repMax + 3, 15)) {
-      return { ponavljanja: najbolje, poruka: `${najbolje} reps is well past ${pv.repMin}–${pv.repMax}. Add weight (a vest, belt or dumbbell) or a harder version to keep growing.` };
+      return { ponavljanja: najbolje, poruka: `${najbolje} reps is well past ${raspon(pv)}. Add weight (a vest, belt or dumbbell) or a harder version to keep growing.` };
     }
     return { ponavljanja: najbolje + 1, poruka: `Best last time: ${najbolje}. Goal: one more.` };
   }
 
   const radne = zadnje.filter((s) => (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0);
   if (radne.length === 0) {
-    return { ponavljanja: pv.repMin, poruka: `First time: pick a weight you can lift for ${pv.repMin}–${pv.repMax} clean reps, with 2 or 3 reps left in the tank.` };
+    return { ponavljanja: pv.repMin, poruka: `First time: pick a weight you can lift for ${raspon(pv)} clean reps, with 2 or 3 reps left in the tank.` };
   }
 
   // Only the sets at the top weight decide; lighter back-off sets say nothing about it.
@@ -130,7 +132,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   if (prvaSerija <= pv.repMin - 2) {
     const fali = pv.repMin - prvaSerija;
     const novo = Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize')));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} reps, below ${pv.repMin}–${pv.repMax}: ${kile(novo)} kg to land in the range.` };
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} reps, below ${raspon(pv)}: ${kile(novo)} kg to land in the range.` };
   }
 
   const rezerve = naKg.map(rezerva);

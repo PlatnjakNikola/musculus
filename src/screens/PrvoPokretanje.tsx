@@ -7,6 +7,7 @@ import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { db } from '../db';
 import { procitajKopiju } from '../lib/kopija';
 import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
+import { naVrh } from '../lib/naVrh';
 import { mapaVjezbi } from '../stanje';
 import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
 import type { UvezenPlan } from './UvozPlana';
@@ -61,7 +62,7 @@ export function PrvoPokretanje() {
   const vjezbe = useMemo(() => mapaVjezbi(vlastite ?? []), [vlastite]);
   const postavi = (p: Partial<Odgovori>) => setO((s) => ({ ...s, ...p }));
   // Each question starts at the top, also after a long list scrolled down to its last option.
-  useEffect(() => { window.scrollTo(0, 0); }, [korak]);
+  useEffect(() => { naVrh(); }, [korak]);
   const godina = new Date().getFullYear();
 
   const valjan: boolean[] = [

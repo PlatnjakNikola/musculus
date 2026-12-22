@@ -17,6 +17,7 @@
         var t = localStorage.getItem('tema-tamna');
         var tamna = t === null ? matchMedia('(prefers-color-scheme: dark)').matches : t === '1';
         document.documentElement.setAttribute('data-theme', tamna ? 'tamna' : 'svijetla');
+        if (/Android/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches) document.documentElement.classList.add('android-app');
         if (tamna) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0B0A09');
       } catch (e) {}
     </script>

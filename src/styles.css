@@ -64,7 +64,13 @@ p { margin: 0; text-wrap: pretty; }
 .sve-spremno-popis strong { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .sve-spremno-kvacica circle, .sve-spremno-kvacica path { stroke-dashoffset: 0; } }
 .kostur { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: uvodniPuls 1.2s ease-in-out infinite; }
-.app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; }
+/* Nothing inside may widen the page: the rays behind a badge once did, and on Android the whole screen slid sideways. */
+.app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; overflow-x: clip; }
+/* The installed Android app (class set in index.html): the browser draws its own bar beside a page that scrolls, whatever
+   the CSS says. So the page stands still and #root scrolls. The missing pixel keeps the browser from treating #root as the page. */
+.android-app, .android-app body { height: 100%; min-height: 0; overflow: hidden; }
+.android-app #root { height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; }
+.android-app .app { min-height: 100%; }
 .ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
 
@@ -143,7 +149,7 @@ p { margin: 0; text-wrap: pretty; }
 .napor-kutija > span { font-size: 12px; color: var(--text2); }
 
 /* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
-.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s ease-out; }
+.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s ease-out; }
 .priprema-ekran.odlazi { animation: pripremaOdlazi .28s ease-in forwards; pointer-events: none; }
 @keyframes pripremaUlazi { from { opacity: 0; transform: translateY(16px); } }
 @keyframes pripremaOdlazi { to { opacity: 0; transform: translateY(-24px); } }
@@ -566,7 +572,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
 :root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .58); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
 .citat {
-  position: fixed; inset: 0; z-index: 100; isolation: isolate; overflow-y: auto; cursor: pointer;
+  position: fixed; inset: 0; z-index: 100; isolation: isolate; overflow: hidden auto; cursor: pointer;
   display: flex; flex-direction: column; padding: max(30px, env(safe-area-inset-top)) 28px max(22px, env(safe-area-inset-bottom));
   background: var(--c-bg); color: var(--c-tinta); animation: citatUlaz .35s ease both;
 }
@@ -741,7 +747,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .rang-ikona.odabran { transform: scale(1.25); filter: drop-shadow(0 0 6px var(--sjaj)); }
 .ljestvica-rangova .rang-ikona:not(.odabran) { opacity: .4; }
 /* A crest up close, over everything. */
-.izlog { position: fixed; inset: 0; z-index: 200; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; gap: 14px;
+.izlog { position: fixed; inset: 0; z-index: 200; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; gap: 14px;
   padding: calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 32px);
   background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--sjaj) 24%, #050403) 0%, #050403 55%); color: #F2EEE6; animation: prPojavi .25s ease-out both; }
 @keyframes prPojavi { from { opacity: 0; } }
@@ -976,7 +982,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 @keyframes otPozadina { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
 .faza-izlaz .ot-pozadina { animation: otNestani .34s ease-in .1s both; }
 @keyframes otNestani { to { opacity: 0; } }
-.ot-ekran { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; }
+.ot-ekran { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
 .ot-ekran { display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) max(16px, calc(50% - 264px)) calc(env(safe-area-inset-bottom) + 28px); }
 .faza-izlaz .ot-ekran { animation: otRastavi .3s ease-in both; }
 @keyframes otRastavi { to { opacity: 0; transform: translateY(32px); } }
