@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { MojDots } from '../components/LigaDijelovi';
 import { PutIPravila, RangHero } from '../components/RangLige';
 import { PrijavaGumb } from '../components/PrijavaGumb';
@@ -29,6 +30,7 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
   return (
     <main className="ekran">
       <h1>League</h1>
+      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" style={{ color: 'var(--primary)', fontWeight: 600 }}>rank</Link>.</p>
       <div className="segmenti" role="tablist" aria-label="League type">
         <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global league</button>
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>

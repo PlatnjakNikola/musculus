@@ -5,9 +5,9 @@ import {
   azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
+import { CiljCip } from '../components/CiljCip';
 import { KakoSeRadi } from '../components/KakoSeRadi';
 import { Ikona } from '../components/Ikona';
-import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { PotvrdaUnosa } from '../components/PotvrdaUnosa';
 import { Sheet } from '../components/Sheet';
 import { PripremaEkran } from '../components/PripremaEkran';
@@ -20,6 +20,7 @@ import { useJosUcitava, useStanje } from '../kontekst';
 import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, prijedlog } from '../lib/progresija';
+import { ciljUTreningu, donosi } from '../lib/rangCilj';
 import { kilazaIzPostotka } from '../lib/faze';
 import { jeSmith, PLOCE, ploceZaKilazu, sipkaZa } from '../lib/ploce';
 import { broj, izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
@@ -33,6 +34,7 @@ import { javiOvdje, najaviKrajOdmora, zapamtiOdmor } from '../lib/obavijesti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import { naVrh } from '../lib/naVrh';
 import { NAJVISE_KG, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
+import { vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
 import { krajTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
 import type { Jedinica, Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
@@ -362,6 +364,15 @@ export function Trening() {
   const trebaNapor = !!v && v.tip !== 'vrijeme' && !zag && !uredi;
   const faliSamoNapor = procitaj() !== null && trebaNapor && !napor;
   const valjano = procitaj() !== null && !faliSamoNapor;
+  /** What the next rank step takes on this exercise today; lights up while a set that brings it is being typed. */
+  const cilj = v && kat ? ciljUTreningu({
+    v, kategorije: pr.kategorije, serije: p.serije, treningId: t.id!, vjezbe: p.vjezbe, profil: p.profil, kilaza: pr.kilaza,
+    kg: ciljnaKg, ponavljanja: pv?.repMin, korak: korak(v)
+  }) : null;
+  const c = cilj?.sljedeci;
+  const opisCilja = !c || !v ? null : v.tip === 'vrijeme' ? `${c.sekunde} s` : v.tip === 'ponavljanja' ? mn(c.ponavljanja!, 'rep') : `${broj(c.kg!, jed)} × ${c.ponavljanja}`;
+  const upisanaSerija = !zag && !naZagrijavanju ? procitaj() : null;
+  const donosiCilj = !!(v && c && upisanaSerija && donosi(v, upisanaSerija, c.info, p.profil, pr.kilaza));
 
   /** Saves the typed set; one that looks mistyped asks first and comes back here with `provjereno`. */
   async function spremi(vrijednosti = procitaj(), provjereno = false) {
@@ -388,6 +399,8 @@ export function Trening() {
       zagrijavanje: zag,
       ...(jeDrop ? { drop: true } : {})
     });
+    // The set that brings the next rank step is felt at once; the big reveal still waits for the end.
+    if (!zag && c && donosi(v, vrijednosti, c.info, p.profil, pr.kilaza)) vibriraj([30, 60, 30, 60, 160]);
     setNapor(null);
     setSpremam(false);
     setStoperica(null);
@@ -713,11 +726,7 @@ export function Trening() {
                 {v.tip === 'vrijeme' ? ciljVremena(v) : pv.repMin === pv.repMax ? `${pv.repMin} reps` : `${pv.repMin}–${pv.repMax} reps`}
                 {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
               </span>
-              {kat && (
-                <span className="red" style={{ gap: 4, padding: '2px 8px 2px 4px', borderRadius: 999, background: 'var(--chip)', color: BOJA_RANGA[kat.info.rang], fontSize: 12, fontWeight: 600 }}>
-                  <RankIcon rang={kat.info.rang} size={18} />{KATEGORIJE_NAZIVI[kat.kategorija]} · {kat.info.naziv}
-                </span>
-              )}
+              {kat && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
             </div>
             {t.tjedan && (
               <span className="sporedno" style={{ fontSize: 14 }}>

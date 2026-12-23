@@ -32,6 +32,8 @@ uhvatiPozivnicu();
 if (ANDROID) {
   pratiTipkovnicu();
   bezIzbornika();
+  // Chrome's own "Add to Home screen" bar lies right over the tab bar; the browser's menu still offers it.
+  window.addEventListener('beforeinstallprompt', (e) => e.preventDefault());
 }
 
 // Everything lives only on this device: ask the browser not to clear it when space runs low.

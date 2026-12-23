@@ -11,7 +11,8 @@ import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
-import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
+import { KARDIO_UMJESTO_TRENINGA, POCETAK_POSTENIH_BODOVA, posteniBodovi } from '../lib/rad';
+import { RAD, XP } from '../lib/xp';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
@@ -400,6 +401,10 @@ export function PutIPravila({ liga }: { liga: number }) {
       <PutLiga liga={liga} />
       {otvoreno && (
         <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(false)}>
+          <div className="rang-ili-liga">
+            <div><strong>Rank</strong><span>How strong you are: your best sets for your bodyweight.</span></div>
+            <div><strong>League</strong><span>How much you train: points for every hard set, whatever the weight.</span></div>
+          </div>
           <ul className="pravila-popis">
             <li>Every league has three divisions, shown as three lights. Your XP fills the bar; a full bar lights the next one.</li>
             <li>Bars get longer as you climb: {VELICINA_DIVIZIJE[0]} XP a division in Mouse, {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
@@ -407,7 +412,13 @@ export function PutIPravila({ liga }: { liga: number }) {
             <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 with one light a 7-day shield holds before you drop a league.</li>
             <li>Seasons end on 1 January and 1 July. Everyone keeps half their league, rounded up: Dragon goes back to Eagle.</li>
             <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
-            <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less.</li>
+            {posteniBodovi() ? (
+              <>
+                <li><strong>Points come from work, not from visits.</strong> A hard set is {RAD.poSeriji} XP, whether you train twice a week or five times. Closer to failure and heavier counts more, a warm-up adds {RAD.zagrijavanje * 100}%.</li>
+                <li>One muscle earns in full for 20 sets a week, half up to 30, then hardly anything: past that you only get more tired, not stronger.</li>
+                <li>Finishing your own plan is {XP.tjedniCilj} XP a week for everyone, and up to {RAD.rekordaTjedno} new PRs a week earn {XP.rekord} each.</li>
+              </>
+            ) : <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less. From {formatDatum(POCETAK_POSTENIH_BODOVA)} only the work counts, however many days a week you train.</li>}
           </ul>
           <button type="button" className="gumb" onClick={() => setOtvoreno(false)}>Got it</button>
         </Sheet>
@@ -507,7 +518,7 @@ export function RangKratko({ r }: { r: StanjeRanga }) {
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   return (
     <>
-      <span className="sporedno mali">League · season {r.sezona.broj}</span>
+      <span className="sporedno mali">How much you train</span>
       <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 6 }}><GrbLige liga={r.liga} velicina={28} /><Mjesto liga={r.liga} divizija={r.divizija} velicina={9} /></span>
       <div className="traka"><span style={{ width: `${vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100)}%`, background: bojaLige(r.liga) }} /></div>
       <span className="sporedno mali">

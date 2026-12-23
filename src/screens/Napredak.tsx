@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { pitaj } from '../components/Potvrda';
 import { Graf } from '../components/Graf';
+import { GrafRanga } from '../components/GrafRanga';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
 import { Izlog } from '../components/Izlog';
@@ -16,12 +17,13 @@ import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
+import { padoviRanga } from '../lib/rangCilj';
 import { br, formatVrijeme, mn, opisSerije, parseBroj } from '../lib/format';
 import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { godinaTrofeja, OPIS_ZVJEZDICA, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
-import { dodajDane, formatDatum, pocetakTjedna } from '../lib/vrijeme';
+import { dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
 
 /** The muscles tab: a rank for every muscle, or the sets each one got. */
@@ -171,6 +173,7 @@ function Snaga() {
   const vSlaba = slaba ? p.vjezbe.get(slaba.vjezbaId) : undefined;
   const fali = slaba && vSlaba ? kolikoFali(slaba, vSlaba, p.profil, pr.kilaza) : null;
   const [izlog, setIzlog] = useState(false);
+  const padovi = useMemo(() => padoviRanga(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
   return (
     <>
       {izlog && u && (
@@ -185,7 +188,7 @@ function Snaga() {
           </button>
         ) : <span style={{ color: 'var(--muted)' }}><Ikona ime="liga" velicina={48} /></span>}
         <div className="stup" style={{ flex: 1, gap: 6 }}>
-          <span className="sporedno mali">Overall strength rank</span>
+          <span className="sporedno mali">Strength rank: how strong you are</span>
           <span className="broj" style={{ fontSize: 24, color: u ? BOJA_RANGA[u.rang] : 'var(--text2)' }}>{u?.naziv ?? 'No rank yet'}</span>
           {u ? (
             <>
@@ -201,11 +204,13 @@ function Snaga() {
           {RANG_KATEGORIJE.map((k) => {
             const r = pr.kategorije[k];
             const najslabija = slaba?.kategorija === k;
-            const red = { display: 'grid', gridTemplateColumns: 'clamp(66px, 23vw, 96px) minmax(16px, 1fr) minmax(118px, auto)', alignItems: 'center', gap: 'clamp(6px, 3vw, 12px)', minHeight: najslabija ? 54 : 46 } as const;
+            const pad = padovi.find((x) => x.kategorija === k);
+            const red = { display: 'grid', gridTemplateColumns: 'clamp(66px, 23vw, 96px) minmax(16px, 1fr) minmax(118px, auto)', alignItems: 'center', gap: 'clamp(6px, 3vw, 12px)', minHeight: najslabija || pad ? 54 : 46 } as const;
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
-                {najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
+                {pad ? <span className="mali" style={{ fontWeight: 600, color: 'var(--danger)', whiteSpace: 'nowrap' }}>Drops {kratkiDatum(pad.dan)}</span>
+                  : najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
               </span>
             );
             return (
@@ -235,6 +240,7 @@ function Snaga() {
           <p style={{ fontSize: 15 }}>{fali.tekst}</p>
         </section>
       )}
+      <GrafRanga />
       <GodisnjiTrofej />
       <p className="sporedno mali">Rank uses your best result in the last 12 weeks, divided by your bodyweight{pr.dob > 40 ? ' and adjusted for age' : ''}. Warm-up sets and sets over 10 reps don't count.</p>
     </>

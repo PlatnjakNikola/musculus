@@ -66,6 +66,7 @@ export default function LigaRacun() {
           </button>
         )}
       </div>
+      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" style={{ color: 'var(--primary)', fontWeight: 600 }}>rank</Link>.</p>
       {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your account has a question: workouts on this phone and in the account</Link>}
       <PozivnicaKartica />
       <div className="segmenti" role="tablist" aria-label="League type">

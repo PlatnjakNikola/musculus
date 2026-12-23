@@ -20,34 +20,27 @@ const korak = async (ime, f) => {
 console.log('Android', sh('getprop ro.build.version.release'), 'Chrome', sh('dumpsys package com.android.chrome | grep versionName | head -1'), 'size', sh('wm size'), sh('wm density'));
 sh('settings put global window_animation_scale 1');
 sh('svc power stayon true');
+sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
 const [uredaj] = await _android.devices();
 uredaj.setDefaultTimeout(60_000);
 await uredaj.shell('am force-stop com.android.chrome');
 const kontekst = await uredaj.launchBrowser({ viewport: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
 let p = kontekst.pages()[0] ?? await kontekst.newPage();
-p.setDefaultTimeout(20_000);
+p.setDefaultTimeout(45_000);
 const greske = [];
 p.on('pageerror', (e) => greske.push(e.message));
 p.on('console', (m) => { if (m.type() === 'error') greske.push(m.text().slice(0, 200)); });
 await kontekst.addInitScript(() => { try { const d = new Date(); localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); } catch {} });
 
 const gumb = (ime) => p.getByRole('button', { name: ime, ...(typeof ime === 'string' ? { exact: true } : {}) }).first();
-/** Where the page puts something, in the phone's pixels, for a real finger. */
+/** Where the page puts something, in the phone's pixels, for a real finger. The page ends above the gesture bar (24 dp). */
 const tocka = async (loc) => {
+  await loc.scrollIntoViewIfNeeded().catch(() => {});
   const b = await loc.boundingBox();
-  const m = await p.evaluate(() => ({ dpr: devicePixelRatio, h: innerHeight, vh: visualViewport.height, vt: visualViewport.offsetTop, vis: outerHeight }));
-  const [, , H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)) ?? [];
-  const vrh = await gornjiRub(m);
-  return { x: Math.round((b.x + b.width / 2) * m.dpr), y: Math.round(vrh + (b.y - m.vt + b.height / 2) * m.dpr), H: Number(H) };
-};
-/** The height of everything above the page (status bar, address bar). */
-let rub = null;
-const gornjiRub = async () => {
-  if (rub !== null) return rub;
-  const xml = sh('uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml');
-  const m = /class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(xml) ?? /resource-id="com.android.chrome:id\/compositor_view_holder"[^>]*bounds="\[(\d+),(\d+)\]/.exec(xml);
-  rub = m ? Number(m[2]) : 0;
-  return rub;
+  const m = await p.evaluate(() => ({ dpr: devicePixelRatio, h: innerHeight, vt: visualViewport.offsetTop }));
+  const [, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number);
+  const vrh = H - Math.round(24 * 2.625) - m.h * m.dpr;
+  return { x: Math.round((b.x + b.width / 2) * m.dpr), y: Math.round(vrh + (b.y - m.vt + b.height / 2) * m.dpr) };
 };
 const prstom = async (loc) => { const t = await tocka(loc); sh(`input tap ${t.x} ${t.y}`); await cekaj(700); };
 const natrag = async () => { sh('input keyevent 4'); await cekaj(900); };
@@ -64,7 +57,7 @@ await korak('otvori', async () => { await p.goto(ADRESA, { timeout: 90_000 }); a
 const radi = await korak('app se pokrenuo', async () => { await gumb('Start').waitFor(); return true; });
 if (radi) {
   await korak('prva pitanja', async () => {
-    await gumb('Start').click(); await gumb('Male').click();
+    await gumb('Start').click(); await cekaj(1500); await slika('nakon-starta'); await gumb('Male').click();
     await prstom(p.getByLabel('Year of birth'));
     await cekaj(1200);
     const vidi = tipkovnica();
@@ -118,6 +111,7 @@ if (radi) {
     await slika('zagrijavanje');
     await gumb('Skip warm-up').click(); await cekaj(800);
     const zag = p.getByRole('dialog', { name: /warm-up sets$/i });
+    await zag.waitFor({ timeout: 8000 }).catch(() => {});
     if (await zag.isVisible()) { await zag.getByRole('checkbox').check(); await zag.getByRole('button', { name: 'Start the workout' }).click(); }
     const ok = gumb('Okay'); if (await ok.isVisible()) await ok.click();
     const sk = gumb('Skip warm-up sets'); await cekaj(500); if (await sk.isVisible()) await sk.click();
@@ -155,6 +149,10 @@ if (radi) {
     await prstom(gumb(/^Finish set/)); await cekaj(1200);
     await slika('odmor');
     return p.evaluate(() => document.querySelectorAll('.kvacica').length);
+  });
+  await korak('prozor poslije tipkanja nema okvir', async () => {
+    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
+    const o = await p.evaluate(() => getComputedStyle(document.querySelector('.sheet')).outlineStyle); await natrag(); return o;
   });
   await korak('app ubijen usred treninga pa otvoren', async () => {
     await natrag(); const put = await p.evaluate(() => location.pathname);

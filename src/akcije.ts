@@ -11,12 +11,12 @@ import { isto, istiXp, procitajStranu, spoji } from './lib/spajanje';
 import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
-import { radTreninga } from './lib/rad';
+import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { krajTreninga } from './lib/tijek';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { danasKljuc, kljucTjedna } from './lib/vrijeme';
-import { DANA_ZA_NAKNADNO, XP, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
+import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
 import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke, type Podaci } from './stanje';
@@ -370,18 +370,30 @@ function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
   const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
   const vecDao = (vrsta: Trening['vrsta']) => p.treninzi.some((x) => x.id !== id && x.vrsta === vrsta && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas);
   if (radne.length === 0) return [];
+  const trajanjeMin = (kraj.getTime() - tjedan.getTime()) / 60000;
+  const brojRekorda = () => rekordiUTreningu(id, p.serije, p.vjezbe, prosjekKilaze(p.mjerenja)).length;
+  const ispunjavaTjedniCilj = !bonusVecDan && uTjednu >= p.profil.daniTjedno;
+  if (posteniBodovi(t.datum)) {
+    const rad = radZa(t, p.serije, p.vjezbe);
+    const kardio = rad.poMisicu.kardio ?? 0;
+    if (t.vrsta === 'oporavak') return xpOporavkaPoRadu({ efektivne: rad.efektivne, kardio, vecDanas, oporavakVecDanas: vecDao('oporavak') });
+    if (t.vrsta === 'trup') return xpTrupaPoRadu({ efektivne: rad.efektivne, trajanjeMin, vecDanas });
+    const rekordaUTjednu = p.xp.filter((x) => x.tip === 'rekord' && x.treningId !== id && istiTjedan(pocetak.get(x.treningId) ?? x.datum, tjedan)).reduce((a, x) => a + x.xp, 0) / XP.rekord;
+    return xpPoRadu({ efektivne: rad.efektivne, kardio, trajanjeMin, zagrijan: t.zagrijavanje && t.zglobovi, brojRekorda: brojRekorda(), rekordaUTjednu, vecDanas, ispunjavaTjedniCilj });
+  }
+  // Workouts from before the fair league keep the rules they were done by, also when one is corrected later.
   // The core session earns the core points once a day and never counts as one of the week's workouts.
   if (t.vrsta === 'oporavak') return xpZaOporavak({ imaSerija: true, efektivneSerije: radTreninga(radne, [], p.vjezbe).efektivne, vecDanas, oporavakVecDanas: vecDao('oporavak') });
   if (t.vrsta === 'trup') return xpZaTrup({ imaTrup, vecDanas, trupVecDanas: vecDao('trup') });
   return xpZaTrening({
     izPlana: t.izPlana,
-    efektivneSerije: radTreninga(p.serije.filter((s) => s.treningId === id), p.serije.filter((s) => s.treningId !== id && new Date(s.datum) < new Date(t.datum)), p.vjezbe).efektivne,
-    trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
+    efektivneSerije: radZa(t, p.serije, p.vjezbe).efektivne,
+    trajanjeMin,
     zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
     imaTrup,
-    brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe, prosjekKilaze(p.mjerenja)).length,
+    brojRekorda: brojRekorda(),
     vecDanas,
-    ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno
+    ispunjavaTjedniCilj
   });
 }
 

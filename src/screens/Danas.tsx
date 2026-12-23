@@ -27,12 +27,13 @@ import { RangKratko } from '../components/RangLige';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { PonudaObavijesti } from '../components/ObavijestiPostavke';
-import { mn, trajanje } from '../lib/format';
+import { mn, opisSerije, trajanje } from '../lib/format';
 import { tonaza } from '../lib/jedinice';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi } from '../stanje';
 import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
+import { odbijPad, padZaDanas } from '../lib/padRanga';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
 /** "Hack Squat (Machine)" as "Hack Squat": in a one-glance list the equipment only takes room. */
@@ -51,6 +52,8 @@ export function Danas() {
   const [dan, setDan] = useState(danasPlan ?? pr.sljedeciDan);
   useEffect(() => { if (danasPlan !== null) setDan(danasPlan); }, [danasPlan]);
   const [biraDan, setBiraDan] = useState(false);
+  const [, osvjeziPad] = useState(0);
+  const pad = padZaDanas(p, pr);
   const [krece, setKrece] = useState(false);
   // Start first shows the whole workout; its own button starts it.
   const [pregled, setPregled] = useState(false);
@@ -347,9 +350,25 @@ export function Danas() {
         </div>
       </section>
 
+      {pad && (
+        <section className="kartica" style={{ gap: 8 }}>
+          <span className="oznaka" style={{ color: 'var(--danger)' }}>Your {KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase()} rank is about to drop</span>
+          <div className="red" style={{ gap: 12 }}>
+            <RankIcon rang={pad.sada.rang} size={44} stupanj={pad.sada.stupanj} />
+            <p style={{ fontSize: 15 }}>
+              {pad.sada.naziv} becomes {pad.poslije?.naziv ?? 'no rank'} on <strong>{formatDatum(pad.dan, true)}</strong>. Do <strong>{pad.vjezba.naziv}: {opisSerije(pad.serija, pad.vjezba)}</strong> again before then and it stays.
+            </p>
+          </div>
+          <div className="red" style={{ gap: 8 }}>
+            <Link to={`/vjezba/${pad.vjezba.id}`} className="gumb mali" style={{ flex: 1 }}>See the exercise</Link>
+            <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={() => { odbijPad(pad); osvjeziPad((n) => n + 1); }}>Let it drop</button>
+          </div>
+        </section>
+      )}
+
       <div className="mreza2">
         <Link to="/napredak" className="kartica uska" style={{ gap: 8 }}>
-          <span className="sporedno mali">Strength rank</span>
+          <span className="sporedno mali">How strong you are</span>
           {pr.ukupno ? (
             <>
               <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang], gap: 6 }}><RankIcon rang={pr.ukupno.rang} size={26} />{pr.ukupno.naziv}</span>

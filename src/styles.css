@@ -57,8 +57,10 @@ h3 { font-size: 15px; font-family: 'Inter', sans-serif; }
 h1, h2 { text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+/* A window takes the focus for screen readers; after typing, Android would draw a ring around the whole of it. */
+[tabindex='-1']:focus-visible { outline: none; }
 
-.uvodni { min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; opacity: .9; }
+.uvodni { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; opacity: .9; }
 .uvodni img { width: 72px; height: 72px; animation: uvodniPuls 1.4s ease-in-out infinite; }
 @keyframes uvodniPuls { 50% { transform: scale(.94); opacity: .75; } }
 /* The end of the first setup: a tick that draws itself and what they just set up. */
@@ -245,6 +247,12 @@ p { margin: 0; text-wrap: pretty; }
 .mini-gumb { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--text); padding: 0; }
 .mini-gumb:disabled { opacity: .35; }
 .vjezba-glava p, .vjezba-glava > span { margin: 0; font-size: 14px; }
+.cilj-cip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.cilj-cip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cilj-cip > span:last-child { font-weight: 600; }
+.cilj-cip.pali { background: #1C1712; color: #FFF6EA; font-weight: 700; box-shadow: 0 0 0 1.5px var(--sjaj), 0 0 16px -2px var(--sjaj); animation: kontrolaPop .35s cubic-bezier(.3, 1.6, .5, 1); }
+.cilj-cip.dosegnut { background: color-mix(in srgb, var(--sjaj) 20%, var(--surface)); font-weight: 700; animation: kontrolaPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@media (prefers-reduced-motion: reduce) { .cilj-cip { animation: none !important; } }
 .trening .serije th { padding-bottom: 2px; }
 .trening .serije td { height: var(--red); }
 .trening .serije td button { min-height: 0 !important; }
@@ -1171,3 +1179,10 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 /* The smallest phones: a setting's value only where there's room for it, and the workout still fits one screen. */
 @media (max-width: 350px) { .postavka-sada { display: none; } }
 @media (max-height: 700px) { .trening .sporedno { font-size: 13px; } .trening .mali { font-size: 12px; } }
+
+/* The rank over time: crests of the bands down the left side, the line over the bands. */
+.graf-ranga { position: relative; }
+.graf-ranga-grb { position: absolute; left: 0; transform: translateY(-50%); display: flex; }
+.rang-ili-liga { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rang-ili-liga > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; color: var(--text2); }
+.rang-ili-liga strong { color: var(--text); font-size: 16px; }

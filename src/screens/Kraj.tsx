@@ -17,7 +17,7 @@ import { br, mn, opisSerije, trajanje } from '../lib/format';
 import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
-import { radTreninga } from '../lib/rad';
+import { radZa } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
 import { nadjiZnacku, razinaZnacke } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
@@ -122,7 +122,7 @@ export function Kraj() {
     ];
     return {
       rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
-      rad: radTreninga(p.serije.filter((s) => s.treningId === t.id), p.serije.filter((s) => s.treningId !== t.id && new Date(s.datum) < pocetak), p.vjezbe),
+      rad: radZa(t, p.serije, p.vjezbe),
       pomaci,
       ukupniPomak,
       misici,
@@ -237,7 +237,7 @@ export function Kraj() {
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
             {xp.map((x, i) => (
               <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${pomak + 0.25 + i * 0.18}s` }}>
-                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.min(3, rekordi.length)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
+                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
                 <span className="tablicni" style={{ color: 'var(--reward)', fontWeight: 600 }}>+{x.xp}</span>
               </li>
             ))}

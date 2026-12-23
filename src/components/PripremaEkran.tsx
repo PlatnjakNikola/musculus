@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { posteniBodovi } from '../lib/rad';
+import { RAD, XP } from '../lib/xp';
 import { PunEkran } from './PunEkran';
 
 /** Warm-up and joint mobility before the first set: one flow without breaks, on the whole screen. */
@@ -10,7 +12,7 @@ export function PripremaEkran({ zagrijavanje, razgibavanje, onGotovo, onPreskoci
 }) {
   return (
     <PunEkran oznaka="Before your first set · about 9 min" naslov="Warm up" uvod="One flow, no breaks. Go straight from one step to the next, then start your first set."
-      gumb="Done, start the workout" napomena="Warming up earns +20 XP." preskoci="Skip warm-up" onGotovo={onGotovo} onPreskoci={onPreskoci}>
+      gumb="Done, start the workout" napomena={posteniBodovi() ? `Warming up adds ${RAD.zagrijavanje * 100}% to this workout's XP.` : `Warming up earns +${XP.zagrijavanje} XP.`} preskoci="Skip warm-up" onGotovo={onGotovo} onPreskoci={onPreskoci}>
       <section className="priprema-korak">
         <span className="priprema-broj">1</span>
         <div className="stup" style={{ gap: 4 }}>

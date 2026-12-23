@@ -101,3 +101,67 @@ export function xpZaTrup(u: { imaTrup: boolean; vecDanas: number; trupVecDanas: 
   const xp = u.imaTrup && !u.trupVecDanas ? Math.min(XP.trup, Math.max(0, XP.dnevniMax - u.vecDanas)) : 0;
   return xp > 0 ? [{ tip: 'trup', xp }] : [];
 }
+
+/**
+ * The fair league (see rad.ts for the day it starts): points come from the work, not from the number of visits. Nothing
+ * is paid per day any more, so someone who trains twice a week and does more of it is ahead of someone who drops in five
+ * times. A warm-up adds a share of the work, new records count the same number a week for everyone, and the bonus for
+ * finishing your own plan is one for all.
+ */
+export const RAD = {
+  /** Per effective set of strength work. */
+  poSeriji: 10,
+  /** Per 5 minutes of cardio. */
+  kardio: 6,
+  /** Warm-up and joint mobility: a share on top of the work. */
+  zagrijavanje: 0.1,
+  /** Records that earn points in a week. */
+  rekordaTjedno: 6,
+  dnevniMax: 450
+} as const;
+
+export interface UlazRada {
+  /** Effective sets, and how many of them are cardio. */
+  efektivne: number;
+  kardio: number;
+  trajanjeMin: number;
+  zagrijan: boolean;
+  brojRekorda: number;
+  /** Records already paid this week. */
+  rekordaUTjednu: number;
+  vecDanas: number;
+  ispunjavaTjedniCilj: boolean;
+}
+
+const zaRad = (efektivne: number, kardio: number) => Math.round(Math.max(0, efektivne - kardio) * RAD.poSeriji + kardio * RAD.kardio);
+/** What fits under the day's limit, in order. */
+function doGranice(stavke: StavkaXp[], vecDanas: number): StavkaXp[] {
+  let preostalo = Math.max(0, RAD.dnevniMax - vecDanas);
+  return stavke.map((s) => {
+    const xp = Math.min(s.xp, preostalo);
+    preostalo -= xp;
+    return { ...s, xp };
+  }).filter((s) => s.xp > 0);
+}
+
+export function xpPoRadu(u: UlazRada): StavkaXp[] {
+  if (u.trajanjeMin < XP.minMinuta) return [];
+  const rad = zaRad(u.efektivne, u.kardio);
+  const rekorda = Math.max(0, Math.min(XP.maxRekorda, u.brojRekorda, RAD.rekordaTjedno - u.rekordaUTjednu));
+  const stavke = doGranice([
+    { tip: 'rad', xp: rad },
+    { tip: 'zagrijavanje', xp: u.zagrijan ? Math.round(rad * RAD.zagrijavanje) : 0 },
+    { tip: 'rekord', xp: rekorda * XP.rekord }
+  ], u.vecDanas);
+  return u.ispunjavaTjedniCilj ? [...stavke, { tip: 'tjedni_cilj', xp: XP.tjedniCilj }] : stavke;
+}
+
+/** Core at home: its sets like any others, at most one a minute, so it can't be typed in without doing it. */
+export const xpTrupaPoRadu = (u: { efektivne: number; trajanjeMin: number; vecDanas: number }): StavkaXp[] =>
+  doGranice([{ tip: 'trup', xp: zaRad(Math.min(u.efektivne, Math.max(1, u.trajanjeMin)), 0) }], u.vecDanas);
+
+/** A rest day: the minutes of cardio like in any workout; mobility and stretching a little, once a day. */
+export function xpOporavkaPoRadu(u: { efektivne: number; kardio: number; vecDanas: number; oporavakVecDanas: boolean }): StavkaXp[] {
+  const rad = zaRad(u.efektivne, u.kardio);
+  return doGranice([rad >= XP.oporavak || u.oporavakVecDanas ? { tip: 'rad', xp: rad } : { tip: 'oporavak', xp: XP.oporavak }], u.vecDanas);
+}
