@@ -199,8 +199,11 @@ async function povuci(): Promise<void> {
   if (!(await db.profil.get('ja'))) return vratiIzOblaka();
   postavi({ sinkronizacija: 'sprema', greska: null });
   const { kopija, revizija } = await dohvatiKopiju();
+  const prije = brojac;
   const slati = await spojiKopiju(kopija);
-  zapisiRacun({ revizija, zadnje: new Date().toISOString(), ...(slati ? { promjena: true } : {}) });
+  // Nothing here that the cloud doesn't have: also when the last save got there but its answer didn't (the app was
+  // closed right after), so the same copy isn't sent twice.
+  zapisiRacun({ revizija, zadnje: new Date().toISOString(), promjena: slati || brojac !== prije });
   postavi({ sinkronizacija: 'mirno' });
 }
 

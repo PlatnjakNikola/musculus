@@ -238,6 +238,8 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await page.goto('/postavke/racun');
     await expect.poll(() => oblak.spremanja).toEqual([1, 2, 8]);
     await expect(racun(page).getByRole('status').filter({ hasText: /Backed up/ })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('musculus-oblak')!).promjena)).toBe(false);
+    expect(oblak.spremanja).toEqual([1, 2, 8]);
     const p = oblak.red!.podaci.podaci.profil[0];
     expect([p.ime, p.sakrijKilazu, p.citatDana]).toEqual(['From Android', true, false]);
     expect((await tablica(page, 'profil'))[0].ime).toBe('From Android');

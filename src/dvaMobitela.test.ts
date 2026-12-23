@@ -8,7 +8,7 @@ import {
 import { db, bezBiljezenja } from './db';
 import { uveziCsv } from './lib/csv';
 import { procitajKopiju, type Kopija } from './lib/kopija';
-import { procitajRacun, zapisiRacun } from './lib/racun';
+import { procitajRacun, PROMJENA, zapisiRacun } from './lib/racun';
 import { procitajStranu, spoji, spojiProfil } from './lib/spajanje';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP } from './lib/xp';
@@ -67,8 +67,12 @@ async function na(ime: string): Promise<void> {
 async function uskladi(): Promise<void> {
   if (oblak && oblak.revizija !== procitajRacun().revizija) {
     const k = JSON.parse(JSON.stringify(oblak.kopija)) as Kopija;
+    let novo = 0;
+    const cuj = () => { novo++; };
+    window.addEventListener(PROMJENA, cuj);
     const slati = (await db.profil.get('ja')) ? await spojiKopiju(k) : (await vratiKopiju(k, false), false);
-    zapisiRacun({ revizija: oblak.revizija, ...(slati ? { promjena: true } : {}) });
+    window.removeEventListener(PROMJENA, cuj);
+    zapisiRacun({ revizija: oblak.revizija, promjena: slati || novo > 0 });
   }
   if (!procitajRacun().promjena) return;
   oblak = { kopija: JSON.parse(JSON.stringify(await sadrzajKopije())) as Kopija, revizija: (oblak?.revizija ?? 0) + 1 };
@@ -534,6 +538,23 @@ describe('safety', () => {
     await uskladi();
     expect(await uidovi()).toEqual([uid]);
     expect(await serijeOd(uid)).toHaveLength(3);
+  });
+
+  it('a save whose answer never came back is not sent a second time, and a change after it is', async () => {
+    await uskladi();
+    await trening();
+    const prije = { ...procitajRacun() };
+    await uskladi();
+    const rev = oblak!.revizija;
+    // The app was closed before the answer: this phone still thinks it has something to send, on the old revision.
+    zapisiRacun({ revizija: prije.revizija, promjena: true });
+    await uskladi();
+    expect([oblak!.revizija, procitajRacun().promjena]).toEqual([rev, false]);
+    zapisiRacun({ revizija: prije.revizija, promjena: true });
+    await spremiBiljesku('bench', 'after the lost answer');
+    await uskladi();
+    expect(oblak!.revizija).toBe(rev + 1);
+    expect((oblak!.kopija.podaci.profil[0] as Profil).biljeske).toEqual({ bench: 'after the lost answer' });
   });
 
   it('merging again changes nothing and has nothing to send', async () => {
