@@ -42,7 +42,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
         <span className="sporedno" style={{ fontSize: 15 }}>{ZAVRSETAK[rezultat]}</span>
         {rezultat === 'sukob'
           // A plain link: the sheet also opens on the welcome screen, which has no router.
-          ? <a href="/postavke#racun" className="gumb glavni">Open Settings</a>
+          ? <a href="/postavke/racun" className="gumb glavni">Open Settings</a>
           : <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>}
       </div>
     );

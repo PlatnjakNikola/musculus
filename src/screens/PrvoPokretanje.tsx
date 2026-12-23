@@ -10,7 +10,8 @@ import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
 import { mapaVjezbi } from '../stanje';
-import type { Cilj, Oprema, Problem, Profil, Spol } from '../types';
+import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
+import { uKg } from '../lib/jedinice';
 import type { UvezenPlan } from './UvozPlana';
 
 // Only someone who brings their own plan needs the reader, so it loads when they pick that.
@@ -22,6 +23,7 @@ interface Odgovori {
   godinaRodjenja: string;
   visina: string;
   kilaza: string;
+  jedinica: Jedinica;
   ciljevi: Cilj[];
   splitId: string | null;
   trajanje: number | null;
@@ -54,7 +56,7 @@ const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'at the gym', doma: 'at
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', ciljevi: [], splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', jedinica: 'kg', ciljevi: [], splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
   const [sprema, setSprema] = useState(false);
   // Their own plan, checked, waiting for the last questions; saved with the profile at the end.
   const [uvoz, setUvoz] = useState<UvezenPlan | null>(null);
@@ -68,8 +70,9 @@ export function PrvoPokretanje() {
   useNatrag(korak >= 0 && !sprema, () => setKorak((k) => k - 1));
   const godina = new Date().getFullYear();
 
+  const kilazaKg = uKg(Number(o.kilaza.replace(',', '.')), o.jedinica);
   const valjan: boolean[] = [
-    !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && Number(o.kilaza.replace(',', '.')) >= 30 && Number(o.kilaza.replace(',', '.')) <= 250,
+    !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && kilazaKg >= 30 && kilazaKg <= 250,
     o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
   ];
 
@@ -84,11 +87,11 @@ export function PrvoPokretanje() {
       cilj: glavniCilj(o.ciljevi), ciljevi: o.ciljevi, daniTjedno: uvoz && uvozi ? uvoz.plan.dani.length : SPLITOVI.find((s) => s.id === o.splitId)!.dani.length,
       trajanje: uvoz && uvozi ? trajanjePlana(uvoz.plan) : o.trajanje!, ...mjesta, ...(mozeTrupDoma && o.trupDoma ? { trupDoma: true } : {}),
       problemi: o.problemi, ocjenjivanje: o.ocjenjivanje!, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
-      kreirano: new Date().toISOString()
+      ...(o.jedinica === 'lbs' ? { jedinica: 'lbs' as const } : {}), kreirano: new Date().toISOString()
     };
     // A Hevy or Strong history goes in before the profile, which is what opens the app.
     if (uvoz && uvozi && uvoz.povijest) await uvezi(uvoz.povijest);
-    await dodajMjerenje({ datum: new Date().toISOString(), kg: Number(o.kilaza.replace(',', '.')) });
+    await dodajMjerenje({ datum: new Date().toISOString(), kg: kilazaKg });
     // The app opens on the proposed plan, to accept or change it before the first workout.
     history.replaceState(null, '', '/plan?prvi=1');
     if (uvoz && uvozi) await uveziPlan(uvoz.plan, uvoz.nove, profil);
@@ -159,7 +162,12 @@ export function PrvoPokretanje() {
                 <label className="polje"><span>Year of birth</span><input inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
                 <label className="polje"><span>Height (cm)</span><input inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
               </div>
-              <label className="polje"><span>Bodyweight (kg)</span><input inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder="80" /></label>
+              <div className="red" style={{ alignItems: 'flex-end' }}>
+                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
+                <div className="segmenti" role="group" aria-label="Unit for weights" style={{ flex: 'none', width: 128 }}>
+                  {(['kg', 'lbs'] as const).map((j) => <button key={j} type="button" aria-pressed={o.jedinica === j} onClick={() => postavi({ jedinica: j })}>{j}</button>)}
+                </div>
+              </div>
             </>
           )}
 

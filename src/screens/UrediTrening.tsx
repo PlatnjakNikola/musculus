@@ -11,19 +11,24 @@ import { br, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
 import { poljaNapora } from '../lib/rpe';
 import { NAJVISE_KG, sumnjivaSerija, type Sumnja } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
+import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { DANA_ZA_NAKNADNO } from '../lib/xp';
 import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
 
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
-interface Red { kljuc: number; id?: number; kg: string; rep: string; sek: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean }
+interface Red {
+  kljuc: number; id?: number; kg: string; rep: string; sek: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean;
+  /** The saved kilos behind the text, so an untouched weight stays exactly as it was. */
+  bilo?: { kg?: number; pomoc?: number };
+}
 interface Nacrt { vjezbaId: string; redovi: Red[] }
 
 let brojac = 0;
 const prazan = (): Red => ({ kljuc: ++brojac, kg: '', rep: '', sek: '', pomoc: '', napor: '', zagrijavanje: false });
 const naporTekst = (s: Serija) => (s.rir !== undefined ? `rir${s.rir}` : s.rpe !== undefined ? `rpe${s.rpe}` : s.ocjena ?? '');
 const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
-  kljuc: ++brojac, id: novi ? undefined : s.id, kg: br(s.kg, 2), rep: s.ponavljanja ? String(s.ponavljanja) : '',
-  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: br(s.pomoc, 2), napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
+  kljuc: ++brojac, id: novi ? undefined : s.id, kg: broj(s.kg, jedinicaZa(v)), rep: s.ponavljanja ? String(s.ponavljanja) : '',
+  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: broj(s.pomoc, jedinicaZa(v)), bilo: { kg: s.kg, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
 });
 
 /** What a row says as a set, null while something is missing or impossible, 'prazan' when nothing is typed. */
@@ -38,10 +43,10 @@ function procitaj(r: Red, v: Vjezba): Pick<Serija, 'kg' | 'ponavljanja' | 'sekun
   const rep = parseBroj(r.rep);
   if (!rep || !Number.isInteger(rep) || rep < 1 || rep > 100) return null;
   if (v.tip === 'ponavljanja') {
-    const pomoc = parseBroj(r.pomoc);
+    const pomoc = procitajTezinu(parseBroj(r.pomoc), jedinicaZa(v), r.bilo?.pomoc);
     return { ponavljanja: rep, pomoc: v.pomoc && pomoc && pomoc > 0 && pomoc <= 200 ? pomoc : undefined };
   }
-  const kg = parseBroj(r.kg);
+  const kg = procitajTezinu(parseBroj(r.kg), jedinicaZa(v), r.bilo?.kg);
   return kg && kg > 0 && kg <= NAJVISE_KG ? { kg, ponavljanja: rep } : null;
 }
 
@@ -215,8 +220,8 @@ export function UrediTrening() {
               {prosli && <span className="sporedno mali">Last time: {prosli.map((s) => opisSerije(s, v, true)).join(' · ')}</span>}
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">
-              <span />{v.tip === 'kg' && <span>kg</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>
-              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, kg</span>}{v.tip !== 'vrijeme' && <span>Effort</span>}<i />
+              <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>
+              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, {jedinicaZa(v)}</span>}{v.tip !== 'vrijeme' && <span>Effort</span>}<i />
             </div>
             <ol className="uredi-serije">
               {n.redovi.map((r) => {
@@ -228,11 +233,11 @@ export function UrediTrening() {
                 return (
                   <li key={r.kljuc} className={lose ? 'lose' : undefined}>
                     <span className="uredi-broj">{oznaka}</span>
-                    {v.tip === 'kg' && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.kg} placeholder={br(siva?.kg, 2) || '0'} aria-label={`${opis}: weight in kg`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { kg: e.target.value })} /></label>}
+                    {v.tip === 'kg' && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.kg} placeholder={broj(siva?.kg, jedinicaZa(v)) || '0'} aria-label={`${opis}: weight in ${jedinicaZa(v)}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { kg: e.target.value })} /></label>}
                     {v.tip === 'vrijeme'
                       ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? 'minutes' : 'seconds'}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
                       : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={`${opis}: reps`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
-                    {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: kg of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
+                    {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: ${jedinicaZa(v)} of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
                     {v.tip !== 'vrijeme' && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
                       <select value={r.napor} aria-label={`${opis}: how hard`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>
                         <option value="">–</option>

@@ -28,6 +28,8 @@ export type Standard = 'bench' | 'squat' | 'deadlift' | 'ohp' | 'row' | 'pullups
 
 /** How a set is logged: weight and reps, reps only, or seconds. */
 export type TipUnosa = 'kg' | 'ponavljanja' | 'vrijeme';
+/** What weights are typed and shown in; they are always saved in kilos. */
+export type Jedinica = 'kg' | 'lbs';
 
 export type OpremaVjezbe = 'sipka' | 'bucice' | 'sprava' | 'kabel' | 'bez' | 'sipka_zgibovi' | 'kettlebell';
 
@@ -119,6 +121,10 @@ export interface Profil {
   citatDana?: boolean;
   /** How sets are rated: quick feel (default), reps in reserve, or RPE. */
   ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
+  /** Unit for typing and showing weights; kilos unless chosen (lib/jedinice.ts). */
+  jedinica?: Jedinica;
+  /** Exercises logged in the other unit, like one machine marked in pounds. */
+  jedinicaVjezbi?: Record<string, Jedinica>;
   /** Barbell weight for the plate calculator, kg. */
   sipka?: number;
   /** The Smith machine's bar, kg (they differ a lot: 6 to 20). Unset: not known, so no plate maths for it. */

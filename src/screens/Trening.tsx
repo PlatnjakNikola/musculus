@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajProfil,
-  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
+  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { KakoSeRadi } from '../components/KakoSeRadi';
@@ -21,7 +21,8 @@ import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, prijedlog } from '../lib/progresija';
 import { kilazaIzPostotka } from '../lib/faze';
-import { jeSmith, ploceZaKilazu, sipkaZa } from '../lib/ploce';
+import { jeSmith, PLOCE, ploceZaKilazu, sipkaZa } from '../lib/ploce';
+import { broj, izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
@@ -34,7 +35,7 @@ import { naVrh } from '../lib/naVrh';
 import { NAJVISE_KG, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { minutaTreninga, XP } from '../lib/xp';
 import { krajTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
-import type { Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
+import type { Jedinica, Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
 
 function useSat(): number {
@@ -74,8 +75,8 @@ function useEkranUpaljen(): void {
 interface Unos { kg: string; rep: string; sek: string; pomoc: string }
 
 /** Cardio shows minutes in the box, everything else seconds. */
-const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number } | null, minute = false): Unos => ({
-  kg: br(s?.kg, 2), rep: s?.ponavljanja ? String(s.ponavljanja) : '', sek: s?.sekunde ? (minute ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: br(s?.pomoc, 2)
+const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number } | null, minute = false, j: Jedinica = 'kg'): Unos => ({
+  kg: broj(s?.kg, j), rep: s?.ponavljanja ? String(s.ponavljanja) : '', sek: s?.sekunde ? (minute ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: broj(s?.pomoc, j)
 });
 /**
  * A new set starts with empty weight and reps: the suggestion (today's last set, the progression or a
@@ -83,14 +84,19 @@ const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc
  */
 const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
+/** 45.1 + 90.2 without the binary crumbs. */
+const br2 = (n: number) => Math.round(n * 100) / 100;
+
 /** What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets. */
-function opisPloca(kg: number, sipka: number): string {
-  if (kg > NAJVISE_KG) return `Over ${NAJVISE_KG} kg can't be right: check the number.`;
-  if (kg < sipka) return `That's less than the ${br(sipka)} kg bar. Write the total, bar included.`;
-  if (kg === sipka) return `Just the bar: ${br(sipka)} kg.`;
-  const u = ploceZaKilazu(kg, sipka);
-  return `${br(sipka)} kg bar + ${u.poStrani.map((x) => br(x)).join(' + ')} per side`
-    + (Math.abs(u.ukupno - kg) > 1e-9 ? ` (that makes ${br(u.ukupno)} kg, the plates can't make ${br(kg)})` : '');
+function opisPloca(ukupnoKg: number, sipkaKg: number, j: Jedinica): string {
+  if (ukupnoKg > NAJVISE_KG) return `Over ${Math.round(izKg(NAJVISE_KG, j))} ${j} can't be right: check the number.`;
+  // The plates are counted in the unit they are marked in.
+  const [ukupno, sipka] = [izKg(ukupnoKg, j), izKg(sipkaKg, j)];
+  if (ukupno < sipka) return `That's less than the ${sipka} ${j} bar. Write the total, bar included.`;
+  if (ukupno === sipka) return `Just the bar: ${sipka} ${j}.`;
+  const u = ploceZaKilazu(ukupno, sipka, PLOCE[j]);
+  return `${sipka} ${j} bar + ${u.poStrani.join(' + ') || 'nothing'} per side`
+    + (Math.abs(u.ukupno - ukupno) > 1e-6 ? ` (that makes ${br(u.ukupno, 2)} ${j}, the plates can't make ${ukupno})` : '');
 }
 
 /** Working sets from the last three finished workouts (other than this one) that had an exercise, newest first. */
@@ -117,7 +123,7 @@ export function Trening() {
   const [unos, setUnos] = useState<Unos>(unosIz());
   // The Smith bar box: this workout's bar (set here at another gym), else the one from Settings.
   const sipkaTreninga = t?.smithSipka ?? p.profil.smithSipka;
-  const [sipkaTekst, setSipkaTekst] = useState(br(sipkaTreninga, 2));
+  const [sipkaTekst, setSipkaTekst] = useState(broj(sipkaTreninga, jedinicaZa()));
   const [naslov, setNaslov] = useState<Unos>(unosIz());
   const [zag, setZag] = useState(false);
   const [uredi, setUredi] = useState<number | null>(null);
@@ -152,7 +158,10 @@ export function Trening() {
   const pv: PlanVjezba | undefined = t?.vjezbe[idx];
   const v = pv ? p.vjezbe.get(pv.vjezbaId) : undefined;
   const minute = uMinutama(v);
-  const unosZa = (x?: Parameters<typeof unosIz>[0]) => unosIz(x, minute);
+  // What this exercise is typed and shown in. The boxes hold that unit; everything worked out or saved is in kilos.
+  const jed = jedinicaZa(v);
+  const uKile = (tekst: string) => procitajTezinu(parseBroj(tekst), jed);
+  const unosZa = (x?: Parameters<typeof unosIz>[0]) => unosIz(x, minute, jed);
   const serijeVjezbe = pv ? ove.filter((s) => s.vjezbaId === pv.vjezbaId) : [];
   const radneVjezbe = serijeVjezbe.filter((s) => !s.zagrijavanje);
   const normalne = radneVjezbe.filter((s) => !s.drop);
@@ -211,11 +220,12 @@ export function Trening() {
 
   // On a Smith machine the weight is typed as plates and bar in two boxes; everything else still works with the total.
   const smith = !!v && v.tip === 'kg' && jeSmith(v);
-  const sipkaUnosa = smith ? parseBroj(sipkaTekst) ?? 0 : 0;
+  const sipkaBroj = smith ? parseBroj(sipkaTekst) ?? 0 : 0;
+  const sipkaUnosa = procitajTezinu(sipkaBroj, jed, sipkaTreninga)!;
   const ploceUnosa = parseBroj(unos.kg);
-  const kgUnosa = ploceUnosa === undefined ? undefined : ploceUnosa + sipkaUnosa;
-  const kgTekst = unos.kg && kgUnosa !== undefined ? br(kgUnosa, 2) : unos.kg;
-  const radnaKg = kgUnosa ?? parseBroj(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
+  const kgUnosa = ploceUnosa === undefined ? undefined : procitajTezinu(br2(ploceUnosa + sipkaBroj), jed, p.serije.find((s) => s.id === uredi)?.kg);
+  const kgTekst = unos.kg && kgUnosa !== undefined ? broj(kgUnosa, jed) : unos.kg;
+  const radnaKg = kgUnosa ?? uKile(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
   const sipkaVjezbe = v ? (smith ? (sipkaUnosa > 0 ? sipkaUnosa : null) : sipkaZa(v, p.profil)) : null;
   const najlaksaKg = v ? sipkaVjezbe ?? korak(v) : 0;
   // Every compound lift starts with its warm-up sets, worked out from today's weight (the progression from last time,
@@ -232,20 +242,20 @@ export function Trening() {
   const preskociZagrijavanje = () => { setZagPlan([]); setBezRampe((s) => new Set(s).add(kljucRampe)); };
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
   // While warming up the boxes hold the warm-up set shown, in grey: type to change it, or just finish it as it is.
-  const sivo = naZagrijavanju ? { ...naslov, kg: br(zagRedovi[0].kg, 2), rep: String(zagRedovi[0].ponavljanja) } : naslov;
+  const sivo = naZagrijavanju ? { ...naslov, kg: broj(zagRedovi[0].kg, jed), rep: String(zagRedovi[0].ponavljanja) } : naslov;
   // The grey plates on a Smith machine: the suggested total less the bar.
   const sivePloce = (() => {
     const k = parseBroj(sivo.kg);
-    return k === undefined ? '' : br(Math.max(0, k - sipkaUnosa), 2);
+    return k === undefined ? '' : br(Math.max(0, k - sipkaBroj), 2);
   })();
 
   // Back to this workout's bar when an edit ends or the bar is changed for the workout.
   useEffect(() => {
-    if (!uredi) setSipkaTekst(br(sipkaTreninga, 2));
-  }, [sipkaTreninga, uredi]);
+    if (!uredi) setSipkaTekst(broj(sipkaTreninga, jed));
+  }, [sipkaTreninga, uredi, jed]);
   /** A bar typed here counts for this workout only; the first one ever also goes to Settings. */
   function spremiSipku(tekst = sipkaTekst) {
-    const n = parseBroj(tekst);
+    const n = procitajTezinu(parseBroj(tekst), jed, sipkaTreninga);
     if (!t?.id || uredi || n === undefined || n < 0 || n > 40) return;
     if (n !== sipkaTreninga) void azurirajTrening(t.id, { smithSipka: n });
     if (p.profil.smithSipka === undefined && n > 0) void azurirajProfil({ smithSipka: n });
@@ -266,7 +276,7 @@ export function Trening() {
     setUredi(null);
     setZagPlan([]);
     setMijenjamRM(false);
-  }, [t?.id, idx, pv?.vjezbaId]);
+  }, [t?.id, idx, pv?.vjezbaId, jed]);
 
   // Which way the workout moved, so the next exercise slides in from that side.
   const prosliIdx = useRef(idx);
@@ -341,7 +351,7 @@ export function Trening() {
     if (!rep || rep < 1 || rep > 100) return null;
     if (v.tip === 'ponavljanja') {
       // Help is optional: empty or 0 is a strict set. Saving undefined also clears help from an edited set.
-      const pomoc = parseBroj(unos.pomoc) ?? 0;
+      const pomoc = procitajTezinu(parseBroj(unos.pomoc), jed, p.serije.find((s) => s.id === uredi)?.pomoc) ?? 0;
       if (!v.pomoc || pomoc === 0) return { ponavljanja: rep, pomoc: undefined };
       return pomoc > 0 && pomoc <= 200 ? { ponavljanja: rep, pomoc } : null;
     }
@@ -411,7 +421,7 @@ export function Trening() {
       }
       if (dalje.idx === 'kraj') otvoriKraj(true);
       else if (dalje.idx !== idx) setIdx(dalje.idx);
-      else if (sljedeca(idx) === 'drop' && vrijednosti.kg) sljedeciNaslov({ ...unosZa(), kg: br(kilazaDropa(vrijednosti.kg, korak(v)), 2) });
+      else if (sljedeca(idx) === 'drop' && vrijednosti.kg) sljedeciNaslov(unosZa({ kg: kilazaDropa(vrijednosti.kg, korak(v)) }));
       else {
         // The next set of a wave has its own weight and reps.
         const c = jeDrop ? null : ciljReda(normalne.length + 1);
@@ -443,8 +453,8 @@ export function Trening() {
     if (smith) {
       // Split the saved total back into plates and the bar it was done with.
       const sipka = s.sipka ?? sipkaUnosa;
-      setSipkaTekst(br(sipka, 2));
-      setUnos({ ...unosZa(s), kg: s.kg === undefined ? '' : br(Math.max(0, s.kg - sipka), 2) });
+      setSipkaTekst(broj(sipka, jed));
+      setUnos({ ...unosZa(s), kg: s.kg === undefined ? '' : br(Math.max(0, izKg(s.kg, jed) - izKg(sipka, jed)), 2) });
     } else setUnos(unosZa(s));
     setNapor(naporSerije(s));
     setZag(s.zagrijavanje);
@@ -525,7 +535,7 @@ export function Trening() {
     : `Up next: ${oznakaUSuperseriji(poslije.idx) ? `${oznakaUSuperseriji(poslije.idx)} ` : ''}${p.vjezbe.get(t.vjezbe[poslije.idx].vjezbaId)?.naziv}${poslije.odmor ? ', after rest' : ', no rest'}`;
   // What comes after this set, shown small inside the main button so it needs no line of its own.
   const daljeOpis = uredi ? null
-    : naZagrijavanju ? (zagRedovi[1] ? `Next warm-up: ${br(zagRedovi[1].kg, 2)} × ${zagRedovi[1].ponavljanja}` : 'Then your first working set')
+    : naZagrijavanju ? (zagRedovi[1] ? `Next warm-up: ${broj(zagRedovi[1].kg, jed)} × ${zagRedovi[1].ponavljanja}` : 'Then your first working set')
       : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
   const podnaslov = daljeOpis ? <span className="gumb-pod" aria-hidden="true">{daljeOpis}</span> : null;
   // Before the very first workout, once: how logging works. Read (Okay or closed), it never comes back.
@@ -579,7 +589,7 @@ export function Trening() {
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
             </button>
           ) : aktivna ? (v!.tip === 'kg' ? `${kgTekst || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
-            : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${br(cilj.kg, 2)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
+            : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${broj(cilj.kg, jed)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
         <td style={{ textAlign: 'right' }}>
           {s ? <span className={`kvacica${s.id === upravoId ? ' puls' : ''}`}><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
@@ -701,7 +711,7 @@ export function Trening() {
               </span>
               <span>
                 {v.tip === 'vrijeme' ? ciljVremena(v) : pv.repMin === pv.repMax ? `${pv.repMin} reps` : `${pv.repMin}–${pv.repMax} reps`}
-                {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ' · kg per dumbbell' : ''}
+                {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
               </span>
               {kat && (
                 <span className="red" style={{ gap: 4, padding: '2px 8px 2px 4px', borderRadius: 999, background: 'var(--chip)', color: BOJA_RANGA[kat.info.rang], fontSize: 12, fontWeight: 600 }}>
@@ -727,19 +737,19 @@ export function Trening() {
             <section className="kartica uska" style={{ gap: 8 }}>
               {jedanRM && !mijenjamRM ? (
                 <div className="red razmak">
-                  <span style={{ fontSize: 14 }}>Weights from your 1RM: <strong>{br(jedanRM, 1)} kg</strong> <span className="sporedno">{unesenRM ? '(entered)' : '(estimated from your sets)'}</span></span>
-                  <button type="button" className="tekst-gumb mali" onClick={() => { setRmUnos(jedanRM ? br(jedanRM, 1) : ''); setMijenjamRM(true); }}>Change</button>
+                  <span style={{ fontSize: 14 }}>Weights from your 1RM: <strong>{tezina(jedanRM, v, 1)}</strong> <span className="sporedno">{unesenRM ? '(entered)' : '(estimated from your sets)'}</span></span>
+                  <button type="button" className="tekst-gumb mali" onClick={() => { setRmUnos(jedanRM ? br(izKg(jedanRM, jed), 1) : ''); setMijenjamRM(true); }}>Change</button>
                 </div>
               ) : (
                 <>
                   <span style={{ fontSize: 14 }}>{jedanRM ? 'Your 1RM for this exercise' : 'This plan works from your 1RM. Enter the most you can lift once (or a good guess) and every set gets its weight.'}</span>
                   <div className="red" style={{ gap: 8 }}>
-                    <label className="polje" style={{ flex: 1 }}><span>1RM (kg)</span><input inputMode="decimal" value={rmUnos} onChange={(e) => setRmUnos(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} placeholder="100" /></label>
+                    <label className="polje" style={{ flex: 1 }}><span>1RM ({jed})</span><input inputMode="decimal" value={rmUnos} onChange={(e) => setRmUnos(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} placeholder="100" /></label>
                     <button type="button" className="gumb mali" style={{ alignSelf: 'flex-end' }} disabled={!parseBroj(rmUnos)} onClick={async () => {
-                      await postaviMaks(v.id, parseBroj(rmUnos));
+                      await postaviMaks(v.id, uKile(rmUnos));
                       setMijenjamRM(false);
                       const c = ciljReda(normalne.length);
-                      const kg = (c && (pv.setovi?.[normalne.length]?.posto ?? pv.posto)) ? kilazaIzPostotka(pv.setovi?.[normalne.length]?.posto ?? pv.posto!, parseBroj(rmUnos), korak(v)) : null;
+                      const kg = (c && (pv.setovi?.[normalne.length]?.posto ?? pv.posto)) ? kilazaIzPostotka(pv.setovi?.[normalne.length]?.posto ?? pv.posto!, uKile(rmUnos), korak(v)) : null;
                       if (kg && c) setNaslov(unosZa({ kg, ponavljanja: c.amrap ? undefined : c.ponavljanja }));
                     }}>Save</button>
                   </div>
@@ -781,10 +791,10 @@ export function Trening() {
                   <td><span className="zag-oznaka">W</span></td>
                   <td className="sporedno">–</td>
                   <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>
-                    {naZagrijavanju && i === 0 ? `${kgTekst || br(z.kg, 2)} × ${unos.rep || z.ponavljanja}` : `${br(z.kg, 2)} × ${z.ponavljanja}`}
+                    {naZagrijavanju && i === 0 ? `${kgTekst || broj(z.kg, jed)} × ${unos.rep || z.ponavljanja}` : `${broj(z.kg, jed)} × ${z.ponavljanja}`}
                   </td>
                   <td style={{ textAlign: 'right' }}>
-                    <button type="button" className="zag-krug" aria-label={`Done: warm-up ${br(z.kg, 2)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}><span /></button>
+                    <button type="button" className="zag-krug" aria-label={`Done: warm-up ${broj(z.kg, jed)} × ${z.ponavljanja}`} onClick={() => odradiZagrijavanje(z)}><span /></button>
                   </td>
                 </tr>
               ))}
@@ -806,21 +816,21 @@ export function Trening() {
           {unosVidljiv && (<>
           <div className={smith ? 'unos-tri' : undefined} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
-              <label className="unos"><span>Assistance (kg)</span>
+              <label className="unos"><span>Assistance ({jed})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="none" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) })} />
               </label>
             )}
             {smith && (<>
-              <label className="unos"><span>Plates (kg)</span>
+              <label className="unos"><span>Plates ({jed})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={sivePloce || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
-              <label className="unos"><span>Bar (kg)</span>
+              <label className="unos"><span>Bar ({jed})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={sipkaTekst} placeholder="0" onBlur={(e) => spremiSipku(e.target.value)}
                   onChange={(e) => setSipkaTekst(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} />
               </label>
             </>)}
             {v.tip === 'kg' && !smith && (
-              <label className="unos"><span>Weight (kg{v.poRuci ? ' each' : sipkaVjezbe !== null ? ', with bar' : ''})</span>
+              <label className="unos"><span>Weight ({jed}{v.poRuci ? ' each' : sipkaVjezbe !== null ? ', with bar' : ''})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.kg} placeholder={sivo.kg || '0'} onChange={(e) => setUnos({ ...unos, kg: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6) })} />
               </label>
             )}
@@ -851,10 +861,10 @@ export function Trening() {
             <span className="sporedno" style={{ fontSize: 14 }}>Type your Smith bar's weight once. It's saved in Settings and filled in next time.</span>
           )}
           {smith && !uredi && sipkaTekst && p.profil.smithSipka !== undefined && sipkaUnosa !== p.profil.smithSipka && (
-            <span className="sporedno" style={{ fontSize: 14 }}>A {br(sipkaUnosa, 2)} kg bar for this workout only. Settings keep {br(p.profil.smithSipka, 2)} kg.</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>A {tezina(sipkaUnosa, v)} bar for this workout only. Settings keep {tezina(p.profil.smithSipka, v)}.</span>
           )}
-          {sipkaVjezbe !== null && (kgUnosa ?? parseBroj(sivo.kg) ?? 0) > 0 && (
-            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((kgUnosa ?? parseBroj(sivo.kg))!, sipkaVjezbe)}</span>
+          {sipkaVjezbe !== null && (kgUnosa ?? uKile(sivo.kg) ?? 0) > 0 && (
+            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((kgUnosa ?? uKile(sivo.kg))!, sipkaVjezbe, jed)}</span>
           )}
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
@@ -982,6 +992,7 @@ export function Trening() {
                 && zagrijavajuce(radnaKg, korak(v), najlaksaKg).length > 0
                 && ['Add warm-up sets', () => { setZagPlan(zagrijavajuce(radnaKg, korak(v), najlaksaKg)); setSheet(null); }],
               autoRampa.length > 0 && ['Turn off warm-up sets', () => { void azurirajProfil({ zagSerije: false }); setSheet(null); }],
+              (v.tip === 'kg' || v.pomoc) && [jed === 'kg' ? 'This one is in lbs' : 'This one is in kg', () => { void postaviJedinicuVjezbe(v.id, jed === 'kg' ? 'lbs' : 'kg'); setSheet(null); }],
               ['Add exercise', () => setSheet('dodaj')]
             ].filter(Boolean) as [string, () => void][]).map(([naziv, radnja]) => (
               <li key={naziv}><button type="button" className="popis-red" onClick={radnja}><span style={{ fontWeight: 600 }}>{naziv}</span><Ikona ime="strelica" velicina={18} /></button></li>

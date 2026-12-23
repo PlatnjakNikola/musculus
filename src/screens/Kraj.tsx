@@ -14,6 +14,7 @@ import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
 import { br, mn, opisSerije, trajanje } from '../lib/format';
+import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
 import { radTreninga } from '../lib/rad';
@@ -162,7 +163,7 @@ export function Kraj() {
   const kartica: PodaciKartice | null = glavniPomak
     ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${opisSerije(prviRekord.serija, vRekorda)}` : t.danNaziv }
     : prviRekord && vRekorda
-      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `estimated 1RM ${br(prviRekord.novo)} kg` : 'new personal record' }
+      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `estimated 1RM ${tezina(prviRekord.novo, vRekorda, 1)}` : 'new personal record' }
       : null;
 
   async function podijeli(k: PodaciKartice) {
@@ -265,7 +266,7 @@ export function Kraj() {
             return (
               <div key={r.vjezbaId} className="stup" style={{ gap: 0 }}>
                 <span style={{ fontWeight: 600, fontSize: 16 }}>{v.naziv} {opisSerije(r.serija, v)}</span>
-                {v.tip === 'kg' && <span className="sporedno">Estimated 1RM {br(r.novo)} kg, was {br(r.staro)} kg</span>}
+                {v.tip === 'kg' && <span className="sporedno">Estimated 1RM {tezina(r.novo, v, 1)}, was {tezina(r.staro!, v, 1)}</span>}
               </div>
             );
           })}

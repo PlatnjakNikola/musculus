@@ -1,6 +1,7 @@
 import type { Profil, Serija, Vjezba } from '../types';
 import { rangoviKategorija } from './analiza';
-import { br, trajanjeSerije, uMinutama } from './format';
+import { trajanjeSerije, uMinutama } from './format';
+import { izKg, jedinicaZa, tezina, uKg } from './jedinice';
 import { rangoviMisica } from './misicniRang';
 
 export type Vrijednosti = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>;
@@ -55,10 +56,11 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
       const premalo = kg < zadnje * 0.2 && zadnje >= 10;
       if (!previse && !premalo) return null;
       const m = pomakniZarez(kg, zadnje);
+      const j = jedinicaZa(v);
       return {
-        broj: `${br(kg, 2)} kg`,
-        razlog: previse ? `Your heaviest so far is ${br(najteze, 2)} kg.` : `Last time you did ${br(zadnje, 2)} kg.`,
-        prijedlog: m ? { ...nova, kg: Math.round(m * 100) / 100 } : undefined
+        broj: tezina(kg, v),
+        razlog: previse ? `Your heaviest so far is ${tezina(najteze, v)}.` : `Last time you did ${tezina(zadnje, v)}.`,
+        prijedlog: m ? { ...nova, kg: uKg(izKg(m, j), j) } : undefined
       };
     }
   }
@@ -73,6 +75,6 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
     ...Object.values(rangoviMisica(jedna, mapa, profil, kilaza, sada)).map((k) => k!.info.bodovi));
   if (bodovi < TITAN) return null;
   return v.tip === 'kg'
-    ? { broj: `${br(nova.kg, 2)} kg × ${rep}`, razlog: 'That would be Titan, the highest rank, on your first set.' }
+    ? { broj: `${tezina(nova.kg ?? 0, v)} × ${rep}`, razlog: 'That would be Titan, the highest rank, on your first set.' }
     : { broj: `${rep} reps`, razlog: 'That would be Titan, the highest rank, on your first set.' };
 }

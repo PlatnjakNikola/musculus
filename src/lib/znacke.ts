@@ -1,3 +1,4 @@
+import { jedinicaZa, LB } from './jedinice';
 import type { Standard } from '../types';
 import { mn } from './format';
 import { OPIS_ZVJEZDICA } from './trofej';
@@ -37,7 +38,9 @@ export interface Znacka {
 }
 
 const ukupno = (k: ZnackaKontekst) => (k.najbolje.bench ?? 0) + (k.najbolje.squat ?? 0) + (k.najbolje.deadlift ?? 0);
-const kg = (n: number) => Math.round(n * 2) / 2;
+/** Progress in the app's unit; the clubs themselves stay in kilos, like the plates they're named after. */
+const uJed = (n: number) => (jedinicaZa() === 'lbs' ? Math.round(n / LB) : Math.round(n * 2) / 2);
+const uz = (cilj: number) => `${cilj} kg${jedinicaZa() === 'lbs' ? ` (${uJed(cilj)} lbs)` : ''}`;
 
 function niz(t: number): Znacka {
   return { id: `niz_${t}`, naziv: `${t}-week streak`, opis: `At least one workout every week for ${mn(t, 'week')} in a row`, ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: 'wk' }) };
@@ -46,10 +49,10 @@ function treninga(t: number): Znacka {
   return { id: `treninga_${t}`, naziv: `${t} workouts`, opis: `${t} workouts done`, ikona: 'broj', tekstIkone: String(t), osvojena: (k) => k.brojTreninga >= t, napredak: (k) => ({ trenutno: k.brojTreninga, cilj: t, jedinica: '' }) };
 }
 function klub(id: string, naziv: string, st: Standard, cilj: number): Znacka {
-  return { id, naziv, opis: `Estimated 1RM of ${cilj} kg`, ikona: 'sipka', osvojena: (k) => (k.najbolje[st] ?? 0) >= cilj, napredak: (k) => ({ trenutno: kg(k.najbolje[st] ?? 0), cilj, jedinica: 'kg' }) };
+  return { id, naziv, get opis() { return `Estimated 1RM of ${uz(cilj)}`; }, ikona: 'sipka', osvojena: (k) => (k.najbolje[st] ?? 0) >= cilj, napredak: (k) => ({ trenutno: uJed(k.najbolje[st] ?? 0), cilj: uJed(cilj), jedinica: jedinicaZa() }) };
 }
 function zbroj(cilj: number): Znacka {
-  return { id: `zbroj_${cilj}`, naziv: `${cilj} Club`, opis: `Bench, squat and deadlift total ${cilj} kg`, ikona: 'broj', tekstIkone: String(cilj), osvojena: (k) => ukupno(k) >= cilj, napredak: (k) => ({ trenutno: kg(ukupno(k)), cilj, jedinica: 'kg' }) };
+  return { id: `zbroj_${cilj}`, naziv: `${cilj} Club`, get opis() { return `Bench, squat and deadlift total ${uz(cilj)}`; }, ikona: 'broj', tekstIkone: String(cilj), osvojena: (k) => ukupno(k) >= cilj, napredak: (k) => ({ trenutno: uJed(ukupno(k)), cilj: uJed(cilj), jedinica: jedinicaZa() }) };
 }
 
 export const ZNACKE: Znacka[] = [
@@ -59,8 +62,8 @@ export const ZNACKE: Znacka[] = [
   niz(4), niz(12), niz(26), niz(52),
   treninga(10), treninga(50), treninga(100), treninga(250),
   { id: 'uvijek_zagrijan', naziv: 'Always warmed up', opis: '20 workouts with warm-up and joint mobility', ikona: 'termometar', osvojena: (k) => k.treninziSaZagrijavanjem >= 20, napredak: (k) => ({ trenutno: k.treninziSaZagrijavanjem, cilj: 20, jedinica: '' }) },
-  { id: 'kilaza_na_klupi', naziv: 'Bodyweight bench', opis: 'Bench your own bodyweight', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.bench ?? 0) >= k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: kg(k.najbolje.bench ?? 0), cilj: kg(k.kilaza), jedinica: 'kg' } : null) },
-  { id: 'dvostruko_mrtvo', naziv: 'Double bodyweight deadlift', opis: 'Deadlift twice your bodyweight', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.deadlift ?? 0) >= 2 * k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: kg(k.najbolje.deadlift ?? 0), cilj: kg(2 * k.kilaza), jedinica: 'kg' } : null) },
+  { id: 'kilaza_na_klupi', naziv: 'Bodyweight bench', opis: 'Bench your own bodyweight', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.bench ?? 0) >= k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: uJed(k.najbolje.bench ?? 0), cilj: uJed(k.kilaza), jedinica: jedinicaZa() } : null) },
+  { id: 'dvostruko_mrtvo', naziv: 'Double bodyweight deadlift', opis: 'Deadlift twice your bodyweight', ikona: 'sipka', osvojena: (k) => !!k.kilaza && (k.najbolje.deadlift ?? 0) >= 2 * k.kilaza, napredak: (k) => (k.kilaza ? { trenutno: uJed(k.najbolje.deadlift ?? 0), cilj: uJed(2 * k.kilaza), jedinica: jedinicaZa() } : null) },
   { id: 'prvi_zgib', naziv: 'First pull-up', opis: 'One strict pull-up', ikona: 'zgib', osvojena: (k) => (k.najbolje.pullups ?? 0) >= 1 },
   { id: 'zgibovi_10', naziv: '10 pull-ups', opis: 'Ten pull-ups in one set', ikona: 'zgib', osvojena: (k) => (k.najbolje.pullups ?? 0) >= 10, napredak: (k) => ({ trenutno: Math.floor(k.najbolje.pullups ?? 0), cilj: 10, jedinica: '' }) },
   { id: 'plank_60', naziv: 'Plank 1 min', opis: 'Hold a plank for 60 seconds', ikona: 'stoperica', osvojena: (k) => (k.najbolje.plank ?? 0) >= 60, napredak: (k) => ({ trenutno: Math.round(k.najbolje.plank ?? 0), cilj: 60, jedinica: 's' }) },

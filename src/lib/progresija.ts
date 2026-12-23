@@ -1,4 +1,5 @@
 import type { Ocjena, PlanVjezba, Vjezba } from '../types';
+import { cisto, jedinicaZa, LB, tezina } from './jedinice';
 
 export interface ZadnjaSerija {
   kg?: number;
@@ -18,11 +19,12 @@ export interface Prijedlog {
   poruka: string;
 }
 
-const kile = (n: number) => String(n);
 /** "8–12", or just "10" when the plan asks for exactly ten. */
 const raspon = (pv: PlanVjezba) => (pv.repMin === pv.repMax ? String(pv.repMin) : `${pv.repMin}–${pv.repMax}`);
 
+/** The usual step between two weights, in kilos: 2.5 or 5 kg plates and dumbbells every 2 kg, or their 5 and 10 lbs cousins. */
 export function korak(v: Vjezba): number {
+  if (jedinicaZa(v) === 'lbs') return LB * (v.oprema === 'kettlebell' || (v.donjiDio && !v.poRuci) ? 10 : 5);
   if (v.poRuci) return 2;
   if (v.oprema === 'kettlebell') return 4;
   return v.donjiDio ? 5 : 2.5;
@@ -30,6 +32,7 @@ export function korak(v: Vjezba): number {
 
 /** The smallest jump the equipment allows at this weight: light dumbbells go up by 1 kg, plates by 2.5, kettlebells by 4. */
 function najmanjiKorak(v: Vjezba, kg: number): number {
+  if (jedinicaZa(v) === 'lbs') return LB * (v.oprema === 'kettlebell' ? 10 : v.poRuci && kg < 20 * LB ? 2.5 : 5);
   if (v.poRuci) return kg < 10 ? 1 : 2;
   if (v.oprema === 'kettlebell') return 4;
   return 2.5;
@@ -37,7 +40,7 @@ function najmanjiKorak(v: Vjezba, kg: number): number {
 
 const naKorak = (kg: number, k: number, smjer: 'gore' | 'dolje' | 'najblize') => {
   const x = kg / k;
-  return (smjer === 'gore' ? Math.ceil(x - 1e-9) : smjer === 'dolje' ? Math.floor(x + 1e-9) : Math.round(x)) * k;
+  return cisto((smjer === 'gore' ? Math.ceil(x - 1e-6) : smjer === 'dolje' ? Math.floor(x + 1e-6) : Math.round(x)) * k);
 };
 
 /** How close to failure a set was, in reps left: from RIR, RPE or the quick easy / ok / hard rating. */
@@ -92,8 +95,9 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
       return { pomoc, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prva)), poruka: 'Last time felt hard. Same assistance, focus on form.' };
     }
     if (naPomoci.length >= pv.serije && naPomoci.every((s) => s.ponavljanja! >= pv.repMax)) {
-      if (pomoc <= 2.5) return { ponavljanja: 1, poruka: `Last time every set hit ${pv.repMax} with ${kile(pomoc)} kg of assistance. Try it without assistance.` };
-      return { pomoc: pomoc - 2.5, ponavljanja: pv.repMin, poruka: `Last time every set hit ${pv.repMax}: assistance −2.5 kg.` };
+      const manje = jedinicaZa(v) === 'lbs' ? 5 * LB : 2.5;
+      if (pomoc <= manje + 1e-3) return { ponavljanja: 1, poruka: `Last time every set hit ${pv.repMax} with ${tezina(pomoc, v)} of assistance. Try it without assistance.` };
+      return { pomoc: cisto(pomoc - manje), ponavljanja: pv.repMin, poruka: `Last time every set hit ${pv.repMax}: assistance −${tezina(manje, v)}.` };
     }
     return { pomoc, ponavljanja: Math.min(pv.repMax, prva + 1), poruka: 'Same assistance, aim for one more rep.' };
   }
@@ -101,7 +105,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   if (v.tip === 'ponavljanja') {
     const najbolje = Math.max(0, ...zadnje.map((s) => s.ponavljanja ?? 0));
     if (!najbolje) {
-      return { ponavljanja: pv.repMin, poruka: v.pomoc ? `First time: if ${pv.repMin} clean reps don't happen without help, enter how many kilos the band or machine takes off.` : 'First time: do as many clean reps as you can.' };
+      return { ponavljanja: pv.repMin, poruka: v.pomoc ? `First time: if ${pv.repMin} clean reps don't happen without help, enter how much the band or machine takes off.` : 'First time: do as many clean reps as you can.' };
     }
     if (pauza >= 21) return { ponavljanja: Math.max(1, najbolje - 2), poruka: `Back after ${tjedana} weeks: start at ${Math.max(1, najbolje - 2)} and build up again.` };
     if (najbolje >= Math.max(pv.repMax + 3, 15)) {
@@ -124,15 +128,15 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   // A break: strength holds for about three weeks, then it's safer to come back a bit lighter.
   if (pauza >= 21) {
     const udio = pauza >= 42 ? 0.8 : 0.9;
-    const novo = Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize')));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${kile(novo)} kg to ease in. You'll be back to ${kile(kg)} kg quickly.` };
+    const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize'))));
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${tezina(novo, v)} to ease in. You'll be back to ${tezina(kg, v)} quickly.` };
   }
 
   // Well below the range: about 4 % off per missing rep lands the next session inside it.
   if (prvaSerija <= pv.repMin - 2) {
     const fali = pv.repMin - prvaSerija;
-    const novo = Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize')));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${kile(novo)} kg to land in the range.` };
+    const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize'))));
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${tezina(novo, v)} to land in the range.` };
   }
 
   const rezerve = naKg.map(rezerva);
@@ -145,8 +149,8 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   if (ranije.length === 2 && ranije.every((ss) => ss.length && Math.max(...ss.map((s) => s.kg!)) === kg)) {
     const prve = ranije.map((ss) => ss.filter((s) => s.kg === kg)[0].ponavljanja!);
     if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
-      const novo = Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize')));
-      return { kg: novo, ponavljanja: pv.repMax, poruka: `Three workouts at ${kile(kg)} kg without a rep more: ${kile(novo)} kg for a few weeks, then build back up. That usually breaks a plateau.` };
+      const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize'))));
+      return { kg: novo, ponavljanja: pv.repMax, poruka: `Three workouts at ${tezina(kg, v)} without a rep more: ${tezina(novo, v)} for a few weeks, then build back up. That usually breaks a plateau.` };
     }
   }
 
@@ -156,9 +160,9 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     // Passed the top by two or more with reps to spare: a bigger jump (ACSM: 2 to 10 %).
     const dalekoPreko = prvaSerija >= pv.repMax + 2 && (rezerve[0] === null || rezerve[0] >= 2);
     const posto = (v.donjiDio ? 0.05 : 0.025) * (dalekoPreko ? 2 : 1);
-    const novo = Math.max(kg + k, naKorak(kg * (1 + posto), k, 'najblize'));
+    const novo = cisto(Math.max(kg + k, naKorak(kg * (1 + posto), k, 'najblize')));
     const razlog = sveDoVrha ? `every set hit ${pv.repMax}` : 'the sets felt easy';
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${razlog}: +${kile(+(novo - kg).toFixed(2))} kg.` };
+    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${razlog}: +${tezina(novo - kg, v)}.` };
   }
   return { kg, ponavljanja: Math.min(pv.repMax, prvaSerija + 1), poruka: 'Same weight, aim for one more rep.' };
 }

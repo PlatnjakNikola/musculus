@@ -11,6 +11,7 @@ import { sporedniMisici } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
+import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
@@ -102,8 +103,8 @@ export function VjezbaDetalj() {
 
       <section className="kartica">
         <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : `${br(vrh, 2)} kg`}</span>
-        {tocke.length > 1 && <Graf tocke={tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? 'kg' : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
+        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
+        {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
       </section>
 
       {najbolja && (
@@ -125,7 +126,7 @@ export function VjezbaDetalj() {
                 {rekordi.map((r) => (
                   <tr key={r.ponavljanja}>
                     <td>{r.ponavljanja}</td>
-                    <td style={{ fontWeight: 600 }}>{br(r.kg, 2)} kg{!r.tocno && <span className="sporedno mali" style={{ fontWeight: 400 }}> · from a longer set</span>}</td>
+                    <td style={{ fontWeight: 600 }}>{tezina(r.kg, v)}{!r.tocno && <span className="sporedno mali" style={{ fontWeight: 400 }}> · from a longer set</span>}</td>
                     <td className="sporedno">{formatDatum(new Date(r.datum))}</td>
                   </tr>
                 ))}

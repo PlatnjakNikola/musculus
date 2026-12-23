@@ -1,7 +1,8 @@
+import { jedinicaZa, tezina } from './jedinice';
 import { NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import type { Podaci } from '../stanje';
 import type { Cilj, Oprema, Problem, Serija, Trening, Vjezba } from '../types';
-import { br, ciljVremena, opisSerije, oznakaNapora, trajanje } from './format';
+import { ciljVremena, opisSerije, oznakaNapora, trajanje } from './format';
 import { procjena1RM } from './rang';
 
 /**
@@ -39,7 +40,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   const red: string[] = [];
 
   red.push(`# ${t.danNaziv}, ${datum(pocetak)}`, '');
-  red.push('Exported from Musculus. Weights in kg; dumbbell weights are per hand. Estimated 1RM uses Epley on sets of 1 to 10 reps.', '');
+  red.push(`Exported from Musculus. Weights in ${jedinicaZa()}${Object.keys(p.profil.jedinicaVjezbi ?? {}).length ? ' unless marked' : ''}; dumbbell weights are per hand. Estimated 1RM uses Epley on sets of 1 to 10 reps.`, '');
 
   red.push('## Workout');
   red.push(`- Time: ${sat(pocetak)}${kraj ? ` to ${sat(kraj)} (${trajanje((kraj.getTime() - pocetak.getTime()) / 60000)})` : ''}`);
@@ -53,9 +54,9 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   red.push('');
 
   const pr = p.profil;
-  const tezina = pr.sakrijKilazu ? undefined : [...p.mjerenja].filter((m) => m.kg && m.datum <= (t.zavrseno ?? t.datum)).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1)?.kg;
+  const kilaza = pr.sakrijKilazu ? undefined : [...p.mjerenja].filter((m) => m.kg && m.datum <= (t.zavrseno ?? t.datum)).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1)?.kg;
   red.push('## About me');
-  red.push(`- ${pr.spol === 'z' ? 'Female' : 'Male'}, ${pocetak.getFullYear() - pr.godinaRodjenja} years${pr.visina ? `, ${pr.visina} cm` : ''}${tezina ? `, ${br(tezina)} kg bodyweight` : ''}`);
+  red.push(`- ${pr.spol === 'z' ? 'Female' : 'Male'}, ${pocetak.getFullYear() - pr.godinaRodjenja} years${pr.visina ? `, ${pr.visina} cm` : ''}${kilaza ? `, ${tezina(kilaza, null, 1)} bodyweight` : ''}`);
   red.push(`- Goal: ${(pr.ciljevi?.length ? pr.ciljevi : [pr.cilj]).map((c) => CILJ[c]).join(' and ')}; training ${pr.daniTjedno} days a week, about ${pr.trajanje} min`);
   if (pr.problemi.length) red.push(`- Sore or weak spots: ${pr.problemi.map((x) => BOLNO[x] ?? x).join(', ')}`);
   red.push(`- Effort is rated as: ${NAPOR[pr.ocjenjivanje ?? 'osjecaj']}`);
@@ -90,14 +91,14 @@ export function treningUTekst(t: Trening, p: Podaci): string {
     let zag = 0;
     for (const s of ove) red.push(serijaUTekst(s, v, s.zagrijavanje ? `Warm-up ${++zag}` : `Set ${++radni}`));
     const danas = v.tip === 'kg' ? najbolji1RM(ove) : null;
-    if (danas) red.push(`Best estimated 1RM today: ${br(danas)} kg`);
+    if (danas) red.push(`Best estimated 1RM today: ${tezina(danas, v, 1)}`);
 
     // The last earlier workout with this exercise, for comparison.
     const prije = [...p.treninzi].reverse().find((x) => x.id !== t.id && x.datum < t.datum && p.serije.some((s) => s.treningId === x.id && s.vjezbaId === vid && !s.zagrijavanje));
     if (prije) {
       const tada = p.serije.filter((s) => s.treningId === prije.id && s.vjezbaId === vid && !s.zagrijavanje).sort((a, b) => a.id! - b.id!);
       const rm = v.tip === 'kg' ? najbolji1RM(tada) : null;
-      red.push(`Last time (${datum(new Date(prije.datum))}): ${tada.map((s) => opisSerije(s, v, true)).join(', ')}${rm ? `; best estimated 1RM ${br(rm)} kg` : ''}`);
+      red.push(`Last time (${datum(new Date(prije.datum))}): ${tada.map((s) => opisSerije(s, v, jedinicaZa(v) === jedinicaZa())).join(', ')}${rm ? `; best estimated 1RM ${tezina(rm, v, 1)}` : ''}`);
     } else {
       red.push('Last time: first time logged');
     }
@@ -106,7 +107,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   const preskoceno = t.vjezbe.filter((x) => !redoslijed.includes(x.vjezbaId)).map((x) => p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId);
   red.push('', '## Totals');
   red.push(`- Working sets: ${ukupnoSerija}`);
-  if (volumen > 0) red.push(`- Volume (kg × reps, weighted exercises): ${br(volumen, 0)} kg`);
+  if (volumen > 0) red.push(`- Volume (weight × reps, weighted exercises): ${tezina(volumen, null, 0)}`);
   if (preskoceno.length) red.push(`- In the plan but not done: ${preskoceno.join(', ')}`);
   return red.join('\n') + '\n';
 }

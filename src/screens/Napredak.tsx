@@ -16,6 +16,7 @@ import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
 import { br, formatVrijeme, mn, opisSerije, parseBroj } from '../lib/format';
+import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { godinaTrofeja, OPIS_ZVJEZDICA, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
@@ -273,14 +274,14 @@ function GodisnjiTrofej() {
               const jed = (n: number) => {
                 if (zgib) return `${Math.round(n)}`;
                 if (!pr.kilaza) return `${br(n, 2)}×`;
-                return sakrij ? `${br(n / pr.kilaza, 2)}×` : `${br(n, 0)} kg`;
+                return sakrij ? `${br(n / pr.kilaza, 2)}×` : tezina(n, null, 0);
               };
               const sol = tr.solidno.includes(l);
               const bru = tr.brutalno.includes(l);
               return (
                 <tr key={l}>
                   <td>{TROFEJ_NAZIVI[l]}</td>
-                  <td style={{ fontWeight: 600 }}>{v !== undefined ? (zgib ? Math.round(v) : `${br(v, 0)} kg`) : '–'}</td>
+                  <td style={{ fontWeight: 600 }}>{v !== undefined ? (zgib ? Math.round(v) : tezina(v, null, 0)) : '–'}</td>
                   <td style={{ color: sol ? 'var(--primary)' : 'var(--text2)', fontWeight: sol ? 600 : 400 }}>{sol && '✓ '}{jed(s)}</td>
                   <td style={{ color: bru ? 'var(--reward)' : 'var(--text2)', fontWeight: bru ? 600 : 400 }}>{bru && '✓ '}{jed(b)}</td>
                 </tr>
@@ -422,9 +423,9 @@ function Kondicija() {
   );
 }
 
-/** Measurement fields with the range a real value falls in; anything outside is a typo. */
+/** Measurement fields with the range a real value falls in (bodyweight in kilos); anything outside is a typo. */
 const POLJA = [
-  ['kg', 'Bodyweight (kg)', 30, 250],
+  ['kg', 'Bodyweight', 30, 250],
   ['struk', 'Waist (cm)', 40, 200],
   ['vrat', 'Neck (cm)', 20, 70],
   ['bokovi', 'Hips (cm)', 50, 200]
@@ -450,20 +451,22 @@ function Tijelo() {
   const omjer = struk ? omjerStrukVisina(struk, p.profil.visina) : null;
   const mast = struk && vrat ? mastNavy(p.profil.spol, p.profil.visina, struk, vrat, bokovi ?? undefined) : null;
   const promjena = pr.kilaza && prijeMjesec ? pr.kilaza - prijeMjesec.kg! : null;
-  const polja = POLJA.filter(([k]) => k !== 'bokovi' || p.profil.spol === 'z');
+  const jed = jedinicaZa();
+  const polja = POLJA.filter(([k]) => k !== 'bokovi' || p.profil.spol === 'z')
+    .map(([k, naziv, min, max]) => (k === 'kg' ? [k, `${naziv} (${jed})`, Math.round(izKg(min, jed)), Math.round(izKg(max, jed))] : [k, naziv, min, max]) as [Polje, string, number, number]);
   const krivo = polja.find(([k, , min, max]) => f[k] && !((parseBroj(f[k]) ?? 0) >= min && (parseBroj(f[k]) ?? 0) <= max));
   const zadnja = [...p.mjerenja].reverse().slice(0, 5);
-  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? '••• kg' : `${br(m.kg)} kg`), m.struk && `waist ${br(m.struk)}`, m.vrat && `neck ${br(m.vrat)}`, m.bokovi && `hips ${br(m.bokovi)}`].filter(Boolean).join(' · ');
+  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? `••• ${jed}` : tezina(m.kg, null, 1)), m.struk && `waist ${br(m.struk)}`, m.vrat && `neck ${br(m.vrat)}`, m.bokovi && `hips ${br(m.bokovi)}`].filter(Boolean).join(' · ');
 
   return (
     <>
       <section className="kartica">
         <span className="sporedno mali">Bodyweight · 7-day average</span>
         <div className="red" style={{ alignItems: 'baseline', gap: 10 }}>
-          <span className="broj" style={{ fontSize: 28 }}>{pr.kilaza ? (sakrij ? '•••' : `${br(pr.kilaza)} kg`) : '–'}</span>
-          {promjena !== null && Math.abs(promjena) >= 0.05 && !sakrij && <span className="sporedno">{promjena < 0 ? '−' : '+'}{br(Math.abs(promjena))} kg since {formatDatum(new Date(prijeMjesec!.datum))}</span>}
+          <span className="broj" style={{ fontSize: 28 }}>{pr.kilaza ? (sakrij ? '•••' : tezina(pr.kilaza, null, 1)) : '–'}</span>
+          {promjena !== null && Math.abs(promjena) >= 0.05 && !sakrij && <span className="sporedno">{promjena < 0 ? '−' : '+'}{tezina(Math.abs(promjena), null, 1)} since {formatDatum(new Date(prijeMjesec!.datum))}</span>}
         </div>
-        {tezine.length > 1 && !sakrij && <Graf tocke={tezine} jedinica="kg" oznaka="Bodyweight over time" />}
+        {tezine.length > 1 && !sakrij && <Graf tocke={tezine.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jed) }))} jedinica={jed} oznaka="Bodyweight over time" />}
       </section>
       <div className="mreza2">
         <section className="kartica uska">
@@ -507,7 +510,7 @@ function Tijelo() {
           </div>
           {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}
           <button type="button" className="gumb glavni" disabled={!!krivo || polja.every(([k]) => !f[k])} onClick={async () => {
-            await dodajMjerenje({ datum: new Date().toISOString(), kg: parseBroj(f.kg), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });
+            await dodajMjerenje({ datum: new Date().toISOString(), kg: procitajTezinu(parseBroj(f.kg), jed), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });
             setF(PRAZNA_POLJA);
             setOtvoreno(false);
           }}>Save</button>

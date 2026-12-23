@@ -1,3 +1,4 @@
+import { opisSerije } from '../lib/format';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useStanje } from '../kontekst';
@@ -377,7 +378,7 @@ function BossKartica({ r }: { r: StanjeRanga }) {
           {mete.map(({ v, s }) => (
             <li key={v.id} className="red razmak">
               <span style={{ fontWeight: 600, minWidth: 0 }}>{v.naziv}</span>
-              <span className="sporedno mali" style={{ whiteSpace: 'nowrap' }}>best {s.kg ? `${s.kg} × ` : ''}{s.ponavljanja ?? s.sekunde}</span>
+              <span className="sporedno mali" style={{ whiteSpace: 'nowrap' }}>best {opisSerije(s, v, true)}</span>
             </li>
           ))}
         </ul>

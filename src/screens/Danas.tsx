@@ -27,6 +27,7 @@ import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDan
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { PonudaObavijesti } from '../components/ObavijestiPostavke';
 import { mn, trajanje } from '../lib/format';
+import { tonaza } from '../lib/jedinice';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi } from '../stanje';
 import { usePozivnica } from '../lib/pozivnica';
@@ -169,7 +170,7 @@ export function Danas() {
       )}
 
       {(racun.sukob || racun.prekinuto) && (
-        <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
+        <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
             <strong>{racun.sukob ? 'Your cloud backup needs you' : 'Backups have stopped'}</strong>
             <span className="sporedno mali">{racun.sukob ? 'Another phone saved a different copy. Pick the one to keep.' : 'You were signed out. Sign in again to keep backing up.'}</span>
@@ -353,7 +354,7 @@ export function Danas() {
         <button type="button" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, textAlign: 'left' }} onClick={() => setIzvjestaj(true)}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
             <strong>Your week in review</strong>
-            <span className="sporedno mali">{mn(rep.treninga, 'workout')} · {rep.tonaza.toLocaleString('en')} kg lifted · {mn(rep.rekorda, 'PR')}</span>
+            <span className="sporedno mali">{mn(rep.treninga, 'workout')} · {tonaza(rep.tonaza)} lifted · {mn(rep.rekorda, 'PR')}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </button>
@@ -363,7 +364,7 @@ export function Danas() {
         <Sheet naslov="Your week" onZatvori={() => setIzvjestaj(false)}>
           <span className="sporedno">{formatDatum(rep.od)} to {formatDatum(new Date(rep.od.getTime() + 6 * 864e5))}</span>
           <div className="mreza2">
-            {([['Workouts', String(rep.treninga)], ['Time', `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], ['Lifted', `${rep.tonaza.toLocaleString('en')} kg`], ['New PRs', String(rep.rekorda)], ['Streak', mn(rep.niz, 'week')], ['Points', `${rep.xp} XP`]] as const).map(([n, v]) => (
+            {([['Workouts', String(rep.treninga)], ['Time', `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], ['Lifted', tonaza(rep.tonaza)], ['New PRs', String(rep.rekorda)], ['Streak', mn(rep.niz, 'week')], ['Points', `${rep.xp} XP`]] as const).map(([n, v]) => (
               <section key={n} className="kartica uska" style={{ gap: 2 }}><span className="sporedno mali">{n}</span><span className="broj" style={{ fontSize: 22 }}>{v}</span></section>
             ))}
           </div>
@@ -376,7 +377,7 @@ export function Danas() {
           <button type="button" className="gumb glavni" onClick={async () => {
             setGreskaDijeljenja(false);
             try {
-              await (await import('../lib/kartica')).podijeli({ naslov: `${mn(rep.treninga, 'workout')} this week`, podnaslov: `${rep.tonaza.toLocaleString('en')} kg lifted · ${mn(rep.rekorda, 'PR')}`, detalj: `${mn(rep.niz, 'week')} streak · ${rep.xp} XP` });
+              await (await import('../lib/kartica')).podijeli({ naslov: `${mn(rep.treninga, 'workout')} this week`, podnaslov: `${tonaza(rep.tonaza)} lifted · ${mn(rep.rekorda, 'PR')}`, detalj: `${mn(rep.niz, 'week')} streak · ${rep.xp} XP` });
             } catch {
               setGreskaDijeljenja(true);
             }
@@ -388,7 +389,7 @@ export function Danas() {
       {!p.aktivni && pravi.length > 0 && <PonudaObavijesti />}
 
       {podsjetnikKopije && (
-        <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
             <strong>Keep your workouts safe</strong>
             <span className="sporedno mali">{danaOdKopije === null ? 'They\'re only on this phone.' : `Your last backup file is ${mn(danaOdKopije, 'day')} old.`} Sign in with Google and they're backed up on their own, or save a backup file.</span>

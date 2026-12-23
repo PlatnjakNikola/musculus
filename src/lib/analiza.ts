@@ -1,4 +1,5 @@
-import type { Profil, RangKategorija, Serija, Standard, Vjezba } from '../types';
+import { jedinicaZa, LB, tezina } from './jedinice';
+import type { Profil, RangKategorija, Serija, Standard, Vjezba, Jedinica } from '../types';
 import { bodoviZaStandard, dots, NAJVISE_BODOVA, potrebnoZaBodove, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { dob } from './vrijeme';
 
@@ -103,9 +104,8 @@ export function najslabija(kategorije: Partial<Record<RangKategorija, RangKatego
   return v.reduce((a, b) => (b.info.bodovi < a.info.bodovi ? b : a));
 }
 
-const fmt = (n: number) => (Math.round(n * 2) / 2).toString();
-/** Targets round up to the next half kilo, so doing exactly that is always enough. */
-const fmtGore = (n: number) => (Math.ceil(n * 2 - 1e-9) / 2).toString();
+/** Targets round up to the next half kilo (or whole pound), so doing exactly that is always enough. */
+const gore = (kg: number, j: Jedinica) => (j === 'lbs' ? `${Math.ceil(kg / LB - 1e-6)} lbs` : `${Math.ceil(kg * 2 - 1e-9) / 2} kg`);
 
 /** What it takes to reach the next step in a category, in the terms of its best exercise. */
 export function kolikoFali(
@@ -125,7 +125,8 @@ export function kolikoFali(
   if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} reps. Now ${Math.round(rk.vrijednost)}.` };
   const zaPet = zaVjezbu / (1 + 5 / 30);
   const poRuci = v.poRuci ? ' per dumbbell' : '';
-  return { cilj, tekst: `${v.naziv}: 1RM ${fmtGore(zaVjezbu)} kg${poRuci}, for example ${fmtGore(zaPet)} kg × 5. Now ${fmt(rk.vrijednost)} kg.` };
+  const j = jedinicaZa(v);
+  return { cilj, tekst: `${v.naziv}: 1RM ${gore(zaVjezbu, j)}${poRuci}, for example ${gore(zaPet, j)} × 5. Now ${j === 'kg' ? `${Math.round(rk.vrijednost * 2) / 2} kg` : tezina(rk.vrijednost, v, 0)}.` };
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */

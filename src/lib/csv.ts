@@ -1,3 +1,4 @@
+import { uKg } from './jedinice';
 import type { TipUnosa } from '../types';
 
 /** Minimal CSV parser: quoted fields, escaped quotes, comma or semicolon. */
@@ -82,7 +83,7 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
   const redovi = parseCsv(tekst);
   if (redovi.length < 2) return null;
   const h = indeksi(redovi[0]);
-  const lbs = (n: number | undefined) => (n === undefined ? undefined : Math.round(n * 0.45359237 * 4) / 4);
+  const lbs = (n: number | undefined) => (n === undefined ? undefined : uKg(n, 'lbs'));
 
   if ('exercise_title' in h && 'set_index' in h) {
     const mapa = new Map<string, UvezeniTrening>();

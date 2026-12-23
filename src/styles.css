@@ -108,7 +108,7 @@ p { margin: 0; text-wrap: pretty; }
 
 .segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
 .segmenti button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; }
-.segmenti button[aria-selected='true'] { background: var(--primary-soft); color: var(--primary); }
+.segmenti button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--primary-soft); color: var(--primary); }
 
 .cipovi { display: flex; flex-wrap: wrap; gap: 8px; }
 /* One line that scrolls sideways, for long filter rows in a sheet. */

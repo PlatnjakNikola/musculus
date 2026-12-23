@@ -10,12 +10,13 @@ import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { mn, parseBroj, pocetneSerije } from '../lib/format';
+import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { misicVjezbe } from '../data/vjezbe';
 import { useNatrag } from '../lib/android';
 import { pomakniEkran } from '../lib/naVrh';
 import { napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
-import type { Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
+import type { Jedinica, Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
 
 /** A plan day by position; 'trup' is the home core session. */
 type KljucDana = number | 'trup';
@@ -269,7 +270,7 @@ export function UrediPlan() {
           prethodna={otvoren.i > 0 ? ime(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId) : undefined}
           istiMisic={otvoren.i > 0 && misicIsti(danIz(otvoren.dan)!.vjezbe[otvoren.i - 1].vjezbaId, otvorenaVjezba.vjezbaId)}
           naKilazu={p.vjezbe.get(otvorenaVjezba.vjezbaId)?.tip === 'kg'}
-          jedanRM={p.profil.maksimumi?.[otvorenaVjezba.vjezbaId]}
+          jedanRM={p.profil.maksimumi?.[otvorenaVjezba.vjezbaId]} jed={jedinicaZa(p.vjezbe.get(otvorenaVjezba.vjezbaId))}
           onJedanRM={(kg) => postaviMaks(otvorenaVjezba.vjezbaId, kg)}
           onMakni={() => { promijeni(otvoren.dan, (vs) => bezVeze(vs, otvoren.i).filter((_, j) => j !== otvoren.i)); setOtvoren(null); }}
           onZatvori={() => setOtvoren(null)}
@@ -307,16 +308,16 @@ function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
 }
 
 /** Sets, reps, superset and drop set for one exercise in the plan, plus swap and remove. */
-function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, jedanRM, onJedanRM, onPromijeni, onZamijeni, onMakni, onZatvori }: {
+function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, jedanRM, jed, onJedanRM, onPromijeni, onZamijeni, onMakni, onZatvori }: {
   naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string; istiMisic?: boolean;
-  jedanRM?: number; onJedanRM: (kg: number | undefined) => void;
+  jedanRM?: number; jed: Jedinica; onJedanRM: (kg: number | undefined) => void;
   onPromijeni: (p: Partial<PlanVjezba>) => void; onZamijeni: () => void; onMakni: () => void; onZatvori: () => void;
 }) {
   const [odmor, setOdmor] = useState(pv.odmor ? String(pv.odmor) : '');
   const [posto, setPosto] = useState(pv.posto ? String(pv.posto) : '');
   const [rpe, setRpe] = useState(pv.rpe ? String(pv.rpe) : '');
   const [amrap, setAmrap] = useState(!!pv.amrap);
-  const [rm, setRm] = useState(jedanRM ? String(jedanRM) : '');
+  const [rm, setRm] = useState(broj(jedanRM, jed));
   const [uz, setUz] = useState(!!pv.uz);
   const [dropset, setDropset] = useState(!!pv.dropset);
   const [serije, setSerije] = useState(String(pv.serije));
@@ -336,7 +337,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
     const promijenjeno = s !== pv.serije || uz !== !!pv.uz || dropset !== !!pv.dropset || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax))
       || o !== pv.odmor || pct !== pv.posto || r !== pv.rpe || amrap !== !!pv.amrap;
     if (promijenjeno) onPromijeni({ serije: s!, uz, dropset, odmor: o, posto: naKilazu ? pct : undefined, rpe: r, amrap, ...(naVrijeme ? {} : { repMin: a!, repMax: b! }) });
-    const noviRM = parseBroj(rm);
+    const noviRM = procitajTezinu(parseBroj(rm), jed, jedanRM);
     if (naKilazu && noviRM !== jedanRM) onJedanRM(noviRM);
     onZatvori();
   }
@@ -382,7 +383,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           {naKilazu && (
             <div className="mreza2">
               <label className="polje"><span>% of 1RM</span><input inputMode="decimal" value={posto} placeholder={pv.tjedni ? 'from the program' : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
-              <label className="polje"><span>Your 1RM (kg)</span><input inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
+              <label className="polje"><span>Your 1RM ({jed})</span><input inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
             </div>
           )}
           {!naVrijeme && (
@@ -464,10 +465,10 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
       {obavezan && <span className="sporedno mali">Already doing this program? Write which week you're in. Starting now: 1.</span>}
       <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'No phases: every week is the same and the weights climb with progression.'}</span>
       {!imaDeload && (p.profil.tjedanOdmora !== false
-        ? <span className="sporedno mali"><strong style={{ color: 'var(--text)' }}>Every 9th week is a rest week:</strong> after 8 weeks of training you skip the gym for a week so joints, tendons and muscles catch up. Today tells you when. <Link to="/postavke">Turn it off in Settings</Link>.</span>
+        ? <span className="sporedno mali"><strong style={{ color: 'var(--text)' }}>Every 9th week is a rest week:</strong> after 8 weeks of training you skip the gym for a week so joints, tendons and muscles catch up. Today tells you when. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
         : <span className="sporedno mali">Rest weeks are off in Settings.</span>)}
       {imaDeload && p.profil.tjedanOdmora !== false && (
-        <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke">Turn it off in Settings</Link> if you go by the phases.</span>
+        <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke/upis">Turn it off in Settings</Link> if you go by the phases.</span>
       )}
     </section>
   );

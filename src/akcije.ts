@@ -17,7 +17,7 @@ import { DANA_ZA_NAKNADNO, XP, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaX
 import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke, type Podaci } from './stanje';
-import type { Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Jedinica, Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
@@ -90,6 +90,16 @@ export async function zapocniProgram(programId: string): Promise<void> {
     const plan = planIzPrograma(program, profil, await db.vlastiteVjezbe.toArray());
     await db.plan.put(plan.faze || !stari?.faze ? plan : { ...plan, faze: stari.faze });
     await db.profil.update('ja', uzRaspored(profil, daniOd(profil, program.daniTjedno)));
+  });
+}
+
+/** The unit one exercise is typed and shown in, when it isn't the app's: a machine marked in pounds, say. */
+export async function postaviJedinicuVjezbe(vjezbaId: string, jedinica: Jedinica): Promise<void> {
+  await db.profil.where('id').equals('ja').modify((p) => {
+    const sve = { ...(p.jedinicaVjezbi ?? {}) };
+    if (jedinica === (p.jedinica ?? 'kg')) delete sve[vjezbaId];
+    else sve[vjezbaId] = jedinica;
+    p.jedinicaVjezbi = Object.keys(sve).length ? sve : undefined;
   });
 }
 

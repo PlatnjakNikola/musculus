@@ -1,4 +1,5 @@
 import type { PlanVjezba, Serija, Vjezba } from '../types';
+import { cisto } from './jedinice';
 
 /** Positions of the superset that exercise i belongs to (just [i] when it stands alone). */
 export function grupa(vjezbe: PlanVjezba[], i: number): number[] {
@@ -65,7 +66,7 @@ export function napravljeno(serije: Serija[], vjezbaId: string): Napravljeno {
 /** About 20 % lighter, on the nearest step that exists on the bar or the rack, and always at least one step lighter. */
 export function kilazaDropa(kg: number, korak: number): number {
   const blizu = Math.round((kg * 0.8) / korak) * korak;
-  return Math.max(korak, Math.min(blizu, kg - korak));
+  return cisto(Math.max(korak, Math.min(blizu, kg - korak)));
 }
 
 /** Rest when the plan doesn't say: heavy lifts that carry a rank 2.5 min, other compounds 2 min, isolation and core 75 s. */

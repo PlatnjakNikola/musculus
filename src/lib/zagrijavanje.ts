@@ -1,5 +1,6 @@
 
 import type { Vjezba } from '../types';
+import { cisto } from './jedinice';
 
 export interface ZagrijavajucaSerija {
   kg: number;
@@ -38,7 +39,7 @@ export function zagrijavajuce(radnaKg: number, korak: number, najmanje = korak):
   if (!(radnaKg > najmanje + korak)) return [];
   const serije: ZagrijavajucaSerija[] = [];
   for (const [udio, ponavljanja] of RAMPA) {
-    const kg = Math.max(najmanje, Math.floor((radnaKg * udio) / korak) * korak);
+    const kg = cisto(Math.max(najmanje, Math.floor((radnaKg * udio) / korak + 1e-6) * korak));
     if (kg >= radnaKg || serije.some((s) => s.kg === kg)) continue;
     serije.push({ kg, ponavljanja });
   }

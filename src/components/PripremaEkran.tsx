@@ -39,7 +39,7 @@ export function PripremaEkran({ zagrijavanje, razgibavanje, onGotovo, onPreskoci
         </div>
       </section>
 
-      <Link to="/postavke#zagrijavanje" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }}>Change your warm-up in Settings</Link>
+      <Link to="/postavke/zagrijavanje" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }}>Change your warm-up in Settings</Link>
     </PunEkran>
   );
 }

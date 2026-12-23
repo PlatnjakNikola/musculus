@@ -1,5 +1,6 @@
 import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
+import { broj, jedinicaZa, tezina } from './jedinice';
 
 /** Number for display: decimal point, at most one decimal by default ("62.5"). */
 export function br(n: number | undefined | null, decimala = 1): string {
@@ -67,19 +68,19 @@ export const pocetneSerije = (v: Vjezba | undefined): number => (uMinutama(v) ? 
 export const ciljVremena = (v: Vjezba): string =>
   uMinutama(v) ? 'log how long you went' : v.istezanje ? 'hold 20 to 40 s, breathing slowly' : 'hold as long as you can';
 
-/** One set as text: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
+/** One set as text, in the exercise's unit: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
 export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, v: Vjezba, kratko = false): string {
   if (v.tip === 'vrijeme') return trajanjeSerije(s.sekunde ?? 0);
   if (v.tip === 'ponavljanja') {
-    const pomoc = s.pomoc ? (kratko ? ` (assist ${br(s.pomoc, 2)})` : `, assist ${br(s.pomoc, 2)} kg`) : '';
+    const pomoc = s.pomoc ? (kratko ? ` (assist ${broj(s.pomoc, jedinicaZa(v))})` : `, assist ${tezina(s.pomoc, v)}`) : '';
     return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;
   }
-  return kratko ? `${br(s.kg, 2)} × ${s.ponavljanja ?? 0}` : `${br(s.kg, 2)} kg × ${s.ponavljanja ?? 0}`;
+  return `${kratko ? broj(s.kg ?? 0, jedinicaZa(v)) : tezina(s.kg ?? 0, v)} × ${s.ponavljanja ?? 0}`;
 }
 
 /** A best result as text: estimated 1RM, reps or seconds. */
 export function najboljeTekst(vrijednost: number, v: Vjezba): string {
   if (v.tip === 'vrijeme') return trajanjeSerije(vrijednost);
   if (v.tip === 'ponavljanja') return mn(Math.round(vrijednost), 'rep');
-  return `1RM ${br(vrijednost)} kg`;
+  return `1RM ${tezina(vrijednost, v, 1)}`;
 }

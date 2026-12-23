@@ -1,4 +1,5 @@
 import type { Faza, Plan, PlanVjezba } from '../types';
+import { cisto } from './jedinice';
 import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
 
 export interface MjestoUPlanu {
@@ -93,7 +94,7 @@ export const PREDLOSCI_FAZA: { id: string; naziv: string; opis: string; faze: Fa
 ];
 
 /** Rounds a weight to a step that exists, down, so a percentage never asks for a plate nobody has. */
-export const zaokruzi = (kg: number, korak: number) => Math.max(korak, Math.floor(kg / korak + 1e-9) * korak);
+export const zaokruzi = (kg: number, korak: number) => cisto(Math.max(korak, Math.floor(kg / korak + 1e-6) * korak));
 
 /** Working weight for a percentage of 1RM, or null without a 1RM. */
 export function kilazaIzPostotka(posto: number, jedanRM: number | null | undefined, korak: number): number | null {

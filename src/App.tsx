@@ -6,6 +6,7 @@ import { bodoviZa } from './lib/rangLiga';
 import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
 import { danasKljuc } from './lib/vrijeme';
+import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
@@ -17,7 +18,7 @@ import { Kraj } from './screens/Kraj';
 import { Liga } from './screens/Liga';
 import { Napredak } from './screens/Napredak';
 import { PrvoPokretanje } from './screens/PrvoPokretanje';
-import { Postavke } from './screens/Postavke';
+import { Postavke, PostavkeDio } from './screens/Postavke';
 import { Povijest, TreningDetalj } from './screens/Povijest';
 import { Profil } from './screens/Profil';
 import { Trening } from './screens/Trening';
@@ -88,6 +89,8 @@ export function App() {
   const podaci = usePodaci();
   const p = podaci && podaci !== 'nema-profila' ? podaci : null;
   useTema(p?.profil.tema);
+  // Before anything is worked out: texts with weights are written in the chosen unit.
+  if (p) postaviJedinice(p.profil);
   // The account code loads only for someone signed in here, or coming back from Google's sign-in page.
   useEffect(() => {
     if (trebaOblak()) void ucitajOblak().then((m) => m.pokreni());
@@ -165,6 +168,7 @@ export function App() {
               <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />
               <Route path="/profil" element={<Profil />} />
               <Route path="/postavke" element={<Postavke />} />
+              <Route path="/postavke/:dio" element={<PostavkeDio />} />
               <Route path="/plan" element={<UrediPlan />} />
               <Route path="/programi" element={<Programi />} />
               <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />

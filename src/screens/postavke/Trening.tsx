@@ -1,0 +1,244 @@
+import { useState } from 'react';
+import { azurirajProfil, obrisiVlastituVjezbu, postaviJedinicuVjezbe, zamijeniUPlanu } from '../../akcije';
+import { NovaVjezba } from '../../components/BiracVjezbe';
+import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
+import { PostavkeDana } from '../../components/DaniTreninga';
+import { Ikona } from '../../components/Ikona';
+import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../../data/vjezbe';
+import { useStanje } from '../../kontekst';
+import { parseBroj } from '../../lib/format';
+import { izKg, jedinicaZa, tezina, uKg } from '../../lib/jedinice';
+import { glavniCilj } from '../../lib/plan';
+import { obicnaSipka } from '../../lib/ploce';
+import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../../lib/zagrijavanje';
+import type { Cilj, Jedinica, TipUnosa } from '../../types';
+
+export const CILJEVI: [Cilj, string][] = [['snaga', 'Strength'], ['misici', 'Muscle'], ['mrsavljenje', 'Weight loss'], ['zdravlje', 'Health']];
+const TRAJANJA = [30, 45, 60, 75];
+const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
+
+/** Saves a change the plan is built from. A plan changed by hand is built again from scratch, so it asks first. */
+function usePlanPromjena() {
+  const { p } = useStanje();
+  return (promjene: Parameters<typeof azurirajProfil>[0]) => {
+    if (p.plan?.uredjen && !confirm('This rebuilds the plan from scratch. Your manual edits (order, added and removed exercises, sets) are lost, but exercise swaps stay. Continue?')) return;
+    return azurirajProfil(promjene, true);
+  };
+}
+
+/** Everything the plan is built from: goal, length, days, places and what hurts. */
+export function PostavkePlana() {
+  const { p } = useStanje();
+  const prof = p.profil;
+  const plan = usePlanPromjena();
+  const mjesta = prof.drugoMjesto ? [prof.oprema, prof.drugoMjesto] : [prof.oprema];
+  const problemi = razvijeniProblemi(prof.problemi);
+  const skriveni = prof.skriveniSavjeti ?? [];
+  return (
+    <>
+      <p className="sporedno">Goal, length, places and joints rebuild the plan from scratch. History and ranks stay.</p>
+      <section className="kartica">
+        <h3>Goal</h3>
+        <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.ciljevi ?? [prof.cilj]} onChange={(c) => {
+          // One or more goals; the last one picked can't be taken away.
+          const sada = prof.ciljevi ?? [prof.cilj];
+          const nova = sada.includes(c) ? sada.filter((x) => x !== c) : [...sada, c];
+          if (nova.length) plan({ ciljevi: nova, cilj: glavniCilj(nova) });
+        }} />
+      </section>
+      <section className="kartica">
+        <h3>Workout length</h3>
+        <Cipovi oznaka="Workout length" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
+      </section>
+      <section className="kartica">
+        <h3>Training days</h3>
+        <PostavkeDana />
+      </section>
+      <section className="kartica">
+        <h3>Where you train</h3>
+        <Cipovi oznaka="Places" opcije={MJESTA} vrijednost={mjesta} onChange={(m) => {
+          const nova = mjesta.includes(m) ? mjesta.filter((x) => x !== m) : [...mjesta, m];
+          if (nova.length) plan(glavnoIDrugo(nova));
+        }} />
+        <span className="sporedno mali">The plan is for the best-equipped place, and you pick the other one on Today.</span>
+        {prof.oprema === 'teretana' && prof.drugoMjesto && (
+          <Prekidac naziv="Abs and core at home" opis="A separate short workout" vrijednost={!!prof.trupDoma} onChange={(trupDoma) => plan({ trupDoma })} />
+        )}
+      </section>
+      <section className="kartica">
+        <h3>What bothers you?</h3>
+        <Cipovi oznaka="What bothers you" opcije={PROBLEMI} vrijednost={problemi} onChange={(z) => plan({ problemi: problemi.includes(z) ? problemi.filter((x) => x !== z) : [...problemi, z] })} />
+        <span className="sporedno mali">The plan avoids exercises that are hard on it. For the rest you get a tip during the workout.</span>
+        {skriveni.length > 0 && (
+          <div className="red razmak">
+            <span className="sporedno">Hidden tips: {skriveni.length}</span>
+            <button type="button" className="tekst-gumb" onClick={() => azurirajProfil({ skriveniSavjeti: [] })}>Show again</button>
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+/** Exercises left out of plans, swapped in the plan, and your own. */
+export function PostavkeVjezbi() {
+  const { p } = useStanje();
+  const prof = p.profil;
+  const plan = usePlanPromjena();
+  const [nova, setNova] = useState(false);
+  const [poruka, setPoruka] = useState<string | null>(null);
+  const zamijenjene = Object.entries(prof.zamjene ?? {});
+  return (
+    <>
+      <section className="kartica">
+        <h3>Your own ({p.vlastite.length})</h3>
+        {p.vlastite.length > 0 && (
+          <ul className="popis">
+            {p.vlastite.map((v) => (
+              <li key={v.id} className="popis-red">
+                <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
+                <button type="button" className="ikona-gumb tihi" aria-label={`Delete ${v.naziv}`} onClick={async () => {
+                  setPoruka(await obrisiVlastituVjezbu(v.id) ? `${v.naziv} deleted.` : `${v.naziv} is already used in workouts, so it stays and your history keeps its data.`);
+                }}><Ikona ime="kanta" velicina={18} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <Poruka tekst={poruka} />
+        {nova ? (
+          <NovaVjezba onOdustani={() => setNova(false)} onSpremljena={() => { setNova(false); setPoruka('Exercise added. You can put it in your plan or add it to any workout.'); }} />
+        ) : (
+          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />New exercise</button>
+        )}
+      </section>
+      <section className="kartica">
+        <h3>Excluded ({prof.iskljuceneVjezbe.length})</h3>
+        {prof.iskljuceneVjezbe.length === 0 ? <span className="sporedno">None. You can exclude an exercise from its page in History.</span> : (
+          <ul className="popis">
+            {prof.iskljuceneVjezbe.map((id) => (
+              <li key={id} className="popis-red">
+                <span>{p.vjezbe.get(id)?.naziv ?? id}</span>
+                <button type="button" className="tekst-gumb" onClick={() => plan({ iskljuceneVjezbe: prof.iskljuceneVjezbe.filter((x) => x !== id) })}>Restore</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      {zamijenjene.length > 0 && (
+        <section className="kartica">
+          <h3>Swapped in the plan ({zamijenjene.length})</h3>
+          <ul className="popis">
+            {zamijenjene.map(([izvorna, nova]) => (
+              <li key={izvorna} className="popis-red">
+                <span>{p.vjezbe.get(izvorna)?.naziv ?? izvorna} → {p.vjezbe.get(nova)?.naziv ?? nova}</span>
+                <button type="button" className="tekst-gumb" onClick={() => zamijeniUPlanu(nova, izvorna)}>Undo</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+/**
+ * The Smith machine's bar: they weigh anything from 6 to 20 kg, so it's asked. A chip for the usual ones, or type it.
+ * Sets are logged as the total, bar and plates, like a barbell.
+ */
+function SmithSipka({ kg }: { kg?: number }) {
+  const jed = jedinicaZa();
+  const OBICNE = jed === 'lbs' ? [15, 20, 25, 30, 45] : [8, 10, 13, 15, 20];
+  const sada = kg === undefined ? undefined : izKg(kg, jed);
+  const [unos, setUnos] = useState(sada !== undefined && !OBICNE.includes(sada) ? String(sada) : '');
+  const spremi = (s: string) => {
+    const n = parseBroj(s);
+    if (n != null && n > 0 && uKg(n, jed) <= 40) void azurirajProfil({ smithSipka: uKg(n, jed) });
+  };
+  return (
+    <section className="kartica">
+      <h3>Smith machine bar</h3>
+      <Cipovi oznaka="Smith machine bar" opcije={OBICNE.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={sada ?? -1}
+        onChange={(n) => { setUnos(''); void azurirajProfil({ smithSipka: uKg(n, jed) }); }} />
+      <label className="polje"><span>Other weight ({jed})</span>
+        <input inputMode="decimal" value={unos} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
+      </label>
+      <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${tezina(kg)}.`} Changing it leaves finished workouts as they are.</span>
+    </section>
+  );
+}
+
+/** How sets are written down: unit, effort, the bars, and the rest week. */
+export function PostavkeUpisa() {
+  const { p } = useStanje();
+  const prof = p.profil;
+  const jed = prof.jedinica ?? 'kg';
+  const drugacije = Object.entries(prof.jedinicaVjezbi ?? {}).filter(([, j]) => j !== jed);
+  const sipke = jed === 'lbs' ? [45, 35, 25] : [20, 15, 10];
+  return (
+    <>
+      <section className="kartica">
+        <h3>Weights in</h3>
+        <Cipovi oznaka="Weights in" opcije={[['kg', 'Kilos (kg)'], ['lbs', 'Pounds (lbs)']] as [Jedinica, string][]} vrijednost={jed}
+          onChange={(j) => azurirajProfil({ jedinica: j === 'kg' ? undefined : j, jedinicaVjezbi: Object.fromEntries(Object.entries(prof.jedinicaVjezbi ?? {}).filter(([, x]) => x !== j)) })} />
+        <span className="sporedno mali">Your history switches with it, nothing is lost. Only one machine is in {jed === 'kg' ? 'lbs' : 'kg'}? Open ••• on that exercise during a workout.</span>
+        {drugacije.length > 0 && (
+          <ul className="popis" aria-label={`Exercises in ${jed === 'kg' ? 'lbs' : 'kg'}`}>
+            {drugacije.map(([id, j]) => (
+              <li key={id} className="popis-red">
+                <span>{p.vjezbe.get(id)?.naziv ?? id} <span className="sporedno">in {j}</span></span>
+                <button type="button" className="tekst-gumb" onClick={() => void postaviJedinicuVjezbe(id, jed)}>Back to {jed}</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="kartica">
+        <h3>Rate each set by</h3>
+        <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
+        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'With each set, pick how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
+      </section>
+      <section className="kartica">
+        <h3>Barbell</h3>
+        <Cipovi oznaka="Barbell weight" opcije={sipke.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={izKg(prof.sipka ?? obicnaSipka(jed), jed)} onChange={(n) => azurirajProfil({ sipka: uKg(n, jed) })} />
+        <span className="sporedno mali">Write every barbell and Smith set as the total, bar plus plates. The plates per side are worked out for you.</span>
+      </section>
+      <SmithSipka key={jed} kg={prof.smithSipka} />
+      <section className="kartica">
+        <Prekidac naziv="Rest week after 8 weeks" opis="After 8 weeks of training in a row you get a week off. Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
+      </section>
+    </>
+  );
+}
+
+/** What happens before the first set. */
+export function PostavkeZagrijavanja() {
+  const { p } = useStanje();
+  const prof = p.profil;
+  return (
+    <>
+      <section className="kartica">
+        <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets ready to tick off: 40%, 60% and 80% of the working weight, for 10, 5 and 3 reps" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
+        <span className="sporedno mali">Any other set can be a warm-up too: tap its number before you finish it and it turns into W. For a ramp on any exercise, open its menu and tap "Add warm-up sets".</span>
+      </section>
+      <section className="kartica">
+        <h3>Before the first set</h3>
+        <label className="polje">
+          <span>General warm-up</span>
+          <input key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
+            onBlur={(e) => { const t = e.target.value.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
+        </label>
+        <label className="polje">
+          <span>Joint mobility, one step per line</span>
+          <textarea style={{ padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} defaultValue={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
+            onBlur={(e) => {
+              const koraci = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
+              void azurirajProfil({ razgibavanje: koraci.length && koraci.join('|') !== PREDLOZENO_RAZGIBAVANJE.join('|') ? koraci : undefined });
+            }} />
+        </label>
+        {(prof.zagrijavanje || prof.razgibavanje) && (
+          <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => azurirajProfil({ zagrijavanje: undefined, razgibavanje: undefined })}>Back to the suggested warm-up</button>
+        )}
+      </section>
+    </>
+  );
+}

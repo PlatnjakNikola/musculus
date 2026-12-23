@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
 import { dopusti, podrska, posaljiProbnu, useObavijesti, zapisiObavijesti } from '../lib/obavijesti';
 import { podsjetnici } from '../lib/podsjetnici';
 import { useRacun } from '../lib/racun';
 import { praviTreninzi } from '../stanje';
+import { Prekidac } from './Cipovi';
 import { Ikona } from './Ikona';
 
 const ODBIJENO = 'Notifications for Musculus are blocked. Turn them on in your phone\'s settings, then come back.';
@@ -47,21 +49,15 @@ export function ObavijestiPostavke() {
 
   return (
     <section className="kartica" id="obavijesti">
-      <h3>Notifications</h3>
       {moze === 'dodaj' ? (
         <p className="sporedno" style={{ fontSize: 14 }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
       ) : moze === 'ne' ? (
         <p className="sporedno" style={{ fontSize: 14 }}>This browser doesn't support notifications.</p>
       ) : (
         <>
-          <label className="red razmak" style={{ minHeight: 48, gap: 12 }}>
-            <span className="stup" style={{ gap: 0 }}><span>End of a rest</span><span className="sporedno mali">When your phone is locked or you're in another app</span></span>
-            <input type="checkbox" checked={o.odmor} disabled={radi} onChange={(e) => void promijeni('odmor', e.target.checked)} style={{ width: 22, height: 22 }} />
-          </label>
-          <label className="red razmak" style={{ minHeight: 48, gap: 12 }}>
-            <span className="stup" style={{ gap: 0 }}><span>Workout reminder</span><span className="sporedno mali">{prijavljen ? 'On your training days, or after a longer break if you train on any day' : 'Needs an account: sign in below under Account'}</span></span>
-            <input type="checkbox" checked={o.trening && prijavljen} disabled={radi || !prijavljen} onChange={(e) => void promijeni('trening', e.target.checked)} style={{ width: 22, height: 22 }} />
-          </label>
+          <Prekidac naziv="End of a rest" opis="When your phone is locked or you're in another app" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
+          <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days, or after a longer break if you train on any day' : <>Needs an account: <Link to="/postavke/racun" style={{ color: 'var(--primary)', fontWeight: 600 }}>sign in</Link> first</>}
+            vrijednost={o.trening && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('trening', da)} />
           {o.trening && prijavljen && (
             <label className="polje"><span>Remind me at</span>
               <input type="time" value={o.sat} onChange={(e) => { if (e.target.value) zapisiObavijesti({ sat: e.target.value }); }} />
