@@ -5,6 +5,10 @@ name: Android proba
 
 on:
   workflow_dispatch:
+    inputs:
+      samo:
+        description: 'Only the update of the installed app (nadogradnja)'
+        default: ''
   push:
     branches: [proba-android]
 
@@ -43,7 +47,7 @@ jobs:
           heap-size: 512M
           disk-size: 6G
           emulator-options: -no-window -gpu ${{ matrix.api == 36 && 'swangle_indirect' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
-          script: bash android/proba/kreni.sh ${{ matrix.api }}
+          script: bash android/proba/kreni.sh ${{ matrix.api }} ${{ inputs.samo }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
