@@ -188,3 +188,60 @@ test('a workout comes back where it was after Android closes the app', async ({ 
   await expect(page.locator('.vjezba-naslov h1')).toHaveText(vjezba);
   await expect(page.locator('.odmor-broj')).toBeVisible();
 });
+
+test.describe('an Android app older than the one on the site', () => {
+  /** Opened by the installed app: Chrome names it as the referrer, and from 1.4 on it says its number. */
+  const izAppa = (page: Page) => page.addInitScript(() => Object.defineProperty(document, 'referrer', { get: () => 'android-app://hr.platnjak.musculus/' }));
+  const ekran = (page: Page) => page.getByRole('dialog', { name: /Time to update|Almost there/ });
+
+  test('is told to update on every opening, and one tap downloads the new file', async ({ page, context }, info) => {
+    await prvaPitanja(page);
+    await izAppa(page);
+    await page.goto('/');
+    await expect(ekran(page)).toBeVisible();
+    if (process.env.SNIMKE) for (const tema of ['light', 'dark'] as const) { await page.emulateMedia({ colorScheme: tema }); await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SNIMKE}/azuriraj-${tema}.png` }); }
+    const [preuzimanje] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Update now' }).click()]);
+    // A name of its own: an older Musculus.apk already in Downloads would only make Chrome ask about it.
+    expect(preuzimanje.suggestedFilename()).toMatch(/^Musculus-\d+\.\d+\.apk$/);
+    await expect(page.getByRole('heading', { name: 'Almost there' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Download again' })).toBeVisible();
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/azuriraj-skida.png` });
+    await page.setViewportSize({ width: 320, height: 568 });
+    expect(await page.evaluate(() => document.querySelector('.nova-verzija')!.scrollWidth)).toBe(320);
+    await page.getByRole('button', { name: 'Later' }).click();
+    await expect(ekran(page)).toHaveCount(0);
+    // Not again while it stays open, also after a reload.
+    await page.reload();
+    await expect(page.getByText('This week', { exact: true })).toBeVisible();
+    await expect(ekran(page)).toHaveCount(0);
+    // The next opening asks again.
+    const druga = await context.newPage();
+    await izAppa(druga);
+    await druga.goto('/');
+    await expect(ekran(druga)).toBeVisible();
+    // Updated: the new app says its number, the address stays clean, and nothing asks any more, also from a notification.
+    const nova = await context.newPage();
+    await izAppa(nova);
+    for (const adresa of ['/?apk=5', '/liga', '/']) {
+      await nova.goto(adresa);
+      await expect(nova.getByRole('navigation')).toBeVisible();
+      await expect(ekran(nova)).toHaveCount(0);
+      expect(new URL(nova.url()).search).toBe('');
+    }
+    expect(info.errors).toEqual([]);
+  });
+
+  test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
+    await prvaPitanja(page);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.waitForURL('**/trening');
+    const app = await context.newPage();
+    await izAppa(app);
+    await app.goto('/');
+    await expect(app.getByRole('button', { name: /Continue/ })).toBeVisible();
+    await expect(ekran(app)).toHaveCount(0);
+    await page.goto('/');
+    await expect(page.getByRole('navigation')).toBeVisible();
+    await expect(ekran(page)).toHaveCount(0);
+  });
+});

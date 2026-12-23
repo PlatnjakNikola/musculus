@@ -610,6 +610,21 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
 .dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
 :root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .58); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
+/* An old Android app: update before anything else (components/NovaVerzija.tsx). */
+.nova-verzija {
+  position: fixed; inset: 0; z-index: 110; overflow: hidden auto; display: flex; flex-direction: column; gap: 24px;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, calc(50vw - 220px)) max(20px, env(safe-area-inset-bottom)); background: var(--bg); animation: citatUlaz .3s ease both;
+}
+.nova-verzija:focus { outline: none; }
+.nova-verzija-sadrzaj { margin: auto 0; display: flex; flex-direction: column; gap: 14px; }
+.nova-verzija-sadrzaj img { border-radius: 22px; margin-bottom: 6px; }
+.nova-verzija h1 { font-size: 34px; line-height: 1.1; }
+.nova-verzija-koraci { list-style: none; counter-reset: korak; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+.nova-verzija-koraci li { counter-increment: korak; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; line-height: 1.4; padding-top: 4px; }
+.nova-verzija-koraci li::before { content: counter(korak); display: grid; place-items: center; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; background: var(--chip); font: 700 15px 'Space Grotesk', sans-serif; }
+.nova-verzija-koraci[data-korak='1'] li:nth-child(1)::before, .nova-verzija-koraci[data-korak='2'] li:nth-child(n + 2)::before { background: var(--cta); color: var(--on-cta); }
+.nova-verzija-koraci[data-korak='2'] li:nth-child(1) { opacity: .5; }
+
 .citat {
   position: fixed; inset: 0; z-index: 100; isolation: isolate; overflow: hidden auto; cursor: pointer;
   display: flex; flex-direction: column; padding: max(30px, env(safe-area-inset-top)) 28px max(22px, env(safe-area-inset-bottom));

@@ -1,0 +1,36 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNatrag } from '../lib/android';
+import { APK_VERZIJA, odgodiApk } from '../lib/apk';
+
+/**
+ * Over the whole app when the Android shell is older than the one on the site: one tap downloads the new file, Android
+ * installs it over the old one. It comes back on every opening until that's done; "Later" is there so that a phone
+ * that won't install it can still be trained with.
+ */
+export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
+  const [skida, setSkida] = useState(false);
+  const okvir = useRef<HTMLDivElement>(null);
+  const kasnije = () => { odgodiApk(); onKasnije(); };
+  useNatrag(true, kasnije);
+  useEffect(() => { okvir.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <div className="nova-verzija" role="dialog" aria-modal="true" aria-labelledby="nova-verzija-naslov" tabIndex={-1} ref={okvir}>
+      <div className="nova-verzija-sadrzaj">
+        <img src="/icon-192.png" alt="" width={88} height={88} />
+        <h1 id="nova-verzija-naslov">{skida ? 'Almost there' : 'Time to update'}</h1>
+        <p className="sporedno">{skida
+          ? 'The new version is downloading. Android will ask you to confirm the rest.'
+          : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
+        <ol className="nova-verzija-koraci" data-korak={skida ? 2 : 1}>
+          <li>Tap <strong>Update now</strong> and let it download</li>
+          <li>Tap <strong>Open</strong> when it's done</li>
+          <li>Tap <strong>Update</strong> or <strong>Install</strong>. If Android asks about Chrome, allow it once</li>
+        </ol>
+      </div>
+      <div className="stup" style={{ gap: 8 }}>
+        <a className="gumb glavni" href="/Musculus.apk" download={`Musculus-${APK_VERZIJA}.apk`} onClick={() => setSkida(true)}>{skida ? 'Download again' : 'Update now'}</a>
+        <button type="button" className="gumb" onClick={kasnije}>Later</button>
+      </div>
+    </div>
+  );
+}

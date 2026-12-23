@@ -31,7 +31,7 @@ export default defineConfig({
         importScripts: ['push-sw.js'],
         globIgnores: ['push-sw.js'],
         // The Android app's APK is a download, not a page: never answer it with the app.
-        navigateFallbackDenylist: [/\.apk$/, /^\/api\//]
+        navigateFallbackDenylist: [/\.apk(\?|$)/, /^\/api\//]
       }
     })
   ],

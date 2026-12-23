@@ -19,7 +19,7 @@
         },
         {
           "key": "Content-Disposition",
-          "value": "attachment; filename=\"Musculus.apk\""
+          "value": "attachment"
         }
       ]
     }

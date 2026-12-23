@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
+import { NovaVerzija } from './components/NovaVerzija';
 import { postaviJavno, postaviLjestvicu, postaviTjedne, trebaOblak, ucitajOblak, useRacun } from './lib/racun';
 import { tjedniPlana } from './lib/dvoboj';
 import { bodoviZa } from './lib/rangLiga';
+import { trebaNoviApk } from './lib/apk';
 import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
 import { danasKljuc } from './lib/vrijeme';
@@ -151,6 +153,15 @@ export function App() {
     setCitatGotov(dan);
   }
 
+  // An old Android app is asked to update as soon as it opens, before the quote too. Decided once, like the quote, and
+  // never during a workout: that one can wait for the next opening.
+  const apkOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);
+  const [apkOdgoden, setApkOdgoden] = useState<string | null>(null);
+  if (apkOdluka.current?.dan !== dan && podaci) {
+    apkOdluka.current = { dan, pokazi: trebaNoviApk() && !p?.treninzi.some((t) => !t.zavrseno) && !/^\/(trening|kraj)/.test(location.pathname) };
+  }
+  const noviApk = !!apkOdluka.current?.pokazi && apkOdgoden !== dan;
+
   // The sign-in sheet keeps its place while the screen under it changes (a restore swaps the welcome screen for the app).
   let sadrzaj;
   if (podaci === null) sadrzaj = <Ucitavanje />;
@@ -159,7 +170,7 @@ export function App() {
     <StanjeKontekst.Provider value={{ p, pr: pregled }}>
       <BrowserRouter>
         <div className="app">
-          {citatOdluka.current?.pokazi && citatGotov !== dan && <CitatDana onDalje={zatvoriCitat} />}
+          {!noviApk && citatOdluka.current?.pokazi && citatGotov !== dan && <CitatDana onDalje={zatvoriCitat} />}
           <ZasticeniEkrani>
             <Routes>
               <Route path="/" element={<Danas key={dan} />} />
@@ -187,5 +198,5 @@ export function App() {
       </BrowserRouter>
     </StanjeKontekst.Provider>
   );
-  return <>{sadrzaj}<PrijavaProzor /><PotvrdaProzor /></>;
+  return <>{sadrzaj}<PrijavaProzor /><PotvrdaProzor />{noviApk && <NovaVerzija onKasnije={() => setApkOdgoden(dan)} />}</>;
 }
