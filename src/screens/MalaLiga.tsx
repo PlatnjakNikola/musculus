@@ -7,7 +7,7 @@ import { mjestoRanga } from '../components/RangLige';
 import { Natrag } from '../components/Natrag';
 import { RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
-import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
+import { RANG_NAZIVI, RANGOVI, STUPNJEVI } from '../lib/rang';
 import {
   izbaciIzMaleLige, objaviRang, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, podijeliPozivnicu, preimenujMaluLigu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
@@ -184,12 +184,12 @@ function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
   );
 }
 
-/** "Gold II" as a number to compare: rank first, then I to III. */
+/** "Gold II" as a number to compare: rank first, then III to I. */
 function vrijednostRanga(rang: string | null): number {
   if (!rang) return -1;
   const [ime, stupanj] = rang.split(' ');
   const i = RANGOVI.findIndex((r) => RANG_NAZIVI[r] === ime);
-  return i < 0 ? -1 : i * 3 + Math.max(0, ['I', 'II', 'III'].indexOf(stupanj));
+  return i < 0 ? -1 : i * 3 + Math.max(0, STUPNJEVI.findIndex((x) => x === stupanj));
 }
 
 /** Who is better at what: the leader in each category, then everyone side by side. */

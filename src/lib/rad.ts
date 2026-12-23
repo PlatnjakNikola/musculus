@@ -1,5 +1,6 @@
 import { misicVjezbe } from '../data/vjezbe';
-import type { Serija, Vjezba } from '../types';
+import type { Serija, Trening, Vjezba } from '../types';
+import { danasKljuc } from './vrijeme';
 
 /**
  * How much real training a workout held, as "effective sets". It decides most of a workout's XP, so the person who
@@ -13,6 +14,22 @@ import type { Serija, Vjezba } from '../types';
  * - Light loads grow muscle when taken near failure, but heavier sets build more strength, so load counts a little.
  * - Hard sets are counted from about 6 to 30 reps; very low reps count a bit less for size, very high reps less still.
  */
+
+/** Minutes of cardio that stand in for a missed workout in the league. */
+export const KARDIO_UMJESTO_TRENINGA = 15;
+
+/** Days with a finished cardio session of at least that long (day keys): no XP is lost for the workout missed then. */
+export function daniKardija(treninzi: Pick<Trening, 'id' | 'datum' | 'zavrseno' | 'vrsta'>[], serije: Pick<Serija, 'treningId' | 'vjezbaId' | 'sekunde'>[],
+  vjezbe: Map<string, Vjezba>): string[] {
+  const dani = new Map(treninzi.filter((t) => t.zavrseno && t.vrsta === 'oporavak' && t.id !== undefined).map((t) => [t.id!, danasKljuc(new Date(t.datum))]));
+  const sekunde = new Map<string, number>();
+  for (const s of serije) {
+    const dan = dani.get(s.treningId);
+    const v = vjezbe.get(s.vjezbaId);
+    if (dan && v && misicVjezbe(v) === 'kardio') sekunde.set(dan, (sekunde.get(dan) ?? 0) + (s.sekunde ?? 0));
+  }
+  return [...sekunde].filter(([, n]) => n >= KARDIO_UMJESTO_TRENINGA * 60).map(([dan]) => dan);
+}
 
 /** Credit for a set by reps in reserve: 0 to 1 full, then less and less. */
 export function zaNapor(rir: number | null): number {

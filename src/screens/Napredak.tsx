@@ -235,7 +235,7 @@ function Snaga() {
   );
 }
 
-/** Rank points: the score behind the rank, 100 per step, so Silver III at 52 % is 552. */
+/** Rank points: the score behind the rank, 100 per step, so Rookie I at 52 % is 552. */
 const bodoviRanga = (b: number) => Math.floor(b * 100);
 
 /** The overall rank up close: the score behind it, where it sits among the nine, and the groups it is made of. */
@@ -280,7 +280,7 @@ function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
         <div className="traka" aria-label={`${bodoviRanga(u.bodovi)} of ${NAJVISE_BODOVA * 100} points`}>
           <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
         </div>
-        <span className="sporedno mali">Each rank has three steps, 100 points each. Titan III starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
+        <span className="sporedno mali">Each rank has three steps, 100 points each, from III up to I. Titan I starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
       </div>
 
       {kategorije.length > 0 && (

@@ -10,6 +10,7 @@ import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
+import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
@@ -238,7 +239,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
         <div className="ot-zaglavlje">
           <div className="ot-mjesto" ref={mjestoGrba}>{faza === 'otvoreno' && <GrbLige liga={r.liga} velicina={104} sjaj vrti />}</div>
           <h2 className="ot-naslov">{naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span></h2>
-          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]} of III{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
+          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]}{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
         </div>
         <div className="rd">
 
@@ -401,7 +402,7 @@ export function PutIPravila({ liga }: { liga: number }) {
             <li>Every league has three divisions, III to I. Your XP fills the bar; a full bar takes you straight to the next division.</li>
             <li>Bars get longer as you climb: {VELICINA_DIVIZIJE[0]} XP a division in Mouse, {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
             <li>At the top of division I the next league's boss waits: new PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} different exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75% for a rematch.</li>
-            <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do. At 0 in division III a 7-day shield holds before you drop a league.</li>
+            <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 in division III a 7-day shield holds before you drop a league.</li>
             <li>Seasons end on 1 January and 1 July. Everyone keeps half their league, rounded up: Dragon goes back to Eagle.</li>
             <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
             <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less.</li>

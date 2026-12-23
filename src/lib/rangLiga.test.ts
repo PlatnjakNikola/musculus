@@ -1,3 +1,5 @@
+import { VJEZBE } from '../data/vjezbe';
+import { daniKardija } from './rad';
 import { describe, expect, it } from 'vitest';
 import { bodoviZa, ligaNakonReseta, rangLige, sezonaZa, VELICINA_DIVIZIJE, type UlazRanga } from './rangLiga';
 
@@ -177,5 +179,24 @@ describe('the league ladder', () => {
   it('a bar at 0 has nothing left to lose', () => {
     const s = rangLige(ulaz([{ dan: '2026-12-21', xp: 70 }], '2026-12-25T10:00:00', { daniTreninga: [0, 1, 2, 3, 4, 5, 6] }));
     expect(s.kazne.map((k) => k.xp)).toEqual([50, 20, 0]);
+  });
+
+  it('cardio on the day of a missed workout costs nothing', () => {
+    // Monday trained, Wednesday cardio instead, Friday nothing.
+    const t = [{ dan: '2026-12-21', xp: 280 }];
+    const fiksno = { daniTreninga: [0, 2, 4], daniTjedno: 3, kardioDani: ['2026-12-23'] };
+    expect(rangLige(ulaz(t, '2026-12-26T10:00:00', fiksno)).kazne).toEqual([{ dan: '2026-12-25', xp: 50 }]);
+    // Any day, 3 a week: one workout and one cardio day, so one is missed; cardio on a day with a workout adds nothing.
+    expect(rangLige(ulaz(t, '2026-12-28T10:00:00', { daniTjedno: 3, kardioDani: ['2026-12-21', '2026-12-23'] })).kazne).toEqual([{ dan: '2026-12-27', xp: 50 }]);
+  });
+
+  it('which days have cardio: 15 minutes or more, in a finished recovery session', () => {
+    const vjezbe = new Map(VJEZBE.map((v) => [v.id, v]));
+    const o = (id: number, dan: string, zavrseno: string | undefined = 'da') => ({ id, datum: `${dan}T18:00:00`, zavrseno, vrsta: 'oporavak' as const });
+    const s = (treningId: number, vjezbaId: string, min: number) => ({ treningId, vjezbaId, sekunde: min * 60 });
+    expect(daniKardija(
+      [o(1, '2026-12-21'), o(2, '2026-12-22'), o(3, '2026-12-23'), { ...o(4, '2026-12-24'), zavrseno: undefined }, o(5, '2026-12-25')],
+      [s(1, 'walking', 20), s(2, 'incline_walk_treadmill', 14), s(3, 'cat_cow', 30), s(4, 'walking', 40), s(5, 'treadmill_running', 15)], vjezbe
+    )).toEqual(['2026-12-21', '2026-12-25']);
   });
 });

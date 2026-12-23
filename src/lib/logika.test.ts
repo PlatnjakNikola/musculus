@@ -25,21 +25,21 @@ describe('1RM and rank', () => {
     expect(procjena1RM(0, 5)).toBeNull();
   });
 
-  it('bench at 1.2x bodyweight is Athlete III', () => {
+  it('bench at 1.2x bodyweight is Athlete I', () => {
     const b = bodovi(1.2, PRAGOVI.m.bench);
     expect(b).toBeCloseTo(8.4);
-    expect(rangIzBodova(b).naziv).toBe('Athlete III');
+    expect(rangIzBodova(b).naziv).toBe('Athlete I');
   });
 
   it('thresholds are exactly where a rank starts', () => {
-    expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Elite I');
-    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Veteran I');
-    expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Beast I');
-    // Titan at 2 x bodyweight (Elite), Titan II 5 % above it, Titan III 10 %.
-    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Titan I');
+    expect(rangIzBodova(bodovi(1.25, PRAGOVI.m.bench)).naziv).toBe('Elite III');
+    expect(rangIzBodova(bodovi(1.5, PRAGOVI.m.bench)).naziv).toBe('Veteran III');
+    expect(rangIzBodova(bodovi(1.75, PRAGOVI.m.bench)).naziv).toBe('Beast III');
+    // Titan at 2 x bodyweight (Elite), Titan II 5 % above it, Titan I 10 %.
+    expect(rangIzBodova(bodovi(2.0, PRAGOVI.m.bench)).naziv).toBe('Titan III');
     expect(rangIzBodova(bodovi(2.0 * 1.05, PRAGOVI.m.bench)).naziv).toBe('Titan II');
-    expect(rangIzBodova(0).naziv).toBe('Beginner I');
-    expect(rangIzBodova(99).naziv).toBe('Titan III');
+    expect(rangIzBodova(0).naziv).toBe('Beginner III');
+    expect(rangIzBodova(99).naziv).toBe('Titan I');
   });
 
   it('vrijednostZaBodove is the inverse of bodovi', () => {
@@ -66,7 +66,7 @@ describe('rank by category', () => {
 
   it('warm-up sets and exercises without a standard do not count for rank', () => {
     const r = rangoviKategorija(serije, mapa, profil, 80);
-    expect(r.potisak?.info.naziv).toBe('Athlete III');
+    expect(r.potisak?.info.naziv).toBe('Athlete I');
     expect(r.trup?.info.rang).toBe('silver');
     expect(Object.keys(r).sort()).toEqual(['potisak', 'trup']);
   });
@@ -94,7 +94,7 @@ describe('rank by category', () => {
   it('what it takes gives the weight for the next step', () => {
     const r = rangoviKategorija(serije, mapa, profil, 80);
     const f = kolikoFali(r.potisak!, v('bench'), profil, 80);
-    expect(f?.cilj).toBe('Elite I');
+    expect(f?.cilj).toBe('Elite III');
     expect(f?.tekst).toContain('1RM 100 kg');
   });
 
@@ -110,8 +110,8 @@ describe('rank by category', () => {
 });
 
 describe('conditioning', () => {
-  it('5 km in 22:31 at age 25 is Elite I', () => {
-    expect(rangIzBodova(bodoviTesta('5km', 1351, 'm', 25)).naziv).toBe('Elite I');
+  it('5 km in 22:31 at age 25 is Elite III', () => {
+    expect(rangIzBodova(bodoviTesta('5km', 1351, 'm', 25)).naziv).toBe('Elite III');
   });
   it('slower is a lower rank, faster a higher one', () => {
     expect(bodoviTesta('5km', 1600, 'm', 25)).toBeLessThan(bodoviTesta('5km', 1351, 'm', 25));

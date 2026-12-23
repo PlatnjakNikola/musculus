@@ -481,6 +481,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Easy walk/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Something else/ })).toBeVisible();
+    await expect(page.getByText(/15 minutes of cardio today and the league takes no XP/)).toBeVisible();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].danOporavka).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (process.env.SNIMKE) await page.locator('section.kartica', { hasText: 'Recover today' }).screenshot({ path: `${process.env.SNIMKE}/dan-oporavka.png` });
     await page.reload();
@@ -798,7 +799,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.goto('/napredak');
   await page.getByRole('tab', { name: 'Muscles' }).click();
   // Rank per muscle first: 35 x 5 overhead press at 85 kg is Rookie for the front delts.
-  await expect(page.getByRole('img', { name: /Front delts: Rookie I,/ }).first()).toBeVisible();
+  await expect(page.getByRole('img', { name: /Front delts: Rookie III,/ }).first()).toBeVisible();
   await expect(page.getByRole('img', { name: /Biceps: no result yet/ }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Sets per muscle' }).click();
   // The sets map counts this week, from Monday; last week had nothing yet.

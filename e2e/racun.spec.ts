@@ -70,22 +70,22 @@ function novaLiga(): LaznaLiga {
     ja: {
       sezona: 1, ime: 'Nikola P.', vidljiv: true, mjesto: 3, od: 5,
       oko: [
-        { ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
+        { ime: 'Dora V.', rang: 'Beast III', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
         { ime: 'Ana K.', rang: 'Athlete II', liga: 2, divizija: 1, xp: 300, bodovi: 3000, mjesto: 2, ja: false },
-        { ime: 'Nikola P.', rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 3, ja: true },
+        { ime: 'Nikola P.', rang: 'Rookie III', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 3, ja: true },
         { ime: 'Ivan H.', rang: null, liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 4, ja: false },
-        { ime: 'Marko M.', rang: 'Beginner III', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 5, ja: false }
+        { ime: 'Marko M.', rang: 'Beginner I', liga: 0, divizija: 0, xp: 0, bodovi: 0, mjesto: 5, ja: false }
       ],
       vrh: [
-        { ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
+        { ime: 'Dora V.', rang: 'Beast III', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false },
         { ime: 'Ana K.', rang: 'Athlete II', liga: 2, divizija: 1, xp: 300, bodovi: 3000, mjesto: 2, ja: false }
       ],
-      legende: [{ ime: 'Dora V.', rang: 'Beast I', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false }]
+      legende: [{ ime: 'Dora V.', rang: 'Beast III', liga: 7, divizija: 2, xp: 4200, bodovi: 30000, mjesto: 1, ja: false }]
     },
-    dots: { lista: [{ ime: 'Ana K.', rang: 'Athlete II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Rookie I', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
+    dots: { lista: [{ ime: 'Ana K.', rang: 'Athlete II', dots: 402.5, mjesto: 1, ja: false }, { ime: 'Nikola P.', rang: 'Rookie III', dots: 301.2, mjesto: 2, ja: true }], mjesto: 2, od: 2 },
     male: new Map(),
     tude: new Map([['FRND2345', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
-      { clan: null, ime: 'Ivan H.', rang: 'Athlete I', liga: 1, divizija: 2, xp: 260, bodovi: 1860, dots: 350, ja: false, vlasnik: true }
+      { clan: null, ime: 'Ivan H.', rang: 'Athlete III', liga: 1, divizija: 2, xp: 260, bodovi: 1860, dots: 350, ja: false, vlasnik: true }
     ] }]])
   };
 }
@@ -141,7 +141,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   await rpc('moje_male_lige', (_, l) => [...l.male.values()].map((m) => ({ id: m.id, ime: m.ime, vlasnik: m.vlasnik, clanova: m.clanovi.length, mjesto: 1 })));
   await rpc('stvori_malu_ligu', (t, l) => {
     const m = { id: `44444444-4444-4444-8444-00000000000${l.male.size}`, ime: t.p_ime.trim(), kod: 'MINE2345', vlasnik: true, clanovi: [
-      { clan: null, ime: l.ja.ime, rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: true }
+      { clan: null, ime: l.ja.ime, rang: 'Rookie III', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: true }
     ] };
     l.male.set(m.id, m);
     return { id: m.id, kod: m.kod };
@@ -153,7 +153,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
   });
   await rpc('pridruzi_se', (t, l) => {
     const m = l.tude.get(String(t.p_kod).toUpperCase())!;
-    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Rookie I', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: false }] });
+    l.male.set(m.id, { ...m, clanovi: [...m.clanovi, { clan: null, ime: l.ja.ime, rang: 'Rookie III', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: false }] });
     return m.id;
   });
   await rpc('napusti_malu_ligu', (t, l) => { l.male.delete(t.p_id); });
@@ -369,7 +369,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
       await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
     }
     const detalji = page.getByRole('dialog', { name: 'Mouse III' });
-    await expect(detalji).toContainText('League 1 of 8 · division III of III · 3rd of 5');
+    await expect(detalji).toContainText('League 1 of 8 · division III · 3rd of 5');
     await expect(detalji).toContainText(/\d+ XP to Mouse II/);
     for (const t of ['XP this season', 'Workouts', 'Best this season', 'Missed workouts', 'Season end']) await expect(detalji).toContainText(t);
     await expect(detalji).toContainText('season 2 would start you in Mouse III');

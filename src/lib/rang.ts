@@ -17,7 +17,8 @@ export const RANG_NAZIVI: Record<Rang, string> = {
   mythic: 'Titan'
 };
 
-const STUPNJEVI = ['I', 'II', 'III'];
+/** The three steps of a rank and the three divisions of a league, from the lowest up: III, II, then I, the strongest. */
+export const STUPNJEVI = ['III', 'II', 'I'] as const;
 
 /** Bodyweight-relative standards; the rest (pull-ups, plank) are absolute counts. */
 export const RELATIVNI: Standard[] = ['bench', 'squat', 'deadlift', 'ohp', 'row'];
@@ -67,7 +68,7 @@ export const NAJVISE_BODOVA = RANGOVI.length * 3;
 
 /**
  * Continuous score from 0 to just under 21.
- * Every 3 points is one rank, every point one step (I, II, III).
+ * Every 3 points is one rank, every point one step (III, II, I).
  */
 export function bodovi(vrijednost: number, pragovi: number[]): number {
   if (!(vrijednost > 0)) return 0;
@@ -78,7 +79,7 @@ export function bodovi(vrijednost: number, pragovi: number[]): number {
     }
   }
   const vrh = pragovi[pragovi.length - 1];
-  // Titan II at +5 %, Titan III at +10 % above the Titan threshold.
+  // Titan II at +5 %, Titan I at +10 % above the Titan threshold.
   return 3 * pragovi.length + Math.min(2.999, (vrijednost - vrh) / (vrh * 0.05));
 }
 

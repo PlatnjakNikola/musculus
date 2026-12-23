@@ -15,6 +15,7 @@ import { mjestoUPlanu, vjezbaUTjednu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
 import { planZaMjesto, splitZaDane } from '../lib/plan';
+import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, PlanVjezba, Trening } from '../types';
@@ -506,6 +507,7 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
       <h2 style={{ fontSize: 26 }}>Recover today</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
         Muscles grow between workouts, not during them.{naziv ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong>{kada ? ` ${kada}` : ''}.</> : null}
+        {odabran && !gotov && <> {KARDIO_UMJESTO_TRENINGA} minutes of cardio today and the league takes no XP for the workout you skip.</>}
       </span>
       {gotov && (
         <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, color: 'var(--emerald)', fontWeight: 600, fontSize: 14 }}>

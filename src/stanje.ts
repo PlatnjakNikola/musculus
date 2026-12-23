@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { VJEZBE } from './data/vjezbe';
 import { db } from './db';
 import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, rekordiUTreningu, ukupniRang, type RangKategorije } from './lib/analiza';
+import { daniKardija } from './lib/rad';
 import { rangLige, type StanjeRanga, type UlazRanga } from './lib/rangLiga';
 import { imaRaspored } from './lib/raspored';
 import { bodoviTesta } from './lib/kondicija';
@@ -96,6 +97,7 @@ export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga
     daniTjedno: p.profil.daniTjedno,
     rasporedi: p.profil.rasporedi,
     pocetak: p.profil.kreirano,
+    kardioDani: daniKardija(p.treninzi, serije, p.vjezbe),
     // Also with rest weeks turned off: otherwise turning them off would punish the ones already taken.
     tjedniOdmora: odmorZa({ tjedanOdmora: true }, p.treninzi, sada).tjedniOdmora,
     sada

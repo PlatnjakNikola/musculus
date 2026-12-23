@@ -1,3 +1,4 @@
+import { STUPNJEVI } from './rang';
 import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
 
 /**
@@ -22,7 +23,7 @@ export const DANA_STITA = 7;
 export const NAKON_PORAZA = 0.75;
 export const ZADNJA_LIGA = VELICINA_DIVIZIJE.length - 1;
 /** Divisions in a league, written lowest first. */
-export const DIVIZIJE = ['III', 'II', 'I'] as const;
+export const DIVIZIJE = STUPNJEVI;
 /** How many of the top Dragons make Legends. */
 export const BROJ_LEGENDI = 10;
 
@@ -90,6 +91,8 @@ export interface UlazRanga {
   rasporedi?: { od: string; dani: number[] | null; tjedno: number }[];
   /** When this person started: nothing can be missed before it. */
   pocetak?: string;
+  /** Days with cardio instead of a workout (day keys): the workout missed that day costs nothing. */
+  kardioDani?: string[];
   /** Rest weeks (Monday keys): nothing is missed in them. */
   tjedniOdmora: string[];
   sada: Date;
@@ -202,10 +205,11 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
     const k = kljucDana(dan);
     return u.rasporedi.reduce((r, x) => (x.od <= k ? x : r), u.rasporedi[0]);
   };
+  const kardio = new Set(u.kardioDani);
   const kazneDana = (dan: Date): number => {
     if (odmori.has(kljucTjedna(dan))) return 0;
     const r = rasporedNa(dan);
-    if (r.dani) return r.dani.includes((dan.getDay() + 6) % 7) && !daniPravih.has(kljucDana(dan)) ? KAZNA : 0;
+    if (r.dani) return r.dani.includes((dan.getDay() + 6) % 7) && !daniPravih.has(kljucDana(dan)) && !kardio.has(kljucDana(dan)) ? KAZNA : 0;
     // Any day: on Sunday, the week's workouts under the goal (only weeks the season holds in full).
     if (dan.getDay() !== 0) return 0;
     const pon = pocetakTjedna(dan);
@@ -214,7 +218,10 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
     const uPon = rasporedNa(pon);
     if (uPon.dani) return 0;
     let n = 0;
-    for (let k = 0; k < 7; k++) n += daniPravih.get(kljucDana(dodajDane(pon, k))) ?? 0;
+    for (let k = 0; k < 7; k++) {
+      const kljuc = kljucDana(dodajDane(pon, k));
+      n += daniPravih.get(kljuc) ?? (kardio.has(kljuc) ? 1 : 0);
+    }
     return Math.max(0, Math.min(r.tjedno, uPon.tjedno) - n) * KAZNA;
   };
 

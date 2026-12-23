@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { STUPNJEVI } from '../lib/rang';
 
 /** A crest's metal: highlight, body, shadow, the glow around it and the dark of the recess. */
 export interface Metal { svijetla: string; srednja: string; tamna: string; sjaj: string; dubina: string }
@@ -110,8 +111,6 @@ const KOSTI = 'M0,0 L22,-50 L62,-70 M22,-50 L66,-34 M22,-50 L54,-4 M22,-50 L32,1
 const plamenD = (l: number, w: number) => `M${-w},0 C${-w * 1.3},${-l * 0.4} ${-w * 0.2},${-l * 0.55} ${w * 0.1},${-l} C${w * 0.5},${-l * 0.7} ${w * 1.4},${-l * 0.45} ${w},0 Z`;
 /** Where the flames rise from behind the top of the shield: tallest in the middle, leaning out. */
 const PLAMENOVI = [-64, -52, -40, -28, -16, -5, 5, 16, 28, 40, 52, 64].map((x, i) => ({ x, visina: (1 - (Math.abs(x) / 64) * 0.25) * (i % 2 ? 0.78 : 1), kasni: ((i * 0.37) % 1).toFixed(2) }));
-
-const STUPNJEVI = ['I', 'II', 'III'];
 
 /**
  * A crest, all vector. Behind it, by tier: rays of light, turning rings, flames, crystal shards, blades, laurels and

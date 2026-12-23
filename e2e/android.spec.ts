@@ -20,12 +20,18 @@ async function neMozeUStranu(page: Page, gdje: string) {
     sirina: document.documentElement.scrollWidth, prozor: window.innerWidth, pomak: window.scrollX + window.visualViewport!.offsetLeft + document.getElementById('root')!.scrollLeft
   }));
   expect(m, gdje).toEqual({ sirina: 384, prozor: 384, pomak: 0 });
+  // Nor anything inside it: only the rows of chips (.klizni) slide, on purpose and without a bar.
+  const klize = await page.evaluate(() => [...document.querySelectorAll('*')].filter((e) => {
+    const o = getComputedStyle(e).overflowX;
+    return (o === 'auto' || o === 'scroll') && e.scrollWidth > e.clientWidth && !e.closest('.klizni');
+  }).map((e) => `${e.tagName}.${e.className}`));
+  expect(klize, gdje).toEqual([]);
 }
 
 test('on Android nothing slides sideways, and the page itself never scrolls', async ({ page }) => {
   await prvaPitanja(page);
   await expect(page.locator('html')).toHaveClass(/android-app/);
-  for (const put of ['/', '/napredak', '/povijest', '/liga', '/profil', '/postavke']) {
+  for (const put of ['/', '/napredak', '/povijest', '/liga', '/profil', '/postavke', '/plan', '/programi', '/uvoz', '/vjezba/bench']) {
     await page.goto(put);
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
     await neMozeUStranu(page, put);
@@ -41,8 +47,24 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await expect(page).toHaveURL(/postavke/);
   await expect.poll(pomak).toEqual({ stranica: 0, app: 0 });
 
+  // Windows that open over a screen.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Other day' }).click();
+  await neMozeUStranu(page, 'the other days');
+  await page.getByRole('button', { name: 'Recovery day' }).click();
+  await neMozeUStranu(page, 'the recovery day');
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/android-oporavak.png` });
+  await page.getByRole('button', { name: /^Something else/ }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await neMozeUStranu(page, 'the exercise list');
+  await page.goto('/liga');
+  await page.getByRole('button', { name: 'How leagues work' }).click();
+  await expect(page.getByRole('dialog', { name: 'How leagues work' })).toBeVisible();
+  await neMozeUStranu(page, 'the league rules');
+
   // One bench set earns a rank and badges: each reveal stands in the middle.
   await page.goto('/');
+  await page.getByRole('button', { name: "Back to today's workout" }).click();
   await page.getByRole('button', { name: 'Other day' }).click();
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
@@ -80,6 +102,14 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   }
   expect(otkrivanja).toBeGreaterThan(1);
   await neMozeUStranu(page, 'the summary');
+
+  // The finished workout, and its exercise with a chart.
+  await page.goto(page.url().replace('/kraj/', '/povijest/'));
+  await expect(page.locator('main h1, main h2').first()).toBeVisible();
+  await neMozeUStranu(page, 'the finished workout');
+  await page.goto('/vjezba/bench');
+  await expect(page.locator('main h1, main h2').first()).toBeVisible();
+  await neMozeUStranu(page, 'an exercise with history');
 });
 
 /** Android's back gesture, the way Chrome tells the page: desktop Chrome sends the same signal for Escape. */
