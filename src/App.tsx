@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
-import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak } from './lib/racun';
+import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak, useRacun } from './lib/racun';
 import { bodoviZa } from './lib/rangLiga';
+import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
+import { podsjetnici } from './lib/podsjetnici';
 import { danasKljuc } from './lib/vrijeme';
 import { naVrh } from './lib/naVrh';
 import { PrijavaProzor } from './components/PrijavaGumb';
@@ -22,7 +24,7 @@ import { Trening } from './screens/Trening';
 import { Programi } from './screens/Programi';
 import { UrediPlan } from './screens/UrediPlan';
 import { VjezbaDetalj } from './screens/VjezbaDetalj';
-import { izracunajPregled, usePodaci } from './stanje';
+import { izracunajPregled, praviTreninzi, usePodaci } from './stanje';
 import type { Tema } from './types';
 
 // Bringing in a plan is rare, so its reader loads only when it opens.
@@ -104,6 +106,18 @@ export function App() {
       boss: r.boss && { potrebno: r.boss.potrebno, pr: r.boss.pr.length, treninga: r.boss.treninga }
     });
   }, [p, pregled]);
+  // Reminders to train, worked out again whenever something changes; the server gets them only when they differ.
+  const obavijesti = useObavijesti();
+  const racun = useRacun();
+  useEffect(() => { void osvjeziPretplatu(); }, []);
+  useEffect(() => {
+    if (!p || !pregled || !racun.email || !obavijesti.pretplata) return;
+    let bilo = false;
+    try { bilo = !!localStorage.getItem('musculus-podsjetnici'); } catch { /* nothing was sent */ }
+    if (!obavijesti.trening && !bilo) return;
+    const red = obavijesti.trening ? podsjetnici({ profil: p.profil, plan: p.plan, pravi: praviTreninzi(p), sljedeciDan: pregled.sljedeciDan, niz: pregled.niz }, obavijesti.sat, new Date()) : [];
+    void import('./lib/podsjetniciServer').then((m) => m.objaviPodsjetnike(red)).catch(() => undefined);
+  }, [p, pregled, racun.email, obavijesti]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
   // a day when the data is in; never on the very first launch and never when the app opens straight into a workout.
   const citatOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);

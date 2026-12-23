@@ -10,6 +10,7 @@ import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniPro
 import { useStanje } from '../kontekst';
 import { izveziCsv, uveziCsv, type RezultatUvoza } from '../lib/csv';
 import { br, lokalnoVrijeme, mn, OCJENA_NAZIV, parseBroj } from '../lib/format';
+import { ObavijestiPostavke } from '../components/ObavijestiPostavke';
 import { vrsteDatoteka } from '../lib/android';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, procitajKopiju, type Kopija } from '../lib/kopija';
@@ -270,6 +271,8 @@ export function Postavke() {
           <input type="checkbox" checked={prof.citatDana !== false} onChange={(e) => azurirajProfil({ citatDana: e.target.checked })} style={{ width: 22, height: 22 }} />
         </label>
       </section>
+
+      <ObavijestiPostavke />
 
       <section className="kartica" id="zagrijavanje">
         <h2 style={{ fontSize: 18 }}>Warm-up</h2>

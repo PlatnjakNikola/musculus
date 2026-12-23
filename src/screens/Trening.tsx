@@ -28,6 +28,7 @@ import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, 
 import { jeSlozena, opisRampe, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
+import { javiOvdje, najaviKrajOdmora, zapamtiOdmor } from '../lib/obavijesti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import { naVrh } from '../lib/naVrh';
 import { NAJVISE_KG, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
@@ -300,7 +301,21 @@ export function Trening() {
   const zvuk = p.profil.zvukOdmora !== false;
   useEffect(() => {
     if (odmorPreostalo === 0 && zvuk) zvukKrajaOdmora();
+    if (odmorPreostalo === 0) javiOvdje();
   }, [odmorPreostalo, zvuk]);
+  // Leaving the app with a rest running: the server says when it's over, once for each rest.
+  const najavljen = useRef<number | null>(null);
+  useEffect(() => {
+    zapamtiOdmor(odmorDo);
+    if (!odmorDo) return;
+    const odlazi = () => {
+      if (document.visibilityState !== 'hidden' || najavljen.current === odmorDo) return;
+      najavljen.current = odmorDo;
+      najaviKrajOdmora(odmorDo);
+    };
+    document.addEventListener('visibilitychange', odlazi);
+    return () => document.removeEventListener('visibilitychange', odlazi);
+  }, [odmorDo]);
 
   if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
@@ -464,11 +479,13 @@ export function Trening() {
     // The rewards that follow play a chime, and sound needs this tap to be allowed.
     pripremiZvuk();
     setSpremam(true);
+    zapamtiOdmor(null);
     await zavrsiTrening(t!.id!);
     navigate(`/kraj/${t!.id}`, { replace: true });
   }
 
   async function obrisi() {
+    zapamtiOdmor(null);
     await obrisiTrening(t!.id!);
     navigate('/', { replace: true });
   }

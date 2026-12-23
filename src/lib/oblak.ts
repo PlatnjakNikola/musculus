@@ -4,6 +4,8 @@ import { useSyncExternalStore } from 'react';
 import { sadrzajKopije, vratiKopiju } from '../akcije';
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
+import { procitajObavijesti, zapisiObavijesti } from './obavijesti';
+import { objaviPodsjetnike } from './podsjetniciServer';
 import { procitajRacun, zapisiRacun } from './racun';
 import { supabase } from './supabase';
 
@@ -333,6 +335,9 @@ export async function odjavi(): Promise<void> {
   await uz('odjava', async () => {
     const r = procitajRacun();
     if (r.promjena && !r.sukob && !r.prekinuto) await spremiSad();
+    // Reminders belong to the account: this phone gets none after signing out.
+    if (procitajObavijesti().trening) await objaviPodsjetnike([]).catch(() => undefined);
+    zapisiObavijesti({ trening: false });
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
     await supabase.auth.signOut({ scope: 'local' });

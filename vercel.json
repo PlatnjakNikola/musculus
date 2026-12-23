@@ -1,7 +1,11 @@
 {
+  "regions": ["fra1"],
+  "functions": {
+    "api/*.ts": { "maxDuration": 300 }
+  },
   "rewrites": [
     {
-      "source": "/((?!assets/|.*\\..*).*)",
+      "source": "/((?!api/|assets/|.*\\..*).*)",
       "destination": "/index.html"
     }
   ],

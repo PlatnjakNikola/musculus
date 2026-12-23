@@ -25,6 +25,7 @@ import { brojKave, IkonaKave, KavaDana, kljucDana } from '../components/KavaDana
 import { RangKratko } from '../components/RangLige';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
+import { PonudaObavijesti } from '../components/ObavijestiPostavke';
 import { mn, trajanje } from '../lib/format';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi } from '../stanje';
@@ -383,6 +384,8 @@ export function Danas() {
           {greskaDijeljenja && <span role="alert" className="sporedno">Sharing didn't work. Try again.</span>}
         </Sheet>
       )}
+
+      {!p.aktivni && pravi.length > 0 && <PonudaObavijesti />}
 
       {podsjetnikKopije && (
         <Link to="/postavke#racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

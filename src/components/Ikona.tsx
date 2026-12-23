@@ -8,6 +8,7 @@ const PUTEVI = {
   zatvori: 'M6 6l12 12M18 6 6 18',
   kvacica: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
+  zvono: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4',
   minus: 'M5 12h14',
   vise: 'M5 12h.01M12 12h.01M19 12h.01',
   strelica: 'M9 6l6 6-6 6',

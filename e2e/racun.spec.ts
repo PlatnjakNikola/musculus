@@ -499,3 +499,63 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
+
+test.describe('workout reminders', () => {
+  test.use({ serviceWorkers: 'allow' });
+
+  test('turned on with an account, they follow the plan and end with signing out', async ({ context, page }) => {
+    const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+    await lazniOblak(context, oblak, 'radi');
+    const redovi: { p_pretplata: Red; p_red: { k: string; n: string; t: string }[] }[] = [];
+    let postavljeno = false;
+    await context.route(`${SUPABASE}/rest/v1/rpc/postavi_podsjetnike`, (r) => {
+      if (!postavljeno) return r.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function', details: null, hint: null } });
+      redovi.push(r.request().postDataJSON());
+      return r.fulfill({ status: 204, body: '' });
+    });
+    await context.grantPermissions(['notifications']);
+    const telefon = { endpoint: 'https://fcm.googleapis.com/fcm/send/test', keys: { p256dh: 'p', auth: 'a' } };
+    await context.addInitScript((t) => {
+      PushManager.prototype.getSubscription = async () => null;
+      PushManager.prototype.subscribe = async () => ({ toJSON: () => t }) as unknown as PushSubscription;
+    }, telefon);
+    await prvaPitanja(page);
+    // Trains every day, so there are reminders at whatever hour this runs.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+      const t = db.transaction('profil', 'readwrite');
+      const z = t.objectStore('profil').get('ja');
+      z.onsuccess = () => t.objectStore('profil').put({ ...z.result, daniTreninga: [0, 1, 2, 3, 4, 5, 6] });
+      await new Promise((r) => { t.oncomplete = r; });
+      db.close();
+    });
+    await page.goto('/postavke');
+    await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+
+    const kartica = page.locator('#obavijesti');
+    const prekidac = kartica.getByRole('checkbox', { name: /Workout reminder/ });
+    // The database part isn't there yet: the switch stays off and says why.
+    await prekidac.click();
+    await expect(kartica.getByText('Workout reminders aren\'t set up on the server yet.')).toBeVisible();
+    await expect(prekidac).not.toBeChecked();
+    postavljeno = true;
+    await prekidac.click();
+    await expect(prekidac).toBeChecked();
+    await expect.poll(() => redovi.length).toBeGreaterThan(0);
+    expect(redovi[0].p_pretplata).toEqual(telefon);
+    expect(redovi[0].p_red.length).toBeGreaterThan(5);
+    expect(redovi[0].p_red[0].n).toMatch(/ today$/);
+    // Only a time, the name of the training day and a line about the streak ever leave the phone.
+    for (const x of redovi.flatMap((y) => y.p_red)) expect(Object.keys(x).sort()).toEqual(['k', 'n', 't']);
+
+    const prije = redovi.length;
+    await racun(page).getByRole('button', { name: 'Sign out' }).click();
+    await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    await expect.poll(() => redovi.length).toBeGreaterThan(prije);
+    expect(redovi.at(-1)!.p_red).toEqual([]);
+    await expect(prekidac).toBeDisabled();
+    expect(oblak.nepoznato ?? []).toEqual([]);
+  });
+});

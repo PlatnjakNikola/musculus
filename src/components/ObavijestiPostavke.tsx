@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { useStanje } from '../kontekst';
+import { dopusti, podrska, posaljiProbnu, useObavijesti, zapisiObavijesti } from '../lib/obavijesti';
+import { podsjetnici } from '../lib/podsjetnici';
+import { useRacun } from '../lib/racun';
+import { praviTreninzi } from '../stanje';
+import { Ikona } from './Ikona';
+
+const ODBIJENO = 'Notifications for Musculus are blocked. Turn them on in your phone\'s settings, then come back.';
+const NIJE_USPJELO = 'That didn\'t work. Check your connection and try again.';
+
+/** Settings: what this phone may be told about, and a test to see that it really comes. */
+export function ObavijestiPostavke() {
+  const { p, pr } = useStanje();
+  const o = useObavijesti();
+  const racun = useRacun();
+  const [poruka, setPoruka] = useState<string | null>(null);
+  const [radi, setRadi] = useState(false);
+  const moze = podrska();
+  const prijavljen = !!racun.email && !racun.prekinuto;
+
+  async function promijeni(vrsta: 'odmor' | 'trening', da: boolean) {
+    setPoruka(null);
+    if (!da) { zapisiObavijesti({ [vrsta]: false }); return; }
+    setRadi(true);
+    const ishod = await dopusti();
+    if (ishod === 'da' && vrsta === 'trening') {
+      // Checked at once, so the switch never says on while nothing would come.
+      const s = await (await import('../lib/podsjetniciServer')).objaviPodsjetnike(podsjetnici({ profil: p.profil, plan: p.plan, pravi: praviTreninzi(p), sljedeciDan: pr.sljedeciDan, niz: pr.niz }, o.sat, new Date()));
+      if (s === 'da') zapisiObavijesti({ trening: true });
+      else setPoruka(s === 'nije-postavljeno' ? 'Workout reminders aren\'t set up on the server yet.' : NIJE_USPJELO);
+    } else if (ishod === 'da') zapisiObavijesti({ odmor: true });
+    else setPoruka(ishod === 'odbijeno' ? ODBIJENO : NIJE_USPJELO);
+    setRadi(false);
+  }
+
+  async function proba() {
+    setRadi(true);
+    setPoruka(await posaljiProbnu() ? 'Lock your phone now: it comes in about 5 seconds.' : 'The test couldn\'t be sent. Check your connection and try again.');
+    setRadi(false);
+  }
+
+  return (
+    <section className="kartica" id="obavijesti">
+      <h3>Notifications</h3>
+      {moze === 'dodaj' ? (
+        <p className="sporedno" style={{ fontSize: 14 }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
+      ) : moze === 'ne' ? (
+        <p className="sporedno" style={{ fontSize: 14 }}>This browser doesn't support notifications.</p>
+      ) : (
+        <>
+          <label className="red razmak" style={{ minHeight: 48, gap: 12 }}>
+            <span className="stup" style={{ gap: 0 }}><span>End of a rest</span><span className="sporedno mali">When your phone is locked or you're in another app</span></span>
+            <input type="checkbox" checked={o.odmor} disabled={radi} onChange={(e) => void promijeni('odmor', e.target.checked)} style={{ width: 22, height: 22 }} />
+          </label>
+          <label className="red razmak" style={{ minHeight: 48, gap: 12 }}>
+            <span className="stup" style={{ gap: 0 }}><span>Workout reminder</span><span className="sporedno mali">{prijavljen ? 'On your training days, or after a longer break if you train on any day' : 'Needs an account: sign in below under Account'}</span></span>
+            <input type="checkbox" checked={o.trening && prijavljen} disabled={radi || !prijavljen} onChange={(e) => void promijeni('trening', e.target.checked)} style={{ width: 22, height: 22 }} />
+          </label>
+          {o.trening && prijavljen && (
+            <label className="polje"><span>Remind me at</span>
+              <input type="time" value={o.sat} onChange={(e) => { if (e.target.value) zapisiObavijesti({ sat: e.target.value }); }} />
+            </label>
+          )}
+          {(o.odmor || o.trening) && o.pretplata && <button type="button" className="gumb" disabled={radi} onClick={() => void proba()}>Send a test</button>}
+          {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+/** On Today, once there has been a workout: offers the rest notification, until it's taken or turned down. */
+export function PonudaObavijesti() {
+  const o = useObavijesti();
+  const [poruka, setPoruka] = useState<string | null>(null);
+  const nudi = podrska() === 'moze' && Notification.permission === 'default' && !o.odmor && !o.odbijeno;
+  if (!nudi && !poruka) return null;
+  return (
+    <section className="kartica uska" style={{ gap: 10 }}>
+      <span className="red" style={{ gap: 12 }}>
+        <span className="opcija-ikona"><Ikona ime="zvono" velicina={18} /></span>
+        <span className="stup" style={{ gap: 2, flex: 1 }}>
+          <strong>Know when your rest is over</strong>
+          <span className="sporedno mali">{poruka ?? 'A notification when the timer ends, even with your phone locked.'}</span>
+        </span>
+      </span>
+      {!poruka && (
+        <span className="red" style={{ gap: 8 }}>
+          <button type="button" className="gumb mekan mali" style={{ flex: 1 }} onClick={async () => {
+            const ishod = await dopusti();
+            if (ishod === 'da') zapisiObavijesti({ odmor: true });
+            else { setPoruka(ishod === 'odbijeno' ? 'All right, no notifications. You can turn them on later in Settings.' : NIJE_USPJELO); zapisiObavijesti({ odbijeno: true }); }
+          }}>Turn on</button>
+          <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={() => zapisiObavijesti({ odbijeno: true })}>Not now</button>
+        </span>
+      )}
+    </section>
+  );
+}

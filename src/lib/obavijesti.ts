@@ -1,0 +1,127 @@
+import { useSyncExternalStore } from 'react';
+
+/**
+ * Notifications on this phone: the end of a rest while the app is closed or the phone locked, and a reminder to train.
+ * Both are off until turned on here, and the choice belongs to the phone, not the profile: another phone asks again.
+ */
+export interface Obavijesti {
+  odmor: boolean;
+  trening: boolean;
+  /** When the reminder comes, "17:00". */
+  sat: string;
+  /** This phone's push address, as the servers need it. */
+  pretplata: PushSubscriptionJSON | null;
+  /** The offer on Today was turned down. */
+  odbijeno?: boolean;
+}
+
+const KLJUC = 'musculus-obavijesti';
+const DOGADAJ = 'musculus-obavijesti';
+const PRAZNO: Obavijesti = { odmor: false, trening: false, sat: '17:00', pretplata: null };
+let zapamceno: { tekst: string | null; stanje: Obavijesti } | null = null;
+
+export function procitajObavijesti(): Obavijesti {
+  let tekst: string | null = null;
+  try { tekst = localStorage.getItem(KLJUC); } catch { /* storage blocked: off */ }
+  if (zapamceno && zapamceno.tekst === tekst) return zapamceno.stanje;
+  let stanje = PRAZNO;
+  try { if (tekst) stanje = { ...PRAZNO, ...JSON.parse(tekst) }; } catch { stanje = PRAZNO; }
+  zapamceno = { tekst, stanje };
+  return stanje;
+}
+
+export function zapisiObavijesti(x: Partial<Obavijesti>): void {
+  try { localStorage.setItem(KLJUC, JSON.stringify({ ...procitajObavijesti(), ...x })); } catch { /* stays as it was */ }
+  window.dispatchEvent(new Event(DOGADAJ));
+}
+
+const slusaj = (f: () => void) => {
+  window.addEventListener(DOGADAJ, f);
+  window.addEventListener('storage', f);
+  return () => { window.removeEventListener(DOGADAJ, f); window.removeEventListener('storage', f); };
+};
+export const useObavijesti = () => useSyncExternalStore(slusaj, procitajObavijesti, procitajObavijesti);
+
+/** 'dodaj': an iPhone gives web apps notifications only once they are on the Home Screen. */
+export function podrska(): 'moze' | 'dodaj' | 'ne' {
+  if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) return 'moze';
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return iphone && !window.matchMedia('(display-mode: standalone)').matches ? 'dodaj' : 'ne';
+}
+
+const JAVNI_KLJUC: string = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '';
+const uBajtove = (t: string) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+
+async function pretplati(): Promise<PushSubscriptionJSON> {
+  // Without a service worker (a private window) this would wait forever.
+  const reg = await Promise.race([navigator.serviceWorker.ready, new Promise<never>((_, ne) => setTimeout(() => ne(new Error('no service worker')), 10_000))]);
+  const kljuc = uBajtove(JAVNI_KLJUC);
+  let s = await reg.pushManager.getSubscription();
+  const stari = s?.options.applicationServerKey ? new Uint8Array(s.options.applicationServerKey) : null;
+  // Made with another key: the server can't use it any more.
+  if (s && (!stari || stari.some((b, i) => b !== kljuc[i]))) { await s.unsubscribe(); s = null; }
+  s ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: kljuc });
+  return s.toJSON();
+}
+
+/** Asks for permission (has to come straight from a tap) and connects this phone. */
+export async function dopusti(): Promise<'da' | 'odbijeno' | 'greska'> {
+  try {
+    if ((await Notification.requestPermission()) !== 'granted') return 'odbijeno';
+    zapisiObavijesti({ pretplata: await pretplati() });
+    return 'da';
+  } catch {
+    return 'greska';
+  }
+}
+
+/** On every start: the phone's maker may change the address, and permission can be taken back in the phone's settings. */
+export async function osvjeziPretplatu(): Promise<void> {
+  const o = procitajObavijesti();
+  if (!(o.odmor || o.trening) || podrska() !== 'moze') return;
+  if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, pretplata: null }); return; }
+  try {
+    const nova = await pretplati();
+    if (JSON.stringify(nova) !== JSON.stringify(o.pretplata)) zapisiObavijesti({ pretplata: nova });
+  } catch {
+    // Offline or a private window: the old address is still the best there is.
+  }
+}
+
+// ---- The end of a rest ----------------------------------------------------------------------------------------------
+
+/** The server waits at most this long (api/odmor.ts). */
+const NAJDULJE_S = 285;
+/** Asked once and it isn't set up, or there is no network: this phone tries on its own instead. */
+let bezServera = false;
+
+/** Keeps when the running rest ends where the service worker can read it, so a skipped rest's message stays quiet. */
+export function zapamtiOdmor(kraj: number | null): void {
+  if (!('caches' in window) || !procitajObavijesti().odmor) return;
+  void caches.open('musculus-odmor').then((c) => c.put('/__odmor', new Response(String(kraj ?? 0)))).catch(() => undefined);
+}
+
+function trazi(tijelo: object): Promise<boolean> {
+  // keepalive: the request has to survive the app going away a moment later.
+  return fetch('/api/odmor', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo) }).then((r) => r.ok, () => false);
+}
+
+/** The app is being left with a rest running: the server is asked to say when it's over. */
+export function najaviKrajOdmora(kraj: number, sada = Date.now()): void {
+  const o = procitajObavijesti();
+  const za = Math.round((kraj - sada) / 1000);
+  if (!o.odmor || !o.pretplata || za < 3 || za > NAJDULJE_S) return;
+  void trazi({ pretplata: o.pretplata, za, kraj }).then((ok) => { bezServera = !ok; });
+}
+
+/** The rest ran out while the app is in the background and still awake (Android), and no server will say so. */
+export function javiOvdje(): void {
+  if (!bezServera || document.visibilityState !== 'hidden' || !procitajObavijesti().odmor || Notification.permission !== 'granted') return;
+  void navigator.serviceWorker.ready.then((r) => r.showNotification('Rest is over', { body: 'Time for your next set.', tag: 'odmor', icon: '/icon-192.png', badge: '/badge-96.png', data: { put: '/trening' } })).catch(() => undefined);
+}
+
+/** A test five seconds from now, long enough to lock the phone. */
+export async function posaljiProbnu(): Promise<boolean> {
+  const { pretplata } = procitajObavijesti();
+  return !!pretplata && trazi({ pretplata, za: 5, proba: true });
+}
