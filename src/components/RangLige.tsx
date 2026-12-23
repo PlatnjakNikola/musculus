@@ -402,7 +402,7 @@ export function PutIPravila({ liga }: { liga: number }) {
         <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(false)}>
           <div className="rang-ili-liga">
             <div><strong>Rank</strong><span>How strong you are: your best sets for your bodyweight.</span></div>
-            <div><strong>League</strong><span>How much you train: points for every hard set, whatever the weight.</span></div>
+            <div><strong>League</strong><span>How much you train: points for every hard set you do.</span></div>
           </div>
           <ul className="pravila-popis">
             <li>Every league has three divisions, shown as three lights. Your XP fills the bar; a full bar lights the next one.</li>

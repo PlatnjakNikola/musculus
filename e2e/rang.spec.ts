@@ -72,6 +72,10 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await slika('cilj-pali');
     // The workout still fits one screen with it.
     expect(await page.evaluate(() => { const r = document.getElementById('root')!; return Math.max(r.scrollHeight - r.clientHeight, document.documentElement.scrollHeight - innerHeight); })).toBeLessThanOrEqual(1);
+    // The tick on Android's keyboard doesn't get around the rating.
+    await page.getByLabel('Reps', { exact: true }).press('Enter');
+    await expect(page.getByLabel('Reps', { exact: true })).not.toBeFocused();
+    await expect(cip).toContainText('This set = ');
     await page.locator('.napor-kutija .cip').nth(1).click();
     await page.getByRole('button', { name: /^Finish set/ }).click();
     const jesi = page.getByRole('dialog').locator('.gumb').first();

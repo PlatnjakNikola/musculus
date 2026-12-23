@@ -853,7 +853,13 @@ export function Trening() {
             )}
             {v.tip !== 'vrijeme' && (
               <label className="unos"><span>Reps</span>
-                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={sivo.rep || '0'} onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => { if (e.key === 'Enter') { if (naZagrijavanju) void odradiZagrijavanje(zagRedovi[0], true); else spremi(); } }} />
+                <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={unos.rep} placeholder={sivo.rep || '0'} onChange={(e) => setUnos({ ...unos, rep: e.target.value.replace(/\D/g, '').slice(0, 3) })} onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return;
+                  if (naZagrijavanju) void odradiZagrijavanje(zagRedovi[0], true);
+                  // Android's keyboard has a tick, iPhone's doesn't: without the rating it only makes room for the question.
+                  else if (faliSamoNapor) e.currentTarget.blur();
+                  else void spremi();
+                }} />
               </label>
             )}
             {v.tip === 'vrijeme' && (

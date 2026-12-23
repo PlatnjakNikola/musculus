@@ -147,7 +147,8 @@ if (radi) {
     sh('input keyevent 66'); await cekaj(700);
     if (tipkovnica()) await natrag();
     await slika('nakon-upisa');
-    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
+    // The keyboard's tick without the rating saves nothing.
+    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), spremljeno: await p.locator('.kvacica').count(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
   });
   await korak('prozor i natrag', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
@@ -160,10 +161,13 @@ if (radi) {
   await korak('spremi seriju i odmor', async () => {
     if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
     if (!(await p.getByLabel('Reps', { exact: true }).inputValue())) await p.getByLabel('Reps', { exact: true }).fill('8');
-    await p.locator('.napor-kutija .cip').nth(1).click();
+    // With a finger, as the keyboard may still be up.
+    await prstom(p.locator('.napor-kutija .cip').nth(1));
+    const odabrano = await p.locator('.napor-kutija .cip').nth(1).getAttribute('aria-pressed');
+    await p.evaluate(() => document.activeElement?.blur()); await cekaj(700);
     await prstom(gumb(/^Finish set/)); await cekaj(1200);
     await slika('odmor');
-    return p.evaluate(() => document.querySelectorAll('.kvacica').length);
+    return { odabrano, spremljeno: await p.locator('.kvacica').count() };
   });
   await korak('prozor poslije tipkanja nema okvir', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
