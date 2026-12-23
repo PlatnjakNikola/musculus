@@ -11,6 +11,22 @@ import { Ikona } from './Ikona';
 const ODBIJENO = 'Notifications for Musculus are blocked. Turn them on in your phone\'s settings, then come back.';
 const NIJE_USPJELO = 'That didn\'t work. Check your connection and try again.';
 
+/** Turns messages about friends on or off on this phone; returns what to tell the person, null when it simply worked. */
+export async function prijateljiObavijesti(da: boolean): Promise<string | null> {
+  const server = await import('../lib/podsjetniciServer');
+  if (!da) {
+    zapisiObavijesti({ prijatelji: false });
+    await server.javiPrijatelje(false).catch(() => undefined);
+    return null;
+  }
+  const ishod = await dopusti();
+  if (ishod !== 'da') return ishod === 'odbijeno' ? ODBIJENO : NIJE_USPJELO;
+  const s = await server.javiPrijatelje(true);
+  if (s !== 'da') return s === 'nije-postavljeno' ? 'Messages about friends aren\'t set up on the server yet.' : NIJE_USPJELO;
+  zapisiObavijesti({ prijatelji: true });
+  return null;
+}
+
 /** Settings: what this phone may be told about, and a test to see that it really comes. */
 export function ObavijestiPostavke() {
   const { p, pr } = useStanje();
@@ -21,8 +37,14 @@ export function ObavijestiPostavke() {
   const moze = podrska();
   const prijavljen = !!racun.email && !racun.prekinuto;
 
-  async function promijeni(vrsta: 'odmor' | 'trening', da: boolean) {
+  async function promijeni(vrsta: 'odmor' | 'trening' | 'prijatelji', da: boolean) {
     setPoruka(null);
+    if (vrsta === 'prijatelji') {
+      setRadi(true);
+      setPoruka(await prijateljiObavijesti(da));
+      setRadi(false);
+      return;
+    }
     if (!da) { zapisiObavijesti({ [vrsta]: false }); return; }
     setRadi(true);
     const ishod = await dopusti();
@@ -63,7 +85,9 @@ export function ObavijestiPostavke() {
               <input type="time" value={o.sat} onChange={(e) => { if (e.target.value) zapisiObavijesti({ sat: e.target.value }); }} />
             </label>
           )}
-          {(o.odmor || o.trening) && o.pretplata && <button type="button" className="gumb" disabled={radi} onClick={() => void proba()}>Send a test</button>}
+          <Prekidac naziv="Friends" opis={prijavljen ? 'Duel results, friends moving up and 👊 for you' : 'Needs an account too'}
+            vrijednost={o.prijatelji && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('prijatelji', da)} />
+          {(o.odmor || o.trening || o.prijatelji) && o.pretplata && <button type="button" className="gumb" disabled={radi} onClick={() => void proba()}>Send a test</button>}
           {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
         </>
       )}

@@ -4,12 +4,13 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { DotsObjasnjenje, MojDots } from '../components/LigaDijelovi';
 import { Avatar, GrbLige, Mjesto, Podij, RedLige, redni, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
+import { PrijateljiKartice, PrijateljiPostavke } from '../components/PrijateljiKartice';
 import { Poredak, PutIPravila, RangHero } from '../components/RangLige';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import {
-  dotsLjestvica, malaLiga, mojeMaleLige, objaviRang, podijeliPozivnicu, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, rangLigeServer, stvoriMaluLigu,
-  type DotsLjestvica, type MalaLiga, type MalaLigaKratko, type Pozivnica, type RangServer
+  dotsLjestvica, malaLiga, mojeMaleLige, objaviRang, podijeliPozivnicu, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, rangLigeServer, stvoriMaluLigu, ucitajPrijatelje,
+  type DotsLjestvica, type MalaLiga, type MalaLigaKratko, type Pozivnica, type Prijatelji as PrijateljiServer, type RangServer
 } from '../lib/liga';
 import { spremiSad } from '../lib/oblak';
 import { usePozivnica, zaboraviPozivnicu } from '../lib/pozivnica';
@@ -47,10 +48,12 @@ const Greska = ({ tekst, onPonovo }: { tekst: string; onPonovo: () => void }) =>
 );
 
 export default function LigaRacun() {
-  const [kartica, setKartica] = useState<'tjedna' | 'prijatelji' | 'dots'>('tjedna');
+  const { hash } = useLocation();
+  // A message about friends opens here (#prijatelji).
+  const [kartica, setKartica] = useState<'tjedna' | 'prijatelji' | 'dots'>(hash === '#prijatelji' ? 'prijatelji' : 'tjedna');
   const liga = useUcitaj(svjeziRang);
   // Settings links here with #ime to open the name sheet straight away.
-  const [uredi, setUredi] = useState(useLocation().hash === '#ime');
+  const [uredi, setUredi] = useState(hash === '#ime');
   const navigate = useNavigate();
   const racun = useRacun();
   const l = liga.podaci;
@@ -75,7 +78,7 @@ export default function LigaRacun() {
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength</button>
       </div>
       {kartica === 'tjedna' && <Globalno s={l} greska={liga.greska} onPonovo={liga.osvjezi} onPrikazi={() => setUredi(true)} />}
-      {kartica === 'prijatelji' && <Prijatelji />}
+      {kartica === 'prijatelji' && <Prijatelji spremno={!liga.ucitava} />}
       {kartica === 'dots' && <Snaga />}
       {uredi && l && <UrediIme liga={l} onGotovo={(promijenjeno) => {
         setUredi(false);
@@ -212,7 +215,7 @@ function PozivnicaKartica() {
       <span className="oznaka plava">You're invited</span>
       <h2 style={{ fontSize: 20 }}>Join {pz.ime}?</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
-        {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP and strength, never weights or bodyweight.
+        {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP, strength and how much of the week is done, never weights or bodyweight.
       </span>
       <div className="red" style={{ gap: 8 }}>
         <button type="button" className="gumb glavni" style={{ flex: 3 }} disabled={radi} onClick={() => void pridruzi()}>{radi ? 'Joining…' : 'Join'}</button>
@@ -233,8 +236,11 @@ async function prijateljskeLige(): Promise<PrijateljskaLiga[]> {
   return lige.map((l, i) => ({ ...l, detalji: detalji[i] }));
 }
 
-function Prijatelji() {
+/** `spremno`: this phone's latest workouts have gone up, so the duel shows them. */
+function Prijatelji({ spremno }: { spremno: boolean }) {
   const lige = useUcitaj<PrijateljskaLiga[]>(prijateljskeLige);
+  // Without it (offline, or the server doesn't have friends yet) the leagues still show.
+  const druzenje = useUcitaj<PrijateljiServer | null>(async () => (spremno ? ucitajPrijatelje().catch(() => null) : null), [spremno]);
   const [nova, setNova] = useState(false);
   if (lige.greska && !lige.podaci) return <Greska tekst={lige.greska} onPonovo={lige.osvjezi} />;
   if (!lige.podaci) return <KosturLige />;
@@ -244,10 +250,11 @@ function Prijatelji() {
         <section className="liga-hero" style={{ '--liga': 'var(--primary)' } as CSSProperties}>
           <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
           <h2 style={{ fontSize: 22 }}>Train with your friends</h2>
-          <span className="sporedno" style={{ fontSize: 14 }}>Make a league, send the link, and see each other climb: everyone's league and division this season, side by side.</span>
+          <span className="sporedno" style={{ fontSize: 14 }}>Make a league and send the link. Every week you get a duel with one of them, and you see each other climb.</span>
         </section>
       ) : (
         <>
+          {druzenje.podaci ? <PrijateljiKartice p={druzenje.podaci} /> : druzenje.ucitava && <KosturLige />}
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
             {lige.podaci.map((m) => <KarticaMaleLige key={m.id} m={m} />)}
           </ul>
@@ -255,6 +262,7 @@ function Prijatelji() {
       )}
       <button type="button" className={`gumb ${lige.podaci.length === 0 ? 'glavni' : ''}`} onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Create a league</button>
       <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it and you can join from here.</span>
+      {lige.podaci.length > 0 && druzenje.podaci && <PrijateljiPostavke p={druzenje.podaci} onPromjena={druzenje.osvjezi} />}
       {nova && <NovaLiga onZatvori={() => setNova(false)} />}
     </>
   );
@@ -293,7 +301,7 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
                 <span className="mini-mjesto">{mjesto}</span>
                 <Avatar ime={c.ime} velicina={30} ja={c.ja} />
                 <span className="stup mini-ime">
-                  <strong>{c.ime}{c.ja ? <span className="sporedno"> · you</span> : null}</strong>
+                  <strong>{c.ime}{c.ja && <span className="sr"> (you)</span>}</strong>
                   {c.rang && <span className="sporedno mali">{c.rang}</span>}
                 </span>
                 <span className="mini-xp red" style={{ gap: 4 }}><GrbLige liga={c.liga} velicina={18} /><Mjesto liga={c.liga} divizija={c.divizija} velicina={6} /></span>

@@ -142,7 +142,7 @@ begin
     return;
   end if;
   naslov := tko || case p_vrsta when 'liga' then ' moved up to ' || liga.naziv_lige(p_sto::integer)
-                                when 'rang' then ' is ' || p_sto || ' now'
+                                when 'rang' then ' reached ' || p_sto
                                 else ' finished the week' end;
   perform podsjetnici.javi(f.user_id, naslov, case when p_vrsta = 'tjedan' then p_sto || ' of ' || p_sto || ' workouts. ' else '' end || 'Send a 👊')
   from liga.prijatelji_od(uid) f;

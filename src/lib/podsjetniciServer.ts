@@ -14,3 +14,19 @@ export async function objaviPodsjetnike(red: Podsjetnik[], pretplata = procitajO
   try { localStorage.setItem(KLJUC, potpis); } catch { /* sent again next time */ }
   return 'da';
 }
+
+const KLJUC_PRIJATELJA = 'musculus-javi-prijatelje';
+
+/**
+ * This phone wants to hear about friends, or no longer (0007_prijatelji.sql). Sent when that or the address changes, and
+ * once a month: the server forgets phones it hasn't heard from in two.
+ */
+export async function javiPrijatelje(da: boolean, pretplata = procitajObavijesti().pretplata): Promise<'da' | 'nije-postavljeno' | 'greska'> {
+  if (!pretplata) return 'da';
+  const potpis = JSON.stringify([pretplata.endpoint, da, new Date().toISOString().slice(0, 7)]);
+  try { if (localStorage.getItem(KLJUC_PRIJATELJA) === potpis) return 'da'; } catch { /* send it again, harmless */ }
+  const { error } = await supabase.rpc('javi_prijatelje', { p_pretplata: pretplata, p_da: da });
+  if (error) return error.code === 'PGRST202' ? 'nije-postavljeno' : 'greska';
+  try { localStorage.setItem(KLJUC_PRIJATELJA, potpis); } catch { /* sent again next time */ }
+  return 'da';
+}

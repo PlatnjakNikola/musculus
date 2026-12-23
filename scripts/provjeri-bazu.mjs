@@ -25,6 +25,9 @@ await provjeri('Google prijava je uključena', { put: '/auth/v1/settings' }, (s,
 await provjeri('Tablica kopije postoji, a nepoznati je ne može čitati', { put: '/rest/v1/kopije?select=user_id&limit=1' }, zabranjeno);
 await provjeri('spremi_kopiju postoji, a nepoznati je ne može pozvati', { put: '/rest/v1/rpc/spremi_kopiju', metoda: 'POST', tijelo: { p_podaci: {}, p_sazetak: {}, p_osnova: 0, p_uredaj: 'test' } }, zabranjeno);
 await provjeri('obrisi_racun postoji, a nepoznati je ne može pozvati', { put: '/rest/v1/rpc/obrisi_racun', metoda: 'POST', tijelo: {} }, zabranjeno);
+for (const ime of ['prijatelji', 'postavi_dijeljenje']) {
+  await provjeri(`${ime} postoji (0007), a nepoznati je ne može pozvati`, { put: `/rest/v1/rpc/${ime}`, metoda: 'POST', tijelo: ime === 'prijatelji' ? {} : { p_da: false } }, zabranjeno);
+}
 await provjeri('Kontrola: funkcija koje nema javlja "ne postoji", ne "zabranjeno"', { put: '/rest/v1/rpc/nema_me', metoda: 'POST', tijelo: {} }, (s, j) => s === 404 && j?.code === 'PGRST202');
 
 if (pao) process.exit(1);

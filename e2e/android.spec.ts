@@ -148,12 +148,16 @@ test('back closes what is open, and goes one question back instead of closing th
   await page.locator('.popis-red').first().click();
   await page.getByRole('button', { name: 'Remove from plan' }).click();
   const redova = await page.locator('main .popis li').count();
-  page.once('dialog', (d) => d.dismiss());
   await natrag(page);
+  const pitanje = page.getByRole('dialog', { name: 'Leave without saving?' });
+  await expect(pitanje).toBeVisible();
+  // Back again closes the question, which means staying.
+  await natrag(page);
+  await expect(pitanje).toHaveCount(0);
   await expect(page).toHaveURL(/\/plan/);
   expect(await page.locator('main .popis li').count()).toBe(redova);
-  page.once('dialog', (d) => d.accept());
   await natrag(page);
+  await pitanje.getByRole('button', { name: 'Leave' }).click();
   await expect(page).toHaveURL(/\/postavke/);
 });
 

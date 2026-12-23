@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
-import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak, useRacun } from './lib/racun';
+import { postaviJavno, postaviLjestvicu, postaviTjedne, trebaOblak, ucitajOblak, useRacun } from './lib/racun';
+import { tjedniPlana } from './lib/dvoboj';
 import { bodoviZa } from './lib/rangLiga';
 import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
@@ -102,7 +103,8 @@ export function App() {
   const pregled = useMemo(() => (p ? izracunajPregled(p) : null), [p, dan]);
   // What the league may show besides the name, sent with each backup.
   useEffect(() => {
-    if (!pregled) return;
+    if (!p || !pregled) return;
+    postaviTjedne(tjedniPlana(praviTreninzi(p), p.profil, pregled.odmor, new Date()));
     postaviJavno({ rang: pregled.ukupno?.naziv ?? null, dots: pregled.dots === null ? null : Math.round(pregled.dots * 10) / 10 });
     const r = pregled.rangLige;
     postaviLjestvicu({
@@ -122,6 +124,10 @@ export function App() {
     const red = obavijesti.trening ? podsjetnici({ profil: p.profil, plan: p.plan, pravi: praviTreninzi(p), sljedeciDan: pregled.sljedeciDan, niz: pregled.niz }, obavijesti.sat, new Date()) : [];
     void import('./lib/podsjetniciServer').then((m) => m.objaviPodsjetnike(red)).catch(() => undefined);
   }, [p, pregled, racun.email, obavijesti]);
+  useEffect(() => {
+    if (!racun.email || !obavijesti.pretplata || !obavijesti.prijatelji) return;
+    void import('./lib/podsjetniciServer').then((m) => m.javiPrijatelje(true)).catch(() => undefined);
+  }, [racun.email, obavijesti]);
   // Today's quote, once a day: the first time the app opens that day, then not again until tomorrow. Decided once
   // a day when the data is in; never on the very first launch and never when the app opens straight into a workout.
   const citatOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);

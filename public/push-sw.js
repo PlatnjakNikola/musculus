@@ -1,4 +1,4 @@
-/* Push messages, added to the service worker (vite.config.ts). A message is {v: 'odmor' | 'trening' | 'proba', ...}. */
+/* Push messages, added to the service worker (vite.config.ts). A message is {v: 'odmor' | 'trening' | 'prijatelji' | 'proba', ...}. */
 const ODMOR = '/__odmor';
 
 /** When the rest running in the app ends (src/lib/obavijesti.ts keeps it), 0 without one. */
@@ -17,6 +17,7 @@ self.addEventListener('push', (e) => {
     const spremljeno = d.v === 'odmor' && d.kraj ? await krajOdmora() : null;
     const suvisno = d.v === 'odmor' && (gleda || (spremljeno !== null && spremljeno !== d.kraj));
     const n = d.v === 'trening' ? { naslov: d.naslov || 'Time to train', tekst: d.tekst || '', oznaka: 'trening', put: '/' }
+      : d.v === 'prijatelji' ? { naslov: d.naslov || 'Your friends are training', tekst: d.tekst || '', oznaka: 'prijatelji', put: '/liga#prijatelji' }
       : d.v === 'proba' ? { naslov: 'Notifications work', tekst: 'This is how the end of a rest will look.', oznaka: 'proba', put: '/' }
         : { naslov: 'Rest is over', tekst: 'Time for your next set.', oznaka: 'odmor', put: '/trening' };
     // An iPhone stops delivering to an app that shows nothing for a message, so a needless one shows and goes at once.

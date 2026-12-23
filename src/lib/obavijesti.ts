@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Notifications on this phone: the end of a rest while the app is closed or the phone locked, and a reminder to train.
- * Both are off until turned on here, and the choice belongs to the phone, not the profile: another phone asks again.
+ * Notifications on this phone: the end of a rest while the app is closed or the phone locked, a reminder to train, and
+ * friends. All are off until turned on here, and the choice belongs to the phone, not the profile: another phone asks again.
  */
 export interface Obavijesti {
   odmor: boolean;
   trening: boolean;
+  /** Duels, friends moving up and fist bumps. */
+  prijatelji: boolean;
   /** When the reminder comes, "17:00". */
   sat: string;
   /** This phone's push address, as the servers need it. */
@@ -17,7 +19,7 @@ export interface Obavijesti {
 
 const KLJUC = 'musculus-obavijesti';
 const DOGADAJ = 'musculus-obavijesti';
-const PRAZNO: Obavijesti = { odmor: false, trening: false, sat: '17:00', pretplata: null };
+const PRAZNO: Obavijesti = { odmor: false, trening: false, prijatelji: false, sat: '17:00', pretplata: null };
 let zapamceno: { tekst: string | null; stanje: Obavijesti } | null = null;
 
 export function procitajObavijesti(): Obavijesti {
@@ -78,8 +80,8 @@ export async function dopusti(): Promise<'da' | 'odbijeno' | 'greska'> {
 /** On every start: the phone's maker may change the address, and permission can be taken back in the phone's settings. */
 export async function osvjeziPretplatu(): Promise<void> {
   const o = procitajObavijesti();
-  if (!(o.odmor || o.trening) || podrska() !== 'moze') return;
-  if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, pretplata: null }); return; }
+  if (!(o.odmor || o.trening || o.prijatelji) || podrska() !== 'moze') return;
+  if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, prijatelji: false, pretplata: null }); return; }
   try {
     const nova = await pretplati();
     if (JSON.stringify(nova) !== JSON.stringify(o.pretplata)) zapisiObavijesti({ pretplata: nova });

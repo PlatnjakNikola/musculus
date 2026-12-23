@@ -735,6 +735,40 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) 1.3s both; }
 .liga-hero-dobrodoslica { font-size: 24px; animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.25s both; }
 
+/* Friends: the week's duel on ink, two rings filling with each one's own plan; then what everyone reached lately. */
+.dvoboj { gap: 14px; }
+.dvoboj-ljudi { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; }
+.dvoboj-ljudi.tri { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dvoboj-strana { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.dvoboj-prsten { position: relative; display: grid; place-items: center; margin-bottom: 8px; }
+.dvoboj-prsten svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
+.dvoboj-prsten circle { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 6; }
+.dvoboj-prsten .puni { stroke: #CFC6B8; stroke-linecap: round; stroke-dashoffset: var(--do); animation: dvobojPuni 1s var(--ease-out) both; }
+.dvoboj-strana.ja .puni { stroke: var(--primary); }
+@keyframes dvobojPuni { from { stroke-dashoffset: var(--od); } }
+.dvoboj-ime { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.dvoboj-postotak { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.dvoboj-ljudi.tri .dvoboj-postotak { font-size: 22px; }
+.dvoboj-strana.ja .dvoboj-postotak { color: var(--primary); }
+.dvoboj-vs { align-self: start; margin-top: 30px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-style: italic; font-size: 22px; letter-spacing: .02em; color: var(--text2); }
+.dvoboj-pobjede { margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--reward); background: color-mix(in srgb, var(--reward) 14%, transparent); }
+.dvoboj-presuda { margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 15px; font-weight: 600; text-align: center; text-wrap: balance; }
+.dvoboj-prosli { flex-direction: row; align-items: center; gap: 12px; }
+.dvoboj-prosli.pobjeda .opcija-ikona { color: var(--reward); background: color-mix(in srgb, var(--reward) 16%, transparent); }
+.vijesti { list-style: none; margin: 0; padding: 0; }
+.vijest { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 6px 0; }
+.vijest + .vijest { border-top: 1px solid var(--border); }
+.vijest-slika { display: grid; place-items: center; }
+.vijest-tekst { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.vijest-tjedan { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--emerald); background: color-mix(in srgb, var(--emerald) 14%, transparent); }
+.saka { min-width: 52px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 600 15px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .15s var(--ease-out); }
+.saka:active { transform: scale(.92); }
+.saka[aria-pressed='true'] { background: var(--primary-soft); border-color: transparent; cursor: default; opacity: 1; }
+.saka[aria-pressed='true'] > span { display: inline-block; animation: sakaUdar .5s var(--ease-out); }
+@keyframes sakaUdar { 0% { transform: translateX(-10px) rotate(-14deg) scale(1.1); } 45% { transform: translateX(3px) scale(1.5); } 100% { transform: none; } }
+.saka.tudja { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 36px; border: 0; cursor: default; }
+@media (prefers-reduced-motion: reduce) { .dvoboj-prsten .puni, .saka > span { animation: none !important; } }
+
 /* Friend league stats: the leader in each category, then a side-by-side table. */
 .stat-vode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .stat-vodi { align-items: center; text-align: center; gap: 4px; padding: 12px 6px; min-width: 0; }

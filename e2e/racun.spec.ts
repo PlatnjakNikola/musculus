@@ -54,6 +54,10 @@ interface Oblak {
   javno?: (Red | null)[];
   /** The places on the ladder the app sent with each update. */
   stanja?: (Red | null)[];
+  /** Duels, news and fist bumps, as the server would answer; without it the server doesn't have friends yet (0007 not run). */
+  prijatelji?: Red;
+  /** What the app sent there: weeks, fist bumps, the switch, phones. */
+  druzenje?: { ime: string; t: Red }[];
 }
 
 /** The league's answers, with just enough state to create, join and leave friend leagues. */
@@ -164,6 +168,20 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
     return m.ime;
   });
   await rpc('izbaci_iz_male_lige', () => null);
+  for (const [ime, f] of Object.entries<(t: Red, p: Red) => unknown>({
+    objavi_tjedne: () => null,
+    prijatelji: (_, p) => (p.dijeli ? p : { ...p, dvoboji: [], prosli: [], vijesti: [], ceka: false }),
+    saka: (t, p) => { const v = p.vijesti.find((x: Red) => x.id === t.p_vijest); v.saka++; v.moja = true; return v.saka; },
+    postavi_dijeljenje: (t, p) => { p.dijeli = t.p_da; },
+    javi_prijatelje: () => null
+  })) {
+    await context.route(`${SUPABASE}/rest/v1/rpc/${ime}`, (r) => {
+      if (!oblak.prijatelji) return r.fulfill({ status: 404, json: { code: 'PGRST202', message: 'Could not find the function', details: null, hint: null } });
+      const t = (r.request().postDataJSON() ?? {}) as Red;
+      (oblak.druzenje ??= []).push({ ime, t });
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify(f(t, oblak.prijatelji) ?? null) });
+    });
+  }
   await context.route(`${SUPABASE}/rest/v1/kopije**`, (r) => {
     const polja = (new URL(r.request().url()).searchParams.get('select') ?? '').split(',').map((s) => s.trim());
     const red = oblak.red as Red | null;
@@ -679,6 +697,87 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
 
+test('friends: the week\'s duel, last week\'s result, news with a fist bump, and turning it off', async ({ context, page }) => {
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  const prije = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
+  await prvaPitanja(page);
+  await page.goto('/liga');
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect(page.locator('.liga-hero')).toContainText('Mouse');
+  oblak.liga!.male.set('33333333-3333-4333-8333-333333333333', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
+    { clan: null, ime: 'Šogi H.', rang: 'Athlete III', liga: 2, divizija: 0, xp: 260, bodovi: 3860, dots: 350, ja: false, vlasnik: true },
+    { clan: null, ime: 'Nikola P.', rang: 'Rookie III', liga: 0, divizija: 0, xp: 0, bodovi: 0, dots: 301.2, ja: true, vlasnik: false }
+  ] });
+
+  await test.step('a server without friends yet: the leagues as before, nothing about duels', async () => {
+    await page.getByRole('tab', { name: 'Friends' }).click();
+    await expect(page.getByRole('link', { name: 'Gym bros: open the league' })).toBeVisible();
+    await expect(page.locator('.kostur')).toHaveCount(0);
+    await expect(page.getByText(/duel/i)).toHaveCount(0);
+  });
+
+  const covjek = (ime: string, plan: number, gotovo: number, pobjeda: number) => ({ ime, ja: ime === 'Nikola P.', plan, gotovo, odmor: false, postotak: Math.min(100, Math.round((100 * gotovo) / plan)), pobjeda });
+  oblak.prijatelji = {
+    tjedan: '2026-12-21', dijeli: true, ceka: false,
+    dvoboji: [{ liga: 'Gym bros', ljudi: [covjek('Nikola P.', 4, 2, 2), covjek('Šogi H.', 4, 3, 1)] }],
+    prosli: [{ liga: 'Gym bros', pobjeda: true, ljudi: [{ ime: 'Nikola P.', ja: true, postotak: 100, pobjeda: true }, { ime: 'Šogi H.', ja: false, postotak: 75, pobjeda: false }] }],
+    vijesti: [
+      { id: 4, ime: 'Šogi H.', ja: false, vrsta: 'liga', sto: '2', nastalo: prije(2), saka: 0, moja: false },
+      { id: 3, ime: 'Nikola P.', ja: true, vrsta: 'tjedan', sto: '4', nastalo: prije(30), saka: 2, moja: false },
+      { id: 2, ime: 'Šogi H.', ja: false, vrsta: 'rang', sto: 'Athlete III', nastalo: prije(75), saka: 1, moja: true }
+    ]
+  };
+
+  await test.step('the duel says how it stands and what to do about it', async () => {
+    await page.goto('/liga#prijatelji');
+    await page.reload();
+    const dvoboj = page.getByRole('region', { name: 'This week\'s duel' });
+    await expect(dvoboj).toContainText('2 of 4 workouts');
+    await expect(dvoboj).toContainText('Šogi H. is ahead. 2 more workouts and you\'re in front.');
+    await expect(dvoboj).toContainText('2 wins');
+    await expect(page.getByText('Last week: you won')).toBeVisible();
+    // What the phone sent for it: two weeks, counts only.
+    const tjedni = oblak.druzenje!.find((x) => x.ime === 'objavi_tjedne')!.t.p_tjedni as Red[];
+    expect(tjedni).toHaveLength(2);
+    for (const t of tjedni) expect(Object.keys(t).sort()).toEqual(['gotovo', 'odmor', 'plan', 't']);
+  });
+
+  await test.step('news, and one fist bump for each', async () => {
+    const novost = page.locator('.vijest', { hasText: 'Šogi H. moved up to Wolf' });
+    await expect(novost).toContainText('2 h ago');
+    if (process.env.SNIMKE) {
+      await page.waitForTimeout(1200);
+      for (const tema of ['light', 'dark'] as const) { await page.emulateMedia({ colorScheme: tema }); await page.screenshot({ path: `${process.env.SNIMKE}/prijatelji-${tema}.png`, fullPage: true }); }
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.screenshot({ path: `${process.env.SNIMKE}/prijatelji-320.png`, fullPage: true });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+    }
+    await novost.getByRole('button', { name: 'Fist bump Šogi H. for moving up to Wolf' }).click();
+    await expect(novost.getByRole('button', { name: 'You sent Šogi H. a fist bump' })).toBeDisabled();
+    await expect(novost).toContainText('👊 1');
+    expect(oblak.druzenje!.filter((x) => x.ime === 'saka')).toEqual([{ ime: 'saka', t: { p_vijest: 4 } }]);
+    await expect(page.locator('.vijest', { hasText: 'You finished the week, 4 of 4' }).getByLabel('2 fist bumps from friends')).toBeVisible();
+  });
+
+  await test.step('turned off: no duel and no news, and back on again', async () => {
+    const prekidac = page.getByRole('switch', { name: /^Duels and news/ });
+    await prekidac.click();
+    await expect(page.getByRole('region', { name: 'This week\'s duel' })).toHaveCount(0);
+    await expect(prekidac).not.toBeChecked();
+    await expect(page.getByRole('link', { name: 'Gym bros: open the league' })).toBeVisible();
+    await prekidac.click();
+    await expect(page.getByRole('region', { name: 'This week\'s duel' })).toBeVisible();
+  });
+
+  expect(greske).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
 test.describe('workout reminders', () => {
   test.use({ serviceWorkers: 'allow' });
 
@@ -730,12 +829,24 @@ test.describe('workout reminders', () => {
     // Only a time, the name of the training day and a line about the streak ever leave the phone.
     for (const x of redovi.flatMap((y) => y.p_red)) expect(Object.keys(x).sort()).toEqual(['k', 'n', 't']);
 
+    // Friends: the same address, its own switch, and off again with signing out.
+    const prijatelji = kartica.getByRole('switch', { name: /^Friends/ });
+    await prijatelji.click();
+    await expect(kartica.getByText('Messages about friends aren\'t set up on the server yet.')).toBeVisible();
+    await expect(prijatelji).not.toBeChecked();
+    oblak.prijatelji = { dijeli: true, vijesti: [] };
+    await prijatelji.click();
+    await expect(prijatelji).toBeChecked();
+    const javi = () => (oblak.druzenje ?? []).filter((x) => x.ime === 'javi_prijatelje').map((x) => x.t);
+    expect(javi()).toEqual([{ p_pretplata: telefon, p_da: true }]);
+
     const prije = redovi.length;
     await page.goto('/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign out' }).click();
     await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
     await expect.poll(() => redovi.length).toBeGreaterThan(prije);
     expect(redovi.at(-1)!.p_red).toEqual([]);
+    expect(javi().at(-1)).toEqual({ p_pretplata: telefon, p_da: false });
     await page.goto('/postavke/obavijesti');
     await expect(prekidac).toBeDisabled();
     expect(oblak.nepoznato ?? []).toEqual([]);

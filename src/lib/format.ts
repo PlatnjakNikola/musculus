@@ -39,6 +39,9 @@ export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string 
   return s.ocjena ? OCJENA_NAZIV[s.ocjena] : null;
 }
 
+/** 3861 as "3,861". */
+export const tisuce = (n: number) => n.toLocaleString('en');
+
 /** A count with its noun: 1 set, 2 sets. The plural defaults to the singular plus "s". */
 export function mn(n: number, jedan: string, vise = `${jedan}s`): string {
   return `${n} ${n === 1 ? jedan : vise}`;

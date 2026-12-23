@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { potvrdjuj } from './pomoc';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -77,7 +78,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
-  page.on('dialog', (d) => d.accept());
+  await potvrdjuj(page);
   await page.clock.install();
 
   const kg = page.locator('label.unos:has-text("Weight") input');
@@ -697,7 +698,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
-  page.on('dialog', (d) => d.accept());
+  await potvrdjuj(page);
   const kg = page.locator('label.unos:has-text("Weight") input');
   const rep = page.locator('label.unos:has-text("Reps") input');
 
@@ -827,7 +828,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
 });
 
 test('three short weeks in a row offer a split with fewer days', async ({ page }) => {
-  page.on('dialog', (d) => d.accept());
+  await potvrdjuj(page);
   await page.goto('/');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();

@@ -21,7 +21,6 @@ test('left open overnight, the app wakes up on the new day', async ({ page }) =>
 });
 
 test('a mistyped bodyweight gives its badges back when it is deleted', async ({ page }) => {
-  page.on('dialog', (d) => d.accept());
   await page.addInitScript(() => {
     const d = new Date();
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
@@ -50,6 +49,7 @@ test('a mistyped bodyweight gives its badges back when it is deleted', async ({ 
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(znacke).toContain('kilaza_na_klupi');
   await page.getByRole('button', { name: /^Delete measurement/ }).first().click();
+  await page.getByRole('dialog').locator('.potvrda .gumb').first().click();
   await expect.poll(znacke).not.toContain('kilaza_na_klupi');
   // What the workout earned stays.
   expect(await znacke()).toContain('prvi_trening');

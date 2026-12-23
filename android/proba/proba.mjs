@@ -21,17 +21,25 @@ console.log('Android', sh('getprop ro.build.version.release'), 'Chrome', sh('dum
 // The two newest have a heavy system picture for a machine without a graphics card: calmer screens there.
 if (Number(API) >= 35) sh('settings put global animator_duration_scale 0');
 sh('svc power stayon true');
+// The emulator's own launcher sometimes hangs, and its message would cover the app.
+sh('settings put global hide_error_dialogs 1');
 sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
 const [uredaj] = await _android.devices();
 uredaj.setDefaultTimeout(60_000);
 await uredaj.shell('am force-stop com.android.chrome');
-const kontekst = await uredaj.launchBrowser({ viewport: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
-let p = kontekst.pages()[0] ?? await kontekst.newPage();
-p.setDefaultTimeout(45_000);
 const greske = [];
-p.on('pageerror', (e) => greske.push(e.message));
-p.on('console', (m) => { if (m.type() === 'error') greske.push(m.text().slice(0, 200)); });
-await kontekst.addInitScript(() => { try { const d = new Date(); localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); } catch {} });
+let kontekst, p;
+/** Chrome with the app's page. Changing the system's font or theme starts it anew, so it's opened again after that. */
+const otvoriChrome = async () => {
+  kontekst = await uredaj.launchBrowser({ viewport: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
+  p = kontekst.pages()[0] ?? await kontekst.newPage();
+  p.setDefaultTimeout(45_000);
+  p.on('pageerror', (e) => greske.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') greske.push(m.text().slice(0, 200)); });
+  await kontekst.addInitScript(() => { try { const d = new Date(); localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); } catch {} });
+};
+const iznova = async (...naredbe) => { await kontekst.close().catch(() => {}); for (const n of naredbe) sh(n); await cekaj(2500); await otvoriChrome(); };
+await otvoriChrome();
 
 const gumb = (ime) => p.getByRole('button', { name: ime, ...(typeof ime === 'string' ? { exact: true } : {}) }).first();
 /** Where the page puts something, in the phone's pixels, for a real finger. The page ends above the gesture bar (24 dp). */
@@ -114,10 +122,11 @@ if (radi) {
     await gumb('Start').click(); await gumb("Let's go").click(); await p.waitForURL('**/trening'); await cekaj(700);
     await slika('zagrijavanje');
     await gumb('Skip warm-up').click(); await cekaj(800);
+    const ok = gumb('Okay'); await ok.waitFor({ timeout: 8000 }).catch(() => {});
+    if (await ok.isVisible()) await ok.click();
     const zag = p.getByRole('dialog', { name: /warm-up sets$/i });
     await zag.waitFor({ timeout: 8000 }).catch(() => {});
     if (await zag.isVisible()) { await zag.getByRole('checkbox').check(); await zag.getByRole('button', { name: 'Start the workout' }).click(); }
-    const ok = gumb('Okay'); if (await ok.isVisible()) await ok.click();
     const sk = gumb('Skip warm-up sets'); await cekaj(500); if (await sk.isVisible()) await sk.click();
     await cekaj(700); await slika('trening');
     return p.evaluate(() => ({ root: document.getElementById('root').scrollHeight - document.getElementById('root').clientHeight }));
@@ -166,16 +175,16 @@ if (radi) {
     return { natragVodiNa: put };
   });
   await korak('veliki sistemski tekst', async () => {
-    sh('settings put system font_scale 1.3'); await cekaj(2500);
+    await iznova('settings put system font_scale 1.3');
     const r = [];
     for (const [ime, put] of [['danas', '/'], ['trening', '/trening'], ['napredak', '/napredak'], ['liga', '/liga'], ['plan', '/plan']]) {
       await p.goto(ADRESA + put); await cekaj(1300); await slika(`veliki-tekst-${ime}`);
       r.push({ ime, ...(await p.evaluate(() => ({ w: innerWidth, dpr: +devicePixelRatio.toFixed(2), sw: document.documentElement.scrollWidth, font: getComputedStyle(document.querySelector('h1') ?? document.body).fontSize }))) });
     }
-    sh('settings put system font_scale 1.0');
+    await iznova('settings put system font_scale 1.0');
     return r;
   });
-  await korak('tamni nacin sustava', async () => { sh('cmd uimode night yes'); await cekaj(2000); await p.goto(ADRESA); await cekaj(1500); await slika('tamno'); const t = await p.evaluate(() => document.documentElement.dataset.theme); sh('cmd uimode night no'); return t; });
+  await korak('tamni nacin sustava', async () => { await iznova('cmd uimode night yes'); await p.goto(ADRESA); await cekaj(1500); await slika('tamno'); const t = await p.evaluate(() => document.documentElement.dataset.theme); await iznova('cmd uimode night no'); await p.goto(ADRESA + '/trening'); await cekaj(1500); return t; });
   await korak('polozeno', async () => { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await cekaj(2500); await slika('polozeno'); const r = await uStranu(); sh('settings put system user_rotation 0'); await cekaj(1500); return r; });
   console.log('GRESKE U KONZOLI', JSON.stringify([...new Set(greske)].slice(0, 12)));
 }

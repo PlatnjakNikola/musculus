@@ -118,6 +118,12 @@ let ljestvica: Ljestvica | null = null;
 export const postaviLjestvicu = (l: Ljestvica) => { ljestvica = l; };
 export const procitajLjestvicu = () => ljestvica;
 
+/** This week and the last one against your plan, for the duels with friends: only counts. */
+export interface TjedanPlana { t: string; plan: number; gotovo: number; odmor: boolean }
+let tjedni: TjedanPlana[] = [];
+export const postaviTjedne = (t: TjedanPlana[]) => { tjedni = t; };
+export const procitajTjedne = () => tjedni;
+
 let javno: Javno | null = null;
 export const postaviJavno = (j: Javno) => { javno = j; };
 export const procitajJavno = () => javno;

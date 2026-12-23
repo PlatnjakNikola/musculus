@@ -1,5 +1,5 @@
 import { porukaGreske } from './oblak';
-import { procitajJavno, procitajLjestvicu, type Javno, type Ljestvica } from './racun';
+import { procitajJavno, procitajLjestvicu, procitajTjedne, type Javno, type Ljestvica } from './racun';
 import { supabase } from './supabase';
 
 /**
@@ -47,9 +47,40 @@ async function poziv<T>(ime: string, argumenti?: Record<string, unknown>): Promi
 
 /** This week's XP from the backup, plus rank and DOTS, then a place in a group once there is XP. */
 export const azurirajLigu = (javno: Javno | null = procitajJavno()) => poziv<null>('azuriraj_ligu', { p_javno: javno });
-/** After each backup: your rank and DOTS, and your place on the ladder (the server checks it against the backup's XP). */
-export const objaviRang = (stanje: Ljestvica | null = procitajLjestvicu(), javno: Javno | null = procitajJavno()) =>
-  poziv<null>('objavi_rang', { p_stanje: stanje, p_javno: javno });
+/**
+ * After each backup: your rank and DOTS, and your place on the ladder (the server checks it against the backup's XP). Then the
+ * week for the duels; trouble with that never touches the league.
+ */
+export async function objaviRang(stanje: Ljestvica | null = procitajLjestvicu(), javno: Javno | null = procitajJavno()): Promise<void> {
+  await poziv<null>('objavi_rang', { p_stanje: stanje, p_javno: javno });
+  await objaviTjedne().catch(() => undefined);
+}
+
+// -- Friends: duels, news and fist bumps (supabase/migrations/0007_prijatelji.sql) ---------------------------------------
+
+export interface Suparnik { ime: string; ja: boolean; plan: number | null; gotovo: number; odmor: boolean; postotak: number; pobjeda: number }
+export interface Dvoboj { liga: string; ljudi: Suparnik[] }
+export interface ProsliDvoboj { liga: string; pobjeda: boolean; ljudi: { ime: string; ja: boolean; postotak: number; pobjeda: boolean | null }[] }
+export interface Vijest { id: number; ime: string; ja: boolean; vrsta: 'liga' | 'rang' | 'tjedan'; sto: string; nastalo: string; saka: number; moja: boolean }
+export interface Prijatelji { tjedan: string; dijeli: boolean; ceka: boolean; dvoboji: Dvoboj[]; prosli: ProsliDvoboj[]; vijesti: Vijest[] }
+
+/** The server part isn't there (0007 not run yet): everything about friends stays out of sight until the app starts again. */
+let bezPrijatelja = false;
+async function prijateljski<T>(ime: string, argumenti?: Record<string, unknown>): Promise<T | null> {
+  if (bezPrijatelja) return null;
+  const { data, error } = await supabase.rpc(ime, argumenti);
+  if (error?.code === 'PGRST202') { bezPrijatelja = true; return null; }
+  if (error) throw new Error(poruka(error));
+  return data as T;
+}
+async function objaviTjedne(): Promise<void> {
+  const tjedni = procitajTjedne();
+  if (tjedni.length) await prijateljski('objavi_tjedne', { p_tjedni: tjedni });
+}
+export const ucitajPrijatelje = () => prijateljski<Prijatelji>('prijatelji');
+/** How many fist bumps there are now; null when it's gone. */
+export const udariSaku = (id: number) => prijateljski<number>('saka', { p_vijest: id });
+export const postaviDijeljenje = (da: boolean) => prijateljski<null>('postavi_dijeljenje', { p_da: da });
 export const rangLigeServer = () => poziv<RangServer>('rang_lige');
 export const mojaLiga = () => poziv<MojaLiga>('moja_liga');
 export const postaviIgraca = (ime: string, vidljiv: boolean) => poziv<string>('postavi_igraca', { p_ime: ime, p_vidljiv: vidljiv });

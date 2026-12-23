@@ -1,5 +1,6 @@
 import { Ikona } from './Ikona';
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import { tisuce } from '../lib/format';
 import { LIGE } from './LigaDijelovi';
 import type { Metal } from './Grb';
 import { Medaljon } from './Medaljon';
@@ -14,9 +15,9 @@ export function stanjeUMaloj(clanovi: { ime: string; bodovi: number; ja: boolean
   if (clanovi.length <= 1 || i < 0) return 'Send the link to bring your friends in';
   if (i === 0) {
     const razlika = clanovi[0].bodovi - clanovi[1].bodovi;
-    return razlika > 0 ? `Ahead by ${razlika} XP` : `Level with ${clanovi[1].ime}`;
+    return razlika > 0 ? `Ahead by ${tisuce(razlika)} XP` : `Level with ${clanovi[1].ime}`;
   }
-  return `+${clanovi[i - 1].bodovi - clanovi[i].bodovi + 1} XP passes ${clanovi[i - 1].ime}`;
+  return `+${tisuce(clanovi[i - 1].bodovi - clanovi[i].bodovi + 1)} XP passes ${clanovi[i - 1].ime}`;
 }
 
 export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].srednja;

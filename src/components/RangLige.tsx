@@ -1,4 +1,4 @@
-import { opisSerije } from '../lib/format';
+import { opisSerije, tisuce } from '../lib/format';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useStanje } from '../kontekst';
@@ -22,7 +22,6 @@ import { Sheet } from './Sheet';
 /** "Wolf II" */
 /** The same place in words, for labels read out loud. */
 export const mjestoRanga = (liga: number, divizija: number) => `${LIGE[liga][0]}, division ${divizija + 1} of 3`;
-const tisuce = (n: number) => n.toLocaleString('en');
 const daniDo = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 864e5));
 const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--mythic)'];
 

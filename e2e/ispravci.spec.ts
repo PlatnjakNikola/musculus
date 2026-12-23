@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { prvaPitanja } from './pomoc';
+import { odradjen, prvaPitanja } from './pomoc';
 
 // Mistakes in what was logged: a typo caught before it is saved, a finished workout corrected, a forgotten one written
 // down, one too short to count, and a screen that breaks.
@@ -13,22 +13,6 @@ test.beforeEach(async ({ context }) => {
 });
 
 const snimi = async (page: Page, ime: string) => { if (process.env.SNIMKE) { await page.waitForTimeout(400); await page.screenshot({ path: `${process.env.SNIMKE}/${ime}.png` }); } };
-
-/** One finished bench workout some days ago. */
-async function odradjen(page: Page, prijeDana: number, kg: number) {
-  await page.evaluate(async ([dana, tezina]) => {
-    const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
-    const tx = db.transaction(['treninzi', 'serije', 'xp'], 'readwrite');
-    const d = new Date(Date.now() - dana * 864e5); d.setHours(18, 0, 0, 0);
-    const u = (min: number) => new Date(d.getTime() + min * 6e4).toISOString();
-    const t = tx.objectStore('treninzi').add({ datum: u(0), zavrseno: u(60), danNaziv: 'Bench day', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 2, repMin: 5, repMax: 8 }], zagrijavanje: true, zglobovi: true, istezanje: false, xp: 47 });
-    await new Promise<void>((r) => { t.onsuccess = () => {
-      for (const n of [1, 2]) tx.objectStore('serije').add({ treningId: t.result, vjezbaId: 'bench', redni: n, kg: tezina, ponavljanja: 8, rir: 1, ocjena: 'taman', zagrijavanje: false, datum: u(10 * n) });
-      tx.objectStore('xp').add({ datum: u(60), tip: 'dodatni', xp: 47, treningId: t.result });
-    }; tx.oncomplete = () => r(); });
-    db.close();
-  }, [prijeDana, kg]);
-}
 
 test('a typo asks before it is saved, and a short workout says it does not count', async ({ page }) => {
   await prvaPitanja(page);
@@ -135,8 +119,8 @@ test('a finished workout can be corrected, and a forgotten one written down', as
   // Leaving with something typed asks first.
   await page.goto('/povijest/novi');
   await page.getByRole('button', { name: /Full body|Push|Upper/ }).first().click();
-  page.once('dialog', (x) => void x.dismiss());
   await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('dialog', { name: 'Leave without saving?' }).getByRole('button', { name: 'Keep editing' }).click();
   await expect(page.getByRole('heading', { name: 'Add a past workout' })).toBeVisible();
 });
 
