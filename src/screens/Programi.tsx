@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { zapocniProgram } from '../akcije';
+import { pitaj } from '../components/Potvrda';
 import { Natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { MJESTA } from '../data/vjezbe';
@@ -29,7 +30,7 @@ export function Programi() {
   const naziv = (pr: Program) => MJESTA.find(([m]) => m === pr.oprema)?.[1] ?? pr.oprema;
 
   async function kreni(pr: Program) {
-    if ((p.plan?.uredjen || (p.plan?.programId && p.plan.programId !== pr.id)) && !confirm(`Start ${pr.naziv}? It replaces your current plan. Your history and ranks stay.`)) return;
+    if ((p.plan?.uredjen || (p.plan?.programId && p.plan.programId !== pr.id)) && !(await pitaj({ naslov: `Start ${pr.naziv}?`, tekst: 'It replaces your current plan. Your history and ranks stay.', da: 'Start this program' }))) return;
     setKrece(true);
     await zapocniProgram(pr.id);
     navigate('/plan?novi=1', { replace: true });

@@ -159,11 +159,11 @@ export function PrvoPokretanje() {
                 </div>
               </div>
               <div className="mreza2">
-                <label className="polje"><span>Year of birth</span><input inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
-                <label className="polje"><span>Height (cm)</span><input inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
+                <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
+                <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
               </div>
               <div className="red" style={{ alignItems: 'flex-end' }}>
-                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
+                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
                 <div className="segmenti" role="group" aria-label="Unit for weights" style={{ flex: 'none', width: 128 }}>
                   {(['kg', 'lbs'] as const).map((j) => <button key={j} type="button" aria-pressed={o.jedinica === j} onClick={() => postavi({ jedinica: j })}>{j}</button>)}
                 </div>

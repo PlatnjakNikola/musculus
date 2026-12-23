@@ -193,7 +193,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
           {dani.length} {dani.length === 1 ? 'day' : 'days'}, {redova} {redova === 1 ? 'exercise' : 'exercises'}.
           {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it. Sets, reps and order can be changed on the next screen too.
         </p>
-        <label className="polje"><span>Plan name</span><input value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
+        <label className="polje"><span>Plan name</span><input autoComplete="off" value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
 
         {(procitan.samoPrviTjedan || procitan.skraceno) && (
           <p className="sporedno mali kartica" style={{ padding: 12 }}>
@@ -205,7 +205,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
         {dani.map((d, di) => (
           <section key={d.kljuc} className="kartica" style={{ gap: 6 }}>
             <div className="red razmak">
-              <input aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
+              <input autoComplete="off" aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
                 onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
                 style={{ fontSize: 18, fontWeight: 700, border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0, fontFamily: "'Space Grotesk', 'Inter', sans-serif" }} />
               <span className="sporedno mali" style={{ flex: 'none' }}>Day {di + 1}</span>

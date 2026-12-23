@@ -1,0 +1,198 @@
+import { _android, chromium } from 'playwright-core';
+import { execSync } from 'node:child_process';
+
+/** Walks through the app on a real Android and says what it measured; the pictures show the whole screen of the phone. */
+const API = process.argv[2];
+const ADRESA = 'http://localhost:4199';
+const sh = (x) => execSync(`adb shell ${JSON.stringify(x)}`, { encoding: 'utf8', timeout: 60_000 }).trim();
+const cekaj = (ms) => new Promise((r) => setTimeout(r, ms));
+let n = 0;
+const slika = async (ime) => {
+  n++;
+  const f = `out/${API}-${String(n).padStart(2, '0')}-${ime}.png`;
+  execSync(`adb exec-out screencap -p > ${f}`, { timeout: 60_000 });
+};
+const korak = async (ime, f) => {
+  try { const r = await f(); console.log(`OK    ${ime}${r === undefined ? '' : `: ${JSON.stringify(r)}`}`); return r; }
+  catch (e) { console.log(`PAO   ${ime}: ${String(e.message ?? e).split('\n').slice(0, 3).join(' | ')}`); await slika(`pao-${ime.replace(/\W+/g, '-').slice(0, 30)}`).catch(() => {}); return undefined; }
+};
+
+console.log('Android', sh('getprop ro.build.version.release'), 'Chrome', sh('dumpsys package com.android.chrome | grep versionName | head -1'), 'size', sh('wm size'), sh('wm density'));
+sh('settings put global window_animation_scale 1');
+sh('svc power stayon true');
+const [uredaj] = await _android.devices();
+uredaj.setDefaultTimeout(60_000);
+await uredaj.shell('am force-stop com.android.chrome');
+const kontekst = await uredaj.launchBrowser({ viewport: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
+let p = kontekst.pages()[0] ?? await kontekst.newPage();
+p.setDefaultTimeout(20_000);
+const greske = [];
+p.on('pageerror', (e) => greske.push(e.message));
+p.on('console', (m) => { if (m.type() === 'error') greske.push(m.text().slice(0, 200)); });
+await kontekst.addInitScript(() => { try { const d = new Date(); localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`); } catch {} });
+
+const gumb = (ime) => p.getByRole('button', { name: ime, ...(typeof ime === 'string' ? { exact: true } : {}) }).first();
+/** Where the page puts something, in the phone's pixels, for a real finger. */
+const tocka = async (loc) => {
+  const b = await loc.boundingBox();
+  const m = await p.evaluate(() => ({ dpr: devicePixelRatio, h: innerHeight, vh: visualViewport.height, vt: visualViewport.offsetTop, vis: outerHeight }));
+  const [, , H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)) ?? [];
+  const vrh = await gornjiRub(m);
+  return { x: Math.round((b.x + b.width / 2) * m.dpr), y: Math.round(vrh + (b.y - m.vt + b.height / 2) * m.dpr), H: Number(H) };
+};
+/** The height of everything above the page (status bar, address bar). */
+let rub = null;
+const gornjiRub = async () => {
+  if (rub !== null) return rub;
+  const xml = sh('uiautomator dump /sdcard/u.xml >/dev/null; cat /sdcard/u.xml');
+  const m = /class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]/.exec(xml) ?? /resource-id="com.android.chrome:id\/compositor_view_holder"[^>]*bounds="\[(\d+),(\d+)\]/.exec(xml);
+  rub = m ? Number(m[2]) : 0;
+  return rub;
+};
+const prstom = async (loc) => { const t = await tocka(loc); sh(`input tap ${t.x} ${t.y}`); await cekaj(700); };
+const natrag = async () => { sh('input keyevent 4'); await cekaj(900); };
+const tipkovnica = () => /mInputShown=true/.test(sh('dumpsys input_method | grep mInputShown || true'));
+/** Anything wider than the screen, and whether the page or anything in it moved sideways. */
+const uStranu = () => p.evaluate(() => {
+  const w = document.documentElement.clientWidth;
+  const pomaknuto = [...document.querySelectorAll('*')].filter((e) => e.scrollLeft > 0 && !e.closest('.klizni')).map((e) => e.className || e.tagName);
+  return { prozor: scrollX, vv: Math.round(visualViewport.offsetLeft), sirina: w, sadrzaj: document.documentElement.scrollWidth, pomaknuto };
+});
+const povuciLijevo = async () => { const [W, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number); sh(`input swipe ${Math.round(W * 0.8)} ${Math.round(H * 0.5)} ${Math.round(W * 0.2)} ${Math.round(H * 0.5)} 250`); await cekaj(500); };
+
+await korak('otvori', async () => { await p.goto(ADRESA, { timeout: 90_000 }); await cekaj(3500); await slika('pocetna'); return p.evaluate(() => ({ ua: navigator.userAgent.slice(-60), w: innerWidth, h: innerHeight, dpr: devicePixelRatio, staro: !document.getElementById('staro')?.hidden && !!document.getElementById('staro') })); });
+const radi = await korak('app se pokrenuo', async () => { await gumb('Start').waitFor(); return true; });
+if (radi) {
+  await korak('prva pitanja', async () => {
+    await gumb('Start').click(); await gumb('Male').click();
+    await prstom(p.getByLabel('Year of birth'));
+    await cekaj(1200);
+    const vidi = tipkovnica();
+    await slika('tipkovnica-godina');
+    sh('input text 1990');
+    await cekaj(400);
+    if ((await p.getByLabel('Year of birth').inputValue()) !== '1990') await p.getByLabel('Year of birth').fill('1990');
+    await p.getByLabel('Height (cm)').fill('180'); await p.getByLabel(/Bodyweight/).fill('85');
+    if (tipkovnica()) await natrag();
+    await gumb('Next').click();
+    for (const r of ['Muscle', 'Full body, 3 days', '45 minutes']) { await p.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click(); await gumb('Next').click(); }
+    await p.getByRole('checkbox', { name: /At the gym/ }).click(); await gumb('Next').click();
+    await p.getByRole('radio', { name: 'Two years' }).click(); await gumb('Next').click();
+    await slika('pitanje');
+    await p.getByRole('radio', { name: /^By feel/ }).click();
+    // Back in the questions goes one question back, never out of the app.
+    await natrag();
+    const jos = await p.getByRole('radio', { name: 'Two years' }).isVisible();
+    if (jos) await gumb('Next').click();
+    await p.getByRole('radio', { name: /^By feel/ }).click(); await gumb('Next').click();
+    await gumb('Build my plan').click(); await gumb('Any day (no fixed days)').click(); await gumb('Save and start').click(); await gumb("Let's go").click();
+    return { tipkovnicaDosla: vidi, natragVracaPitanje: jos };
+  });
+  for (const [ime, put] of [['danas', '/'], ['napredak', '/napredak'], ['povijest', '/povijest'], ['liga', '/liga'], ['profil', '/profil'], ['postavke', '/postavke'], ['plan', '/plan'], ['programi', '/programi'], ['vjezba', '/vjezba/bench']]) {
+    await korak(`ekran ${ime}`, async () => {
+      await p.goto(ADRESA + put); await cekaj(1500);
+      await slika(ime);
+      await povuciLijevo();
+      const s = await uStranu();
+      if (s.prozor || s.vv || s.pomaknuto.length) await slika(`${ime}-POMAKNUTO`);
+      return s;
+    });
+  }
+  await korak('dugi pritisak na karticu dolje', async () => {
+    await p.goto(ADRESA); await cekaj(1200);
+    const t = await tocka(p.getByRole('link', { name: 'Progress' }));
+    sh(`input swipe ${t.x} ${t.y} ${t.x} ${t.y} 1200`); await cekaj(700);
+    await slika('dugi-pritisak');
+    return p.evaluate(() => ({ put: location.pathname, oznaceno: String(getSelection()) }));
+  });
+  await korak('dodir i drzanje na tekstu', async () => {
+    await p.goto(ADRESA); await cekaj(1000);
+    const t = await tocka(p.getByRole('heading', { level: 1 }).first());
+    sh(`input swipe ${t.x} ${t.y} ${t.x} ${t.y} 1200`); await cekaj(900);
+    await slika('drzanje-tekst');
+    return p.evaluate(() => String(getSelection()));
+  });
+  await korak('trening', async () => {
+    await p.goto(ADRESA); await cekaj(800);
+    await gumb('Start').click(); await gumb("Let's go").click(); await p.waitForURL('**/trening'); await cekaj(700);
+    await slika('zagrijavanje');
+    await gumb('Skip warm-up').click(); await cekaj(800);
+    const zag = p.getByRole('dialog', { name: /warm-up sets$/i });
+    if (await zag.isVisible()) { await zag.getByRole('checkbox').check(); await zag.getByRole('button', { name: 'Start the workout' }).click(); }
+    const ok = gumb('Okay'); if (await ok.isVisible()) await ok.click();
+    const sk = gumb('Skip warm-up sets'); await cekaj(500); if (await sk.isVisible()) await sk.click();
+    await cekaj(700); await slika('trening');
+    return p.evaluate(() => ({ root: document.getElementById('root').scrollHeight - document.getElementById('root').clientHeight }));
+  });
+  await korak('upis serije pravom tipkovnicom', async () => {
+    const kg = p.getByLabel(/^Weight/);
+    await prstom(kg); await cekaj(1200);
+    const dosla = tipkovnica();
+    await slika('tipkovnica-kg');
+    sh('input text 42.5'); await cekaj(500);
+    const upisano = await kg.inputValue();
+    // Enter goes on to the reps.
+    sh('input keyevent 66'); await cekaj(700);
+    const fokus = await p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.closest('label')?.innerText);
+    sh('input text 8'); await cekaj(400);
+    await slika('tipkovnica-reps');
+    const vidljivo = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); const v = visualViewport; return { dno: Math.round(r.bottom - v.offsetTop), prozor: Math.round(v.height), inner: innerHeight }; });
+    sh('input keyevent 66'); await cekaj(700);
+    if (tipkovnica()) await natrag();
+    await slika('nakon-upisa');
+    return { dosla, upisano, fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
+  });
+  await korak('prozor i natrag', async () => {
+    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
+    await natrag();
+    const zatvoren = !(await p.getByRole('dialog').isVisible());
+    return { zatvoren, put: await p.evaluate(() => location.pathname), tipkovnicaDigla: tipkovnica() };
+  });
+  await korak('spremi seriju i odmor', async () => {
+    if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
+    if (!(await p.getByLabel('Reps', { exact: true }).inputValue())) await p.getByLabel('Reps', { exact: true }).fill('8');
+    await p.locator('.napor-kutija .cip').nth(1).click();
+    await prstom(gumb(/^Finish set/)); await cekaj(1200);
+    await slika('odmor');
+    return p.evaluate(() => document.querySelectorAll('.kvacica').length);
+  });
+  await korak('app ubijen usred treninga pa otvoren', async () => {
+    await natrag(); const put = await p.evaluate(() => location.pathname);
+    await p.goto(ADRESA); await cekaj(1200); await slika('danas-usred-treninga');
+    return { natragVodiNa: put };
+  });
+  await korak('veliki sistemski tekst', async () => {
+    sh('settings put system font_scale 1.3'); await cekaj(2500);
+    const r = [];
+    for (const [ime, put] of [['danas', '/'], ['trening', '/trening'], ['napredak', '/napredak'], ['liga', '/liga'], ['plan', '/plan']]) {
+      await p.goto(ADRESA + put); await cekaj(1300); await slika(`veliki-tekst-${ime}`);
+      r.push({ ime, ...(await p.evaluate(() => ({ w: innerWidth, dpr: +devicePixelRatio.toFixed(2), sw: document.documentElement.scrollWidth, font: getComputedStyle(document.querySelector('h1') ?? document.body).fontSize }))) });
+    }
+    sh('settings put system font_scale 1.0');
+    return r;
+  });
+  await korak('tamni nacin sustava', async () => { sh('cmd uimode night yes'); await cekaj(2000); await p.goto(ADRESA); await cekaj(1500); await slika('tamno'); const t = await p.evaluate(() => document.documentElement.dataset.theme); sh('cmd uimode night no'); return t; });
+  await korak('polozeno', async () => { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await cekaj(2500); await slika('polozeno'); const r = await uStranu(); sh('settings put system user_rotation 0'); await cekaj(1500); return r; });
+  console.log('GRESKE U KONZOLI', JSON.stringify([...new Set(greske)].slice(0, 12)));
+}
+await korak('zatvori Chrome', async () => { await kontekst.close(); });
+
+// The installed app, on the live site.
+if (Number(API) >= 33) {
+  await korak('APK', async () => {
+    execSync('adb install -r public/Musculus.apk', { timeout: 120_000 });
+    sh('pm grant hr.platnjak.musculus android.permission.POST_NOTIFICATIONS || true');
+    sh('monkey -p hr.platnjak.musculus -c android.intent.category.LAUNCHER 1');
+    await cekaj(2500); await slika('apk-pokretanje');
+    await cekaj(12_000); await slika('apk');
+    execSync('adb forward tcp:9333 localabstract:chrome_devtools_remote');
+    const b = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 30_000 });
+    const s = b.contexts().flatMap((c) => c.pages()).find((x) => x.url().includes('musculus'));
+    const r = s ? await s.evaluate(() => ({ url: location.href, w: innerWidth, h: innerHeight, sve: screen.height, standalone: matchMedia('(display-mode: standalone)').matches, app: document.documentElement.className })) : 'nema stranice';
+    await b.close();
+    return r;
+  });
+  await korak('APK natrag', async () => { sh('input keyevent 4'); await cekaj(1500); await slika('apk-natrag'); return sh('dumpsys activity activities | grep -m1 topResumedActivity || true').slice(0, 160); });
+}
+await uredaj.close().catch(() => {});
+process.exit(0);

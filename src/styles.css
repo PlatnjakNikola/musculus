@@ -13,6 +13,8 @@
   /* A strong ease-out: quick to start, soft to land. For everything that moves in everyday use. */
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light;
+  /* "only": Chrome's own "dark theme for websites" must not turn the light theme inside out. */
+  color-scheme: only light;
 }
 /* Dark, and also the ink card (.ploca) that carries the one thing that matters on a screen, in either theme. */
 :root[data-theme='tamna'], .ploca {
@@ -30,6 +32,8 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; min-height: 100%; }
+/* Text keeps the size it was given; a bigger system font zooms the whole page instead. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* No scrollbars anywhere: on a phone the thin bar on the right only gets in the way; scrolling works as before. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -38,6 +42,11 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.4;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
+/* An app, not a page: holding a finger on a button or a word selects nothing and calls no search or link menu. What
+   someone may want to copy, and every box to type in, stays selectable. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, .smije-odabir, .greska-tekst { -webkit-user-select: text; user-select: text; }
+a, img { -webkit-user-drag: none; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -68,12 +77,12 @@ p { margin: 0; text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) { .sve-spremno-kvacica circle, .sve-spremno-kvacica path { stroke-dashoffset: 0; } }
 .kostur { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: uvodniPuls 1.2s ease-in-out infinite; }
 /* Nothing inside may widen the page: the rays behind a badge once did, and on Android the whole screen slid sideways. */
-.app { max-width: 520px; margin: 0 auto; min-height: 100dvh; position: relative; overflow-x: clip; }
+.app { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: clip; }
 /* Android, the app and the browser alike (class set in index.html): the browser draws its own bar beside a page that scrolls, whatever
    the CSS says. So the page stands still and #root scrolls. The missing pixel keeps the browser from treating #root as the page. */
 /* No pull-to-refresh either: iPhone apps have none, and here one pull too many in the middle of a workout reloaded the app. */
 .android-app, .android-app body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
-.android-app #root { height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
+.android-app #root { height: calc(100vh - 1px); height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
 .android-app .app { min-height: 100%; }
 .ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
@@ -293,11 +302,14 @@ p { margin: 0; text-wrap: pretty; }
 .popis-red svg { flex: none; }
 .vrijednost { white-space: nowrap; }
 
-.tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
+/* Centred with margins, not a transform: half a pixel of one blurs the text on Android. */
+.tabbar { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
 .tabbar a.active { color: var(--primary); }
+/* Browsers that shrink the page for the keyboard would lift the bar on top of it. */
+.tipkovnica .tabbar { display: none; }
 
-.dno { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+.dno { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
 
 .sheet-pozadina { position: fixed; inset: 0; background: rgba(5, 10, 20, 0.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; }

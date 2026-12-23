@@ -9,6 +9,29 @@ export const ANDROID = /Android/.test(navigator.userAgent);
  */
 export const vrsteDatoteka = (vrste: string): string | undefined => (ANDROID ? undefined : vrste);
 
+/**
+ * Marks the page while the keyboard is up in a browser that shrinks the page for it (Firefox, Samsung Internet, older
+ * Chrome). Chrome lays the keyboard over the page and iPhone moves the page, so there it never happens.
+ */
+export function pratiTipkovnicu(): void {
+  let najvisa = window.innerHeight;
+  let sirina = window.innerWidth;
+  window.addEventListener('resize', () => {
+    // Turned on its side: a new height to measure from.
+    if (window.innerWidth !== sirina) { sirina = window.innerWidth; najvisa = 0; }
+    najvisa = Math.max(najvisa, window.innerHeight);
+    const pise = !!document.activeElement?.matches('input, textarea');
+    document.documentElement.classList.toggle('tipkovnica', pise && najvisa - window.innerHeight > 140);
+  });
+}
+
+/** Long presses on links and pictures open the browser's menu ("Open in new tab"); boxes keep theirs, for paste. */
+export function bezIzbornika(): void {
+  document.addEventListener('contextmenu', (e) => {
+    if (!(e.target as Element | null)?.closest?.('input, textarea, .smije-odabir, .greska-tekst')) e.preventDefault();
+  });
+}
+
 interface Cuvar { onclose: (() => void) | null; destroy(): void }
 
 /**

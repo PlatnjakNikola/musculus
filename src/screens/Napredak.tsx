@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
+import { pitaj } from '../components/Potvrda';
 import { Graf } from '../components/Graf';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
@@ -401,7 +402,7 @@ function Kondicija() {
                 <span>{TEST_NAZIVI[t.tip]}</span>
                 <span className="red" style={{ gap: 4 }}>
                   <span className="sporedno">{prikaz(t)} · {formatDatum(new Date(t.datum))}</span>
-                  <button type="button" className="ikona-gumb tihi" aria-label={`Delete test ${TEST_NAZIVI[t.tip]} from ${formatDatum(new Date(t.datum))}`} onClick={() => { if (confirm('Delete this test?')) obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
+                  <button type="button" className="ikona-gumb tihi" aria-label={`Delete test ${TEST_NAZIVI[t.tip]} from ${formatDatum(new Date(t.datum))}`} onClick={async () => { if (await pitaj({ naslov: 'Delete this test?', da: 'Delete', opasno: true })) await obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
                 </span>
               </li>
             ))}
@@ -415,7 +416,7 @@ function Kondicija() {
           </div>
           <p className="sporedno">{tip === 'sklekovi' ? 'Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.' : 'Enter the time from your watch, Strava or the treadmill: minutes:seconds (25:40) or just minutes (25).'}</p>
           <label className="unos"><span>{tip === 'sklekovi' ? 'Reps' : 'Time'}</span>
-            <input inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
+            <input autoComplete="off" inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
           </label>
           {vrijednost && greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
           <button type="button" className="gumb glavni" disabled={!!greska} onClick={async () => { await dodajTest({ datum: new Date().toISOString(), tip, vrijednost: broj! }); setOtvoreno(false); setVrijednost(''); }}>Save test</button>
@@ -496,7 +497,7 @@ function Tijelo() {
             {zadnja.map((m) => (
               <li key={m.id} className="red razmak" style={{ minHeight: 48 }}>
                 <span className="stup" style={{ gap: 0 }}><span>{opisMjerenja(m)}</span><span className="sporedno mali">{formatDatum(new Date(m.datum))}</span></span>
-                <button type="button" className="ikona-gumb tihi" aria-label={`Delete measurement from ${formatDatum(new Date(m.datum))}`} onClick={() => { if (confirm('Delete this measurement?')) obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
+                <button type="button" className="ikona-gumb tihi" aria-label={`Delete measurement from ${formatDatum(new Date(m.datum))}`} onClick={async () => { if (await pitaj({ naslov: 'Delete this measurement?', da: 'Delete', opasno: true })) await obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
               </li>
             ))}
           </ul>
@@ -507,7 +508,7 @@ function Tijelo() {
           <p className="sporedno">Fill in what you have and leave the rest empty.</p>
           <div className="mreza2">
             {polja.map(([k, naziv]) => (
-              <label key={k} className="unos"><span>{naziv}</span><input inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>
+              <label key={k} className="unos"><span>{naziv}</span><input autoComplete="off" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>
             ))}
           </div>
           {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}

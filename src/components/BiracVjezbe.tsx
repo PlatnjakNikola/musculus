@@ -21,7 +21,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
   const [greska, setGreska] = useState<string | null>(null);
   return (
     <div className="stup" style={{ gap: 10 }}>
-      <label className="polje"><span>Name</span><input value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="e.g. Chest press machine" /></label>
+      <label className="polje"><span>Name</span><input autoComplete="off" value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="e.g. Chest press machine" /></label>
       <label className="polje"><span>Muscle</span>
         <select value={nova.misic} onChange={(e) => setNova({ ...nova, misic: e.target.value as Misic })}>
           {SKUPINE_MISICA.map((g) => (

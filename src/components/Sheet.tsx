@@ -14,7 +14,11 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false }: { naslo
     ref.current?.focus();
     const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno && !ANDROID) zatvori.current(); };
     document.addEventListener('keydown', tipka);
-    return () => { document.removeEventListener('keydown', tipka); prije?.focus?.(); };
+    return () => {
+      document.removeEventListener('keydown', tipka);
+      // Not back into a box someone was typing in: on Android that brings the keyboard up again over the screen.
+      if (!prije?.matches?.('input, textarea')) prije?.focus?.();
+    };
   }, [obavezno]);
   return (
     <div className="sheet-pozadina" onClick={(e) => { if (e.target === e.currentTarget && !obavezno) onZatvori(); }}>

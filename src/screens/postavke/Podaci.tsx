@@ -30,10 +30,10 @@ export function PostavkeOsobe() {
   }
   return (
     <section className="kartica">
-      <label className="polje"><span>Name</span><input value={ime} onChange={(e) => setIme(e.target.value.slice(0, 30))} /></label>
+      <label className="polje"><span>Name</span><input autoComplete="off" value={ime} onChange={(e) => setIme(e.target.value.slice(0, 30))} /></label>
       <div className="mreza2">
-        <label className="polje"><span>Year of birth</span><input inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
-        <label className="polje"><span>Height (cm)</span><input inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+        <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
+        <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
       </div>
       <Poruka tekst={poruka} />
       <button type="button" className="gumb glavni" onClick={spremi}>Save</button>

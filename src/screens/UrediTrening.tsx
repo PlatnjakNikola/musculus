@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ispraviTrening, upisiProsliTrening, type SerijaUnos } from '../akcije';
+import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
@@ -90,8 +91,8 @@ export function UrediTrening() {
   const [planDan, setPlanDan] = useState<number | null>(null);
   const [zagrijan, setZagrijan] = useState(false);
 
-  const odlazi = () => { if (confirm(novi ? 'Leave without saving this workout?' : 'Leave without saving? The workout stays as it was.')) natrag(navigate); };
-  useNatrag(dirano && !bira && !provjera, odlazi);
+  const odlazi = async () => { if (await pitaj({ naslov: 'Leave without saving?', tekst: novi ? 'This workout is lost.' : 'The workout stays as it was.', da: 'Leave', ne: 'Keep editing', opasno: true })) natrag(navigate); };
+  useNatrag(dirano && !bira && !provjera, () => void odlazi());
 
   /** The last time an exercise was done before this workout, for grey hints and "Same as last time". */
   const zadnjiPut = useMemo(() => {
@@ -125,9 +126,9 @@ export function UrediTrening() {
   };
 
   /** Picking a plan day fills in its exercises with empty rows; the numbers are typed or taken from last time. */
-  function odaberiDan(i: number | null) {
+  async function odaberiDan(i: number | null) {
     const upisano = nacrt.some((n) => n.redovi.some((r) => r.kg || r.rep || r.sek));
-    if (upisano && !confirm('Switch the day? The sets you typed are lost.')) return;
+    if (upisano && !(await pitaj({ naslov: 'Switch the day?', tekst: 'The sets you typed are lost.', da: 'Switch', opasno: true }))) return;
     setPlanDan(i);
     const d = i === null ? undefined : p.plan?.dani[i];
     promijeni(d ? d.vjezbe.map((x) => ({ vjezbaId: x.vjezbaId, redovi: Array.from({ length: x.serije }, prazan) })) : []);

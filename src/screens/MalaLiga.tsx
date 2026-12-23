@@ -262,7 +262,7 @@ function Preimenuj({ ime: staro, onZatvori, onSpremi }: { ime: string; onZatvori
     <Sheet naslov="Rename league" onZatvori={onZatvori}>
       <label className="polje">
         <span>Name</span>
-        <input value={ime} maxLength={40} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setIme(e.target.value)}
+        <input autoComplete="off" value={ime} maxLength={40} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setIme(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void spremi(); }} />
       </label>
       <span className="sporedno mali">Everyone in the league sees the new name, and so does anyone who opens the invite link.</span>

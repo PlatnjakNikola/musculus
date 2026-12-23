@@ -744,7 +744,7 @@ export function Trening() {
                 <>
                   <span style={{ fontSize: 14 }}>{jedanRM ? 'Your 1RM for this exercise' : 'This plan works from your 1RM. Enter the most you can lift once (or a good guess) and every set gets its weight.'}</span>
                   <div className="red" style={{ gap: 8 }}>
-                    <label className="polje" style={{ flex: 1 }}><span>1RM ({jed})</span><input inputMode="decimal" value={rmUnos} onChange={(e) => setRmUnos(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} placeholder="100" /></label>
+                    <label className="polje" style={{ flex: 1 }}><span>1RM ({jed})</span><input autoComplete="off" inputMode="decimal" value={rmUnos} onChange={(e) => setRmUnos(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} placeholder="100" /></label>
                     <button type="button" className="gumb mali" style={{ alignSelf: 'flex-end' }} disabled={!parseBroj(rmUnos)} onClick={async () => {
                       await postaviMaks(v.id, uKile(rmUnos));
                       setMijenjamRM(false);

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
 import { planIzPrograma, PROGRAMI } from '../lib/programi';
+import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
@@ -113,7 +114,7 @@ export function Danas() {
   const [mijenjaSplit, setMijenjaSplit] = useState(false);
   async function prihvatiManjiSplit() {
     if (!manji || !manjiSplit) return;
-    if (p.plan?.uredjen && !confirm(`Switch to ${manjiSplit.naziv}? Your own changes to the plan are replaced. History and ranks stay.`)) return;
+    if (p.plan?.uredjen && !(await pitaj({ naslov: `Switch to ${manjiSplit.naziv}?`, tekst: 'Your own changes to the plan are replaced. History and ranks stay.', da: 'Switch' }))) return;
     setMijenjaSplit(true);
     await azurirajProfil({ daniTjedno: manji.dana }, true, manjiSplit.id);
     setDan(0);
@@ -438,7 +439,7 @@ function SvojaAktivnost({ onOdaberi, onZatvori }: { onOdaberi: (vjezbaId: string
   return (
     <Sheet naslov="Your own activity" onZatvori={onZatvori}>
       <label className="polje"><span>Search</span>
-        <input type="text" enterKeyHint="search" value={trazi} placeholder="Treadmill, run, bike, swim…" onChange={(e) => setTrazi(e.target.value)} />
+        <input autoComplete="off" type="text" enterKeyHint="search" value={trazi} placeholder="Treadmill, run, bike, swim…" onChange={(e) => setTrazi(e.target.value)} />
       </label>
       <ul className="popis" aria-label="Activities">
         {popis.map((v) => (

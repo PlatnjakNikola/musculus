@@ -24,10 +24,15 @@ import { registerSW } from 'virtual:pwa-register';
 import { popraviSpojeneVjezbe } from './akcije';
 import { App } from './App';
 import { Zastita } from './components/Zastita';
+import { ANDROID, bezIzbornika, pratiTipkovnicu } from './lib/android';
 import { opisGreske, zapamtiGresku } from './lib/greske';
 import { uhvatiPozivnicu } from './lib/pozivnica';
 
 uhvatiPozivnicu();
+if (ANDROID) {
+  pratiTipkovnicu();
+  bezIzbornika();
+}
 
 // Everything lives only on this device: ask the browser not to clear it when space runs low.
 navigator.storage?.persist?.().catch(() => undefined);

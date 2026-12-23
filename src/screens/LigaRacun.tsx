@@ -330,7 +330,7 @@ function NovaLiga({ onZatvori }: { onZatvori: () => void }) {
     <Sheet naslov="New league" onZatvori={onZatvori}>
       <label className="polje">
         <span>Name</span>
-        <input value={ime} maxLength={40} placeholder="Gym crew" onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim()) void stvori(); }} />
+        <input autoComplete="off" value={ime} maxLength={40} placeholder="Gym crew" onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim()) void stvori(); }} />
       </label>
       <span className="sporedno mali">You'll get a link to send to your friends. Up to 50 people.</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { azurirajProfil, obrisiVlastituVjezbu, postaviJedinicuVjezbe, zamijeniUPlanu } from '../../akcije';
+import { pitaj } from '../../components/Potvrda';
 import { NovaVjezba } from '../../components/BiracVjezbe';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { PostavkeDana } from '../../components/DaniTreninga';
@@ -20,8 +21,8 @@ const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja',
 /** Saves a change the plan is built from. A plan changed by hand is built again from scratch, so it asks first. */
 function usePlanPromjena() {
   const { p } = useStanje();
-  return (promjene: Parameters<typeof azurirajProfil>[0]) => {
-    if (p.plan?.uredjen && !confirm('This rebuilds the plan from scratch. Your manual edits (order, added and removed exercises, sets) are lost, but exercise swaps stay. Continue?')) return;
+  return async (promjene: Parameters<typeof azurirajProfil>[0]) => {
+    if (p.plan?.uredjen && !(await pitaj({ naslov: 'Rebuild the plan?', tekst: 'Your own edits (order, added and removed exercises, sets) are lost, but exercise swaps stay.', da: 'Rebuild', opasno: true }))) return;
     return azurirajProfil(promjene, true);
   };
 }
@@ -160,7 +161,7 @@ function SmithSipka({ kg }: { kg?: number }) {
       <Cipovi oznaka="Smith machine bar" opcije={OBICNE.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={sada ?? -1}
         onChange={(n) => { setUnos(''); void azurirajProfil({ smithSipka: uKg(n, jed) }); }} />
       <label className="polje"><span>Other weight ({jed})</span>
-        <input inputMode="decimal" value={unos} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
+        <input autoComplete="off" inputMode="decimal" value={unos} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
       </label>
       <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${tezina(kg)}.`} Changing it leaves finished workouts as they are.</span>
     </section>
@@ -224,7 +225,7 @@ export function PostavkeZagrijavanja() {
         <h3>Before the first set</h3>
         <label className="polje">
           <span>General warm-up</span>
-          <input key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
+          <input autoComplete="off" key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
             onBlur={(e) => { const t = e.target.value.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
         </label>
         <label className="polje">

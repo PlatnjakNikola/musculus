@@ -8,6 +8,7 @@ import { podsjetnici } from './lib/podsjetnici';
 import { danasKljuc } from './lib/vrijeme';
 import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
+import { PotvrdaProzor } from './components/Potvrda';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
@@ -180,5 +181,5 @@ export function App() {
       </BrowserRouter>
     </StanjeKontekst.Provider>
   );
-  return <>{sadrzaj}<PrijavaProzor /></>;
+  return <>{sadrzaj}<PrijavaProzor /><PotvrdaProzor /></>;
 }

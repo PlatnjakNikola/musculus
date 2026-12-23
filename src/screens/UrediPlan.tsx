@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { azurirajProfil, postaviMaks, spremiPlan } from '../akcije';
 import { mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA } from '../lib/faze';
+import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
@@ -65,8 +66,8 @@ export function UrediPlan() {
 
   // Leaving with changes that were not saved asks first, from the arrow and from Android's back alike.
   const nespremljeno = !prvi && (promijenjen || daniDirani);
-  const odlazi = () => { if (confirm('Leave without saving? Your changes to the plan are lost.')) natrag(navigate); };
-  useNatrag(nespremljeno && !otvoren && !bira, odlazi);
+  const odlazi = async () => { if (await pitaj({ naslov: 'Leave without saving?', tekst: 'Your changes to the plan are lost.', da: 'Leave', ne: 'Keep editing', opasno: true })) natrag(navigate); };
+  useNatrag(nespremljeno && !otvoren && !bira, () => void odlazi());
 
   if (!plan) return null;
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
@@ -115,8 +116,8 @@ export function UrediPlan() {
     });
   }
 
-  function promijeniSplit(id: string) {
-    if (promijenjen && !confirm('A new schedule rebuilds every day from scratch. Your changes on this screen are lost, but exercise swaps stay. Continue?')) return;
+  async function promijeniSplit(id: string) {
+    if (promijenjen && !(await pitaj({ naslov: 'Rebuild the plan?', tekst: 'A new schedule rebuilds every day from scratch. Your changes on this screen are lost, but exercise swaps stay.', da: 'Rebuild', opasno: true }))) return;
     const split = SPLITOVI.find((s) => s.id === id)!;
     setPlan(napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id));
     if (daniTreninga.length && daniTreninga.length !== split.dani.length) setDaniTreninga(predlozeniDani(split.dani.length));
@@ -361,11 +362,11 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
       <div style={{ display: 'grid', gridTemplateColumns: naVrijeme ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
-        <label className="polje"><span>Sets</span><input inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+        <label className="polje"><span>Sets</span><input autoComplete="off" inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
         {!naVrijeme && (
           <>
-            <label className="polje"><span>Reps from</span><input inputMode="numeric" value={od} onChange={(e) => setOd(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
-            <label className="polje"><span>to</span><input inputMode="numeric" value={doo} onChange={(e) => setDo(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+            <label className="polje"><span>Reps from</span><input autoComplete="off" inputMode="numeric" value={od} onChange={(e) => setOd(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+            <label className="polje"><span>to</span><input autoComplete="off" inputMode="numeric" value={doo} onChange={(e) => setDo(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
           </>
         )}
       </div>
@@ -393,13 +394,13 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
         <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Rest, % of 1RM, RPE</summary>
         <div className="stup" style={{ gap: 10 }}>
           <div className="mreza2">
-            <label className="polje"><span>Rest (seconds)</span><input inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
-            <label className="polje"><span>Target RPE</span><input inputMode="decimal" value={rpe} placeholder="none" onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
+            <label className="polje"><span>Rest (seconds)</span><input autoComplete="off" inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+            <label className="polje"><span>Target RPE</span><input autoComplete="off" inputMode="decimal" value={rpe} placeholder="none" onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
           </div>
           {naKilazu && (
             <div className="mreza2">
-              <label className="polje"><span>% of 1RM</span><input inputMode="decimal" value={posto} placeholder={pv.tjedni ? 'from the program' : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
-              <label className="polje"><span>Your 1RM ({jed})</span><input inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
+              <label className="polje"><span>% of 1RM</span><input autoComplete="off" inputMode="decimal" value={posto} placeholder={pv.tjedni ? 'from the program' : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
+              <label className="polje"><span>Your 1RM ({jed})</span><input autoComplete="off" inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
             </div>
           )}
           {!naVrijeme && (
@@ -454,14 +455,14 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
           </span>
           {/* Name and delete, then the numbers side by side, then the effort: fits a narrow phone without anything cut off. */}
           <div className="red" style={{ gap: 8, alignItems: 'flex-end' }}>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input autoComplete="off" value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
             <button type="button" className="ikona-gumb" aria-label={`Remove ${f.naziv}`} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
           </div>
           <div className="red" style={{ gap: 8 }}>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Weeks</span><input inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Sets %</span><input inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Weeks</span><input autoComplete="off" inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Sets %</span><input autoComplete="off" inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
           </div>
-          <label className="polje"><span>Effort</span><input value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
+          <label className="polje"><span>Effort</span><input autoComplete="off" value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
         </div>
         );
       })}
@@ -472,7 +473,7 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
       </div>
       {/* Already some weeks into a plan (on paper, or with a coach)? Say which week this is and the phases line up. */}
       <label className="polje"><span>This week is week</span>
-        <input id="tjedan-plana" inputMode="numeric" placeholder="1" value={tjedanTekst ?? String(gdje.tjedan)} aria-invalid={tjedanTekst !== null && !(Number(tjedanTekst) >= 1)}
+        <input autoComplete="off" id="tjedan-plana" inputMode="numeric" placeholder="1" value={tjedanTekst ?? String(gdje.tjedan)} aria-invalid={tjedanTekst !== null && !(Number(tjedanTekst) >= 1)}
           onBlur={() => { if (!obavezan && Number(tjedanTekst) >= 1) onTjedanTekst(null); }} onChange={(e) => {
             const s = e.target.value.replace(/\D/g, '').slice(0, 3);
             onTjedanTekst(s);
