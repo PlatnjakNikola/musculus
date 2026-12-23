@@ -12,7 +12,7 @@ import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije, serijeUkratko, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
-import { rekordiPoPonavljanjima } from '../lib/rekordi';
+import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
 import type { Misic, RangKategorija, Serija } from '../types';
@@ -130,10 +130,10 @@ export function VjezbaDetalj() {
             <table className="serije" style={{ fontSize: 14 }}>
               <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
               <tbody>
-                {rekordi.map((r) => (
-                  <tr key={r.ponavljanja}>
-                    <td>{r.ponavljanja}</td>
-                    <td style={{ fontWeight: 600 }}>{tezina(r.kg, v)}{!r.tocno && <span className="sporedno mali" style={{ fontWeight: 400 }}> · from a longer set</span>}</td>
+                {poSerijama(rekordi).map((r) => (
+                  <tr key={r.od}>
+                    <td>{r.od === r.do ? r.od : `${r.od}–${r.do}`}</td>
+                    <td style={{ fontWeight: 600 }}>{tezina(r.kg, v)}</td>
                     <td className="sporedno">{formatDatum(new Date(r.datum))}</td>
                   </tr>
                 ))}

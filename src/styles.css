@@ -1,10 +1,10 @@
 :root {
-  /* Paper, ink and ember: the same look as the first screen and the quote of the day. Main buttons are ink, ember is the accent, rewards are gold. */
-  --bg: #F2EDE3; --surface: #FFFCF7; --border: #E4DBCC; --chip: #EBE4D8; --track: #E4DCCE; --nav: #FFFCF7;
-  --text: #1C1712; --text2: #5F564B; --muted: #978B7C;
-  --sjena: 0 1px 2px rgba(60, 44, 24, .05), 0 10px 24px -18px rgba(60, 44, 24, .35);
-  --primary: #C2410C; --primary-soft: #FBE6DA; --on-primary: #FFFFFF;
-  --cta: #1C1712; --on-cta: #F2EDE3;
+  /* Chalk, ink and ember: white cards on a neutral ground, so the crests and the ember are the only colour. Main buttons are ink, rewards are gold. */
+  --bg: #F1F0ED; --surface: #FFFFFF; --border: #DFDCD6; --chip: #E9E7E2; --track: #E1DED8; --nav: #FFFFFF;
+  --text: #161412; --text2: #55504A; --muted: #8A857E;
+  --sjena: 0 1px 2px rgba(22, 20, 18, .05), 0 12px 26px -20px rgba(22, 20, 18, .4);
+  --primary: #C2410C; --primary-soft: #FFEDE3; --on-primary: #FFFFFF;
+  --cta: #161412; --on-cta: #FFFFFF;
   --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
   --platinum: #0F7780; --platinum-fill: #2FA6B0; --diamond: #2557D6; --emerald: #0E7C53; --master: #7A2FD0; --legend: #D9480F; --mythic: #B3122E;
@@ -90,7 +90,7 @@ p { margin: 0; text-wrap: pretty; }
 .oznaka.plava { color: var(--primary); }
 .oznaka.nagrada { color: var(--reward); }
 .sporedno { color: var(--text2); font-size: 14px; }
-.mali { font-size: 13px; }
+.mali { font-size: 14px; }
 .broj { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; }
 .red { display: flex; align-items: center; gap: 8px; }
 .red.razmak { justify-content: space-between; }
@@ -140,16 +140,17 @@ p { margin: 0; text-wrap: pretty; }
 .traka > span { display: block; height: 100%; border-radius: 3px; background: var(--primary); transition: width .4s var(--ease-out); }
 
 .polje { display: flex; flex-direction: column; gap: 6px; }
-.polje > span { font-size: 13px; color: var(--text2); }
+.polje > span { font-size: 14px; color: var(--text2); }
 .polje input, .polje select, .polje textarea { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; }
 .polje select { appearance: none; -webkit-appearance: none; padding-right: 38px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(-45deg, transparent 50%, var(--text2) 50%); background-size: 7px 7px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; }
+.polje textarea { padding-block: 11px; line-height: 1.4; }
 .polje textarea.uvoz-tekst { min-height: 220px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
 .polje textarea.uvoz-tekst::placeholder { color: var(--text2); opacity: .7; }
 .polje input:focus, .polje select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
 .unos { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; cursor: text; }
 .unos:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.unos span { font-size: 12px; color: var(--text2); }
+.unos span { font-size: 13px; color: var(--text2); }
 .unos input { width: 100%; min-height: 38px; padding: 0; border: 0; background: transparent; outline: none; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .unos input::placeholder { color: var(--muted); }
 /* Smith machine: plates, bar and reps in one row, still on one line each on a 320 px phone. */
@@ -157,7 +158,7 @@ p { margin: 0; text-wrap: pretty; }
 .unos-tri .unos span { white-space: nowrap; }
 /* The rating of a set sits with its weight and reps, in the same kind of box, and is needed like them. */
 .napor-kutija { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.napor-kutija > span { font-size: 12px; color: var(--text2); }
+.napor-kutija > span { font-size: 13px; color: var(--text2); }
 
 /* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
 .priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s ease-out; }
@@ -180,9 +181,9 @@ p { margin: 0; text-wrap: pretty; }
 /* Workout mode is calmer than the rest of the app: softer text, a quieter main button and muted accents, so mid-set
    the eye finds the next thing without being pulled around. The rest of the app keeps its strong contrast. */
 .trening {
-  --text: #2E2822; --text2: #7C7266; --muted: #B3A99B; --border: #E9E1D4;
-  --primary: #B4592F; --primary-soft: #F7E8DE; --cta: #3B342D; --on-cta: #F2EDE3;
-  --reward: #8F6E22; --ss: #7D62C9; --ss-soft: #F1ECFB; --danger: #A8404C;
+  --text: #2A2623; --text2: #6E675F; --muted: #A6A19A; --border: #E5E2DC;
+  --primary: #A64E26; --primary-soft: #FBEBE2; --cta: #35302C; --on-cta: #FFFFFF;
+  --reward: #80621C; --ss: #7D62C9; --ss-soft: #F1ECFB; --danger: #A8404C;
 }
 :root[data-theme='tamna'] .trening {
   --text: #D9D2C7; --text2: #8E8579; --muted: #5C554C; --border: #221E19; --surface: #13110E; --chip: #1A1713; --track: #201C17;
@@ -362,15 +363,18 @@ p { margin: 0; text-wrap: pretty; }
 .opcija-ikona { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--emerald) 18%, transparent); color: var(--emerald); }
 
 .serije { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.serije th { font-size: 12px; font-weight: 500; color: var(--text2); text-align: left; padding: 0 0 6px; }
+.serije th { font-size: 13px; font-weight: 500; color: var(--text2); text-align: left; padding: 0 0 6px; }
 .serije td { padding: 0; height: 46px; border-top: 1px solid var(--border); }
 .serije tr.aktivna td { background: var(--primary-soft); }
-.serije tr.aktivna td:first-child { border-radius: 10px 0 0 10px; padding-left: 8px; }
-.serije tr.aktivna td:last-child { border-radius: 0 10px 10px 0; padding-right: 8px; }
+.serije tr.aktivna td:first-child { border-radius: 10px 0 0 10px; }
+.serije tr.aktivna td:last-child { border-radius: 0 10px 10px 0; }
+/* Every row has the inset of the coloured one, so numbers and ticks stay in one line down the table. */
+.trening .serije :is(td, th):first-child { padding-left: 8px; }
+.trening .serije :is(td, th):last-child { padding-right: 8px; }
 .kvacica { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); align-items: center; justify-content: center; }
 .zag-oznaka { font-size: 11px; font-weight: 700; color: var(--reward); background: var(--reward-soft); border-radius: 6px; padding: 1px 6px; }
 
-.znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 12.5px; line-height: 1.3; }
+.znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 13px; line-height: 1.3; }
 .znacka-ikona { width: 52px; height: 52px; border-radius: 16px; background: var(--reward-soft); color: var(--reward); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; }
 .znacka.zakljucana { color: var(--text2); }
 .znacka.zakljucana .znacka-ikona, .znacka-ikona.zakljucana { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
@@ -389,7 +393,7 @@ p { margin: 0; text-wrap: pretty; }
 button.znacka { width: 100%; background: none; border: 0; padding: 4px 0; color: inherit; }
 input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .trofej { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.trofej th { font-size: 12px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 6px; }
+.trofej th { font-size: 13px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 6px; }
 .trofej th:first-child, .trofej td:first-child { text-align: left; }
 .trofej td { text-align: right; padding: 5px 0; border-top: 1px solid var(--border); }
 
@@ -400,7 +404,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .medalja.srebro { --rub: linear-gradient(145deg, #FFFFFF, #A9B4C2 40%, #6E7A89 70%, #E6EBF1); --lice: radial-gradient(circle at 35% 30%, #B8C2CF, #5D6878 72%); --ikona: #FFFFFF; }
 .medalja.zlato { --rub: linear-gradient(145deg, #FFF0B3, #E3B027 40%, #9A6A00 70%, #FFD866); --lice: radial-gradient(circle at 35% 30%, #F2C548, #A87400 72%); --ikona: #FFF8DC; }
 .medalja.dijamant { --rub: conic-gradient(from 210deg, #E6F7FF, #7FC8FF, #B69CFF, #E6F7FF, #66D9E8, #E6F7FF); --lice: radial-gradient(circle at 35% 30%, #7FBDFF, #3B4FB8 75%); --ikona: #FFFFFF; }
-.medalja.zakljucana { --rub: linear-gradient(145deg, var(--track), var(--muted)); --lice: var(--surface); --ikona: var(--muted); box-shadow: none; }
+.medalja.zakljucana { --rub: linear-gradient(145deg, var(--track), var(--muted)); --lice: var(--surface); --ikona: var(--text2); box-shadow: none; }
 .medalja-lice { width: 78%; height: 78%; border-radius: 50%; background: var(--lice); display: grid; place-items: center; color: var(--ikona);
   font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: calc(var(--vel) * .3);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .4); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); position: relative; overflow: hidden; }
@@ -729,6 +733,11 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
    flash, Legend and Mythic burn; big ones sway in 3D and spin when tapped. */
 .rang-ikona { position: relative; display: inline-flex; flex: none; isolation: isolate; perspective: 600px; -webkit-tap-highlight-color: transparent; }
 .rang-ikona .rang-svg { display: block; overflow: visible; }
+/* Small crests are drawn for the dark: on a light screen they get an ink ground of their own, or they turn into a smudge. */
+:root:not([data-theme='tamna']) .rang-ikona.mala { border-radius: 30%; background: radial-gradient(circle at 50% 35%, #2B2520, #12100E); }
+:root:not([data-theme='tamna']) .rang-ikona.mala .rang-svg { transform: scale(.86); }
+:root:not([data-theme='tamna']) :is(.ploca, .izlog, .dd) .rang-ikona.mala { background: none; }
+:root:not([data-theme='tamna']) :is(.ploca, .izlog, .dd) .rang-ikona.mala .rang-svg { transform: none; }
 .rang-ikona.ziv .ri-zar { animation: riZar 3s ease-in-out infinite; }
 @keyframes riZar { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
 .rang-ikona.ziv .ri-svjetlo { animation: riSvjetlo 3.8s ease-in-out infinite; }
@@ -867,9 +876,9 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   .potvrda { min-height: 40px; }
 }
 /* Automatic warm-up sets: tick-off circles as tall as a row, and Skip in the table's header line (no extra height). */
-.zag-krug { width: 44px; height: var(--red, 44px); background: none; border: 0; padding: 0; display: inline-grid; place-items: center; }
+.zag-krug { width: 44px; height: var(--red, 44px); margin-right: -8px; background: none; border: 0; padding: 0; display: inline-grid; place-items: center; }
 .zag-krug span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--reward); }
-.preskoci-zag { position: absolute; right: 0; bottom: 3px; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
+.preskoci-zag { position: absolute; right: 0; bottom: 3px; width: max-content; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
 /* Very narrow: a small phone, or a normal one with Android's text size turned up. */
 @media (max-width: 345px) {
   .preskoci-zag { font-size: 10px; }
@@ -1102,7 +1111,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 /* History: a month to look at, a search over everything, and rows that start with the day. */
 .kalendar { padding: 14px 16px 16px; gap: 8px; }
 .kal-mreza { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
-.kal-ime { font-size: 12px; color: var(--text2); padding: 2px 0; }
+.kal-ime { font-size: 13px; color: var(--text2); padding: 2px 0; }
 .kal-dan { position: relative; width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text2); font-size: 15px; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 .kal-dan:disabled { opacity: .4; cursor: default; }
 .kal-dan.odraden { background: var(--primary); color: var(--on-primary); font-weight: 700; }

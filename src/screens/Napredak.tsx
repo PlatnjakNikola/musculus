@@ -45,7 +45,6 @@ function RangoviMisica() {
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
-        <h2 style={{ fontSize: 18 }}>Rank per muscle</h2>
         <TijeloKarta
           boja={(m: Misic) => (rangovi[m] ? ISPUNA_RANGA[rangovi[m]!.info.rang] : 'var(--track)')}
           opis={(m: Misic) => `${NAZIV_MISICA[m]}: ${rangovi[m]?.info.naziv ?? 'no result yet'}`}
@@ -67,11 +66,13 @@ function RangoviMisica() {
                   {r ? <RankIcon rang={r.info.rang} size={30} /> : <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: '50%', border: '2px dashed var(--muted)' }} />}
                   <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                     <span>{naziv}</span>
-                    <span className="sporedno mali" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {r && v ? `${v.naziv} · ${opisSerije(r.serija, v, true)}` : v ? `Try ${v.naziv}` : 'No standard yet'}
-                    </span>
+                    <span className="sporedno" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r && v ? v.naziv : v ? `Try ${v.naziv}` : 'No standard yet'}</span>
                   </span>
-                  <span className="broj" style={{ fontSize: 14, color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
+                  <span className="stup" style={{ gap: 0, alignItems: 'flex-end' }}>
+                    <span className="broj" style={{ fontSize: 15, color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
+                    {/* In its own column, so a long exercise name never cuts off the result. */}
+                    {r && v && <span className="sporedno tablicni">{opisSerije(r.serija, v, true)}</span>}
+                  </span>
                 </li>
               );
             })}
@@ -104,13 +105,10 @@ function SerijeMisica() {
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
-        <div className="red razmak" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <h2 style={{ fontSize: 18 }}>Sets per muscle</h2>
-          <div className="cipovi cipovi-uski" role="group" aria-label="Period" style={{ flexWrap: 'nowrap' }}>
-            {(Object.keys(RAZDOBLJA) as Razdoblje[]).map((r) => (
-              <button key={r} type="button" className="cip" aria-pressed={razdoblje === r} onClick={() => setRazdoblje(r)}>{RAZDOBLJA[r]}</button>
-            ))}
-          </div>
+        <div className="segmenti" role="group" aria-label="Period">
+          {(Object.keys(RAZDOBLJA) as Razdoblje[]).map((r) => (
+            <button key={r} type="button" aria-pressed={razdoblje === r} onClick={() => setRazdoblje(r)}>{RAZDOBLJA[r]}</button>
+          ))}
         </div>
         <TijeloKarta {...kartaVolumena(dana === 7 ? vrijednosti : Object.fromEntries(Object.entries(vrijednosti).map(([m, n]) => [m, (n ?? 0) * 7 / dana])))}
           odabran={odabran} onMisic={(m) => setOdabran((x) => (x === m ? null : m))} />
@@ -138,7 +136,10 @@ function SerijeMisica() {
       </section>
       {SKUPINE_MISICA.map((g) => (
         <section key={g.naziv} className="kartica" style={{ gap: 10 }}>
-          <h3 style={{ fontSize: 16 }}>{g.naziv}</h3>
+          <div className="red razmak">
+            <h3 style={{ fontSize: 16 }}>{g.naziv}</h3>
+            <span className="sporedno">sets{dana === 7 ? '' : ' a week'} · target</span>
+          </div>
           {g.misici.map(([m, naziv]) => {
             const n = vrijednosti[m] ?? 0;
             const tjedno = (n * 7) / dana;
@@ -146,9 +147,9 @@ function SerijeMisica() {
             const stanje = stanjeVolumena(m, tjedno);
             return (
               <div key={m} className="stup" style={{ gap: 4 }}>
-                <div className="red razmak" style={{ fontSize: 14 }}>
+                <div className="red razmak" style={{ fontSize: 15 }}>
                   <span>{naziv}</span>
-                  <span className="sporedno tablicni">{br(Math.round(n * 2) / 2)} {Math.round(n * 2) / 2 === 1 ? 'set' : 'sets'}{dana !== 7 ? ` · ${br(Math.round(tjedno * 2) / 2)}/week` : ''} · target {ciljOd}–{ciljDo}/week</span>
+                  <span className="sporedno tablicni" style={{ flex: 'none' }}><strong style={{ fontWeight: 600, color: tjedno ? 'var(--text)' : undefined }}>{br(Math.round(tjedno * 2) / 2)}</strong> · {ciljOd}–{ciljDo}</span>
                 </div>
                 <div className="traka"><span style={{ width: `${Math.min(100, (tjedno / ciljDo) * 100)}%`, background: BOJA_VOLUMENA[stanje] }} /></div>
               </div>
@@ -199,7 +200,7 @@ function Snaga() {
           {RANG_KATEGORIJE.map((k) => {
             const r = pr.kategorije[k];
             const najslabija = slaba?.kategorija === k;
-            const red = { display: 'grid', gridTemplateColumns: 'minmax(66px, 96px) minmax(16px, 1fr) minmax(112px, auto)', alignItems: 'center', gap: 'clamp(6px, 3vw, 12px)', minHeight: najslabija ? 54 : 46 } as const;
+            const red = { display: 'grid', gridTemplateColumns: 'clamp(66px, 23vw, 96px) minmax(16px, 1fr) minmax(118px, auto)', alignItems: 'center', gap: 'clamp(6px, 3vw, 12px)', minHeight: najslabija ? 54 : 46 } as const;
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
@@ -212,7 +213,7 @@ function Snaga() {
                   <Link to={`/vjezba/${r.vjezbaId}`} style={red}>
                     {naziv}
                     <div className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></div>
-                    <span className="red" style={{ justifyContent: 'flex-end', gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={20} />{r.info.naziv}</span>
+                    <span className="red" style={{ justifyContent: 'flex-end', gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span>
                   </Link>
                 ) : (
                   <div style={red}>
@@ -228,8 +229,9 @@ function Snaga() {
 
       {fali && (
         <section className="kartica">
-          <span className="oznaka plava">What it takes</span>
-          <p style={{ fontSize: 15 }}>{KATEGORIJE_NAZIVI[slaba!.kategorija]} to <strong>{fali.cilj}</strong>. {fali.tekst}</p>
+          <span className="oznaka plava">Fastest way up</span>
+          <h2 style={{ fontSize: 18 }}>{KATEGORIJE_NAZIVI[slaba!.kategorija]} to {fali.cilj}</h2>
+          <p style={{ fontSize: 15 }}>{fali.tekst}</p>
         </section>
       )}
       <GodisnjiTrofej />
@@ -240,7 +242,7 @@ function Snaga() {
 
 function Zvijezde({ n }: { n: number }) {
   return (
-    <span className="red" style={{ gap: 2, color: 'var(--gold-fill)' }} aria-label={`${n} of 3 stars`}>
+    <span className="red" style={{ gap: 2, color: 'var(--gold-fill)' }} role="img" aria-label={`${n} of 3 stars`}>
       {[0, 1, 2].map((i) => (
         <svg key={i} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={i < n ? 0 : 1.5} style={{ color: i < n ? undefined : 'var(--muted)' }} />
@@ -383,7 +385,7 @@ function Kondicija() {
               <li key={t} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', alignItems: 'center', gap: 12, minHeight: 50 }}>
                 <span>{TEST_NAZIVI[t]}</span>
                 <span className="tablicni">{r ? prikaz({ tip: t, vrijednost: r.vrijednost }) : '–'}</span>
-                {r ? <span className="red" style={{ justifyContent: 'flex-end', gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={20} />{r.info.naziv}</span> : <span className="sporedno mali" style={{ textAlign: 'right' }}>not tested</span>}
+                {r ? <span className="red" style={{ justifyContent: 'flex-end', gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno mali" style={{ textAlign: 'right' }}>not tested</span>}
               </li>
             );
           })}

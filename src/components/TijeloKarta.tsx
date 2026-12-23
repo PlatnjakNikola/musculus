@@ -38,12 +38,12 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
             {tijela
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 16, background: 'var(--chip)' }} />}
-            <figcaption className="sporedno" style={{ fontSize: 12 }}>{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
+            <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
           </figure>
         ))}
       </div>
       {legenda.length > 0 && (
-        <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 12, color: 'var(--text2)' }}>
+        <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 13.5, color: 'var(--text2)' }}>
           {legenda.map(([b, n]) => (
             <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: b }} />{n}</span>
           ))}
@@ -135,5 +135,5 @@ export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
     return `color-mix(in srgb, var(--primary) ${Math.round(25 + 75 * udio)}%, var(--track))`;
   },
   opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: [['var(--track)', 'None'], ['color-mix(in srgb, var(--primary) 45%, var(--track))', 'Under target'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above target']] as [string, string][]
+  legenda: [['var(--track)', 'None'], ['color-mix(in srgb, var(--primary) 45%, var(--track))', 'Under'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
 });

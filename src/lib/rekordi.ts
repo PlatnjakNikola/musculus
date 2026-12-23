@@ -25,3 +25,14 @@ export function rekordiPoPonavljanjima(serije: Serija[], doPonavljanja = 12): Re
   }
   return r;
 }
+
+/** Rep counts that share one best set as one row: 100 kg for 6 is the best for 1 to 6, not six times the same line. */
+export function poSerijama(rekordi: RepRekord[]): { od: number; do: number; kg: number; datum: string }[] {
+  const r: { od: number; do: number; kg: number; datum: string }[] = [];
+  for (const x of rekordi) {
+    const zadnji = r.at(-1);
+    if (zadnji && zadnji.kg === x.kg && zadnji.datum === x.datum) zadnji.do = x.ponavljanja;
+    else r.push({ od: x.ponavljanja, do: x.ponavljanja, kg: x.kg, datum: x.datum });
+  }
+  return r;
+}

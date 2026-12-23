@@ -77,7 +77,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           {naziv}
         </button>
         {r.boss ? <BossTraka r={r} /> : (
-          <div className="rang-traka-okvir" aria-label={vrh ? `${tisuce(r.xp)} XP in Dragon I` : `${r.xp} of ${r.velicina} XP to ${sljedece}`}>
+          <div className="rang-traka-okvir" role="group" aria-label={vrh ? `${tisuce(r.xp)} XP in Dragon I` : `${r.xp} of ${r.velicina} XP to ${sljedece}`}>
             <div className="rang-traka"><span style={{ width: `${posto}%` }} /></div>
             <div className="red razmak rang-traka-tekst">
               <span><strong>{tisuce(r.xp)}</strong>{vrh ? ' XP · no top here' : ` / ${tisuce(r.velicina)} XP`}</span>
@@ -264,7 +264,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           {r.boss
             ? <>The {LIGE[r.boss.liga][0]} boss: <strong>{r.boss.pr.length} of {r.boss.potrebno}</strong> PRs, {TRENINGA_ZA_BOSSA - r.boss.treninga} {TRENINGA_ZA_BOSSA - r.boss.treninga === 1 ? 'workout' : 'workouts'} left.</>
             : vrh ? <>The top of the ladder. Every XP now counts toward the Legends.</>
-              : sljedece ? <><strong>{tisuce(fali)} XP</strong> to {sljedece}.</>
+              : sljedece ? <><strong>{tisuce(fali)} XP</strong> to {sljedece}</>
                 : <><strong>{tisuce(fali)} XP</strong> to the {LIGE[r.liga + 1][0]} boss: then {PR_ZA_BOSSA[r.liga + 1] === 1 ? 'a new PR' : `${PR_ZA_BOSSA[r.liga + 1]} new PRs`} within {TRENINGA_ZA_BOSSA} workouts takes you up.</>}
         </span>
         {!r.boss && !vrh && sezona.prosjek > 0 && (
@@ -341,7 +341,7 @@ function BossTraka({ r }: { r: StanjeRanga }) {
         <GrbLige liga={b.liga} velicina={56} />
         <span className="stup" style={{ gap: 4, alignItems: 'flex-start', textAlign: 'left' }}>
           <strong>{LIGE[b.liga][0]} guards the gate</strong>
-          <span className="boss-zivot" aria-label={`${b.pr.length} of ${b.potrebno} PRs`}>
+          <span className="boss-zivot" role="img" aria-label={`${b.pr.length} of ${b.potrebno} PRs`}>
             {Array.from({ length: b.potrebno }, (_, i) => <span key={i} className={i < b.pr.length ? 'pogoden' : ''} />)}
           </span>
           <span className="sporedno mali">{ostalo === 1 ? 'Last workout' : `${ostalo} workouts left`}</span>
