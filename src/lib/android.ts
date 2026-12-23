@@ -28,8 +28,9 @@ export function useNatrag(otvoreno: boolean, zatvori: () => void): void {
       cuvar.onclose = () => {
         cuvar = null;
         zadnji.current();
-        // Still open (a step back inside it, or the person chose to stay): the next back is caught too.
-        setTimeout(() => { if (ziv && !cuvar) cuvaj(); }, 0);
+        // Still open (a step back inside it, or the person chose to stay): the next back is caught too. At once, not a
+        // moment later: a second quick back would slip through and leave the app.
+        if (ziv) cuvaj();
       };
     };
     cuvaj();

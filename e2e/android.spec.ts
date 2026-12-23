@@ -96,8 +96,8 @@ test('back closes what is open, and goes one question back instead of closing th
   await page.getByRole('checkbox', { name: 'Muscle' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('3 of 8')).toBeVisible();
+  // Two quick ones in a row: both count.
   await natrag(page);
-  await expect(page.getByText('2 of 8')).toBeVisible();
   await natrag(page);
   await expect(page.getByText('1 of 8')).toBeVisible();
   await expect(page.getByLabel('Bodyweight (kg)')).toHaveValue('85');
