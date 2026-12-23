@@ -1,26 +1,30 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useNatrag } from '../lib/android';
 import type { RangInfo } from '../lib/rang';
 import { Ikona } from './Ikona';
+import { LIGE } from './LigaDijelovi';
+import { bojaLige, GrbLige, Mjesto } from './LigaPrikaz';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
 
-interface Props {
-  /** What ranked up: "Overall rank", "Push", "Chest". */
-  naziv: string;
-  prije: RangInfo | null;
-  poslije: RangInfo;
-  fali?: { cilj: string; tekst: string } | null;
+interface Scena {
+  /** The glow, the disc behind the emblem and the name's colour. */
+  sjaj: string;
+  ispuna: string;
+  boja: string;
+  grb: ReactNode;
+  oznaka: string;
+  ime: ReactNode;
+  children?: ReactNode;
   onZatvori: () => void;
   onPodijeli?: () => void;
   greskaDijeljenja?: boolean;
 }
 
 /**
- * A new rank, full screen. The screen goes dark, the new emblem shows in shadow, energy gathers into it, a flash, and
- * it stands there in full colour with its name. Without motion it simply shows the result.
+ * The one big reveal after a workout. The screen goes dark, the new emblem shows in shadow, energy gathers into it, a
+ * flash, and it stands there in full colour with its name. Without motion it simply shows the result.
  */
-export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodijeli, greskaDijeljenja }: Props) {
-  const sjaj = SJAJ_RANGA[poslije.rang];
+function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori, onPodijeli, greskaDijeljenja }: Scena) {
   useNatrag(true, onZatvori);
   const iskrice = [[-118, -92, sjaj, 18], [110, -104, 'var(--primary)', 14], [128, 18, sjaj, 16], [-126, 34, 'var(--primary)', 12], [-70, 118, '#fff', 14], [80, 112, sjaj, 18]] as const;
   return (
@@ -32,7 +36,7 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodi
       <div className="or-scena" style={{ position: 'relative', width: 280, height: 280, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${sjaj} 30%, transparent)`, animationDelay: '1.05s, 1.05s' } as CSSProperties} />
         <span className="otkrivanje-sjaj" style={{ animationDelay: '1.05s' }} />
-        <span className="or-pozadina" style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ISPUNA_RANGA[poslije.rang]} 18%, transparent)` }} />
+        <span className="or-pozadina" style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ispuna} 18%, transparent)` }} />
         <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${sjaj}`, animation: 'rankRing 1.8s ease-out 1.1s infinite' }} />
         <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid var(--primary)', animation: 'rankRing 1.8s ease-out 2s infinite' }} />
         {Array.from({ length: 12 }, (_, i) => {
@@ -46,16 +50,14 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodi
           </svg>
         ))}
         <div className="or-grb">
-          <RankIcon rang={poslije.rang} size={190} stupanj={poslije.stupanj} ziv klik="vrti" />
+          {grb}
         </div>
         <span className="or-bljesak" aria-hidden="true" />
       </div>
       <div className="stup" style={{ alignItems: 'center', textAlign: 'center', gap: 6, position: 'relative', animation: 'rankRise .5s ease-out 1.3s both' }}>
-        <span className="oznaka nagrada" style={{ letterSpacing: '0.12em' }}>New rank</span>
-        <h1 className="or-ime" style={{ fontSize: 44, color: BOJA_RANGA[poslije.rang] }}>{poslije.naziv}</h1>
-        <span style={{ fontWeight: 600, fontSize: 16 }}>{naziv}</span>
-        {prije && <span className="sporedno">Before: {prije.naziv}</span>}
-        {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
+        <span className="oznaka nagrada" style={{ letterSpacing: '0.12em' }}>{oznaka}</span>
+        <h1 className="or-ime" style={{ fontSize: 44, color: boja }}>{ime}</h1>
+        {children}
       </div>
       <div className="dno">
         <button type="button" className="gumb glavni" onClick={onZatvori}>Continue</button>
@@ -63,5 +65,36 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, onZatvori, onPodi
         {greskaDijeljenja && <span role="alert" className="sporedno" style={{ textAlign: 'center' }}>Sharing didn't work. Try again.</span>}
       </div>
     </main>
+  );
+}
+
+type Kraj = Pick<Scena, 'onZatvori' | 'onPodijeli' | 'greskaDijeljenja'>;
+
+export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj & {
+  /** What ranked up: "Overall rank", "Push", "Chest". */
+  naziv: string;
+  prije: RangInfo | null;
+  poslije: RangInfo;
+  fali?: { cilj: string; tekst: string } | null;
+}) {
+  return (
+    <Otkrivanje sjaj={SJAJ_RANGA[poslije.rang]} ispuna={ISPUNA_RANGA[poslije.rang]} boja={BOJA_RANGA[poslije.rang]} oznaka="New rank" ime={poslije.naziv}
+      grb={<RankIcon rang={poslije.rang} size={190} stupanj={poslije.stupanj} ziv klik="vrti" />} {...kraj}>
+      <span style={{ fontWeight: 600, fontSize: 16 }}>{naziv}</span>
+      {prije && <span className="sporedno">Before: {prije.naziv}</span>}
+      {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
+    </Otkrivanje>
+  );
+}
+
+/** Up a league: its medallion in place of a rank's shield. */
+export function OtkrivanjeLige({ liga, divizija, prije, ...kraj }: Kraj & { liga: number; divizija: number; prije: number }) {
+  return (
+    <Otkrivanje sjaj={bojaLige(liga)} ispuna={bojaLige(liga)} boja="var(--text)" oznaka="New league" ime={LIGE[liga][0]}
+      grb={<GrbLige liga={liga} divizija={divizija} velicina={236} sjaj vrti />} {...kraj}>
+      <span style={{ fontWeight: 600, fontSize: 16 }}>Boss beaten</span>
+      <span className="sporedno">From {LIGE[prije][0]}, league {liga + 1} of {LIGE.length}</span>
+      {liga < LIGE.length - 1 && <span className="sporedno" style={{ marginTop: 8 }}>Fill the bar to reach <Mjesto liga={liga} divizija={Math.min(2, divizija + 1)} velicina={7} /></span>}
+    </Otkrivanje>
   );
 }

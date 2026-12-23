@@ -1084,3 +1084,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .svjetla i.gori { background: var(--liga, var(--text)); border-color: transparent; box-shadow: 0 0 calc(var(--v) * .9) color-mix(in srgb, var(--liga, transparent) 70%, transparent), inset 0 0 0 1px rgba(0, 0, 0, .18); }
 .mjesto-lige { white-space: nowrap; }
 .mjesto-lige .svjetla { margin-left: .15em; }
+/* The reveal stands in the middle of a tall screen; on a short one the margins are simply gone. */
+.otkrivanje-ranga { min-height: 100dvh; }
+.otkrivanje-ranga > .or-scena { margin-top: auto; }
+.otkrivanje-ranga > .stup { margin-bottom: auto; }

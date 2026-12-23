@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
-import { OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
+import { OtkrivanjeLige, OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
@@ -18,7 +18,7 @@ import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
 import { radTreninga } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
-import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
+import { razinaZnacke, ZNACKE } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
 import { XP } from '../lib/xp';
@@ -40,6 +40,8 @@ function glavni(z: { ukupniPomak: Pomak | null; pomaci: Pomak[]; misici: Pomak[]
   const najbolji = (l: Pomak[]) => [...l].sort((a, b) => b.poslije.bodovi - a.poslije.bodovi)[0];
   return z.ukupniPomak ?? najbolji(z.pomaci) ?? najbolji(z.misici.filter((m) => m.prije));
 }
+
+const RED_RAZINA = ['bronca', 'srebro', 'zlato', 'dijamant'];
 
 /** Seconds between two steps of the checklist ticking off. */
 const KORAK_S = 0.22;
@@ -71,9 +73,8 @@ export function Kraj() {
   const josUcitava = useJosUcitava();
   const t = p.treninzi.find((x) => x.id === Number(id));
   const kljuc = `rang-prikazan-${id}`;
+  // One big reveal a workout, for the biggest thing that happened; everything else is on the summary under it.
   const [overlay, setOverlay] = useState(() => sessionStorage.getItem(kljuc) !== '1');
-  const kljucZnacki = `znacke-prikazane-${id}`;
-  const [znackaRedni, setZnackaRedni] = useState(() => (sessionStorage.getItem(kljucZnacki) === '1' ? Infinity : 0));
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
 
   // Where the ladder stood before this workout, to show what it did: only for the last one finished.
@@ -137,20 +138,23 @@ export function Kraj() {
   const pomak = 0.3 + (izracun?.koraci.length ?? 0) * KORAK_S;
   const brojGotovih = izracun?.koraci.filter((k) => k.gotovo).length ?? 0;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
-  const naSazetku = !overlay || !izracun || !glavni(izracun);
-  const [brojXp, xpGotov] = useBrojac(naSazetku && znackaRedni >= (izracun?.znacke.length ?? 0) ? ukupnoXp : 0, pomak * 1000 + 250 + (izracun?.xp.length ?? 0) * 180);
+  const novaLiga = !!rangPrije && pr.rangLige.sezona.broj === rangPrije.sezona.broj && pr.rangLige.liga > rangPrije.liga;
+  const noveZnacke = (izracun?.znacke ?? []).map((z) => ZNACKE.find((x) => x.id === z.id)).filter((z) => !!z);
+  const velika: 'liga' | 'rang' | 'znacka' | null = novaLiga ? 'liga' : izracun && glavni(izracun) ? 'rang' : noveZnacke.length ? 'znacka' : null;
+  const naSazetku = !overlay || !velika;
+  const [brojXp, xpGotov] = useBrojac(naSazetku ? ukupnoXp : 0, pomak * 1000 + 250 + (izracun?.xp.length ?? 0) * 180);
   useEffect(() => {
-    if (!naSazetku || !izracun || znackaRedni < izracun.znacke.length) return;
+    if (!naSazetku || !izracun) return;
     // A tick as each step ticks off and each points line slides in, rising in pitch.
     const satovi = [
       ...izracun.koraci.map((k, i) => (k.gotovo ? setTimeout(() => zvukXp(izracun.koraci.slice(0, i).filter((x) => x.gotovo).length), (0.15 + i * KORAK_S + 0.3) * 1000) : 0)),
       ...izracun.xp.map((_, i) => setTimeout(() => zvukXp(brojGotovih + i), pomak * 1000 + 250 + i * 180))
     ];
     return () => satovi.forEach(clearTimeout);
-  }, [naSazetku, znackaRedni, izracun, pomak, brojGotovih]);
+  }, [naSazetku, izracun, pomak, brojGotovih]);
 
   if (!t || !izracun) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
-  const { rekordi, pomaci, ukupniPomak, misici, xp, znacke, serije, koraci, minuta, kPoslije, rad } = izracun;
+  const { rekordi, pomaci, ukupniPomak, misici, xp, serije, koraci, minuta, kPoslije, rad } = izracun;
   const glavniPomak = glavni(izracun);
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
@@ -177,9 +181,16 @@ export function Kraj() {
     setOverlay(false);
   }
 
-  const noveZnacke = znacke.map((z) => ZNACKE.find((x) => x.id === z.id)).filter((z) => !!z);
+  if (overlay && velika === 'liga') {
+    // Seen here, so the League tab doesn't play its own promotion again.
+    const zatvoriLigu = () => {
+      try { localStorage.setItem('rang-vidjen', JSON.stringify({ sezona: pr.rangLige.sezona.broj, liga: pr.rangLige.liga })); } catch { /* private mode */ }
+      zatvoriOverlay();
+    };
+    return <OtkrivanjeLige liga={pr.rangLige.liga} divizija={pr.rangLige.divizija} prije={rangPrije!.liga} onZatvori={zatvoriLigu} />;
+  }
 
-  if (overlay && glavniPomak) {
+  if (overlay && velika === 'rang' && glavniPomak) {
     const sljedeciKat = glavniPomak.kategorija ? kPoslije[glavniPomak.kategorija] : undefined;
     const vKat = sljedeciKat ? p.vjezbe.get(sljedeciKat.vjezbaId) : undefined;
     const fali = sljedeciKat && vKat ? kolikoFali(sljedeciKat, vKat, p.profil, pr.kilaza) : null;
@@ -189,14 +200,9 @@ export function Kraj() {
     );
   }
 
-  if (znackaRedni < noveZnacke.length) {
-    return (
-      <OtkrivanjeZnacke key={noveZnacke[znackaRedni].id} z={noveZnacke[znackaRedni]} redni={znackaRedni + 1} ukupno={noveZnacke.length} onDalje={() => {
-        pripremiZvuk();
-        if (znackaRedni + 1 >= noveZnacke.length) sessionStorage.setItem(kljucZnacki, '1');
-        setZnackaRedni(znackaRedni + 1);
-      }} />
-    );
+  if (overlay && velika === 'znacka') {
+    const najrjedja = [...noveZnacke].sort((a, b) => RED_RAZINA.indexOf(razinaZnacke(b.id)) - RED_RAZINA.indexOf(razinaZnacke(a.id)))[0];
+    return <OtkrivanjeZnacke z={najrjedja} redni={1} ukupno={1} onDalje={zatvoriOverlay} />;
   }
 
   const ciljTjedna = p.profil.daniTjedno * 140 + 150;
@@ -299,16 +305,17 @@ export function Kraj() {
         </section>
       )}
 
-      {noveZnacke.map((d) => (
-        <section key={d.id} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-          <span className="pop"><Medalja z={d} velicina={52} /></span>
-          <div className="stup" style={{ gap: 0 }}>
-            <span className="sporedno mali">{NAZIV_RAZINE[razinaZnacke(d.id)]} badge</span>
-            <strong>{d.naziv}</strong>
-            <span className="sporedno">{d.opis}</span>
-          </div>
+      {noveZnacke.length > 0 && (
+        <section className="kartica" style={{ gap: 12 }}>
+          <span className="oznaka">{noveZnacke.length === 1 ? 'New badge' : `New badges (${noveZnacke.length})`}</span>
+          {noveZnacke.map((d) => (
+            <div key={d.id} className="red" style={{ gap: 14 }}>
+              <span className="pop"><Medalja z={d} velicina={44} /></span>
+              <div className="stup" style={{ gap: 0 }}><strong>{d.naziv}</strong><span className="sporedno mali">{d.opis}</span></div>
+            </div>
+          ))}
         </section>
-      ))}
+      )}
 
       <Link to={`/povijest/${t.id}/uredi`} className="tekst-gumb mali" style={{ alignSelf: 'center' }}>Typed something wrong? Fix a set</Link>
       <PonudaPrijave />
