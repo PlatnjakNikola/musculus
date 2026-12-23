@@ -8,6 +8,7 @@ import { BiracVjezbe } from '../components/BiracVjezbe';
 import { KakoSeRadi } from '../components/KakoSeRadi';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
+import { PotvrdaUnosa } from '../components/PotvrdaUnosa';
 import { Sheet } from '../components/Sheet';
 import { PripremaEkran } from '../components/PripremaEkran';
 import { DrziGumb } from '../components/DrziGumb';
@@ -29,6 +30,8 @@ import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
 import { naVrh } from '../lib/naVrh';
+import { NAJVISE_KG, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
+import { minutaTreninga, XP } from '../lib/xp';
 import { krajTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
 import type { Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
@@ -81,6 +84,7 @@ const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: n
 
 /** What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets. */
 function opisPloca(kg: number, sipka: number): string {
+  if (kg > NAJVISE_KG) return `Over ${NAJVISE_KG} kg can't be right: check the number.`;
   if (kg < sipka) return `That's less than the ${br(sipka)} kg bar. Write the total, bar included.`;
   if (kg === sipka) return `Just the bar: ${br(sipka)} kg.`;
   const u = ploceZaKilazu(kg, sipka);
@@ -124,6 +128,8 @@ export function Trening() {
   const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'popis' | 'biljeska' | 'kako' | 'vise' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
+  /** The typed set looks like a typo: asked about before it is saved. */
+  const [sumnja, setSumnja] = useState<(Sumnja & { vrijednosti: Vrijednosti }) | null>(null);
   /** Sets added beyond the plan for the exercise on screen. */
   /** Warm-up sets generated for this exercise, still to be done. */
   const [zagPlan, setZagPlan] = useState<ZagrijavajucaSerija[]>([]);
@@ -325,16 +331,21 @@ export function Trening() {
       return pomoc > 0 && pomoc <= 200 ? { ponavljanja: rep, pomoc } : null;
     }
     const kg = kgUnosa;
-    return kg && kg > 0 && kg <= 500 ? { kg, ponavljanja: rep } : null;
+    return kg && kg > 0 && kg <= NAJVISE_KG ? { kg, ponavljanja: rep } : null;
   }
   // Every new working or drop set is rated before it is saved: warm-up sets, timed holds and edits of old sets are not.
   const trebaNapor = !!v && v.tip !== 'vrijeme' && !zag && !uredi;
   const faliSamoNapor = procitaj() !== null && trebaNapor && !napor;
   const valjano = procitaj() !== null && !faliSamoNapor;
 
-  async function spremi() {
-    const vrijednosti = procitaj();
+  /** Saves the typed set; one that looks mistyped asks first and comes back here with `provjereno`. */
+  async function spremi(vrijednosti = procitaj(), provjereno = false) {
     if (!pv || !v || !vrijednosti || spremam) return;
+    if (!provjereno && !zag && !stoperica) {
+      const s = sumnjivaSerija(v, vrijednosti, p.serije.filter((x) => x.id !== uredi), p.profil, pr.kilaza);
+      if (s) { setSumnja({ ...s, vrijednosti }); return; }
+    }
+    setSumnja(null);
     // Sound has to be unlocked inside the tap itself, before anything is awaited.
     if (zvuk && !zag && !uredi) pripremiZvuk();
     setSpremam(true);
@@ -871,7 +882,7 @@ export function Trening() {
                 <span>Finish warm-up set</span>{podnaslov}
               </button>
             ) : unosVidljiv ? (
-              <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={!valjano || spremam} onClick={spremi}>
+              <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={!valjano || spremam} onClick={() => void spremi()}>
                 <span>{faliSamoNapor ? traziNapor : uredi ? 'Save change' : zag ? 'Save warm-up set' : iduca === 'drop' ? 'Finish drop set' : 'Finish set'}</span>{podnaslov}
               </button>
             ) : (
@@ -982,6 +993,10 @@ export function Trening() {
         </Sheet>
       )}
 
+      {sumnja && v && (
+        <PotvrdaUnosa sumnja={sumnja} v={v} onIspravi={() => setSumnja(null)}
+          onPrijedlog={(x) => void spremi(x, true)} onTocno={() => void spremi(sumnja.vrijednosti, true)} />
+      )}
       {sheet === 'zavrsi' && (
         <Sheet naslov="Finish workout?" onZatvori={() => setSheet(null)}>
           {ove.length === 0 ? (
@@ -995,6 +1010,9 @@ export function Trening() {
               <label className="polje"><span>Workout note (optional)</span>
                 <textarea rows={2} defaultValue={t.biljeska ?? ''} onBlur={(e) => azurirajTrening(t.id!, { biljeska: e.target.value.trim().slice(0, 300) || undefined })} placeholder="How it went, what to change next time" />
               </label>
+              {!t.vrsta && ove.some((s) => !s.zagrijavanje) && minutaTreninga({ datum: t.datum, zavrseno: krajTreninga(ove, new Date(sada)).toISOString() }) < XP.minMinuta && (
+                <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes it earns no XP and doesn't count for your week, streak or league. The sets still count for ranks and PRs.</p>
+              )}
               <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Finish and see points</button>
               <DrziGumb onPotvrdi={obrisi}>Hold to delete workout</DrziGumb>
             </>

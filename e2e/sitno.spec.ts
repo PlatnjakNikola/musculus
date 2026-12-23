@@ -32,7 +32,7 @@ test('a mistyped bodyweight gives its badges back when it is deleted', async ({ 
     const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
     const tx = db.transaction(['treninzi', 'serije', 'mjerenja'], 'readwrite');
     const d = new Date(Date.now() - 20 * 864e5).toISOString();
-    tx.objectStore('treninzi').add({ id: 1, datum: d, zavrseno: d, danNaziv: 'Old', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 1, repMin: 1, repMax: 1 }], zagrijavanje: true, zglobovi: true, istezanje: true });
+    tx.objectStore('treninzi').add({ id: 1, datum: d, zavrseno: new Date(Date.parse(d) + 3600e3).toISOString(), danNaziv: 'Old', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 1, repMin: 1, repMax: 1 }], zagrijavanje: true, zglobovi: true, istezanje: true });
     tx.objectStore('serije').add({ treningId: 1, vjezbaId: 'bench', redni: 1, kg: 80, ponavljanja: 1, zagrijavanje: false, datum: d });
     // The bodyweight is a 7-day average, so the first one is moved out of it.
     const m = tx.objectStore('mjerenja');

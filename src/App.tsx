@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
 import { postaviJavno, postaviLjestvicu, trebaOblak, ucitajOblak } from './lib/racun';
@@ -8,6 +8,7 @@ import { naVrh } from './lib/naVrh';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
+import { Zastita } from './components/Zastita';
 import { StanjeKontekst } from './kontekst';
 import { Danas } from './screens/Danas';
 import { Kraj } from './screens/Kraj';
@@ -27,6 +28,7 @@ import type { Tema } from './types';
 // Bringing in a plan is rare, so its reader loads only when it opens.
 const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
 const MalaLiga = lazy(() => import('./screens/MalaLiga'));
+const UrediTrening = lazy(() => import('./screens/UrediTrening').then((m) => ({ default: m.UrediTrening })));
 
 function useTema(tema: Tema | undefined) {
   const [sustavTamna, setSustavTamna] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -64,13 +66,19 @@ function useDan(): string {
   return dan;
 }
 
+/** An error on one screen stays on that screen: the tab bar still works, and going elsewhere clears it. */
+function ZasticeniEkrani({ children }: { children: ReactNode }) {
+  return <Zastita mjesto={useLocation().pathname}>{children}</Zastita>;
+}
+
 function SaNavigacijom() {
   const { pathname, hash } = useLocation();
   // A new screen starts at the top, unless the link points at a section of it.
   useEffect(() => {
     if (!hash) naVrh();
   }, [pathname, hash]);
-  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan') || pathname.startsWith('/uvoz');
+  const skrij = pathname.startsWith('/trening') || pathname.startsWith('/kraj') || pathname.startsWith('/plan') || pathname.startsWith('/uvoz')
+    || /^\/povijest\/(novi|\d+\/uredi)/.test(pathname);
   return skrij ? null : <TabBar />;
 }
 
@@ -128,23 +136,27 @@ export function App() {
       <BrowserRouter>
         <div className="app">
           {citatOdluka.current?.pokazi && citatGotov !== dan && <CitatDana onDalje={zatvoriCitat} />}
-          <Routes>
-            <Route path="/" element={<Danas key={dan} />} />
-            <Route path="/trening" element={<Trening />} />
-            <Route path="/kraj/:id" element={<Kraj />} />
-            <Route path="/napredak" element={<Napredak />} />
-            <Route path="/povijest" element={<Povijest />} />
-            <Route path="/povijest/:id" element={<TreningDetalj />} />
-            <Route path="/vjezba/:id" element={<VjezbaDetalj />} />
-            <Route path="/liga" element={<Liga />} />
-            <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />
-            <Route path="/profil" element={<Profil />} />
-            <Route path="/postavke" element={<Postavke />} />
-            <Route path="/plan" element={<UrediPlan />} />
-            <Route path="/programi" element={<Programi />} />
-            <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <ZasticeniEkrani>
+            <Routes>
+              <Route path="/" element={<Danas key={dan} />} />
+              <Route path="/trening" element={<Trening />} />
+              <Route path="/kraj/:id" element={<Kraj />} />
+              <Route path="/napredak" element={<Napredak />} />
+              <Route path="/povijest" element={<Povijest />} />
+              <Route path="/povijest/novi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
+              <Route path="/povijest/:id" element={<TreningDetalj />} />
+              <Route path="/povijest/:id/uredi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
+              <Route path="/vjezba/:id" element={<VjezbaDetalj />} />
+              <Route path="/liga" element={<Liga />} />
+              <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />
+              <Route path="/profil" element={<Profil />} />
+              <Route path="/postavke" element={<Postavke />} />
+              <Route path="/plan" element={<UrediPlan />} />
+              <Route path="/programi" element={<Programi />} />
+              <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </ZasticeniEkrani>
           <SaNavigacijom />
         </div>
       </BrowserRouter>

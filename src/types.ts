@@ -224,6 +224,8 @@ export interface Trening {
   /** 'trup' is the short core session at home, 'oporavak' mobility or a walk on a rest day: small XP, not a workout
    * for the weekly goal. */
   vrsta?: 'trup' | 'oporavak';
+  /** Written down afterwards, not logged set by set. */
+  naknadno?: boolean;
   /** A note for this workout only. */
   biljeska?: string;
   /** Program week and phase this workout belongs to, for the header. */

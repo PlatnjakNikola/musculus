@@ -13,9 +13,9 @@ import { krajTreninga } from './lib/tijek';
 import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { danasKljuc, kljucTjedna } from './lib/vrijeme';
-import { XP, xpZaOporavak, xpZaTrening, xpZaTrup } from './lib/xp';
+import { DANA_ZA_NAKNADNO, XP, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
 import { ZNACKE } from './lib/znacke';
-import { izracunajPregled, osvojeneZnacke, ucitajPodatke } from './stanje';
+import { izracunajPregled, osvojeneZnacke, ucitajPodatke, type Podaci } from './stanje';
 import type { Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
@@ -300,44 +300,124 @@ export async function zavrsiTrening(id: number): Promise<void> {
     const p = await ucitajPodatke();
     const t = await db.treninzi.get(id);
     if (!p || !t || t.zavrseno) return false;
-    const kraj = krajTreninga(p.serije.filter((s) => s.treningId === id));
-    const radne = p.serije.filter((s) => s.treningId === id && !s.zagrijavanje);
-    const danas = kraj.toDateString();
-    // The daily cap counts workout points only; measurements, tests and the weekly bonus sit outside it.
-    const vecDanas = p.xp
-      .filter((x) => x.treningId !== undefined && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danas)
-      .reduce((a, x) => a + x.xp, 0);
-    // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
-    const tjedan = new Date(t.datum);
-    const uTjednu = p.treninzi.filter((x) => !x.vrsta && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
-    const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && istiTjedan(x.datum, tjedan));
-    const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
-
-    // The core session earns the core points once a day and never counts as one of the week's workouts.
-    const stavke = radne.length === 0 ? [] : t.vrsta === 'oporavak' ? xpZaOporavak({
-      imaSerija: true,
-      efektivneSerije: radTreninga(radne, [], p.vjezbe).efektivne,
-      vecDanas,
-      oporavakVecDanas: p.treninzi.some((x) => x.vrsta === 'oporavak' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
-    }) : t.vrsta === 'trup' ? xpZaTrup({
-      imaTrup,
-      vecDanas,
-      trupVecDanas: p.treninzi.some((x) => x.vrsta === 'trup' && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas)
-    }) : xpZaTrening({
-      izPlana: t.izPlana,
-      efektivneSerije: radTreninga(p.serije.filter((s) => s.treningId === id), p.serije.filter((s) => s.treningId !== id && new Date(s.datum) < new Date(t.datum)), p.vjezbe).efektivne,
-      trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
-      zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
-      imaTrup,
-      brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe, prosjekKilaze(p.mjerenja)).length,
-      vecDanas,
-      ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno
-    });
-    await db.treninzi.update(id, { zavrseno: kraj.toISOString(), xp: stavke.reduce((a, s) => a + s.xp, 0) });
-    await db.xp.bulkAdd(stavke.map((s) => ({ datum: kraj.toISOString(), tip: s.tip, xp: s.xp, treningId: id })));
+    await upisiXp(p, t, krajTreninga(p.serije.filter((s) => s.treningId === id)));
     return true;
   });
   if (zavrsen) await dodijeliZnacke(id);
+}
+
+/** Scores a workout that ended at `kraj` and stores its points. Points it already had must be gone from `p` and the database. */
+async function upisiXp(p: Podaci, t: Trening, kraj: Date): Promise<void> {
+  const stavke = stavkeXp(p, t, kraj);
+  await db.treninzi.update(t.id!, { zavrseno: kraj.toISOString(), xp: stavke.reduce((a, s) => a + s.xp, 0) });
+  await db.xp.bulkAdd(stavke.map((s) => ({ datum: kraj.toISOString(), tip: s.tip, xp: s.xp, treningId: t.id! })));
+}
+
+function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
+  const id = t.id!;
+  const radne = p.serije.filter((s) => s.treningId === id && !s.zagrijavanje);
+  const danas = kraj.toDateString();
+  // The daily cap counts workout points only; measurements, tests and the weekly bonus sit outside it.
+  const vecDanas = p.xp
+    .filter((x) => x.treningId !== undefined && x.treningId !== id && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danas)
+    .reduce((a, x) => a + x.xp, 0);
+  // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
+  const tjedan = new Date(t.datum);
+  const uTjednu = p.treninzi.filter((x) => x.id !== id && !x.vrsta && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
+  const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && x.treningId !== id && istiTjedan(x.datum, tjedan));
+  const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
+  const vecDao = (vrsta: Trening['vrsta']) => p.treninzi.some((x) => x.id !== id && x.vrsta === vrsta && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas);
+  if (radne.length === 0) return [];
+  // The core session earns the core points once a day and never counts as one of the week's workouts.
+  if (t.vrsta === 'oporavak') return xpZaOporavak({ imaSerija: true, efektivneSerije: radTreninga(radne, [], p.vjezbe).efektivne, vecDanas, oporavakVecDanas: vecDao('oporavak') });
+  if (t.vrsta === 'trup') return xpZaTrup({ imaTrup, vecDanas, trupVecDanas: vecDao('trup') });
+  return xpZaTrening({
+    izPlana: t.izPlana,
+    efektivneSerije: radTreninga(p.serije.filter((s) => s.treningId === id), p.serije.filter((s) => s.treningId !== id && new Date(s.datum) < new Date(t.datum)), p.vjezbe).efektivne,
+    trajanjeMin: (kraj.getTime() - new Date(t.datum).getTime()) / 60000,
+    zagrijavanjeIZglobovi: t.zagrijavanje && t.zglobovi,
+    imaTrup,
+    brojRekorda: rekordiUTreningu(id, p.serije, p.vjezbe, prosjekKilaze(p.mjerenja)).length,
+    vecDanas,
+    ispunjavaTjedniCilj: !bonusVecDan && uTjednu >= p.profil.daniTjedno
+  });
+}
+
+/** One set as the editor of a finished workout hands it over; with an id it's a set that was already there. */
+export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
+
+/**
+ * Corrects a finished workout: its sets become exactly the ones given. Its points are worked out again (only when it had
+ * any, so history brought from another app stays without them), badges it earned that no longer hold are taken back, and
+ * ranks, PRs and the league follow on their own, since they are always worked out from the sets.
+ */
+export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<void> {
+  const gotovo = await db.transaction('rw', db.tables, async () => {
+    const t = await db.treninzi.get(id);
+    if (!t?.zavrseno || !unos.some((s) => !s.zagrijavanje)) return false;
+    const stare = await db.serije.where('treningId').equals(id).toArray();
+    const ostaju = new Set(unos.map((s) => s.id));
+    await db.serije.bulkDelete(stare.filter((s) => !ostaju.has(s.id)).map((s) => s.id!));
+    // A set added now still belongs to that day: right after the last one that was logged.
+    let kad = Math.max(new Date(t.datum).getTime(), ...stare.map((s) => new Date(s.datum).getTime()));
+    const redni = new Map<string, number>();
+    for (const s of stare) redni.set(s.vjezbaId, Math.max(redni.get(s.vjezbaId) ?? 0, s.redni));
+    for (const { id: sid, ...s } of unos) {
+      const stara = stare.find((x) => x.id === sid);
+      if (stara) await db.serije.update(stara.id!, s);
+      else {
+        redni.set(s.vjezbaId, (redni.get(s.vjezbaId) ?? 0) + 1);
+        await db.serije.add({ ...s, treningId: id, redni: redni.get(s.vjezbaId)!, datum: new Date((kad += 1000)).toISOString() });
+      }
+    }
+    if (t.vjezbe.length) {
+      const nove = [...new Set(unos.map((s) => s.vjezbaId))].filter((v) => !t.vjezbe.some((x) => x.vjezbaId === v));
+      if (nove.length) await db.treninzi.update(id, { vjezbe: [...t.vjezbe, ...nove.map((v) => ({ vjezbaId: v, serije: unos.filter((s) => s.vjezbaId === v && !s.zagrijavanje).length, repMin: 8, repMax: 12 }))] });
+    }
+    if (await db.xp.where('treningId').equals(id).count()) {
+      await db.xp.where('treningId').equals(id).delete();
+      const p = await ucitajPodatke();
+      await upisiXp(p!, (await db.treninzi.get(id))!, new Date(t.zavrseno));
+    }
+    return true;
+  });
+  if (!gotovo) return;
+  const p = await ucitajPodatke();
+  if (p) {
+    const k = izracunajPregled(p).kontekstZnacki;
+    await db.znacke.filter((z) => z.treningId === id && !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k))).delete();
+  }
+  await dodijeliZnacke(id);
+}
+
+/**
+ * A workout nobody logged at the time. It lands on its own day, so ranks, the streak and the league read it like any
+ * other. XP only within a week: after that it's history, not something to climb the league with.
+ */
+export async function upisiProsliTrening(u: { pocetak: Date; minuta: number; danNaziv: string; vjezbe: PlanVjezba[]; izPlana: boolean; zagrijan: boolean; serije: SerijaUnos[] }): Promise<number | null> {
+  const radne = u.serije.filter((s) => !s.zagrijavanje);
+  const kraj = new Date(u.pocetak.getTime() + u.minuta * 60_000);
+  if (radne.length === 0 || kraj.getTime() > Date.now() + 60_000) return null;
+  const id = await db.transaction('rw', db.tables, async () => {
+    const izPlana = new Set(u.vjezbe.map((v) => v.vjezbaId));
+    const dodane = [...new Set(radne.map((s) => s.vjezbaId))].filter((v) => !izPlana.has(v));
+    const novi = (await db.treninzi.add({
+      datum: u.pocetak.toISOString(), zavrseno: kraj.toISOString(), danNaziv: u.danNaziv, izPlana: u.izPlana, naknadno: true,
+      vjezbe: [...u.vjezbe, ...dodane.map((v) => ({ vjezbaId: v, serije: radne.filter((s) => s.vjezbaId === v).length, repMin: 8, repMax: 12 }))],
+      zagrijavanje: u.zagrijan, zglobovi: u.zagrijan, istezanje: false, xp: 0
+    })) as number;
+    // Spread over the workout, in order, so every set has a time of its own inside it.
+    const korak = (u.minuta * 60_000) / (u.serije.length + 1);
+    const redni = new Map<string, number>();
+    await db.serije.bulkAdd(u.serije.map(({ id: _id, ...s }, i) => {
+      redni.set(s.vjezbaId, (redni.get(s.vjezbaId) ?? 0) + 1);
+      return { ...s, treningId: novi, redni: redni.get(s.vjezbaId)!, datum: new Date(u.pocetak.getTime() + korak * (i + 1)).toISOString() };
+    }));
+    if (Date.now() - kraj.getTime() <= DANA_ZA_NAKNADNO * 864e5) await upisiXp((await ucitajPodatke())!, (await db.treninzi.get(novi))!, kraj);
+    return novi;
+  });
+  await dodijeliZnacke(id);
+  return id;
 }
 
 /** Award every badge the data has earned and that is not stored yet. */

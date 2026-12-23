@@ -23,6 +23,8 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { popraviSpojeneVjezbe } from './akcije';
 import { App } from './App';
+import { Zastita } from './components/Zastita';
+import { opisGreske, zapamtiGresku } from './lib/greske';
 import { uhvatiPozivnicu } from './lib/pozivnica';
 
 uhvatiPozivnicu();
@@ -30,12 +32,13 @@ uhvatiPozivnicu();
 // Everything lives only on this device: ask the browser not to clear it when space runs low.
 navigator.storage?.persist?.().catch(() => undefined);
 // After a deploy the old page can ask for a file the new version no longer has; a reload picks up the new one.
+window.addEventListener('unhandledrejection', (e) => zapamtiGresku(opisGreske(e.reason)));
 window.addEventListener('vite:preloadError', () => window.location.reload());
 
 // A new version takes over as soon as it is downloaded, so the phone never shows an old one for a whole session.
 // Only not in the middle of something a reload would lose: a workout or its summary, a plan being edited or brought in,
 // the first questions, an open window or a box someone is typing in.
-const usredNecega = () => /^\/(trening|kraj|plan|uvoz)/.test(window.location.pathname)
+const usredNecega = () => /^\/(trening|kraj|plan|uvoz|povijest\/(novi|\d+\/uredi))/.test(window.location.pathname)
   || !!document.querySelector('[role="dialog"], [data-bez-osvjezavanja], input:focus, textarea:focus');
 const azuriraj = registerSW({
   immediate: true,
@@ -61,7 +64,7 @@ const azuriraj = registerSW({
 popraviSpojeneVjezbe().catch(() => undefined).finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <Zastita cijela><App /></Zastita>
     </StrictMode>
   );
 });

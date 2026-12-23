@@ -21,6 +21,7 @@ import type { RangInfo } from '../lib/rang';
 import { NAZIV_RAZINE, razinaZnacke, ZNACKE } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
+import { XP } from '../lib/xp';
 import type { Misic, RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
@@ -234,7 +235,7 @@ export function Kraj() {
               </li>
             ))}
           </ul>
-        ) : <p className="sporedno">{serije === 0 ? 'No points: there are no working sets.' : 'No points: the workout was under 15 minutes or the daily max was already reached.'}</p>}
+        ) : <p className="sporedno">{serije === 0 ? 'No points: there are no working sets.' : minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. It doesn't count for your week, streak or league either, but the sets still count for ranks and PRs.` : 'No points: the daily max was already reached.'}</p>}
         <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
           <span className="red" style={{ gap: 6 }}>
             <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>
@@ -309,6 +310,7 @@ export function Kraj() {
         </section>
       ))}
 
+      <Link to={`/povijest/${t.id}/uredi`} className="tekst-gumb mali" style={{ alignSelf: 'center' }}>Typed something wrong? Fix a set</Link>
       <PonudaPrijave />
 
       {greskaDijeljenja && <p role="alert" className="sporedno">Sharing didn't work. Try again.</p>}

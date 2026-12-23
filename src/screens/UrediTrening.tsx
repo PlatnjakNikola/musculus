@@ -1,0 +1,279 @@
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { ispraviTrening, upisiProsliTrening, type SerijaUnos } from '../akcije';
+import { BiracVjezbe } from '../components/BiracVjezbe';
+import { Ikona } from '../components/Ikona';
+import { Natrag, natrag } from '../components/Natrag';
+import { Sheet } from '../components/Sheet';
+import { useStanje } from '../kontekst';
+import { useNatrag } from '../lib/android';
+import { br, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
+import { poljaNapora } from '../lib/rpe';
+import { NAJVISE_KG, sumnjivaSerija, type Sumnja } from '../lib/sumnja';
+import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
+import { DANA_ZA_NAKNADNO } from '../lib/xp';
+import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
+
+/** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
+interface Red { kljuc: number; id?: number; kg: string; rep: string; sek: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean }
+interface Nacrt { vjezbaId: string; redovi: Red[] }
+
+let brojac = 0;
+const prazan = (): Red => ({ kljuc: ++brojac, kg: '', rep: '', sek: '', pomoc: '', napor: '', zagrijavanje: false });
+const naporTekst = (s: Serija) => (s.rir !== undefined ? `rir${s.rir}` : s.rpe !== undefined ? `rpe${s.rpe}` : s.ocjena ?? '');
+const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
+  kljuc: ++brojac, id: novi ? undefined : s.id, kg: br(s.kg, 2), rep: s.ponavljanja ? String(s.ponavljanja) : '',
+  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: br(s.pomoc, 2), napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
+});
+
+/** What a row says as a set, null while something is missing or impossible, 'prazan' when nothing is typed. */
+function procitaj(r: Red, v: Vjezba): Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'> | null | 'prazan' {
+  if (v.tip === 'vrijeme') {
+    if (!r.sek.trim()) return 'prazan';
+    const n = parseBroj(r.sek);
+    const sek = n === undefined ? 0 : Math.round(uMinutama(v) ? n * 60 : n);
+    return sek > 0 && sek <= (uMinutama(v) ? 6 * 3600 : 3600) ? { sekunde: sek } : null;
+  }
+  if (!r.rep.trim() && (v.tip !== 'kg' || !r.kg.trim())) return 'prazan';
+  const rep = parseBroj(r.rep);
+  if (!rep || !Number.isInteger(rep) || rep < 1 || rep > 100) return null;
+  if (v.tip === 'ponavljanja') {
+    const pomoc = parseBroj(r.pomoc);
+    return { ponavljanja: rep, pomoc: v.pomoc && pomoc && pomoc > 0 && pomoc <= 200 ? pomoc : undefined };
+  }
+  const kg = parseBroj(r.kg);
+  return kg && kg > 0 && kg <= NAJVISE_KG ? { kg, ponavljanja: rep } : null;
+}
+
+const naporPolja = (t: string): Pick<Serija, 'ocjena' | 'rir' | 'rpe'> =>
+  (!t ? { ocjena: undefined, rir: undefined, rpe: undefined } : t.startsWith('rir') ? poljaNapora({ rir: Number(t.slice(3)) }) : t.startsWith('rpe') ? poljaNapora({ rpe: Number(t.slice(3)) }) : poljaNapora({ ocjena: t as Ocjena }));
+
+const NAPOR = {
+  osjecaj: [['lako', 'Easy'], ['taman', 'Just right'], ['tesko', 'Hard']],
+  rir: [0, 1, 2, 3, 4].map((n) => [`rir${n}`, `${n === 4 ? '4+' : n} RIR`]),
+  rpe: [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((n) => [`rpe${n}`, `RPE ${n}`])
+} as const;
+
+const TRAJANJA = [30, 45, 60, 75, 90];
+
+/**
+ * The sets of a workout that is already over, as a form: to correct a finished one (/povijest/:id/uredi), or to write
+ * down one nobody logged at the time (/povijest/novi). Nothing changes until Save.
+ */
+export function UrediTrening() {
+  const { id } = useParams();
+  const { p, pr } = useStanje();
+  const navigate = useNavigate();
+  const novi = id === undefined;
+  const t = novi ? undefined : p.treninzi.find((x) => x.id === Number(id));
+  const [nacrt, setNacrt] = useState<Nacrt[]>(() => {
+    const serije = t ? p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!) : [];
+    return [...new Set(serije.map((s) => s.vjezbaId))].map((vid) => ({ vjezbaId: vid, redovi: serije.filter((s) => s.vjezbaId === vid).map((s) => redIz(s, p.vjezbe.get(vid))) }));
+  });
+  const [dirano, setDirano] = useState(false);
+  const [bira, setBira] = useState(false);
+  const [sprema, setSprema] = useState(false);
+  const [provjera, setProvjera] = useState<{ v: Vjezba; s: Sumnja }[] | null>(null);
+  // A forgotten workout also needs its day, length and name.
+  const danas = danasKljuc();
+  const [dan, setDan] = useState(() => danasKljuc(dodajDane(new Date(), -1)));
+  const [minuta, setMinuta] = useState(p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60);
+  const [planDan, setPlanDan] = useState<number | null>(null);
+  const [zagrijan, setZagrijan] = useState(false);
+
+  const odlazi = () => { if (confirm(novi ? 'Leave without saving this workout?' : 'Leave without saving? The workout stays as it was.')) natrag(navigate); };
+  useNatrag(dirano && !bira && !provjera, odlazi);
+
+  /** The last time an exercise was done before this workout, for grey hints and "Same as last time". */
+  const zadnjiPut = useMemo(() => {
+    const doKad = t ? t.datum : `${dan}T23:59:59`;
+    const m = new Map<string, Serija[]>();
+    for (const x of p.treninzi) {
+      if (x.id === t?.id || new Date(x.datum) >= new Date(doKad)) continue;
+      const po = new Map<string, Serija[]>();
+      for (const s of p.serije) if (s.treningId === x.id && !s.zagrijavanje) po.set(s.vjezbaId, [...(po.get(s.vjezbaId) ?? []), s]);
+      for (const [k, v] of po) m.set(k, v.sort((a, b) => a.id! - b.id!));
+    }
+    return m;
+  }, [p.treninzi, p.serije, t, dan]);
+
+  if (!novi && !t) return <Navigate to="/povijest" replace />;
+
+  const promijeni = (n: Nacrt[]) => { setNacrt(n); setDirano(true); };
+  const mijenjajRed = (vid: string, kljuc: number, x: Partial<Red>) =>
+    promijeni(nacrt.map((n) => (n.vjezbaId === vid ? { ...n, redovi: n.redovi.map((r) => (r.kljuc === kljuc ? { ...r, ...x } : r)) } : n)));
+  const brisiRed = (vid: string, kljuc: number) =>
+    promijeni(nacrt.map((n) => (n.vjezbaId === vid ? { ...n, redovi: n.redovi.filter((r) => r.kljuc !== kljuc) } : n)).filter((n) => n.redovi.length > 0));
+  const dodajRed = (vid: string) =>
+    promijeni(nacrt.map((n) => {
+      if (n.vjezbaId !== vid) return n;
+      const zadnji = [...n.redovi].reverse().find((r) => !r.zagrijavanje && !r.drop);
+      return { ...n, redovi: [...n.redovi, zadnji ? { ...zadnji, id: undefined, kljuc: ++brojac, napor: '' } : prazan()] };
+    }));
+  const istoKaoZadnji = (vid: string) => {
+    const v = p.vjezbe.get(vid);
+    promijeni(nacrt.map((n) => (n.vjezbaId === vid ? { ...n, redovi: (zadnjiPut.get(vid) ?? []).map((s) => redIz(s, v, true)) } : n)));
+  };
+
+  /** Picking a plan day fills in its exercises with empty rows; the numbers are typed or taken from last time. */
+  function odaberiDan(i: number | null) {
+    const upisano = nacrt.some((n) => n.redovi.some((r) => r.kg || r.rep || r.sek));
+    if (upisano && !confirm('Switch the day? The sets you typed are lost.')) return;
+    setPlanDan(i);
+    const d = i === null ? undefined : p.plan?.dani[i];
+    promijeni(d ? d.vjezbe.map((x) => ({ vjezbaId: x.vjezbaId, redovi: Array.from({ length: x.serije }, prazan) })) : []);
+  }
+
+  const redovi = nacrt.flatMap((n) => {
+    const v = p.vjezbe.get(n.vjezbaId);
+    return v ? n.redovi.map((r) => ({ v, r, s: procitaj(r, v) })) : [];
+  });
+  const krivi = redovi.filter((x) => x.s === null);
+  // Rows left empty in a new workout are sets not done; an emptied old set has to be deleted on purpose.
+  const prazniStari = redovi.filter((x) => x.s === 'prazan' && x.r.id);
+  const puni = redovi.filter((x): x is typeof x & { s: Exclude<typeof x.s, null | 'prazan'> } => x.s !== null && x.s !== 'prazan');
+  const radnih = puni.filter((x) => !x.r.zagrijavanje).length;
+  const uBuducnosti = novi && dan > danas;
+  const spremno = radnih > 0 && krivi.length === 0 && prazniStari.length === 0 && !uBuducnosti && !!dan;
+
+  async function spremi(provjereno = false) {
+    if (!spremno || sprema) return;
+    if (!provjereno) {
+      // Only what was typed here: sets that were already saved like this aren't questioned again.
+      const druge = p.serije.filter((s) => s.treningId !== t?.id);
+      const stare = new Map(p.serije.filter((s) => s.treningId === t?.id).map((s) => [s.id, s]));
+      const cudne = puni.flatMap(({ v, r, s }) => {
+        const prije = r.id ? stare.get(r.id) : undefined;
+        if (r.zagrijavanje || (prije && prije.kg === s.kg && prije.ponavljanja === s.ponavljanja && prije.sekunde === s.sekunde)) return [];
+        const x = sumnjivaSerija(v, s, druge, p.profil, pr.kilaza);
+        return x ? [{ v, s: x }] : [];
+      });
+      if (cudne.length) { setProvjera(cudne); return; }
+    }
+    setProvjera(null);
+    setSprema(true);
+    const serije: SerijaUnos[] = puni.map(({ v, r, s }) => ({
+      ...(r.id ? { id: r.id } : {}), vjezbaId: v.id, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, pomoc: s.pomoc,
+      ...naporPolja(r.napor), zagrijavanje: r.zagrijavanje, ...(r.drop ? { drop: true } : {})
+    }));
+    if (t) {
+      await ispraviTrening(t.id!, serije);
+      natrag(navigate);
+      return;
+    }
+    // Evening by default; today's can't end later than now.
+    let pocetak = new Date(`${dan}T18:00:00`);
+    if (pocetak.getTime() + minuta * 60_000 > Date.now()) pocetak = new Date(Date.now() - minuta * 60_000);
+    const d = planDan === null ? undefined : p.plan?.dani[planDan];
+    const vjezbe: PlanVjezba[] = d?.vjezbe ?? [];
+    const noviId = await upisiProsliTrening({ pocetak, minuta, danNaziv: d?.naziv ?? 'Free workout', vjezbe, izPlana: !!d, zagrijan, serije });
+    navigate(noviId ? `/povijest/${noviId}` : '/povijest', { replace: true });
+  }
+
+  const nacin = p.profil.ocjenjivanje ?? 'osjecaj';
+  const starije = novi && !!dan && (Date.now() - new Date(`${dan}T19:00:00`).getTime()) / 864e5 > DANA_ZA_NAKNADNO;
+
+  return (
+    <main className="ekran bez-nav" data-bez-osvjezavanja="">
+      <div className="red" style={{ gap: 8 }}>
+        <Natrag onKlik={dirano ? odlazi : undefined} />
+        <h1 style={{ fontSize: 26 }}>{novi ? 'Add a past workout' : 'Edit workout'}</h1>
+      </div>
+      {t ? <p className="sporedno">{t.danNaziv}, {formatDatum(new Date(t.datum), true)}. Fix a number, delete a set or add one you forgot. Points, ranks and PRs are worked out again.</p> : (
+        <section className="kartica" style={{ gap: 14 }}>
+          <label className="polje"><span>When</span>
+            <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={uBuducnosti || !dan} />
+          </label>
+          <div className="stup" style={{ gap: 6 }}>
+            <span className="sporedno mali">How long</span>
+            <div className="cipovi">{TRAJANJA.map((m) => <button key={m} type="button" className="cip" aria-pressed={minuta === m} onClick={() => setMinuta(m)}>{m} min</button>)}</div>
+          </div>
+          <div className="stup" style={{ gap: 6 }}>
+            <span className="sporedno mali">Which workout</span>
+            <div className="cipovi">
+              {p.plan?.dani.map((d, i) => <button key={i} type="button" className="cip" aria-pressed={planDan === i} onClick={() => odaberiDan(i)}>{d.naziv}</button>)}
+              <button type="button" className="cip" aria-pressed={planDan === null} onClick={() => odaberiDan(null)}>Free workout</button>
+            </div>
+          </div>
+          <label className="red" style={{ gap: 10, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} style={{ width: 22, height: 22 }} />I warmed up, joints too</label>
+          <span className="sporedno mali">{starije
+            ? `Older than ${DANA_ZA_NAKNADNO} days: it goes into your history, ranks and PRs, but earns no XP.`
+            : 'Counts for that day like any other: XP, week, streak and league.'}</span>
+        </section>
+      )}
+
+      {nacrt.map((n) => {
+        const v = p.vjezbe.get(n.vjezbaId);
+        if (!v) return null;
+        const prosli = zadnjiPut.get(v.id);
+        const praznina = n.redovi.every((r) => procitaj(r, v) === 'prazan');
+        let radna = 0;
+        return (
+          <section key={v.id} className="kartica" style={{ gap: 10 }} aria-label={v.naziv}>
+            <div className="stup" style={{ gap: 0 }}>
+              <h3>{v.naziv}</h3>
+              {prosli && <span className="sporedno mali">Last time: {prosli.map((s) => opisSerije(s, v, true)).join(' · ')}</span>}
+            </div>
+            <div className="uredi-zaglavlje" aria-hidden="true">
+              <span />{v.tip === 'kg' && <span>kg</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>
+              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, kg</span>}{v.tip !== 'vrijeme' && <span>Effort</span>}<i />
+            </div>
+            <ol className="uredi-serije">
+              {n.redovi.map((r) => {
+                const s = procitaj(r, v);
+                const lose = s === null || (s === 'prazan' && !!r.id);
+                const oznaka = r.zagrijavanje ? 'W' : r.drop ? 'D' : String(++radna);
+                const opis = `${v.naziv}, set ${oznaka}`;
+                const siva = prosli?.[Math.min(prosli.length - 1, Math.max(0, radna - 1))];
+                return (
+                  <li key={r.kljuc} className={lose ? 'lose' : undefined}>
+                    <span className="uredi-broj">{oznaka}</span>
+                    {v.tip === 'kg' && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.kg} placeholder={br(siva?.kg, 2) || '0'} aria-label={`${opis}: weight in kg`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { kg: e.target.value })} /></label>}
+                    {v.tip === 'vrijeme'
+                      ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? 'minutes' : 'seconds'}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
+                      : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={`${opis}: reps`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
+                    {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: kg of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
+                    {v.tip !== 'vrijeme' && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
+                      <select value={r.napor} aria-label={`${opis}: how hard`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>
+                        <option value="">–</option>
+                        {NAPOR[nacin].map(([k, ime]) => <option key={k} value={k}>{ime}</option>)}
+                        {r.napor && !NAPOR[nacin].some(([k]) => k === r.napor) && <option value={r.napor}>{r.napor.startsWith('rir') ? `${r.napor.slice(3)} RIR` : r.napor.startsWith('rpe') ? `RPE ${r.napor.slice(3)}` : r.napor}</option>}
+                      </select>
+                    ))}
+                    <button type="button" className="uredi-brisi" aria-label={`Delete ${opis}`} onClick={() => brisiRed(v.id, r.kljuc)}><Ikona ime="kanta" velicina={18} /></button>
+                  </li>
+                );
+              })}
+            </ol>
+            <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
+              <button type="button" className="tekst-gumb mali" onClick={() => dodajRed(v.id)}><Ikona ime="plus" velicina={16} />Add set</button>
+              {prosli && praznina && <button type="button" className="tekst-gumb mali" onClick={() => istoKaoZadnji(v.id)}>Same as last time</button>}
+            </div>
+          </section>
+        );
+      })}
+
+      <button type="button" className="gumb" onClick={() => setBira(true)}><Ikona ime="plus" velicina={18} />Add exercise</button>
+
+      <div className="dno">
+        {(krivi.length > 0 || prazniStari.length > 0) && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{mn(krivi.length + prazniStari.length, 'set')} with something missing or impossible: fix or delete {krivi.length + prazniStari.length === 1 ? 'it' : 'them'}.</p>}
+        {!novi && radnih === 0 && krivi.length === 0 && <p className="sporedno mali">No working sets left. To remove the whole workout, use Delete on its page.</p>}
+        <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{novi ? `Save workout${radnih ? ` · ${mn(radnih, 'set')}` : ''}` : 'Save changes'}</button>
+      </div>
+
+      {bira && (
+        <BiracVjezbe naslov="Add exercise" oprema={p.profil.oprema} iskoristene={nacrt.map((n) => n.vjezbaId)} onZatvori={() => setBira(false)}
+          onOdaberi={(v) => { setBira(false); promijeni([...nacrt, { vjezbaId: v.id, redovi: [prazan()] }]); }} />
+      )}
+      {provjera && (
+        <Sheet naslov={provjera.length === 1 ? `${provjera[0].s.broj}?` : 'Are these right?'} onZatvori={() => setProvjera(null)}>
+          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+            {provjera.map((x, i) => <li key={i}><strong>{x.v.naziv}: {x.s.broj}</strong><br /><span className="sporedno">{x.s.razlog}</span></li>)}
+          </ul>
+          <button type="button" className="gumb glavni" onClick={() => setProvjera(null)}>Fix it</button>
+          <button type="button" className="tekst-gumb" style={{ alignSelf: 'center' }} onClick={() => void spremi(true)}>It's right, save it</button>
+        </Sheet>
+      )}
+    </main>
+  );
+}

@@ -11,6 +11,7 @@ import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } fro
 import { prijedlogManjegSplita, type PrijedlogSplita } from './lib/manjiSplit';
 import { odmorZa, type StanjeOdmora } from './lib/odmor';
 import { dob, kljucTjedna, nizTjedana, stazMjeseci } from './lib/vrijeme';
+import { vrijedi } from './lib/xp';
 import { ZNACKE, type ZnackaKontekst } from './lib/znacke';
 import type { Mjerenje, OsvojenaZnacka, Plan, Profil, RangKategorija, Serija, Test, TipTesta, Trening, Vjezba, XpDogadaj } from './types';
 
@@ -86,12 +87,19 @@ export interface Pregled {
 }
 
 /** What the league ladder is worked out from; `bez` leaves one workout out (where you stood before it). */
+/** The finished workouts that count as training (see `vrijedi`), without rest-day sessions and core at home. */
+export function praviTreninzi(p: Pick<Podaci, 'treninzi' | 'serije'>): Trening[] {
+  const radnih = new Map<number, number>();
+  for (const s of p.serije) if (!s.zagrijavanje) radnih.set(s.treningId, (radnih.get(s.treningId) ?? 0) + 1);
+  return p.treninzi.filter((t) => !t.vrsta && vrijedi(t, radnih.get(t.id!) ?? 0));
+}
+
 export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga {
   const kilaza = prosjekKilaze(p.mjerenja);
   const serije = serijeGotovih(p);
   return {
     xp: bez === undefined ? p.xp : p.xp.filter((e) => e.treningId !== bez),
-    treninzi: bez === undefined ? p.treninzi : p.treninzi.filter((t) => t.id !== bez),
+    treninzi: praviTreninzi(p).filter((t) => t.id !== bez),
     rekordi: (id) => rekordiUTreningu(id, serije, p.vjezbe, kilaza).map((r) => r.vjezbaId),
     daniTreninga: imaRaspored(p.profil) ? p.profil.daniTreninga : null,
     daniTjedno: p.profil.daniTjedno,
@@ -122,7 +130,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const kondicija = { ukupno: tv.length ? rangIzBodova(tv.reduce((a, t) => a + t!.info.bodovi, 0) / tv.length) : null, testovi };
 
   // The short core session at home is extra: it does not count as one of the week's workouts.
-  const glavni = p.treninzi.filter((t) => !t.vrsta);
+  const glavni = praviTreninzi(p);
   const datumi = glavni.map((t) => new Date(t.datum));
   const tjedan = kljucTjedna(sada);
   const ovaj = glavni.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan);
@@ -132,7 +140,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
 
   // The day after the last plan day done, so picking another day or changing the split keeps the order sensible.
   const naziviDana = p.plan?.dani.map((d) => d.naziv) ?? [];
-  const zadnjiDan = p.treninzi.filter((t) => t.izPlana && naziviDana.includes(t.danNaziv)).at(-1);
+  const zadnjiDan = glavni.filter((t) => t.izPlana && naziviDana.includes(t.danNaziv)).at(-1);
   const sljedeciDan = zadnjiDan ? (naziviDana.indexOf(zadnjiDan.danNaziv) + 1) % naziviDana.length : 0;
 
   const struk = zadnjaVrijednost(p.mjerenja, 'struk');

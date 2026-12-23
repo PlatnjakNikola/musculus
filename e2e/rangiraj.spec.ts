@@ -841,12 +841,14 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   // The last three weeks: 3, 3 and 4 workouts of 5, counted from before the plan was set.
   await page.evaluate(async () => {
     const db: IDBDatabase = await new Promise((res) => { const r = indexedDB.open('rangiraj'); r.onsuccess = () => res(r.result); });
-    const tx = db.transaction(['treninzi', 'profil'], 'readwrite');
+    const tx = db.transaction(['treninzi', 'serije', 'profil'], 'readwrite');
+    let id = 900;
     const pon = new Date(); pon.setHours(18, 0, 0, 0); pon.setDate(pon.getDate() - ((pon.getDay() + 6) % 7));
     [[3, 3], [2, 3], [1, 4]].forEach(([k, n]) => {
       for (let d = 0; d < n; d++) {
         const dan = new Date(pon); dan.setDate(dan.getDate() - 7 * k + d);
-        tx.objectStore('treninzi').add({ datum: dan.toISOString(), zavrseno: new Date(dan.getTime() + 3600e3).toISOString(), danNaziv: 'Old', izPlana: false, vjezbe: [], zagrijavanje: true, zglobovi: true, istezanje: true });
+        tx.objectStore('treninzi').add({ id: ++id, datum: dan.toISOString(), zavrseno: new Date(dan.getTime() + 3600e3).toISOString(), danNaziv: 'Old', izPlana: false, vjezbe: [], zagrijavanje: true, zglobovi: true, istezanje: true });
+        tx.objectStore('serije').add({ treningId: id, vjezbaId: 'bench', redni: 1, kg: 60, ponavljanja: 8, zagrijavanje: false, datum: dan.toISOString() });
       }
     });
     const st = tx.objectStore('profil');

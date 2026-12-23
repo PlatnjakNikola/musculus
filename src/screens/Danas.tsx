@@ -26,6 +26,8 @@ import { RangKratko } from '../components/RangLige';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { mn, trajanje } from '../lib/format';
+import { minutaTreninga, XP } from '../lib/xp';
+import { praviTreninzi } from '../stanje';
 import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
@@ -61,8 +63,12 @@ export function Danas() {
   const odmor = pr.odmor.uOdmoru && !p.aktivni && !ipak;
   // After today's workout the screen shows how it went and what's next, not another workout. One tap trains again.
   const [jos, setJos] = useState(false);
+  const pravi = useMemo(() => praviTreninzi(p), [p]);
+  const jeDanas = (t: Trening) => new Date(t.datum).toDateString() === danas.toDateString();
+  // A set and Finish a minute later: it doesn't count, so the day's workout stays offered, with a word on why.
+  const prekratak = p.aktivni ? undefined : p.treninzi.find((t) => !t.vrsta && jeDanas(t) && !pravi.includes(t) && p.serije.some((s) => s.treningId === t.id && !s.zagrijavanje));
   const danasnji = !p.aktivni && !jos
-    ? p.treninzi.filter((t) => t.zavrseno && !t.vrsta && new Date(t.datum).toDateString() === danas.toDateString())
+    ? pravi.filter(jeDanas)
       .reduce<Trening | undefined>((z, t) => (!z || t.datum > z.datum ? t : z), undefined)
     : undefined;
   const prof = p.profil;
@@ -166,6 +172,16 @@ export function Danas() {
           <span className="stup" style={{ gap: 2, flex: 1 }}>
             <strong>{racun.sukob ? 'Your cloud backup needs you' : 'Backups have stopped'}</strong>
             <span className="sporedno mali">{racun.sukob ? 'Another phone saved a different copy. Pick the one to keep.' : 'You were signed out. Sign in again to keep backing up.'}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
+      )}
+
+      {prekratak && !danasnji && (
+        <Link to={`/povijest/${prekratak.id}`} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <span className="stup" style={{ gap: 2, flex: 1 }}>
+            <strong>Short one saved: {trajanje(Math.max(1, minutaTreninga(prekratak)))}</strong>
+            <span className="sporedno mali">Under {XP.minMinuta} minutes, so it doesn't count for your week, streak or league. The sets count for ranks.</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>

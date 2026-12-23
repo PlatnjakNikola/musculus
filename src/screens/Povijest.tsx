@@ -43,7 +43,10 @@ export function Povijest() {
 
   return (
     <main className="ekran">
-      <h1>History</h1>
+      <div className="red razmak">
+        <h1>History</h1>
+        <Link to="/povijest/novi" className="gumb mekan mali"><Ikona ime="plus" velicina={16} />Past workout</Link>
+      </div>
       <div className="segmenti" role="tablist">
         <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => setKartica('treninzi')}>Workouts</button>
         <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => setKartica('vjezbe')}>Exercises</button>
@@ -114,7 +117,7 @@ export function TreningDetalj() {
       <div className="stup" style={{ gap: 4 }}>
         <h1>{t.danNaziv}</h1>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
-        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}</span>
+        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}{t.naknadno ? ' · added later' : ''}</span>
       </div>
       {t.zavrseno && !t.vrsta && <OcjenaTreningaKartica t={t} />}
       {redoslijed.map((vid) => {
@@ -135,6 +138,7 @@ export function TreningDetalj() {
           </section>
         );
       })}
+      <Link to={`/povijest/${t.id}/uredi`} className="gumb"><Ikona ime="olovka" velicina={18} />Edit sets</Link>
       <Izvoz t={t} />
       {potvrda ? (
         <div className="kartica">

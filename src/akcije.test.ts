@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ispraviTrening, upisiProsliTrening } from './akcije';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { procitajKopiju } from './lib/kopija';
-import { izracunajPregled, ucitajPodatke } from './stanje';
+import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
 
 const profil: Profil = {
@@ -272,6 +273,7 @@ describe('more places and core at home', () => {
     expect(t.danNaziv).toBe(p.plan!.dani[0].naziv);
     expect(t.vjezbe.every((x) => ['bucice', 'bez', 'kettlebell'].includes(p.vjezbe.get(x.vjezbaId)!.oprema))).toBe(true);
     await spremiSeriju({ treningId: id, vjezbaId: t.vjezbe[0].vjezbaId, redni: 1, kg: 20, ponavljanja: 10, zagrijavanje: false });
+    await db.treninzi.update(id, { datum: new Date(Date.now() - 40 * 60000).toISOString() });
     await zavrsiTrening(id);
     expect(izracunajPregled((await ucitajPodatke())!).sljedeciDan).toBe(1);
   });
@@ -396,5 +398,93 @@ describe('fewer days suggestion', () => {
     await db.profil.update('ja', { splitBrojiOd: staro });
     await odbijManjiSplit();
     expect((await db.profil.get('ja'))?.splitBrojiOd).not.toBe(staro);
+  });
+});
+
+describe('a workout that is over', () => {
+  const pregled = async () => izracunajPregled((await ucitajPodatke())!);
+  const unosi = async (id: number) => (await db.serije.where('treningId').equals(id).toArray()).map(({ treningId: _t, redni: _r, datum: _d, ...s }) => s);
+
+  it('a corrected typo takes back the rank, the badge and the PR points it gave', async () => {
+    await dodajMjerenje({ datum: new Date(Date.now() - 864e5).toISOString(), kg: 80 });
+    const prvi = await trening(0, 80);
+    await db.treninzi.update(prvi, { datum: '2026-12-07T17:00:00.000Z' });
+    await db.serije.where('treningId').equals(prvi).modify({ datum: '2026-12-07T17:20:00.000Z' });
+    await zavrsiTrening(prvi);
+    const id = await trening(0, 180);
+    await zavrsiTrening(id);
+    expect((await db.znacke.toArray()).map((z) => z.id)).toContain('bench_100');
+    const xpPrije = (await db.treninzi.get(id))!.xp!;
+    expect((await pregled()).kategorije.potisak!.info.naziv).toMatch(/^Titan/);
+
+    const s = await unosi(id);
+    await ispraviTrening(id, s.map((x) => ({ ...x, kg: 80 })));
+    expect((await pregled()).kategorije.potisak!.info.naziv).not.toMatch(/^Titan/);
+    expect((await db.znacke.toArray()).map((z) => z.id)).not.toContain('bench_100');
+    expect((await db.znacke.toArray()).map((z) => z.id)).toContain('prvi_trening');
+    const t = (await db.treninzi.get(id))!;
+    expect(t.xp).toBe(xpPrije - 40);
+    // The points are stored once, on the workout's own day.
+    const xp = (await db.xp.toArray()).filter((x) => x.treningId === id);
+    expect(xp.reduce((a, x) => a + x.xp, 0)).toBe(t.xp);
+    expect(xp.every((x) => x.datum === t.zavrseno)).toBe(true);
+  });
+
+  it('sets can be deleted and added; added ones belong to that day, and one with no working sets left is not saved', async () => {
+    const id = await trening(0, 80);
+    await zavrsiTrening(id);
+    const [bench] = await unosi(id);
+    await ispraviTrening(id, [{ ...bench, ponavljanja: 6, rir: 1 }, { vjezbaId: 'cucanj', kg: 100, ponavljanja: 5, zagrijavanje: false }]);
+    const sve = await db.serije.where('treningId').equals(id).toArray();
+    expect(sve.map((s) => [s.vjezbaId, s.kg, s.ponavljanja, s.redni])).toEqual([['bench', 80, 6, 1], ['cucanj', 100, 5, 1]]);
+    expect(sve[1].datum > sve[0].datum).toBe(true);
+    expect((await db.treninzi.get(id))!.vjezbe.some((x) => x.vjezbaId === 'cucanj')).toBe(true);
+    await ispraviTrening(id, []);
+    expect(await db.serije.where('treningId').equals(id).count()).toBe(2);
+    expect(await db.xp.filter((x) => x.tip === 'trening').count()).toBe(1);
+  });
+
+  it('history brought from another app stays without points after a correction', async () => {
+    await db.treninzi.add({ id: 500, datum: '2026-11-02T17:00:00.000Z', zavrseno: '2026-11-02T18:00:00.000Z', danNaziv: 'Hevy', izPlana: false, vjezbe: [], zagrijavanje: false, zglobovi: false, istezanje: false, xp: 0 });
+    await db.serije.add({ id: 900, treningId: 500, vjezbaId: 'bench', redni: 1, kg: 70, ponavljanja: 5, zagrijavanje: false, datum: '2026-11-02T17:20:00.000Z' });
+    await ispraviTrening(500, [{ id: 900, vjezbaId: 'bench', kg: 75, ponavljanja: 5, zagrijavanje: false }]);
+    expect((await db.serije.get(900))!.kg).toBe(75);
+    expect(await db.xp.count()).toBe(0);
+    expect((await db.treninzi.get(500))!.vjezbe).toEqual([]);
+  });
+
+  it('a forgotten workout lands on its day with points; an old one only in the history', async () => {
+    const dan = (await db.plan.get('aktivni'))!.dani[0];
+    const serije = [{ vjezbaId: 'bench', kg: 80, ponavljanja: 8, zagrijavanje: false }, { vjezbaId: 'bench', kg: 80, ponavljanja: 7, zagrijavanje: false }];
+    const id = (await upisiProsliTrening({ pocetak: new Date('2026-12-08T18:00:00'), minuta: 60, danNaziv: dan.naziv, vjezbe: dan.vjezbe, izPlana: true, zagrijan: true, serije }))!;
+    const t = (await db.treninzi.get(id))!;
+    expect([t.naknadno, t.zagrijavanje, t.danNaziv]).toEqual([true, true, dan.naziv]);
+    expect(t.xp).toBeGreaterThan(30 + 20);
+    const ss = await db.serije.where('treningId').equals(id).toArray();
+    expect(ss.map((s) => s.redni)).toEqual([1, 2]);
+    expect(ss.every((s) => s.datum > t.datum && s.datum < t.zavrseno!)).toBe(true);
+    expect((await pregled()).ovajTjedan).toBe(1);
+    expect((await pregled()).sljedeciDan).toBe(1);
+
+    const star = (await upisiProsliTrening({ pocetak: new Date('2026-11-20T18:00:00'), minuta: 60, danNaziv: 'Free workout', vjezbe: [], izPlana: false, zagrijan: false, serije }))!;
+    expect((await db.treninzi.get(star))!.xp).toBe(0);
+    expect((await db.treninzi.get(star))!.vjezbe).toHaveLength(1);
+    expect(await db.xp.filter((x) => x.treningId === star).count()).toBe(0);
+    // Nothing from the future, and nothing without a working set.
+    expect(await upisiProsliTrening({ pocetak: new Date('2026-12-09T18:00:00'), minuta: 60, danNaziv: 'x', vjezbe: [], izPlana: false, zagrijan: false, serije })).toBeNull();
+    expect(await upisiProsliTrening({ pocetak: new Date('2026-12-08T18:00:00'), minuta: 60, danNaziv: 'x', vjezbe: [], izPlana: false, zagrijan: false, serije: [] })).toBeNull();
+  });
+
+  it('a set and Finish seconds later is no workout: not for the week, the streak, the next day or the league', async () => {
+    await zavrsiTrening(await trening(0, 80, 0));
+    const p = (await ucitajPodatke())!;
+    expect(p.treninzi).toHaveLength(1);
+    const pr = izracunajPregled(p);
+    expect([pr.ovajTjedan, pr.niz, pr.sljedeciDan, pr.kontekstZnacki.brojTreninga]).toEqual([0, 0, 0, 0]);
+    expect(ulazRanga(p).treninzi).toEqual([]);
+    // Its set still counts for what it is: a lift.
+    expect(pr.kontekstZnacki.najbolje.bench).toBeGreaterThan(80);
+    await zavrsiTrening(await trening(0, 80, 20));
+    expect(izracunajPregled((await ucitajPodatke())!).ovajTjedan).toBe(1);
   });
 });
