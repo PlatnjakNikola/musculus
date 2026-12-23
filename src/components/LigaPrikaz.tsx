@@ -44,31 +44,33 @@ const NAJVISA = METALI_LIGA.length - 1;
  * double wings, a crown and two rings, Lion (legend) flames on top of that, and Dragon (mythic) everything at full:
  * horns, bat wings, a wall of fire, the crown, three rings and a crown of rays.
  */
-const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice'>[] = [
-  { oblik: 'M-46,-54 Q0,-74 46,-54 L46,8 C46,40 24,60 0,72 C-24,60 -46,40 -46,8 Z', mjerilo: 1.22 },
-  { oblik: 'M0,-70 L54,-40 L54,30 L0,74 L-54,30 L-54,-40 Z', siljci: [5, 86, 74, 12], lovor: 3, mjerilo: 1.1 },
-  { oblik: 'M-50,-50 L-30,-72 L-14,-54 L14,-54 L30,-72 L50,-50 L50,6 C50,40 26,62 0,76 C-26,62 -50,40 -50,6 Z', siljci: [7, 92, 78, 11], lovor: 4, mjerilo: 1.04 },
-  { oblik: 'M0,-74 L22,-52 L56,-58 L46,-22 L58,10 L30,42 L0,78 L-30,42 L-58,10 L-46,-22 L-56,-58 L-22,-52 Z', siljci: [9, 98, 82, 9], perja: 3, krila: 0, munje: true, aureola: 1, mjerilo: 0.98 },
-  { oblik: 'M-56,-50 L-36,-64 L0,-56 L36,-64 L56,-50 L50,-20 L56,8 C50,42 26,64 0,80 C-26,64 -50,42 -56,8 L-50,-20 Z', siljci: [9, 96, 82, 8], kristali: 7, perja: 4, krila: 1, aureola: 1, zrake: 12, mjerilo: 0.95 },
-  { oblik: 'M0,-60 L16,-70 L30,-56 L54,-64 L48,-36 L60,-18 L50,0 L54,14 C48,46 26,66 0,84 C-26,66 -48,46 -54,14 L-50,0 L-60,-18 L-48,-36 L-54,-64 L-30,-56 L-16,-70 Z', siljci: [11, 100, 86, 7], perja: 5, krila: 2, kruna: true, aureola: 2, zrake: 16, jezgra: true, mjerilo: 0.92 },
-  { oblik: 'M0,-66 L20,-58 L42,-64 L56,-54 L48,-32 L54,-6 C50,33 27,59 0,78 C-27,59 -50,33 -54,-6 L-48,-32 L-56,-54 L-42,-64 L-20,-58 Z', siljci: [13, 102, 88, 6], perja: 5, krila: 3, kruna: true, plamen: true, aureola: 2, zrake: 20, jezgra: true, mjerilo: 0.91 },
-  { oblik: 'M0,-58 L14,-70 L26,-54 L48,-70 L45,-42 L62,-34 L49,-16 L55,4 C49,37 26,61 0,82 C-26,61 -49,37 -55,4 L-49,-16 L-62,-34 L-45,-42 L-48,-70 L-26,-54 L-14,-70 Z', siljci: [15, 104, 90, 6], perja: 5, krila: 3, sismis: true, kruna: true, plamen: 'jak', rogovi: true, aureola: 3, zrake: 24, jezgra: true, mjerilo: 0.86 }
+const KRUG = 'M0,-66 A66,66 0 1 1 0,66 A66,66 0 1 1 0,-66 Z';
+const OPISI_LIGA: Omit<OpisGrba, 'zivotinja' | 'svijetloLice' | 'oblik' | 'medaljon'>[] = [
+  { mjerilo: 1.28 },
+  { siljci: [12, 82, 74, 0], mjerilo: 1.14 },
+  { siljci: [16, 90, 78, 0], mjerilo: 1.06 },
+  { siljci: [16, 92, 78, 0], perja: 3, krila: 0, munje: true, aureola: 1, mjerilo: 1 },
+  { siljci: [20, 92, 80, 0], kristali: 7, perja: 4, krila: 1, aureola: 1, zrake: 12, mjerilo: 0.97 },
+  { siljci: [20, 92, 80, 0], perja: 5, krila: 2, kruna: true, aureola: 2, zrake: 16, mjerilo: 0.93 },
+  { siljci: [24, 94, 82, 0], perja: 5, krila: 3, kruna: true, plamen: true, aureola: 2, zrake: 20, mjerilo: 0.91 },
+  { siljci: [24, 96, 82, 0], perja: 5, krila: 3, sismis: true, kruna: true, plamen: 'jak', rogovi: true, aureola: 3, zrake: 24, mjerilo: 0.88 }
 ];
 
 /**
  * A league's crest: its own outline and metal, with the league's animal as a black shape on a bright face. From 40 px it
  * glows and catches the light; with `sjaj` it floats, embers rise, and big ones sway in 3D.
  */
-export function GrbLige({ liga, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
+export function GrbLige({ liga, divizija, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; divizija?: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
   const l = Math.max(0, Math.min(NAJVISA, liga));
   const m = METALI_LIGA[l];
-  const opis: OpisGrba = { ...OPISI_LIGA[l], zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true, ...(l >= 2 ? { dragulj: l >= 5 ? { svijetla: '#FFD0C8', srednja: '#FF2A2A', tamna: '#6A0000' } : m } : {}) };
+  // Under 36 px only the coin and its animal: everything around it would turn to specks.
+  const opis: OpisGrba = { ...(velicina < 36 ? { mjerilo: 1.36 } : OPISI_LIGA[l]), oblik: KRUG, medaljon: true, zivotinja: ZVIJERI_PUTEVI[l], svijetloLice: true };
   const [okrece, setOkrece] = useState(false);
   return (
     <span aria-hidden="true" className={`grb rang-ikona${sjaj ? ' sjaj ziv' : ''}${sjaj && velicina >= 90 ? ' velika' : ''}${okrece ? ' vrti' : ''}${vrti ? ' klik' : ''}`}
       style={{ width: velicina, height: velicina, '--grb': m.srednja, '--sjaj': m.sjaj, '--vel': `${velicina}px`, filter: zakljucan ? 'grayscale(1) opacity(.45)' : undefined } as CSSProperties}
       onClick={vrti ? () => setOkrece(true) : undefined} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setOkrece(false); }}>
-      <Grb opis={opis} m={m} detalji={velicina >= 40} />
+      <Grb opis={opis} m={m} svjetla={velicina >= 90 ? divizija : undefined} detalji={velicina >= 40} />
       {sjaj && <Iskre razina={l + 1} />}
     </span>
   );
@@ -87,7 +89,7 @@ export function Avatar({ ime, velicina = 36, ja = false }: { ime: string; velici
   );
 }
 
-export interface Natjecatelj { ime: string; vrijednost: number; tekst: string; ja: boolean; podnaslov?: string | null; ikona?: ReactNode }
+export interface Natjecatelj { ime: string; vrijednost: number; tekst: ReactNode; ja: boolean; podnaslov?: string | null; ikona?: ReactNode }
 
 /** The top three on steps: first in the middle and highest. */
 export function Podij({ prva }: { prva: Natjecatelj[] }) {
@@ -127,6 +129,25 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
       <span className="broj" style={{ fontSize: 15 }}>{c.tekst}</span>
       {dodatak}
     </li>
+  );
+}
+
+/** Your division as three lights, one lit in division III and all three in I. */
+export function Svjetla({ divizija, velicina = 8 }: { divizija: number; velicina?: number }) {
+  return (
+    <span className="svjetla" style={{ '--v': `${velicina}px` } as CSSProperties}>
+      <span className="sr">{divizija + 1} of 3</span>
+      {[0, 1, 2].map((i) => <i key={i} aria-hidden="true" className={i <= divizija ? 'gori' : undefined} />)}
+    </span>
+  );
+}
+
+/** A place on the ladder: the league's name and its division's lights. */
+export function Mjesto({ liga, divizija, velicina }: { liga: number; divizija: number; velicina?: number }) {
+  return (
+    <span className="mjesto-lige" style={{ '--liga': bojaLige(liga) } as CSSProperties}>
+      {LIGE[liga][0]} <Svjetla divizija={divizija} velicina={velicina} />
+    </span>
   );
 }
 

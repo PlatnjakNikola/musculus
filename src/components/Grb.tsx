@@ -37,6 +37,8 @@ export interface OpisGrba {
   mjerilo: number;
   /** The animal or symbol, on a 512 grid. */
   zivotinja: string;
+  /** Leagues: a round medallion instead of a shield, with blades all the way round, a beaded rim and three lights for the division. */
+  medaljon?: boolean;
   /** Leagues: a bright face with the animal in black ink. Ranks: a dark recess with the symbol in light metal. */
   svijetloLice?: boolean;
 }
@@ -57,6 +59,20 @@ function siljciFan([n, dugi, kratki, sirina]: [number, number, number, number]):
     const r = (i % 2 ? kratki : dugi) - Math.abs(kut + 90) * 0.12;
     svijetli += `M${pol(36, kut - sirina)} L${pol(r, kut)} L${pol(30, kut)} Z `;
     tamni += `M${pol(30, kut)} L${pol(r, kut)} L${pol(36, kut + sirina)} Z `;
+  }
+  return { svijetli, tamni };
+}
+
+/** Broad sun rays all round a medallion, their bases side by side on its rim. */
+function zrakeUkrug([n, dugi, kratki]: [number, number, number, number]): { svijetli: string; tamni: string } {
+  let svijetli = '';
+  let tamni = '';
+  for (let i = 0; i < n; i++) {
+    const kut = -90 + i * (360 / n);
+    const r = i % 2 ? kratki : dugi;
+    const pola = 180 / n * (i % 2 ? 0.86 : 1.08);
+    svijetli += `M${pol(60, kut - pola)} L${pol(r, kut)} L${pol(58, kut)} Z `;
+    tamni += `M${pol(58, kut)} L${pol(r, kut)} L${pol(60, kut + pola)} Z `;
   }
   return { svijetli, tamni };
 }
@@ -118,7 +134,7 @@ const PLAMENOVI = [-64, -52, -40, -28, -16, -5, 5, 16, 28, 40, 52, 64].map((x, i
  * horns and a cut gem. With `detalji` (40 px and up) it gets its glow, light sweep, lightning, the glowing core and the
  * division ribbon; the CSS animates them.
  */
-export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; stupanj?: number; detalji: boolean }) {
+export function Grb({ opis, m, stupanj, svjetla, detalji }: { opis: OpisGrba; m: Metal; stupanj?: number; svjetla?: number; detalji: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (ime: string) => `url(#${ime}${id})`;
   const { oblik, siljci, lovor = 0, perja = 0, krila = 0, dragulj, kristali = 0, aureola = 0, zrake = 0, sismis } = opis;
@@ -126,7 +142,7 @@ export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; s
   const svijetlo = !!opis.svijetloLice;
   const jezgra = !!opis.jezgra && detalji;
   const jakPlamen = opis.plamen === 'jak';
-  const fan = siljci ? siljciFan(siljci) : null;
+  const fan = siljci ? (opis.medaljon ? zrakeUkrug : siljciFan)(siljci) : null;
   const kristal = kristali ? kristaliFan(kristali) : null;
   return (
     <svg viewBox="-100 -100 200 200" width="100%" height="100%" className="rang-svg" aria-hidden="true">
@@ -339,7 +355,7 @@ export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; s
         <path d={oblik} fill={u('d')} stroke={m.tamna} strokeWidth="2" transform="translate(0 3) scale(.8)" />
         {jezgra && <circle className="ri-jezgra" cx="0" cy="2" r="44" fill={u('j')} clipPath={u('clip')} />}
         <path d={oblik} fill="none" stroke={svijetlo ? '#fff' : jezgra ? m.sjaj : m.svijetla} strokeOpacity={svijetlo ? 0.7 : jezgra ? 0.9 : 0.5} strokeWidth="1.3" transform="translate(0 3) scale(.76)" />
-        <g transform="translate(-42 -46) scale(.164)">
+        <g transform={opis.medaljon ? (svjetla !== undefined ? 'translate(-41 -50) scale(.16)' : 'translate(-46 -46) scale(.18)') : 'translate(-42 -46) scale(.164)'}>
           {svijetlo ? (
             <>
               <path d={opis.zivotinja} fill="#fff" fillOpacity=".5" transform="translate(0 14)" />
@@ -378,6 +394,32 @@ export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; s
         {detalji && (
           <g clipPath={u('clip')}>
             <rect className="ri-svjetlo" x="-20" y="-110" width="40" height="220" fill={u('o')} transform="translate(-200 0) skewX(-18)" />
+          </g>
+        )}
+        {opis.medaljon && detalji && (
+          <g>
+            {Array.from({ length: 40 }, (_, i) => {
+              const kut = 90 + (i * 360) / 40;
+              if (svjetla !== undefined && Math.abs(kut - 90) < 42 || svjetla !== undefined && kut > 408) return null;
+              const [x, y] = pol(57.5, kut).split(',');
+              return <circle key={i} cx={x} cy={y} r="1.9" fill={m.svijetla} stroke={m.dubina} strokeWidth=".7" />;
+            })}
+          </g>
+        )}
+        {opis.medaljon && svjetla !== undefined && detalji && (
+          <g>
+            <path d={`M${pol(66, 132)} A66,66 0 0 0 ${pol(66, 48)} L${pol(47, 48)} A47,47 0 0 1 ${pol(47, 132)} Z`} fill={m.dubina} stroke={u('k')} strokeWidth="2.6" strokeLinejoin="round" />
+            {[116, 90, 64].map((kut, i) => {
+              const [x, y] = pol(56.5, kut).split(',');
+              const gori = i <= svjetla;
+              return (
+                <g key={kut} transform={`translate(${x} ${y})`}>
+                  {gori && <circle r="12" fill={u('j')} className={i === svjetla ? 'ri-jezgra' : undefined} />}
+                  <circle r="6.4" fill={gori ? m.sjaj : '#000'} fillOpacity={gori ? 1 : 0.55} stroke={gori ? '#fff' : m.srednja} strokeOpacity={gori ? 0.9 : 0.7} strokeWidth="1.5" />
+                  {gori && <circle cx="-1.8" cy="-2" r="2" fill="#fff" fillOpacity=".9" />}
+                </g>
+              );
+            })}
           </g>
         )}
         {stupanj !== undefined && detalji && (

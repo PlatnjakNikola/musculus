@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { DotsObjasnjenje, MojDots } from '../components/LigaDijelovi';
-import { Avatar, GrbLige, Podij, RedLige, redni, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
-import { mjestoRanga, Poredak, PutIPravila, RangHero } from '../components/RangLige';
+import { Avatar, GrbLige, Mjesto, Podij, RedLige, redni, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
+import { Poredak, PutIPravila, RangHero } from '../components/RangLige';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import {
@@ -295,7 +295,7 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
                   <strong>{c.ime}{c.ja ? <span className="sporedno"> · you</span> : null}</strong>
                   {c.rang && <span className="sporedno mali">{c.rang}</span>}
                 </span>
-                <span className="mini-xp red" style={{ gap: 4 }}><GrbLige liga={c.liga} velicina={18} />{mjestoRanga(c.liga, c.divizija)}</span>
+                <span className="mini-xp red" style={{ gap: 4 }}><GrbLige liga={c.liga} velicina={18} /><Mjesto liga={c.liga} divizija={c.divizija} velicina={6} /></span>
               </li>
             ))}
           </ol>

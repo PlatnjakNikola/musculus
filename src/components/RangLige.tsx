@@ -4,7 +4,7 @@ import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
 import type { RangServer, RedRanga } from '../lib/liga';
 import {
-  BROJ_LEGENDI, DIVIZIJE, KAZNA, ligaNakonReseta, POCETAK_RANGA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
+  BROJ_LEGENDI, KAZNA, ligaNakonReseta, POCETAK_RANGA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
 } from '../lib/rangLiga';
 import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
@@ -14,11 +14,12 @@ import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
-import { Avatar, bojaLige, GrbLige, Podij, PutLiga, redni } from './LigaPrikaz';
+import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } from './LigaPrikaz';
 import { Sheet } from './Sheet';
 
 /** "Wolf II" */
-export const mjestoRanga = (liga: number, divizija: number) => `${LIGE[liga][0]} ${DIVIZIJE[divizija]}`;
+/** The same place in words, for labels read out loud. */
+export const mjestoRanga = (liga: number, divizija: number) => `${LIGE[liga][0]}, division ${divizija + 1} of 3`;
 const tisuce = (n: number) => n.toLocaleString('en');
 const daniDo = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 864e5));
 const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--mythic)'];
@@ -50,13 +51,13 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   const posto = vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100);
   const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : r.liga < ZADNJA_LIGA ? `${LIGE[r.liga + 1][0]} League` : null;
-  const najbolje = mjestoRanga(r.najbolje.liga, r.najbolje.divizija);
+  const najbolje = <Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} velicina={7} />;
   return (
     <>
       {novaSezona && (
         <div className="red" style={{ gap: 10, padding: '10px 12px', borderRadius: 12, background: 'var(--reward-soft)' }} role="status">
           <Ikona ime="zastava" velicina={18} />
-          <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]} III. Climb back.</span>
+          <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light. Climb back.</span>
         </div>
       )}
       <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
@@ -66,13 +67,13 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
-          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} velicina={132} sjaj /></span>
+          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj /></span>
         </button>
         {promaknut && <span className="or-bljesak" aria-hidden="true" />}
         {promaknut && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
         {promaknut ? <h2 className="liga-hero-dobrodoslica">Welcome to {naziv} League</h2> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
         <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
-          {naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span>
+          {naziv}
         </button>
         {r.boss ? <BossTraka r={r} /> : (
           <div className="rang-traka-okvir" aria-label={vrh ? `${tisuce(r.xp)} XP in Dragon I` : `${r.xp} of ${r.velicina} XP to ${sljedece}`}>
@@ -82,7 +83,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
               {sljedece && (
                 <span className="red" style={{ gap: 6 }}>
                   {r.divizija === 2 && <GrbLige liga={r.liga + 1} velicina={22} zakljucan />}
-                  {r.divizija < 2 ? sljedece : `Boss: ${LIGE[r.liga + 1][0]}`}
+                  {r.divizija < 2 ? <Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /> : `Boss: ${LIGE[r.liga + 1][0]}`}
                 </span>
               )}
             </div>
@@ -100,7 +101,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
         <section className="kartica uska" style={{ gap: 4 }}>
           <strong>Your shield is up</strong>
           <span className="sporedno" style={{ fontSize: 14 }}>
-            You're at 0 in division III. Train before the shield ends, or the next missed workout drops you to {r.liga > 0 ? `${LIGE[r.liga - 1][0]} I` : 'nowhere: Mouse is the floor'}.
+            You're at 0 with one light. Train before the shield ends, or the next missed workout drops you to {r.liga > 0 ? <Mjesto liga={r.liga - 1} divizija={2} velicina={7} /> : 'nowhere: Mouse is the floor'}.
           </span>
         </section>
       )}
@@ -225,7 +226,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
   }, [p.xp, p.treninzi, r.sezona]);
   const najviseIzvor = sezona.izvori[0]?.[1] ?? 0;
   const fali = r.velicina - r.xp;
-  const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : null;
+  const sljedece = r.divizija < 2 ? <Mjesto liga={r.liga} divizija={r.divizija + 1} /> : null;
   const kaznaUkupno = r.kazne.reduce((a, k) => a + k.xp, 0);
   const nakonReseta = ligaNakonReseta(r.liga);
   const naslov = mjestoRanga(r.liga, r.divizija);
@@ -237,9 +238,9 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           <button ref={zatvoriGumb} type="button" className="ikona-gumb" aria-label="Close" onClick={zatvori}><Ikona ime="zatvori" velicina={18} /></button>
         </div>
         <div className="ot-zaglavlje">
-          <div className="ot-mjesto" ref={mjestoGrba}>{faza === 'otvoreno' && <GrbLige liga={r.liga} velicina={104} sjaj vrti />}</div>
-          <h2 className="ot-naslov">{naziv} <span className="rang-divizija">{DIVIZIJE[r.divizija]}</span></h2>
-          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {DIVIZIJE[r.divizija]}{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
+          <div className="ot-mjesto" ref={mjestoGrba}>{faza === 'otvoreno' && <GrbLige liga={r.liga} divizija={r.divizija} velicina={104} sjaj vrti />}</div>
+          <h2 className="ot-naslov">{naziv} <Svjetla divizija={r.divizija} velicina={13} /></h2>
+          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {r.divizija + 1} of 3{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
         </div>
         <div className="rd">
 
@@ -247,8 +248,8 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
         <ol className="rd-put">
           {[0, 1, 2].map((d) => (
             <li key={d} className={d < r.divizija ? 'prosla' : d === r.divizija ? 'sada' : ''}>
-              <span className="rd-cvor">{d < r.divizija ? <Ikona ime="kvacica" velicina={14} debljina={2.6} /> : DIVIZIJE[d]}</span>
-              <span className="mali">{naziv} {DIVIZIJE[d]}</span>
+              <span className="rd-cvor">{d < r.divizija ? <Ikona ime="kvacica" velicina={14} debljina={2.6} /> : d + 1}</span>
+              <span className="mali"><Svjetla divizija={d} velicina={6} /></span>
             </li>
           ))}
           {r.liga < ZADNJA_LIGA && (
@@ -276,7 +277,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           <Plocica naslov="XP this season">{tisuce(r.xpSezone)}</Plocica>
           <Plocica naslov="Workouts">{sezona.treninga}</Plocica>
           <Plocica naslov="Average a workout">{sezona.prosjek ? `${sezona.prosjek} XP` : '–'}</Plocica>
-          <Plocica naslov="Best this season">{mjestoRanga(r.najbolje.liga, r.najbolje.divizija)}</Plocica>
+          <Plocica naslov="Best this season"><Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} /></Plocica>
         </div>
       </section>
 
@@ -309,7 +310,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
       <section className="rd-dio">
         <h3 className="rd-naslov">Season end</h3>
         <span className="sporedno" style={{ fontSize: 14 }}>
-          {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]} III</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
+          {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]}</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
         </span>
       </section>
         </div>
@@ -399,10 +400,10 @@ export function PutIPravila({ liga }: { liga: number }) {
       {otvoreno && (
         <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(false)}>
           <ul className="pravila-popis">
-            <li>Every league has three divisions, III to I. Your XP fills the bar; a full bar takes you straight to the next division.</li>
+            <li>Every league has three divisions, shown as three lights. Your XP fills the bar; a full bar lights the next one.</li>
             <li>Bars get longer as you climb: {VELICINA_DIVIZIJE[0]} XP a division in Mouse, {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
-            <li>At the top of division I the next league's boss waits: new PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} different exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75% for a rematch.</li>
-            <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 in division III a 7-day shield holds before you drop a league.</li>
+            <li>With all three lights on and the bar full, the next league's boss waits: new PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} different exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75% for a rematch.</li>
+            <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 with one light a 7-day shield holds before you drop a league.</li>
             <li>Seasons end on 1 January and 1 July. Everyone keeps half their league, rounded up: Dragon goes back to Eagle.</li>
             <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
             <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less.</li>
@@ -432,7 +433,7 @@ function RedPoretka({ c, i, desno }: { c: RedRanga; i: number; desno?: ReactNode
         <span className="poredak-liga">
           <GrbLige liga={c.liga} velicina={30} />
           <span className="poredak-liga-tekst">
-            <strong>{mjestoRanga(c.liga, c.divizija)}</strong>
+            <strong><Mjesto liga={c.liga} divizija={c.divizija} velicina={7} /></strong>
             <span className="poredak-traka" aria-hidden="true"><span style={{ width: `${Math.max(4, posto)}%` }} /></span>
           </span>
         </span>
@@ -477,7 +478,7 @@ export function Poredak({ s }: { s: RangServer }) {
         </div>
         {podij && (
           <Podij prva={vrh3.map((c) => ({
-            ime: c.ime, vrijednost: c.bodovi, tekst: mjestoRanga(c.liga, c.divizija), ja: c.ja,
+            ime: c.ime, vrijednost: c.bodovi, tekst: <Mjesto liga={c.liga} divizija={c.divizija} velicina={6} />, ja: c.ja,
             ikona: <GrbLige liga={c.liga} velicina={20} />
           }))} />
         )}
@@ -506,7 +507,7 @@ export function RangKratko({ r }: { r: StanjeRanga }) {
   return (
     <>
       <span className="sporedno mali">League · season {r.sezona.broj}</span>
-      <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 6 }}><GrbLige liga={r.liga} velicina={26} />{mjestoRanga(r.liga, r.divizija)}</span>
+      <span className="red broj" style={{ fontSize: 'clamp(15px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 6 }}><GrbLige liga={r.liga} velicina={28} /><Mjesto liga={r.liga} divizija={r.divizija} velicina={9} /></span>
       <div className="traka"><span style={{ width: `${vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100)}%`, background: bojaLige(r.liga) }} /></div>
       <span className="sporedno mali">
         {r.boss ? `Boss: ${r.boss.pr.length} of ${r.boss.potrebno} PRs` : vrh ? `${tisuce(r.xp)} XP` : `${tisuce(r.xp)} / ${tisuce(r.velicina)} XP`}
@@ -526,12 +527,12 @@ export function RangNakonTreninga({ prije, poslije, xp }: { prije: StanjeRanga; 
   const istaTraka = poslije.liga === prije.liga && poslije.divizija === prije.divizija;
   const od = istaTraka ? Math.min(100, (prije.xp / prije.velicina) * 100) : 0;
   const do_ = poslije.boss ? 100 : poslije.liga === ZADNJA_LIGA && poslije.divizija === 2 ? 100 : Math.min(100, (poslije.xp / poslije.velicina) * 100);
-  const poruka = gore ? `Boss beaten: welcome to ${LIGE[poslije.liga][0]} League!`
+  const poruka: ReactNode = gore ? `Boss beaten: welcome to ${LIGE[poslije.liga][0]} League!`
     : bossPao ? 'The boss won this time. Your bar is at 75%: fill it for a rematch.'
-      : bossDosao ? `Division I full! ${LIGE[poslije.boss!.liga][0]} guards the gate: ${poslije.boss!.potrebno === 1 ? 'a new PR' : `${poslije.boss!.potrebno} new PRs`} within ${TRENINGA_ZA_BOSSA} workouts.`
+      : bossDosao ? `All three lights on! ${LIGE[poslije.boss!.liga][0]} guards the gate: ${poslije.boss!.potrebno === 1 ? 'a new PR' : `${poslije.boss!.potrebno} new PRs`} within ${TRENINGA_ZA_BOSSA} workouts.`
         : poslije.boss ? `Boss: ${poslije.boss.pr.length} of ${poslije.boss.potrebno} PRs, ${TRENINGA_ZA_BOSSA - poslije.boss.treninga} workouts left.`
-          : novaDivizija ? `Up to ${mjestoRanga(poslije.liga, poslije.divizija)}!`
-            : `${tisuce(poslije.velicina - poslije.xp)} XP to ${poslije.divizija < 2 ? mjestoRanga(poslije.liga, poslije.divizija + 1) : 'the boss'}.`;
+          : novaDivizija ? <>Another light on: <Mjesto liga={poslije.liga} divizija={poslije.divizija} /></>
+            : <>{tisuce(poslije.velicina - poslije.xp)} XP to {poslije.divizija < 2 ? <Mjesto liga={poslije.liga} divizija={poslije.divizija + 1} /> : 'the boss'}</>;
   return (
     <section className={`kartica rang-nakon${gore || novaDivizija ? ' slavi' : ''}`} style={{ gap: 8, '--liga': bojaLige(poslije.liga) } as CSSProperties}>
       <div className="red razmak">
@@ -539,7 +540,7 @@ export function RangNakonTreninga({ prije, poslije, xp }: { prije: StanjeRanga; 
           <GrbLige liga={poslije.liga} velicina={40} sjaj={gore} />
           <span className="stup" style={{ gap: 0 }}>
             <span className="sporedno mali">League</span>
-            <strong style={{ fontSize: 18 }}>{mjestoRanga(poslije.liga, poslije.divizija)}</strong>
+            <strong style={{ fontSize: 18 }}><Mjesto liga={poslije.liga} divizija={poslije.divizija} velicina={9} /></strong>
           </span>
         </span>
         {xp > 0 && !prije.boss && <strong className="rang-plus">+{xp} XP</strong>}

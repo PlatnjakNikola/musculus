@@ -1,9 +1,8 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
-import { Avatar, GrbLige, Podij, redni, RedLige, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
-import { mjestoRanga } from '../components/RangLige';
+import { Avatar, GrbLige, Mjesto, Podij, redni, RedLige, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
 import { Natrag } from '../components/Natrag';
 import { RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
@@ -67,7 +66,7 @@ export default function MalaLiga() {
   const lista: Natjecatelj[] = clanovi.map((c) => ({
     ime: c.vlasnik ? `${c.ime} ★` : c.ime, ja: c.ja, podnaslov: c.rang,
     vrijednost: prikaz === 'liga' ? c.bodovi : Number(c.dots ?? 0),
-    tekst: prikaz === 'liga' ? mjestoRanga(c.liga, c.divizija) : c.dots === null ? '–' : String(Math.round(Number(c.dots)))
+    tekst: prikaz === 'liga' ? <Mjesto liga={c.liga} divizija={c.divizija} velicina={6} /> : c.dots === null ? '–' : String(Math.round(Number(c.dots)))
   }));
   const ja = liga?.clanovi.find((c) => c.ja);
   const mojeMjesto = (liga?.clanovi ?? []).findIndex((c) => c.ja) + 1;
@@ -102,7 +101,7 @@ export default function MalaLiga() {
               <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
               <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
               <div className="liga-hero-stat">
-                {ja && <span className="red" style={{ gap: 6 }}><GrbLige liga={ja.liga} velicina={20} /><strong>{mjestoRanga(ja.liga, ja.divizija)}</strong></span>}
+                {ja && <span className="red" style={{ gap: 6 }}><GrbLige liga={ja.liga} velicina={20} /><strong><Mjesto liga={ja.liga} divizija={ja.divizija} velicina={7} /></strong></span>}
                 <span>{stanjeUMaloj(liga.clanovi)}</span>
               </div>
             </section>
@@ -199,8 +198,8 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
   const xp = najbolji((c) => c.bodovi, (a, b) => a > b);
   const snaga = najbolji((c) => (c.dots === null ? null : Number(c.dots)), (a, b) => a > b);
   const rang = najbolji((c) => (vrijednostRanga(c.rang) < 0 ? null : vrijednostRanga(c.rang)), (a, b) => a > b);
-  const vode: [string, ClanMale | null, string][] = [
-    ['Highest league', xp, xp ? mjestoRanga(xp.liga, xp.divizija) : ''],
+  const vode: [string, ClanMale | null, ReactNode][] = [
+    ['Highest league', xp, xp ? <Mjesto liga={xp.liga} divizija={xp.divizija} velicina={7} /> : ''],
     ['Strongest', snaga, snaga?.dots != null ? `${Math.round(Number(snaga.dots))} DOTS` : ''],
     ['Highest rank', rang, rang?.rang ?? '']
   ];
@@ -229,7 +228,7 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
               return (
                 <tr key={`${c.ime}-${i}`} className={c.ja ? 'ja' : undefined}>
                   <th scope="row"><span className="red" style={{ gap: 8 }}><Avatar ime={c.ime} velicina={28} ja={c.ja} /><span className="stat-ime">{c.ime}</span></span></th>
-                  <td className={c === xp ? 'najbolje' : undefined}>{mjestoRanga(c.liga, c.divizija)}</td>
+                  <td className={c === xp ? 'najbolje' : undefined}><Mjesto liga={c.liga} divizija={c.divizija} velicina={6} /></td>
                   <td className={c === rang ? 'najbolje' : undefined}>{r ? <span className="red" style={{ gap: 4, justifyContent: 'flex-end' }}><RankIcon rang={r} size={18} />{c.rang!.split(' ')[1]}</span> : '–'}</td>
                   <td className={c === snaga ? 'najbolje' : undefined}>{c.dots === null ? '–' : Math.round(Number(c.dots))}</td>
                 </tr>
