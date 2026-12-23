@@ -1147,3 +1147,6 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .faze > summary svg { transition: transform .2s var(--ease-out); }
 .faze[open] > summary svg { transform: rotate(180deg); }
 .dva-reda { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; }
+/* The smallest phones: a setting's value only where there's room for it, and the workout still fits one screen. */
+@media (max-width: 350px) { .postavka-sada { display: none; } }
+@media (max-height: 700px) { .trening .sporedno { font-size: 13px; } .trening .mali { font-size: 12px; } }

@@ -320,8 +320,8 @@ export function Danas() {
 
       <section className="kartica">
         <div className="red razmak">
-          <h3>This week</h3>
-          <span className="sporedno">{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
+          <h3 style={{ whiteSpace: 'nowrap' }}>This week</h3>
+          <span className="sporedno" style={{ textAlign: 'right' }}>{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 12.5, color: 'var(--text2)' }}>
           {DANI_KRATKO.map((d, i) => {

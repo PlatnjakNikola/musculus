@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { mapaVjezbi } from '../stanje';
 import type { PlanVjezba, Serija } from '../types';
 import { kilazaIzPostotka } from './faze';
-import { opisSerije } from './format';
+import { opisSerije, serijeUkratko } from './format';
 import { broj, izKg, jedinicaZa, postaviJedinice, procitajTezinu, tezina, tonaza, uKg } from './jedinice';
 import { obicnaSipka, PLOCE, ploceZaKilazu, sipkaZa } from './ploce';
 import { korak, prijedlog } from './progresija';
@@ -35,6 +35,7 @@ describe('pounds', () => {
     expect([jedinicaZa(), jedinicaZa(bench), jedinicaZa(bucice)]).toEqual(['lbs', 'lbs', 'kg']);
     expect(opisSerije({ kg: lbs(135), ponavljanja: 8 }, bench)).toBe('135 lbs × 8');
     expect(opisSerije({ kg: 20, ponavljanja: 8 }, bucice)).toBe('20 kg × 8');
+    expect(serijeUkratko([{ kg: 20, ponavljanja: 8 }, { kg: 20, ponavljanja: 7 }, { kg: 18, ponavljanja: 9 }] as Serija[], bucice)).toBe('20 kg × 8, 7 · 18 kg × 9');
     expect(tonaza(10_000)).toBe('22,046 lbs');
     postaviJedinice({});
     expect(tezina(62.5, bench)).toBe('62.5 kg');

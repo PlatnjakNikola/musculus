@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { zapocniProgram } from '../akcije';
 import { Natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
@@ -62,7 +62,7 @@ export function Programi() {
         ))}
       </ul>
       {!popis.length && <p className="sporedno">No program with those filters.</p>}
-      {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more program')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. Add a gym under Settings, Places, to see them.</p>}
+      {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more program')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. <Link to="/postavke/plan" style={{ color: 'var(--primary)', fontWeight: 600 }}>Add a gym</Link> to see them.</p>}
 
       {otvoren && (
         <Sheet naslov={otvoren.naziv} onZatvori={() => setOtvoren(null)}>

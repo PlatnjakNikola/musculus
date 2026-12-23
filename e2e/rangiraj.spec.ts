@@ -920,8 +920,9 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   const DANI = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const danas = (new Date().getDay() + 6) % 7;
   await page.goto('/plan');
-  // Nothing changed yet: the plan is accepted as it is; any change makes it Save and start.
-  await expect(page.getByRole('button', { name: 'Accept plan' })).toBeVisible();
+  // Nothing changed yet, so there is nothing to save; any change brings Save and start.
+  await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Accept plan|Save and start/ })).toHaveCount(0);
   const tjedan = page.getByRole('group', { name: 'Training days' });
   for (const k of [1, 3, 5]) await tjedan.getByRole('button', { name: DANI[(danas + k) % 7], exact: true }).click();
   await expect(page.getByRole('list', { name: 'Your week' })).toContainText('Full body A');

@@ -217,7 +217,7 @@ export function UrediPlan() {
               const pazi = v ? napomenaZaVjezbu(v, prof.problemi) : null;
               const vucem = vuce?.dan === k && vuce.i === i;
               return (
-                <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--primary-soft)' : undefined, borderRadius: 10 }}>
+                <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--primary-soft)' : undefined, borderRadius: vucem ? 10 : undefined }}>
                   <button type="button" className="ikona-gumb tihi" aria-label={`Move ${ime(x.vjezbaId)}, with the up and down arrow keys`}
                     style={{ touchAction: 'none', cursor: 'grab', color: 'var(--text2)', flex: 'none' }}
                     onPointerDown={ruckaDolje(k, i)} onKeyDown={ruckaTipka(k, i)}>
