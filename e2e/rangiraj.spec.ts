@@ -176,7 +176,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.evaluate(() => {
       const w = window as unknown as { vibracije: (number | number[])[] };
       w.vibracije = [];
-      navigator.vibrate = (u: number | number[]) => { w.vibracije.push(u); return true; };
+      navigator.vibrate = ((u: number | number[]) => { w.vibracije.push(u); return true; }) as typeof navigator.vibrate;
     });
     const vibracije = () => page.evaluate(() => (window as unknown as { vibracije: (number | number[])[] }).vibracije);
     // A tap, or letting go early, does nothing; the buzz that started stops.
@@ -622,7 +622,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await upisi(rep, '8');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/smith-unos.png` });
   await zavrsiSet(page, /^Finish set$/);
-  const smithSerija = async () => (await tablica(page, 'serije')).find((x: { vjezbaId: string }) => x.vjezbaId.includes('smith'));
+  const smithSerija = async () => (await tablica(page, 'serije')).find((x) => x.vjezbaId.includes('smith'));
   expect(await smithSerija()).toMatchObject({ kg: 40, sipka: 10, ponavljanja: 8 });
   // An edit splits the total back into plates and the bar it was done with.
   await page.getByRole('button', { name: 'Edit set 1' }).click();

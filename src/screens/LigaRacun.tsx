@@ -211,7 +211,7 @@ function PozivnicaKartica() {
       <span className="oznaka plava">You're invited</span>
       <h2 style={{ fontSize: 20 }}>Join {pz.ime}?</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
-        {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's weekly XP and strength, never weights or bodyweight.
+        {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP and strength, never weights or bodyweight.
       </span>
       <div className="red" style={{ gap: 8 }}>
         <button type="button" className="gumb glavni" style={{ flex: 3 }} disabled={radi} onClick={() => void pridruzi()}>{radi ? 'Joining…' : 'Join'}</button>

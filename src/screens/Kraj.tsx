@@ -339,7 +339,7 @@ function PonudaPrijave() {
   return (
     <section className="kartica" style={{ gap: 10 }}>
       <strong>Keep your workouts safe and join the league</strong>
-      <span className="sporedno" style={{ fontSize: 14 }}>Right now they're only on this phone. Sign in and they're backed up on their own, come back on any phone, and count in the weekly league.</span>
+      <span className="sporedno" style={{ fontSize: 14 }}>Right now they're only on this phone. Sign in and they're backed up on their own, come back on any phone, and you see where you stand in the league.</span>
       <PrijavaGumb />
       <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
         try {

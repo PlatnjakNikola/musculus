@@ -53,7 +53,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
       {uvod && <span className="sporedno" style={{ fontSize: 15 }}>{uvod}</span>}
       <ul className="stup" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
         <Stavka>Your workouts are backed up on their own and come back on any phone.</Stavka>
-        <Stavka>Your league sees your name, rank and weekly XP. Never your weights, bodyweight, age or measurements.</Stavka>
+        <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>
       </ul>
       <GoogleGumb onPrijava={onRezultat} />
       <a className="sporedno mali" href="/privacy.html" style={{ alignSelf: 'center' }}>How your data is kept</a>
