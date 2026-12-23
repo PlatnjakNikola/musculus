@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [30, 34, 36]
+        api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,10 +39,10 @@ jobs:
           profile: pixel_6
           disable-animations: false
           cores: 4
-          ram-size: 6144M
+          ram-size: ${{ matrix.api == 36 && '4096M' || '6144M' }}
           heap-size: 512M
           disk-size: 6G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.api == 36 && 'swangle_indirect' || 'swiftshader_indirect' }} -noaudio -no-boot-anim -camera-back none
           script: bash android/proba/kreni.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         if: always()

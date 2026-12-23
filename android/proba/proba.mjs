@@ -18,7 +18,8 @@ const korak = async (ime, f) => {
 };
 
 console.log('Android', sh('getprop ro.build.version.release'), 'Chrome', sh('dumpsys package com.android.chrome | grep versionName | head -1'), 'size', sh('wm size'), sh('wm density'));
-sh('settings put global window_animation_scale 1');
+// The two newest have a heavy system picture for a machine without a graphics card: calmer screens there.
+if (Number(API) >= 35) sh('settings put global animator_duration_scale 0');
 sh('svc power stayon true');
 sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
 const [uredaj] = await _android.devices();
@@ -73,10 +74,13 @@ if (radi) {
     await p.getByRole('radio', { name: 'Two years' }).click(); await gumb('Next').click();
     await slika('pitanje');
     await p.getByRole('radio', { name: /^By feel/ }).click();
-    // Back in the questions goes one question back, never out of the app.
-    await natrag();
-    const jos = await p.getByRole('radio', { name: 'Two years' }).isVisible();
-    if (jos) await gumb('Next').click();
+    // Back in the questions goes one question back, never out of the app. Chrome before 126 can't be asked for that.
+    let jos = 'old Chrome';
+    if (await p.evaluate(() => 'CloseWatcher' in window)) {
+      await natrag();
+      jos = await p.getByRole('radio', { name: 'Two years' }).isVisible();
+      if (jos) await gumb('Next').click();
+    }
     await p.getByRole('radio', { name: /^By feel/ }).click(); await gumb('Next').click();
     await gumb('Build my plan').click(); await gumb('Any day (no fixed days)').click(); await gumb('Save and start').click(); await gumb("Let's go").click();
     return { tipkovnicaDosla: vidi, natragVracaPitanje: jos };
@@ -138,9 +142,11 @@ if (radi) {
   });
   await korak('prozor i natrag', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
-    await natrag();
+    const moze = await p.evaluate(() => 'CloseWatcher' in window);
+    if (moze) await natrag(); else await p.keyboard.press('Escape');
+    await cekaj(500);
     const zatvoren = !(await p.getByRole('dialog').isVisible());
-    return { zatvoren, put: await p.evaluate(() => location.pathname), tipkovnicaDigla: tipkovnica() };
+    return { sistemskiNatrag: moze, zatvoren, put: await p.evaluate(() => location.pathname), tipkovnicaDigla: tipkovnica() };
   });
   await korak('spremi seriju i odmor', async () => {
     if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
@@ -152,7 +158,7 @@ if (radi) {
   });
   await korak('prozor poslije tipkanja nema okvir', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
-    const o = await p.evaluate(() => getComputedStyle(document.querySelector('.sheet')).outlineStyle); await natrag(); return o;
+    const o = await p.evaluate(() => getComputedStyle(document.querySelector('.sheet')).outlineStyle); await p.keyboard.press('Escape'); await cekaj(500); return o;
   });
   await korak('app ubijen usred treninga pa otvoren', async () => {
     await natrag(); const put = await p.evaluate(() => location.pathname);
@@ -180,6 +186,8 @@ if (Number(API) >= 33) {
   await korak('APK', async () => {
     execSync('adb install -r public/Musculus.apk', { timeout: 120_000 });
     sh('pm grant hr.platnjak.musculus android.permission.POST_NOTIFICATIONS || true');
+    // Chrome's own welcome, which a phone in use is long past.
+    sh('echo "chrome --disable-fre --no-first-run --no-default-browser-check" > /data/local/tmp/chrome-command-line; am set-debug-app --persistent com.android.chrome; am force-stop com.android.chrome');
     sh('monkey -p hr.platnjak.musculus -c android.intent.category.LAUNCHER 1');
     await cekaj(2500); await slika('apk-pokretanje');
     await cekaj(12_000); await slika('apk');
