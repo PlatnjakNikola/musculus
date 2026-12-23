@@ -14,7 +14,8 @@ export default defineConfig({
     locale: 'hr-HR',
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
-    launchOptions: process.env.CHROME ? { executablePath: process.env.CHROME } : {}
+    // The whole Chromium, not Playwright's cut-down one for headless runs: that one has no notifications.
+    ...(process.env.CHROME ? { launchOptions: { executablePath: process.env.CHROME } } : { channel: 'chromium' })
   },
   // Every test runs twice: as the website, and as the Android app (its Chrome, a touch screen), which has to behave the same.
   projects: [
