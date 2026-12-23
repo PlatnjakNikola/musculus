@@ -1,5 +1,6 @@
 import type { Standard } from '../types';
 import { mn } from './format';
+import { OPIS_ZVJEZDICA } from './trofej';
 
 export type IkonaZnacke = 'zastava' | 'plamen' | 'broj' | 'sipka' | 'metar' | 'termometar' | 'stoperica' | 'trcanje' | 'zgib' | 'hibrid';
 
@@ -78,6 +79,19 @@ export const ZNACKE: Znacka[] = [
   { id: 'hibrid', naziv: 'Hybrid', opis: 'Elite in both strength and conditioning', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
 ];
 
+const REDNI = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+
+/** A badge by its id: one from the list, or a finished year of training (trofej.ts), which is made from its id. */
+export function nadjiZnacku(id: string): Znacka | undefined {
+  const g = /^godina_(\d+)_([0-3])$/.exec(id);
+  if (!g) return ZNACKE.find((z) => z.id === id);
+  const [n, zv] = [Number(g[1]), Number(g[2])];
+  return {
+    id, naziv: `Year ${n}`, opis: `${REDNI[n] ? `${REDNI[n]} year` : `Year ${n}`} of training done, ${zv} of 3 stars. ${OPIS_ZVJEZDICA[zv]}.`,
+    ikona: 'broj', tekstIkone: `Y${n}`, osvojena: () => false
+  };
+}
+
 /** How rare a badge is; it sets the medal's metal. */
 export type Razina = 'bronca' | 'srebro' | 'zlato' | 'dijamant';
 
@@ -89,5 +103,6 @@ const RAZINE: Record<string, Razina> = {
   niz_52: 'dijamant', treninga_250: 'dijamant', hibrid: 'dijamant'
 };
 
-export const razinaZnacke = (id: string): Razina => RAZINE[id] ?? 'bronca';
+const RAZINA_GODINE: Razina[] = ['bronca', 'srebro', 'zlato', 'dijamant'];
+export const razinaZnacke = (id: string): Razina => (id.startsWith('godina_') ? RAZINA_GODINE[Number(id.at(-1))] : RAZINE[id]) ?? 'bronca';
 export const NAZIV_RAZINE: Record<Razina, string> = { bronca: 'Bronze', srebro: 'Silver', zlato: 'Gold', dijamant: 'Diamond' };

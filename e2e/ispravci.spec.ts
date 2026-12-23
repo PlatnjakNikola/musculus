@@ -74,7 +74,7 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await expect(page.getByText(/Under 15 minutes it earns no XP/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
   await page.waitForURL('**/kraj/*');
-  while (!(await page.getByRole('heading', { name: 'Workout done' }).isVisible())) await page.getByRole('button', { name: /^(Continue|Next badge)$/ }).click();
+  while (!(await page.getByRole('heading', { name: 'Workout done' }).isVisible())) await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.getByText(/No points: under 15 minutes/)).toBeVisible();
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(page.getByText(/Short one saved/)).toBeVisible();

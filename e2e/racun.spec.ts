@@ -330,9 +330,9 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
   await test.step('global: your place on the ladder, the season standings and the Legends', async () => {
-    // Your league comes from this phone: a new account starts in Mouse III.
+    // Your league comes from this phone: a new account starts in Mouse, first light.
     await expect(page.locator('.liga-hero')).toContainText('League 1 of 8');
-    await expect(page.locator('.liga-hero')).toContainText('Mouse III');
+    await expect(page.locator('.liga-hero')).toContainText('Mouse');
     await expect(page.locator('.liga-hero')).toContainText(/\d+ \/ 300 XP/);
     await expect(page.locator('.liga-hero')).toContainText(/Season 1 · \d+ days left/);
     // The phone sends its place with the backup, as counts only.
@@ -343,8 +343,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // The top three stand on the podium (you're third here), the rest follow in rows with their league.
     const podij = sezona.getByRole('list', { name: 'Top three' });
     await expect(podij.locator('[aria-current="true"]')).toContainText('Nikola P.');
-    await expect(podij).toContainText('Wolf II');
-    await expect(sezona.locator('li.poredak-red', { hasText: 'Ivan H.' })).toContainText('Mouse III');
+    await expect(podij).toContainText('Wolf 2 of 3');
+    await expect(sezona.locator('li.poredak-red', { hasText: 'Ivan H.' })).toContainText('Mouse 1 of 3');
     if (process.env.SNIMKE) await sezona.screenshot({ path: `${process.env.SNIMKE}/poredak.png` });
     const legende = page.locator('section', { has: page.getByRole('heading', { name: 'Legends' }) });
     await expect(legende).toContainText('Dora V.');
@@ -358,7 +358,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // Slowed down twenty times when filming, so each step of the reveal can be looked at.
     const cdp = process.env.SNIMKE ? await page.context().newCDPSession(page) : null;
     if (cdp) { await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.05 }); }
-    await page.getByRole('button', { name: 'Mouse III: league details' }).click();
+    await page.getByRole('button', { name: 'Mouse, division 1 of 3: league details' }).click();
     if (cdp) {
       let bilo = 0;
       for (const [n, t] of [[1, 0.12], [2, 0.5], [3, 0.95], [4, 1.18], [5, 1.5], [6, 1.65], [7, 1.8], [8, 2.3]] as const) {
@@ -368,11 +368,11 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
       }
       await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
     }
-    const detalji = page.getByRole('dialog', { name: 'Mouse III' });
-    await expect(detalji).toContainText('League 1 of 8 · division III · 3rd of 5');
-    await expect(detalji).toContainText(/\d+ XP to Mouse II/);
+    const detalji = page.getByRole('dialog', { name: 'Mouse, division 1 of 3' });
+    await expect(detalji).toContainText('League 1 of 8 · division 1 of 3 · 3rd of 5');
+    await expect(detalji).toContainText(/\d+ XP to Mouse 2 of 3/);
     for (const t of ['XP this season', 'Workouts', 'Best this season', 'Missed workouts', 'Season end']) await expect(detalji).toContainText(t);
-    await expect(detalji).toContainText('season 2 would start you in Mouse III');
+    await expect(detalji).toContainText('season 2 would start you in Mouse');
     if (process.env.SNIMKE) { await page.waitForTimeout(900); await page.screenshot({ path: `${process.env.SNIMKE}/rang-detalji.png` }); await page.emulateMedia({ colorScheme: 'light' }); }
     await detalji.getByRole('button', { name: 'Close' }).last().click();
     await expect(detalji).toHaveCount(0);
@@ -480,12 +480,12 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByText(/Run by Ivan H\. · 1 person/)).toBeVisible();
     await novi.getByRole('button', { name: 'Join' }).click();
     await expect(novi.getByRole('heading', { name: 'Gym bros' })).toBeVisible();
-    await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('Snake I');
+    await expect(novi.locator('li.red-lige', { hasText: 'Ivan H.' })).toContainText('Snake 3 of 3');
     await expect(novi.getByText(/XP passes Ivan H\./)).toBeVisible();
     // Stats: who leads what, side by side.
     await novi.getByRole('tab', { name: 'Stats' }).click();
     await expect(novi.locator('.stat-vodi', { hasText: 'Highest league' })).toContainText('Ivan H.');
-    await expect(novi.locator('.stat-tablica tr.ja')).toContainText('Mouse III');
+    await expect(novi.locator('.stat-tablica tr.ja')).toContainText('Mouse 1 of 3');
     await novi.getByRole('tab', { name: 'League' }).click();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();
     await expect(novi.getByRole('button', { name: 'Rename league' })).toHaveCount(0);

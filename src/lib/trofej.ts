@@ -53,6 +53,22 @@ export function trofej(godina: 1 | 2 | 3, najbolje: Partial<Record<Standard, num
   return { godina, zvjezdice, solidno, brutalno, ciljevi };
 }
 
+export const OPIS_ZVJEZDICA = ['No stars this time', 'Solid in 3 of 5 lifts', 'Solid in all 5 lifts', 'Brutal in at least 3 of 5 lifts'] as const;
+
+/**
+ * The year of training that just ended and has no badge yet, or null. Only years that ended here count: someone who
+ * came with two years behind them gets their first one at the end of the third.
+ */
+export function godinaZaZnacku(staz: number, stazPrije: number, imaju: Iterable<string>): number | null {
+  const n = Math.floor(staz / 12);
+  if (n < 1 || n <= Math.floor(stazPrije / 12)) return null;
+  for (const id of imaju) if (id.startsWith(`godina_${n}_`)) return null;
+  return n;
+}
+
+/** The badge's id carries its year and stars, so it stays exactly what was earned. */
+export const idZnackeGodine = (godina: number, zvjezdice: number) => `godina_${godina}_${zvjezdice}`;
+
 /** The year of training you are in: the first 12 months aim at the year-1 trophy, and so on. */
 export function godinaTrofeja(stazMjeseci: number): 1 | 2 | 3 {
   if (stazMjeseci < 12) return 1;

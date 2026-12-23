@@ -25,11 +25,11 @@ const tablica = (page: Page, ime: string): Promise<Red[]> =>
     ime
   );
 
-/** Through the new-rank screen and every badge reveal, to the summary. */
+/** Through the one big reveal to the summary. */
 async function doSazetka(page: Page) {
   const gotovo = page.getByRole('heading', { name: 'Workout done' });
   for (let i = 0; i < 10 && !(await gotovo.isVisible()); i++) {
-    await page.getByRole('button', { name: /^(Continue|Next badge)$/ }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
   }
   await expect(gotovo).toBeVisible();
 }
@@ -317,13 +317,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
       expect((await preuzeto).suggestedFilename()).toBe('musculus.png');
       await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect.soft(page.getByText('Bronze badge'), 'the first workout reveals a badge').toBeVisible();
+    await expect.soft(page.getByText(/^New badges?/), 'the summary lists the first badges').toBeVisible();
     await doSazetka(page);
     await expect.soft(page.getByText(/^Muscles? ranked up/), 'the summary lists the muscles that got a rank').toBeVisible();
-    // The workout's XP fills the league bar: Mouse III, with how far to the next division.
+    // The workout's XP fills the league bar: Mouse, first light, with how far to the next division.
     const liga = page.locator('.rang-nakon');
     await expect(liga).toContainText('Mouse');
-    await expect(liga).toContainText(/XP to Mouse II|Up to Mouse II|Up to Mouse I/);
+    await expect(liga).toContainText(/XP to Mouse 2 of 3|Another light on/);
     if (process.env.SNIMKE) { await liga.scrollIntoViewIfNeeded(); await page.clock.fastForward(1500); await liga.screenshot({ path: `${process.env.SNIMKE}/rang-nakon.png` }); }
     // With a workout to lose, sign-in is offered once; "Not now" is remembered.
     const ponuda = page.getByText('Keep your workouts safe and join the league');
@@ -439,7 +439,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('hidden bodyweight does not show in the trophy either', async () => {
     await page.locator('label:has-text("Hide bodyweight") input').click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].sakrijKilazu).toBe(true);
-    await page.goto('/profil');
+    await page.goto('/napredak');
     await expect.soft(page.locator('table.trofej')).toContainText('×');
   });
 

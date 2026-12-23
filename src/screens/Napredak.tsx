@@ -15,9 +15,10 @@ import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
-import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
+import { br, formatVrijeme, mn, opisSerije, parseBroj } from '../lib/format';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
+import { godinaTrofeja, OPIS_ZVJEZDICA, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
 import { dodajDane, formatDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
 
@@ -172,7 +173,7 @@ function Snaga() {
       {izlog && u && (
         <IzlogRanga u={u} onZatvori={() => setIzlog(false)}
           kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
-          sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} dots={pr.dots} />
+          sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} />
       )}
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         {u ? (
@@ -186,7 +187,7 @@ function Snaga() {
           {u ? (
             <>
               <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: ISPUNA_RANGA[u.rang] }} /></div>
-              <span className="sporedno mali">{Math.round(u.napredak * 100)}% to the next step{pr.dots ? ` · DOTS ${Math.round(pr.dots)}` : ''}</span>
+              <span className="sporedno mali">{sljedeciNaziv(u) ? `${sljedeciNaziv(u)} is next` : 'The top of the top'}</span>
             </>
           ) : <span className="sporedno mali">{pr.kilaza ? 'Your overall rank shows up once you have results in at least three groups.' : 'Enter your bodyweight on the Body tab.'}</span>}
         </div>
@@ -230,21 +231,80 @@ function Snaga() {
           <p style={{ fontSize: 15 }}>{KATEGORIJE_NAZIVI[slaba!.kategorija]} to <strong>{fali.cilj}</strong>. {fali.tekst}</p>
         </section>
       )}
+      <GodisnjiTrofej />
       <p className="sporedno mali">Rank uses your best result in the last 12 weeks, divided by your bodyweight{pr.dob > 40 ? ' and adjusted for age' : ''}. Warm-up sets and sets over 10 reps don't count.</p>
     </>
   );
 }
 
-/** Rank points: the score behind the rank, 100 per step, so Rookie I at 52 % is 552. */
-const bodoviRanga = (b: number) => Math.floor(b * 100);
+function Zvijezde({ n }: { n: number }) {
+  return (
+    <span className="red" style={{ gap: 2, color: 'var(--gold-fill)' }} aria-label={`${n} of 3 stars`}>
+      {[0, 1, 2].map((i) => (
+        <svg key={i} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={i < n ? 0 : 1.5} style={{ color: i < n ? undefined : 'var(--muted)' }} />
+        </svg>
+      ))}
+    </span>
+  );
+}
 
-/** The overall rank up close: the score behind it, where it sits among the nine, and the groups it is made of. */
-function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
-  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; dots: number | null; onZatvori: () => void;
+/** This year of training against what's solid and brutal for it. When the year is over it becomes a badge for good. */
+function GodisnjiTrofej() {
+  const { p, pr } = useStanje();
+  const godina = Math.floor(pr.staz / 12) + 1;
+  const tr = trofej(godinaTrofeja(pr.staz), pr.kontekstZnacki.najbolje, pr.kilaza, p.profil.spol);
+  const sakrij = p.profil.sakrijKilazu;
+  return (
+      <section className="kartica">
+        <div className="red razmak">
+          <span className="oznaka nagrada">Yearly trophy · year {godina}</span>
+          <Zvijezde n={tr.zvjezdice} />
+        </div>
+        <span style={{ fontWeight: 600 }}>{tr.zvjezdice ? OPIS_ZVJEZDICA[tr.zvjezdice] : 'No stars yet'}</span>
+        <table className="trofej">
+          <thead><tr><th scope="col"><span className="sr">Lift</span></th><th scope="col">Now</th><th scope="col">Solid</th><th scope="col">Brutal</th></tr></thead>
+          <tbody>
+            {TROFEJ_VJEZBE.map((l) => {
+              const v = pr.kontekstZnacki.najbolje[l];
+              const [s, b] = tr.ciljevi[l];
+              const zgib = l === 'pullups';
+              // Targets are multiples of bodyweight: in kilos when it is known and not hidden, otherwise as the multiple.
+              const jed = (n: number) => {
+                if (zgib) return `${Math.round(n)}`;
+                if (!pr.kilaza) return `${br(n, 2)}×`;
+                return sakrij ? `${br(n / pr.kilaza, 2)}×` : `${br(n, 0)} kg`;
+              };
+              const sol = tr.solidno.includes(l);
+              const bru = tr.brutalno.includes(l);
+              return (
+                <tr key={l}>
+                  <td>{TROFEJ_NAZIVI[l]}</td>
+                  <td style={{ fontWeight: 600 }}>{v !== undefined ? (zgib ? Math.round(v) : `${br(v, 0)} kg`) : '–'}</td>
+                  <td style={{ color: sol ? 'var(--primary)' : 'var(--text2)', fontWeight: sol ? 600 : 400 }}>{sol && '✓ '}{jed(s)}</td>
+                  <td style={{ color: bru ? 'var(--reward)' : 'var(--text2)', fontWeight: bru ? 600 : 400 }}>{bru && '✓ '}{jed(b)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <span className="sporedno mali">In {mn(Math.max(1, Math.ceil(12 * godina - pr.staz)), 'month')} of training it becomes your Year {godina} badge, with the stars you have then. It uses your best estimated 1RM so far, and pull-ups in reps.</span>
+      </section>
+  );
+}
+
+/** The step above this one, as in "Elite II"; null at the very top. */
+function sljedeciNaziv(u: RangInfo): string | null {
+  const korak = Math.floor(u.bodovi) + 1;
+  return korak < NAJVISE_BODOVA ? rangIzBodova(korak).naziv : null;
+}
+
+/** The overall rank up close: how far the next step is, where it sits among the seven, and the groups it is made of. */
+function IzlogRanga({ u, kategorije, sljedece, onZatvori }: {
+  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; onZatvori: () => void;
 }) {
   const t = RANGOVI.indexOf(u.rang);
-  const korak = Math.floor(u.bodovi) + 1;
-  const iduci = korak < NAJVISE_BODOVA ? rangIzBodova(korak) : null;
+  const iduci = sljedeciNaziv(u);
   return (
     <Izlog sjaj={SJAJ_RANGA[u.rang]} oznaka={`Overall strength rank: ${u.naziv}`} onZatvori={onZatvori}
       grb={<RankIcon rang={u.rang} size={210} stupanj={u.stupanj} ziv klik="vrti" />}>
@@ -254,33 +314,21 @@ function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
       </span>
 
       <div className="izlog-kartica">
-        <div className="red razmak" style={{ alignItems: 'flex-end' }}>
-          <span className="stup" style={{ gap: 2 }}>
-            <span className="sporedno mali">Rank points</span>
-            <span className="izlog-broj">{bodoviRanga(u.bodovi)}</span>
-          </span>
-          {iduci && (
-            <span className="stup" style={{ gap: 2, alignItems: 'flex-end', textAlign: 'right' }}>
-              <span className="sporedno mali">{iduci.naziv} at</span>
-              <strong style={{ fontSize: 18, color: SJAJ_RANGA[iduci.rang] }}>{korak * 100}</strong>
-            </span>
-          )}
+        <div className="red razmak">
+          <strong>{u.naziv}</strong>
+          {iduci && <strong style={{ color: SJAJ_RANGA[RANGOVI[Math.floor((Math.floor(u.bodovi) + 1) / 3)]] }}>{iduci}</strong>}
         </div>
         <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: SJAJ_RANGA[u.rang] }} /></div>
-        <span className="sporedno mali">
-          {iduci ? `${korak * 100 - bodoviRanga(u.bodovi)} points to ${iduci.naziv} (${Math.round(u.napredak * 100)}% of this step).` : 'The top of the top.'}
-          {dots ? ` DOTS ${Math.round(dots)}.` : ''}
-        </span>
+        <span className="sporedno mali">{iduci ? 'Each rank has three steps, from III up to I.' : 'The top of the top.'}</span>
       </div>
 
       <div className="izlog-kartica">
         <div className="ljestvica-rangova">
           {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
         </div>
-        <div className="traka" aria-label={`${bodoviRanga(u.bodovi)} of ${NAJVISE_BODOVA * 100} points`}>
+        <div className="traka" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
           <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
         </div>
-        <span className="sporedno mali">Each rank has three steps, 100 points each, from III up to I. Titan I starts at {(NAJVISE_BODOVA - 1) * 100}.</span>
       </div>
 
       {kategorije.length > 0 && (
@@ -290,7 +338,7 @@ function IzlogRanga({ u, kategorije, sljedece, dots, onZatvori }: {
             <div key={naziv} className="izlog-red">
               <RankIcon rang={info.rang} size={24} />
               <span>{naziv}</span>
-              <span style={{ fontWeight: 600, color: SJAJ_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv} · {bodoviRanga(info.bodovi)}</span>
+              <span style={{ fontWeight: 600, color: SJAJ_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv}</span>
             </div>
           ))}
         </div>
@@ -319,7 +367,7 @@ function Kondicija() {
   return (
     <>
       <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {k.ukupno ? <RankIcon rang={k.ukupno.rang} size={52} stupanj={k.ukupno.stupanj} /> : <span style={{ color: 'var(--muted)' }}><Ikona ime="trcanje" velicina={44} /></span>}
+        <span style={{ color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--muted)', display: 'flex' }}><Ikona ime="trcanje" velicina={36} /></span>
         <div className="stup" style={{ gap: 4 }}>
           <span className="sporedno mali">Conditioning rank</span>
           <span className="broj" style={{ fontSize: 24, color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--text2)' }}>{k.ukupno?.naziv ?? 'No test yet'}</span>

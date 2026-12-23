@@ -14,6 +14,7 @@ import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { danasKljuc, kljucTjedna } from './lib/vrijeme';
 import { DANA_ZA_NAKNADNO, XP, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
+import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke, type Podaci } from './stanje';
 import type { Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
@@ -385,7 +386,8 @@ export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<vo
   const p = await ucitajPodatke();
   if (p) {
     const k = izracunajPregled(p).kontekstZnacki;
-    await db.znacke.filter((z) => z.treningId === id && !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k))).delete();
+    // The year's badge too: its stars are counted again below, from the corrected sets.
+    await db.znacke.filter((z) => z.treningId === id && (z.id.startsWith('godina_') || !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k)))).delete();
   }
   await dodijeliZnacke(id);
 }
@@ -426,7 +428,11 @@ async function dodijeliZnacke(treningId?: number): Promise<void> {
   if (!p) return;
   const imaju = new Set(p.znacke.map((z) => z.id));
   const datum = sad();
-  const nove = osvojeneZnacke(izracunajPregled(p).kontekstZnacki).filter((id) => !imaju.has(id));
+  const pr = izracunajPregled(p);
+  const nove = osvojeneZnacke(pr.kontekstZnacki).filter((id) => !imaju.has(id));
+  // The year's trophy becomes a badge for good once that year of training is over.
+  const godina = godinaZaZnacku(pr.staz, p.profil.stazPrijeMjeseci, imaju);
+  if (godina) nove.push(idZnackeGodine(godina, trofej(Math.min(3, godina) as 1 | 2 | 3, pr.kontekstZnacki.najbolje, pr.kilaza, p.profil.spol).zvjezdice));
   await db.znacke.bulkPut(nove.map((id) => ({ id, datum, treningId })));
 }
 

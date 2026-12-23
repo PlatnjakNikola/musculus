@@ -15,7 +15,7 @@ const ISKRE = Array.from({ length: 16 }, (_, i) => {
  * The moment a badge is won: the coin drops in spinning, slows down, lands face up with a chime and a burst,
  * then light sweeps over it. Tapping the coin spins it again.
  */
-export function OtkrivanjeZnacke({ z, redni, ukupno, onDalje }: { z: Znacka; redni: number; ukupno: number; onDalje: () => void }) {
+export function OtkrivanjeZnacke({ z, onDalje }: { z: Znacka; onDalje: () => void }) {
   const razina = razinaZnacke(z.id);
   const [okret, setOkret] = useState(0);
   useNatrag(true, onDalje);
@@ -27,7 +27,6 @@ export function OtkrivanjeZnacke({ z, redni, ukupno, onDalje }: { z: Znacka; red
 
   return (
     <main className="ekran bez-nav otkrivanje" style={{ alignItems: 'center', gap: 18 }}>
-      <span className="sporedno mali" style={{ alignSelf: 'flex-end' }}>{ukupno > 1 ? `${redni} of ${ukupno}` : ''}</span>
       <div className="otkrivanje-scena">
         <span className={`zrake ${razina}`} />
         <span className="otkrivanje-sjaj" />
@@ -51,7 +50,7 @@ export function OtkrivanjeZnacke({ z, redni, ukupno, onDalje }: { z: Znacka; red
         <span className="sporedno" style={{ maxWidth: 300 }}>{z.opis}</span>
       </div>
       <div className="dno">
-        <button type="button" className="gumb glavni" onClick={onDalje}>{redni < ukupno ? 'Next badge' : 'Continue'}</button>
+        <button type="button" className="gumb glavni" onClick={onDalje}>Continue</button>
       </div>
     </main>
   );

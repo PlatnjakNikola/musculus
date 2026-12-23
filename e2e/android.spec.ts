@@ -62,7 +62,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await expect(page.getByRole('dialog', { name: 'How leagues work' })).toBeVisible();
   await neMozeUStranu(page, 'the league rules');
 
-  // One bench set earns a rank and badges: each reveal stands in the middle.
+  // One bench set earns a rank and badges: the reveal stands in the middle.
   await page.goto('/');
   await page.getByRole('button', { name: "Back to today's workout" }).click();
   await page.getByRole('button', { name: 'Other day' }).click();
@@ -98,9 +98,11 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
     expect(Math.abs(k.x + k.width / 2 - 192)).toBeLessThan(2);
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/android-otkrivanje-${otkrivanja}.png` });
     otkrivanja++;
-    await page.getByRole('button', { name: /^(Continue|Next badge)$/ }).click();
+    await page.getByRole('button', { name: 'Continue' }).click();
   }
-  expect(otkrivanja).toBeGreaterThan(1);
+  // One big reveal, whatever else was earned: the rest is on the summary.
+  expect(otkrivanja).toBe(1);
+  await expect(page.getByText(/^New badges?/)).toBeVisible();
   await neMozeUStranu(page, 'the summary');
 
   // The finished workout, and its exercise with a chart.

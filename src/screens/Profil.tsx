@@ -7,9 +7,8 @@ import { Medalja } from '../components/Medalja';
 import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
-import { godinaTrofeja, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
 import { formatDatum } from '../lib/vrijeme';
-import { NAZIV_RAZINE, razinaZnacke, ZNACKE, type Znacka } from '../lib/znacke';
+import { nadjiZnacku, NAZIV_RAZINE, razinaZnacke, ZNACKE, type Znacka } from '../lib/znacke';
 
 /** Badges whose numbers are a multiple of bodyweight, so they would give it away. */
 const ZNACKE_S_KILAZOM = ['kilaza_na_klupi', 'dvostruko_mrtvo'];
@@ -23,27 +22,10 @@ function stazTekst(mjeseci: number): string {
   return `${mn(g, 'year')}${ost ? ` ${mn(ost, 'month')}` : ''} of training`;
 }
 
-function Zvijezde({ n }: { n: number }) {
-  return (
-    <span className="red" style={{ gap: 2, color: 'var(--gold-fill)' }} aria-label={`${n} of 3 stars`}>
-      {[0, 1, 2].map((i) => (
-        <svg key={i} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={i < n ? 0 : 1.5} style={{ color: i < n ? undefined : 'var(--muted)' }} />
-        </svg>
-      ))}
-    </span>
-  );
-}
-
 export function Profil() {
   const { p, pr } = useStanje();
   const [znacka, setZnacka] = useState<Znacka | null>(null);
   const osvojene = new Map(p.znacke.map((z) => [z.id, z]));
-  const godina = godinaTrofeja(pr.staz);
-  const tr = trofej(godina, pr.kontekstZnacki.najbolje, pr.kilaza, p.profil.spol);
-  const sortirane = [...ZNACKE].sort((a, b) => Number(osvojene.has(b.id)) - Number(osvojene.has(a.id)));
-  const opisTrofeja = tr.zvjezdice === 3 ? 'Brutal in at least 3 of 5 lifts' : tr.zvjezdice === 2 ? 'Solid in all 5 lifts' : tr.zvjezdice === 1 ? 'Solid in 3 of 5 lifts' : 'No stars yet';
-  const zakljucuje = 12 * godina - pr.staz;
   const sakrij = p.profil.sakrijKilazu;
   /** How far a locked badge is, 0 to 1, for the ring around it. */
   const udio = (z: Znacka) => {
@@ -51,6 +33,12 @@ export function Profil() {
     return n && n.cilj > 0 ? Math.max(0, n.trenutno) / n.cilj : 0;
   };
   const [okret, setOkret] = useState(0);
+  const [sve, setSve] = useState(false);
+  // The last four earned and the three closest; the rest one tap away.
+  const zaradene = [...p.znacke].sort((a, b) => b.datum.localeCompare(a.datum)).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
+  const zakljucane = ZNACKE.filter((z) => !osvojene.has(z.id));
+  const najblize = zakljucane.map((z) => ({ z, u: udio(z) })).filter((x) => x.u > 0 && x.u < 1).sort((a, b) => b.u - a.u).map((x) => x.z);
+  const prikazane = sve ? [...zaradene, ...zakljucane] : [...zaradene.slice(0, 4), ...(najblize.length ? najblize : zakljucane).slice(0, 3)];
 
   return (
     <main className="ekran">
@@ -70,45 +58,10 @@ export function Profil() {
         })}
       </dl>
 
-      <section className="kartica">
-        <div className="red razmak">
-          <span className="oznaka nagrada">Yearly trophy · year {godina}</span>
-          <Zvijezde n={tr.zvjezdice} />
-        </div>
-        <span style={{ fontWeight: 600 }}>{opisTrofeja}</span>
-        <table className="trofej">
-          <thead><tr><th scope="col"><span className="sr">Lift</span></th><th scope="col">Now</th><th scope="col">Solid</th><th scope="col">Brutal</th></tr></thead>
-          <tbody>
-            {TROFEJ_VJEZBE.map((l) => {
-              const v = pr.kontekstZnacki.najbolje[l];
-              const [s, b] = tr.ciljevi[l];
-              const zgib = l === 'pullups';
-              // Targets are multiples of bodyweight: in kilos when it is known and not hidden, otherwise as the multiple.
-              const jed = (n: number) => {
-                if (zgib) return `${Math.round(n)}`;
-                if (!pr.kilaza) return `${br(n, 2)}×`;
-                return sakrij ? `${br(n / pr.kilaza, 2)}×` : `${br(n, 0)} kg`;
-              };
-              const sol = tr.solidno.includes(l);
-              const bru = tr.brutalno.includes(l);
-              return (
-                <tr key={l}>
-                  <td>{TROFEJ_NAZIVI[l]}</td>
-                  <td style={{ fontWeight: 600 }}>{v !== undefined ? (zgib ? Math.round(v) : `${br(v, 0)} kg`) : '–'}</td>
-                  <td style={{ color: sol ? 'var(--primary)' : 'var(--text2)', fontWeight: sol ? 600 : 400 }}>{sol && '✓ '}{jed(s)}</td>
-                  <td style={{ color: bru ? 'var(--reward)' : 'var(--text2)', fontWeight: bru ? 600 : 400 }}>{bru && '✓ '}{jed(b)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <span className="sporedno mali">{zakljucuje > 0 ? `The trophy locks in ${mn(Math.ceil(zakljucuje), 'month')}. ` : ''}It uses your best estimated 1RM so far, and pull-ups in reps.</span>
-      </section>
-
       <section className="stup">
-        <h2 style={{ fontSize: 18 }}>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{p.znacke.length}/{ZNACKE.length}</span></h2>
+        <h2 style={{ fontSize: 18 }}>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{zaradene.length} earned</span></h2>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
-          {sortirane.map((z) => {
+          {prikazane.map((z) => {
             const ima = osvojene.has(z.id);
             return (
               <li key={z.id}>
@@ -120,6 +73,7 @@ export function Profil() {
             );
           })}
         </ul>
+        {zaradene.length + zakljucane.length > prikazane.length || sve ? <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} aria-expanded={sve} onClick={() => setSve(!sve)}>{sve ? 'Show fewer' : `See all ${zaradene.length + zakljucane.length}`}</button> : null}
       </section>
 
       <ul className="popis kartica" style={{ padding: '4px 16px' }}>

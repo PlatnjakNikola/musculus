@@ -5,6 +5,8 @@ import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
+import { godinaZaZnacku } from './lib/trofej';
+import { nadjiZnacku, razinaZnacke } from './lib/znacke';
 import { procitajKopiju } from './lib/kopija';
 import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
@@ -486,5 +488,34 @@ describe('a workout that is over', () => {
     expect(pr.kontekstZnacki.najbolje.bench).toBeGreaterThan(80);
     await zavrsiTrening(await trening(0, 80, 20));
     expect(izracunajPregled((await ucitajPodatke())!).ovajTjedan).toBe(1);
+  });
+});
+
+describe('the yearly trophy', () => {
+  it('becomes a badge when a year of training is over, with the stars earned then, and only once', async () => {
+    await db.profil.update('ja', { stazPrijeMjeseci: 23.9 });
+    await dodajMjerenje({ datum: new Date(Date.now() - 864e5).toISOString(), kg: 80 });
+    // The first workout tips it over two years. One solid lift of five: no stars.
+    const id = await trening(0, 80);
+    await zavrsiTrening(id);
+    const godine = async () => (await db.znacke.toArray()).filter((z) => z.id.startsWith('godina_')).map((z) => [z.id, z.treningId]);
+    expect(await godine()).toEqual([['godina_2_0', id]]);
+    expect(nadjiZnacku('godina_2_0')).toMatchObject({ naziv: 'Year 2', tekstIkone: 'Y2' });
+    await zavrsiTrening(await trening(0, 80));
+    expect(await godine()).toHaveLength(1);
+    // Corrected to something stronger: the same year's badge, with its stars counted again.
+    const s = { zagrijavanje: false, ponavljanja: 1 };
+    await ispraviTrening(id, [{ ...s, vjezbaId: 'bench', kg: 90 }, { ...s, vjezbaId: 'cucanj', kg: 120 }, { ...s, vjezbaId: 'mrtvo', kg: 150 }]);
+    expect(await godine()).toEqual([['godina_2_1', id]]);
+  });
+
+  it('years finished before the app give none', () => {
+    expect(godinaZaZnacku(24.2, 24, [])).toBeNull();
+    expect(godinaZaZnacku(35.9, 24, [])).toBeNull();
+    expect(godinaZaZnacku(36, 24, [])).toBe(3);
+    expect(godinaZaZnacku(36.5, 24, ['godina_3_2'])).toBeNull();
+    expect(godinaZaZnacku(11, 0, [])).toBeNull();
+    expect(godinaZaZnacku(12, 0, [])).toBe(1);
+    expect(['godina_1_0', 'godina_1_3', 'bench_100', 'nema'].map(razinaZnacke)).toEqual(['bronca', 'dijamant', 'zlato', 'bronca']);
   });
 });

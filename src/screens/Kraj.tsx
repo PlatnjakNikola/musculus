@@ -18,7 +18,7 @@ import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
 import { radTreninga } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
-import { razinaZnacke, ZNACKE } from '../lib/znacke';
+import { nadjiZnacku, razinaZnacke } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
 import { XP } from '../lib/xp';
@@ -139,7 +139,7 @@ export function Kraj() {
   const brojGotovih = izracun?.koraci.filter((k) => k.gotovo).length ?? 0;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
   const novaLiga = !!rangPrije && pr.rangLige.sezona.broj === rangPrije.sezona.broj && pr.rangLige.liga > rangPrije.liga;
-  const noveZnacke = (izracun?.znacke ?? []).map((z) => ZNACKE.find((x) => x.id === z.id)).filter((z) => !!z);
+  const noveZnacke = (izracun?.znacke ?? []).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
   const velika: 'liga' | 'rang' | 'znacka' | null = novaLiga ? 'liga' : izracun && glavni(izracun) ? 'rang' : noveZnacke.length ? 'znacka' : null;
   const naSazetku = !overlay || !velika;
   const [brojXp, xpGotov] = useBrojac(naSazetku ? ukupnoXp : 0, pomak * 1000 + 250 + (izracun?.xp.length ?? 0) * 180);
@@ -202,7 +202,7 @@ export function Kraj() {
 
   if (overlay && velika === 'znacka') {
     const najrjedja = [...noveZnacke].sort((a, b) => RED_RAZINA.indexOf(razinaZnacke(b.id)) - RED_RAZINA.indexOf(razinaZnacke(a.id)))[0];
-    return <OtkrivanjeZnacke z={najrjedja} redni={1} ukupno={1} onDalje={zatvoriOverlay} />;
+    return <OtkrivanjeZnacke z={najrjedja} onDalje={zatvoriOverlay} />;
   }
 
   const ciljTjedna = p.profil.daniTjedno * 140 + 150;
