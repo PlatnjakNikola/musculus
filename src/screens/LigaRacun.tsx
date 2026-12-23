@@ -66,7 +66,7 @@ export default function LigaRacun() {
           </button>
         )}
       </div>
-      {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your cloud backup needs you: pick a copy</Link>}
+      {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your account has a question: workouts on this phone and in the account</Link>}
       <PozivnicaKartica />
       <div className="segmenti" role="tablist" aria-label="League type">
         <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global</button>

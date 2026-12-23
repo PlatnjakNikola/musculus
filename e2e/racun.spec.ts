@@ -1,12 +1,12 @@
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { prvaPitanja } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
  * rules as the real database (one copy per user, each save names the revision it builds on). Covers signing in
- * with data on the phone, a second phone saving in between, signing in on a new phone, the way around Google's
- * button, signing out and deleting the account.
+ * with data on the phone, two phones training on one account, signing in on a new phone and on someone else's, the way
+ * around Google's button, signing out and deleting the account.
  */
 
 type Red = Record<string, any>;
@@ -213,7 +213,14 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     expect(oblak.spremanja).toEqual([1]);
     expect(oblak.red?.podaci.podaci.profil[0].id).toBe('ja');
     expect(oblak.red?.uredaj).toMatch(/browser$/);
-    await racun(page).getByRole('button', { name: 'Back up now' }).click();
+    // Nothing new here or there: syncing has nothing to send.
+    await racun(page).getByRole('button', { name: 'Sync now' }).click();
+    await expect(racun(page).getByRole('status').filter({ hasText: /Backed up/ })).toBeVisible();
+    expect(oblak.spremanja).toEqual([1]);
+    await page.goto('/postavke/izgled');
+    await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
+    await expect(page.getByRole('switch', { name: /Hide bodyweight/ })).toBeChecked();
+    await page.goto('/postavke/racun');
     await expect.poll(() => oblak.spremanja).toEqual([1, 2]);
     // The league got this phone's rank and DOTS, never weights or bodyweight.
     await expect.poll(() => (oblak.javno ?? []).length).toBeGreaterThan(0);
@@ -221,21 +228,24 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await page.goto('/postavke/racun');
   });
 
-  await test.step('another phone saved in between: nothing is overwritten, the app asks', async () => {
-    oblak.red = { ...oblak.red!, revizija: 7, sazetak: { treninga: 42, serija: 900, zadnjiTrening: '2026-12-12T17:00:00Z' }, uredaj: 'Android app' };
-    await racun(page).getByRole('button', { name: 'Back up now' }).click();
-    await expect(racun(page).getByText('This phone and the cloud copy differ')).toBeVisible();
-    await expect(racun(page).getByText('42 workouts')).toBeVisible();
-    await expect(racun(page).getByText(/from Android app/)).toBeVisible();
-    expect(oblak.spremanja).toEqual([1, 2]);
-    await page.goto('/');
-    await expect(page.getByText('Your cloud backup needs you')).toBeVisible();
-    await page.getByText('Your cloud backup needs you').click();
-    await racun(page).getByRole('button', { name: 'Keep this phone\'s' }).click();
+  await test.step('another phone saved in between: both changes stay, without a question', async () => {
+    const drugi = JSON.parse(JSON.stringify(oblak.red!.podaci)) as Red;
+    drugi.podaci.profil[0] = { ...drugi.podaci.profil[0], ime: 'From Android', izmjene: { ...drugi.podaci.profil[0].izmjene, ime: Date.now() } };
+    oblak.red = { ...oblak.red!, podaci: drugi, revizija: 7, uredaj: 'Android app' };
+    await page.goto('/postavke/izgled');
+    await page.getByRole('switch', { name: /Quote of the day/ }).click();
+    await expect(page.getByRole('switch', { name: /Quote of the day/ })).not.toBeChecked();
+    await page.goto('/postavke/racun');
     await expect.poll(() => oblak.spremanja).toEqual([1, 2, 8]);
     await expect(racun(page).getByRole('status').filter({ hasText: /Backed up/ })).toBeVisible();
-    await page.goto('/');
-    await expect(page.getByText('Your cloud backup needs you')).toHaveCount(0);
+    const p = oblak.red!.podaci.podaci.profil[0];
+    expect([p.ime, p.sakrijKilazu, p.citatDana]).toEqual(['From Android', true, false]);
+    expect((await tablica(page, 'profil'))[0].ime).toBe('From Android');
+    // Both sides from before are kept for a while.
+    await expect(racun(page).getByText(/Something missing\?/)).toBeVisible();
+    await racun(page).getByText(/Something missing\?/).click();
+    const [datoteka] = await Promise.all([page.waitForEvent('download'), racun(page).getByRole('button', { name: 'Account', exact: true }).click()]);
+    expect(datoteka.suggestedFilename()).toMatch(/^musculus-account-\d{4}-\d\d-\d\d\.json$/);
   });
 
   await test.step('signing out keeps the workouts on this phone', async () => {
@@ -280,6 +290,173 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await drugi.close();
   });
 
+  expect(greske).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+const danas = () => {
+  const d = new Date();
+  localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+};
+
+/** Another phone, with its own storage, on the same cloud. */
+async function mobitel(browser: Browser, oblak: Oblak, greske: string[]): Promise<Page> {
+  const c = await browser.newContext();
+  await c.addInitScript(danas);
+  await lazniOblak(c, oblak, 'radi');
+  const p = await c.newPage();
+  p.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  return p;
+}
+
+/** Writes down a bench workout of some days ago with this weight, in the app. */
+async function prosli(page: Page, danaPrije: number, kg: string) {
+  await page.goto('/povijest/novi');
+  const d = new Date(Date.now() - danaPrije * 864e5);
+  await page.getByLabel('When').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  await page.getByRole('button', { name: '45 min' }).click();
+  await page.locator('.cipovi .cip').filter({ hasText: /Full body/ }).first().click();
+  const polja = page.locator('main section[aria-label]', { has: page.getByRole('textbox', { name: /weight/ }) }).first().getByRole('textbox');
+  await polja.nth(0).fill(kg);
+  await polja.nth(1).fill('8');
+  await page.getByRole('button', { name: /^Save workout · 1 set$/ }).click();
+  await page.waitForURL(/povijest\/\d+$/);
+}
+
+const prijavi = async (page: Page) => {
+  await page.goto('/postavke/racun');
+  await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+};
+/** What this phone has: the weight of each workout, oldest first, and the points. */
+const stanje = async (page: Page) => {
+  const [t, s, xp] = await Promise.all([tablica(page, 'treninzi'), tablica(page, 'serije'), tablica(page, 'xp')]);
+  return {
+    kg: t.sort((a, b) => a.datum.localeCompare(b.datum)).map((x) => s.filter((y) => y.treningId === x.id).map((y) => y.kg).join('+')),
+    xp: xp.reduce((a, x) => a + x.xp, 0)
+  };
+};
+
+test('two phones on one account: workouts from both, each once, and deleted stays deleted', async ({ browser, context, page }) => {
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 6, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+
+  const drugi = await mobitel(browser, oblak, greske);
+  await drugi.goto('/');
+  await drugi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+  await drugi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await expect(drugi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
+  expect((await stanje(drugi)).kg).toEqual(['40']);
+
+  await test.step('each trains without the other knowing, then both have everything', async () => {
+    // The second phone is offline, so it can't hear about the first one's workout.
+    await drugi.goto('/povijest/novi');
+    await expect(drugi.getByLabel('When')).toBeVisible();
+    await drugi.context().setOffline(true);
+    const d = new Date(Date.now() - 3 * 864e5);
+    await drugi.getByLabel('When').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+    await drugi.locator('.cipovi .cip').filter({ hasText: /Full body/ }).first().click();
+    const polja = drugi.locator('main section[aria-label]', { has: drugi.getByRole('textbox', { name: /weight/ }) }).first().getByRole('textbox');
+    await polja.nth(0).fill('44');
+    await polja.nth(1).fill('8');
+    await drugi.getByRole('button', { name: /^Save workout · 1 set$/ }).click();
+    await drugi.waitForURL(/povijest\/\d+$/);
+
+    await prosli(page, 2, '42');
+    await page.goto('/');
+    await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(2);
+    // Back online: it takes in the first phone's workout and sends its own, on its own.
+    await drugi.context().setOffline(false);
+    await expect.poll(async () => (await stanje(drugi)).kg).toEqual(['40', '44', '42']);
+    await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(3);
+    // The first one gets it the next time it's opened.
+    await page.goto('/povijest');
+    await expect.poll(async () => (await stanje(page)).kg).toEqual(['40', '44', '42']);
+    expect((await stanje(page)).xp).toBe((await stanje(drugi)).xp);
+    await expect(page.getByText('3 workouts').first()).toBeVisible();
+  });
+
+  await test.step('a workout deleted on one phone goes away on the other, and is not brought back', async () => {
+    const id = (await tablica(page, 'treninzi')).find((t) => t.uid === oblak.red!.podaci.podaci.treninzi[0].uid)!.id;
+    await page.goto(`/povijest/${id}`);
+    await page.getByRole('button', { name: 'Delete workout' }).click();
+    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect.poll(async () => (await stanje(page)).kg.length).toBe(2);
+    await page.goto('/');
+    await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(2);
+    await drugi.goto('/');
+    await expect.poll(async () => (await stanje(drugi)).kg.length).toBe(2);
+    expect((await stanje(drugi)).kg).toEqual((await stanje(page)).kg);
+    // Nothing left to say to each other: opening either one again sends nothing.
+    const koliko = oblak.spremanja.length;
+    await page.goto('/');
+    await drugi.goto('/');
+    await drugi.waitForTimeout(3000);
+    expect(oblak.spremanja.length).toBe(koliko);
+  });
+
+  await test.step('signing out, training and signing in again joins without a question', async () => {
+    await drugi.goto('/postavke/racun');
+    await racun(drugi).getByRole('button', { name: 'Sign out' }).click();
+    await expect(racun(drugi).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    await prosli(drugi, 1, '46');
+    await prosli(page, 5, '41');
+    await page.goto('/');
+    await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg)).toContain(41);
+    await prijavi(drugi);
+    await expect(drugi.getByRole('dialog').getByText(/now have the same workouts/)).toBeVisible();
+    expect((await stanje(drugi)).kg).toEqual(expect.arrayContaining(['41', '46']));
+    await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg)).toContain(46);
+  });
+  await drugi.context().close();
+  expect(greske).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('signing in on a phone that already has workouts asks whose they are', async ({ browser, context, page }) => {
+  const greske: string[] = [];
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 4, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+
+  for (const [izbor, kg] of [['Use only my account\'s', ['40']], ['Put them together', ['40', '45']]] as const) {
+    await test.step(izbor, async () => {
+      const tudi = await mobitel(browser, oblak, greske);
+      await prvaPitanja(tudi);
+      await prosli(tudi, 2, '45');
+      await prijavi(tudi);
+      const prozor = tudi.getByRole('dialog', { name: 'Workouts on both sides' });
+      await expect(prozor.getByText('1 workout')).toHaveCount(2);
+      if (process.env.SNIMKE) await tudi.screenshot({ path: `${process.env.SNIMKE}/spajanje-prozor.png` });
+      // Until it's answered nothing goes either way, even if the app is closed in between.
+      expect(oblak.red!.podaci.podaci.treninzi).toHaveLength(1);
+      await tudi.goto('/');
+      await tudi.waitForTimeout(1500);
+      expect(oblak.red!.podaci.podaci.treninzi).toHaveLength(1);
+      expect((await stanje(tudi)).kg).toEqual(['45']);
+      await tudi.getByText('Your account has a question').click();
+      await expect(racun(tudi).getByRole('button', { name: izbor })).toBeVisible();
+      if (process.env.SNIMKE) await tudi.screenshot({ path: `${process.env.SNIMKE}/spajanje-pitanje.png` });
+      await racun(tudi).getByRole('button', { name: izbor }).click();
+      await expect(racun(tudi).getByRole('button', { name: 'Sync now' })).toBeVisible();
+      expect((await stanje(tudi)).kg).toEqual([...kg]);
+      await expect.poll(() => oblak.red!.podaci.podaci.treninzi.length).toBe(kg.length);
+      await expect(racun(tudi).getByText(/Something missing\?/)).toBeVisible();
+      if (process.env.SNIMKE) await tudi.screenshot({ path: `${process.env.SNIMKE}/spajanje-racun.png`, fullPage: true });
+      await tudi.context().close();
+    });
+  }
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
@@ -404,7 +581,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-ime.png` });
     // Settings has a way in too (an old link with # still lands there): it opens the same sheet on the League screen.
     await page.goto('/postavke#racun');
-    await page.getByRole('link', { name: 'Change your name in leagues' }).click();
+    await page.getByRole('link', { name: 'Your name in leagues' }).click();
     await expect(page.getByRole('dialog', { name: 'How others see you' }).getByLabel('Name')).toHaveValue('Niko');
     await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
     await expect(page).toHaveURL(/\/liga$/);

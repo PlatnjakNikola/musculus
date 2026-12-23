@@ -1,12 +1,11 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
-import Dexie from 'dexie';
 import { useSyncExternalStore } from 'react';
-import { sadrzajKopije, vratiKopiju } from '../akcije';
+import { pohraniOvajMobitel, sadrzajKopije, spojiKopiju, vratiKopiju } from '../akcije';
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
 import { procitajObavijesti, zapisiObavijesti } from './obavijesti';
 import { objaviPodsjetnike } from './podsjetniciServer';
-import { procitajRacun, zapisiRacun } from './racun';
+import { procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
 import { supabase } from './supabase';
 
 /**
@@ -14,7 +13,9 @@ import { supabase } from './supabase';
  *
  * The phone stays the source of truth: everything works offline, and the cloud holds one copy of the whole
  * backup per user. Each save says which revision of that copy the phone last saw; if another phone saved in
- * between, the database refuses and the app asks which one to keep, so nothing is ever overwritten silently.
+ * between, the database refuses, and this phone first puts that copy together with its own (lib/spajanje) and
+ * saves the result. It also looks for news when the app opens or comes back to the front. So two phones on one
+ * account end up the same and neither loses a workout.
  */
 
 export interface Sazetak {
@@ -31,12 +32,13 @@ export interface OblakMeta {
 }
 
 export interface Korisnik {
+  id: string;
   email: string;
   ime: string | null;
 }
 
 export type Sinkronizacija = 'mirno' | 'sprema' | 'ceka-mrezu' | 'greska' | 'sukob';
-export type RezultatPrijave = 'vraceno' | 'nova' | 'spremljeno' | 'sukob';
+export type RezultatPrijave = 'vraceno' | 'nova' | 'spremljeno' | 'spojeno' | 'sukob';
 
 export interface StanjeOblaka {
   /** The saved sign-in has been checked. */
@@ -44,9 +46,10 @@ export interface StanjeOblaka {
   korisnik: Korisnik | null;
   sinkronizacija: Sinkronizacija;
   greska: string | null;
+  /** Workouts on both sides that may not be the same person's: the user says whether to put them together. */
   sukob: { ovdje: Sazetak; oblak: OblakMeta } | null;
   /** A longer action in progress, so buttons can wait. */
-  radi: 'prijava' | 'vracanje' | 'brisanje' | 'odjava' | null;
+  radi: 'prijava' | 'vracanje' | 'spajanje' | 'brisanje' | 'odjava' | null;
   /** How the last sign-in ended, for the screen that started it. */
   rezultat: RezultatPrijave | null;
 }
@@ -75,14 +78,15 @@ export function sazmi(k: Kopija): Sazetak {
 
 /**
  * What to do right after signing in, from what is on this phone (null: nothing yet, the first questions are not
- * answered) and what is in the cloud (null: no copy yet).
+ * answered) and what is in the cloud (null: no copy yet). Two histories are put together on their own only when this
+ * phone's is from the same account or has no training in it: someone signing in on a friend's phone is asked first.
  */
-export function odlukaNakonPrijave(ovdje: Sazetak | null, oblak: OblakMeta | null, poznataRevizija: number): 'posalji' | 'vrati' | 'pitaj' | 'nista' {
+export function odlukaNakonPrijave(ovdje: Sazetak | null, oblak: OblakMeta | null, poznataRevizija: number, istiRacun: boolean): 'posalji' | 'vrati' | 'spoji' | 'pitaj' | 'nista' {
   if (!oblak) return ovdje ? 'posalji' : 'nista';
   if (!ovdje) return 'vrati';
   // This phone saved the copy that is there now, so its changes simply go on top.
   if (poznataRevizija > 0 && poznataRevizija === oblak.revizija) return 'posalji';
-  return 'pitaj';
+  return istiRacun || (ovdje.treninga === 0 && ovdje.serija === 0) ? 'spoji' : 'pitaj';
 }
 
 export function opisUredaja(ua = navigator.userAgent): string {
@@ -104,7 +108,7 @@ const mreznaGreska = (e: unknown) => !navigator.onLine || /fetch|network|load fa
 
 function korisnikIz(s: Session): Korisnik {
   const m = s.user.user_metadata ?? {};
-  return { email: s.user.email ?? '', ime: (m.full_name as string) || (m.name as string) || null };
+  return { id: s.user.id, email: s.user.email ?? '', ime: (m.full_name as string) || (m.name as string) || null };
 }
 
 async function lokalniSazetak(): Promise<Sazetak | null> {
@@ -127,30 +131,29 @@ async function dohvatiMeta(): Promise<OblakMeta | null> {
 // ---------------------------------------------------------------------------------------------------------------
 // Saving
 
+/** Counts the user's changes, to notice one made while a save was on its way. */
 let brojac = 0;
-let tihoDo = 0;
 let tajmer: ReturnType<typeof setTimeout> | undefined;
 let tece: Promise<void> | null = null;
-let ponovo = false;
+let zelim = { provjeri: false, spremi: false };
+let zadnjaProvjera = 0;
 
 function zakazi(ms: number) {
   clearTimeout(tajmer);
   tajmer = setTimeout(() => void spremiSad(), ms);
 }
 
-/** Saves now (or right after a save that is already running). Never throws: the state says how it went. */
-export function spremiSad(): Promise<void> {
-  clearTimeout(tajmer);
-  if (tece) {
-    ponovo = true;
-    return tece;
-  }
-  tece = (async () => {
+/** One thing at a time: a check and a save asked for meanwhile wait for the one that runs. Never throws: the state says how it went. */
+function obavi(sto: Partial<typeof zelim>): Promise<void> {
+  zelim = { ...zelim, ...sto };
+  tece ??= (async () => {
     try {
-      do {
-        ponovo = false;
-        await spremi();
-      } while (ponovo);
+      while (zelim.provjeri || zelim.spremi) {
+        const z = zelim;
+        zelim = { provjeri: false, spremi: false };
+        if (z.provjeri && !(await provjeri())) continue;
+        if (z.spremi || procitajRacun().promjena) await spremi();
+      }
     } finally {
       tece = null;
     }
@@ -158,9 +161,60 @@ export function spremiSad(): Promise<void> {
   return tece;
 }
 
-async function spremi(pokusaj = 0): Promise<void> {
+/** Saves now (or right after what is already running). */
+export function spremiSad(): Promise<void> {
+  clearTimeout(tajmer);
+  return obavi({ spremi: true });
+}
+
+/** Brings in what another phone saved since, then saves what this one has. */
+export function uskladiSad(): Promise<void> {
+  return obavi({ provjeri: true });
+}
+
+/** Only for workouts known to be this account's: nothing is ever joined or saved before the sign-in has settled that. */
+const smije = () => {
   const r = procitajRacun();
-  if (!r.email || r.sukob || r.prekinuto || !stanje.korisnik) return;
+  return !!r.email && !r.sukob && !r.prekinuto && !!stanje.korisnik && vlasnikPodataka() === stanje.korisnik.id;
+};
+
+/** Looks whether the cloud copy is newer than the one this phone knows, and joins it in. False when it couldn't look. */
+async function provjeri(): Promise<boolean> {
+  if (!smije() || !navigator.onLine) return smije();
+  zadnjaProvjera = Date.now();
+  try {
+    const { data, error } = await supabase.from('kopije').select('revizija').limit(1);
+    if (error) throw error;
+    const revizija = Number((data?.[0] as { revizija: number } | undefined)?.revizija ?? 0);
+    if (revizija && revizija !== procitajRacun().revizija) await povuci();
+    return true;
+  } catch (e) {
+    javiGresku(e);
+    return false;
+  }
+}
+
+/** Fetches the cloud copy and puts it together with this phone; on a phone with nothing yet, simply brings it here. */
+async function povuci(): Promise<void> {
+  if (!(await db.profil.get('ja'))) return vratiIzOblaka();
+  postavi({ sinkronizacija: 'sprema', greska: null });
+  const { kopija, revizija } = await dohvatiKopiju();
+  const slati = await spojiKopiju(kopija);
+  zapisiRacun({ revizija, zadnje: new Date().toISOString(), ...(slati ? { promjena: true } : {}) });
+  postavi({ sinkronizacija: 'mirno' });
+}
+
+function javiGresku(e: unknown) {
+  if (mreznaGreska(e)) {
+    postavi({ sinkronizacija: 'ceka-mrezu' });
+    if (procitajRacun().promjena) zakazi(120_000);
+  } else {
+    postavi({ sinkronizacija: 'greska', greska: porukaGreske(e) });
+  }
+}
+
+async function spremi(pokusaj = 0): Promise<void> {
+  if (!smije()) return;
   if (!navigator.onLine) {
     postavi({ sinkronizacija: 'ceka-mrezu' });
     return;
@@ -174,20 +228,15 @@ async function spremi(pokusaj = 0): Promise<void> {
       postavi({ sinkronizacija: 'mirno' });
       return;
     }
-    const sazetak = sazmi(k);
-    const { data, error } = await supabase.rpc('spremi_kopiju', { p_podaci: k, p_sazetak: sazetak, p_osnova: r.revizija, p_uredaj: opisUredaja() });
+    const { data, error } = await supabase.rpc('spremi_kopiju', { p_podaci: k, p_sazetak: sazmi(k), p_osnova: procitajRacun().revizija, p_uredaj: opisUredaja() });
     if (error) throw error;
     if (data === null) {
-      const meta = await dohvatiMeta();
-      // The copy is gone (deleted from another phone): this one starts a new one.
-      if (!meta && pokusaj === 0) {
-        zapisiRacun({ revizija: 0 });
-        return spremi(1);
-      }
-      if (!meta) throw new Error('The cloud copy could not be saved.');
-      zapisiRacun({ sukob: true });
-      postavi({ sinkronizacija: 'sukob', sukob: { ovdje: sazetak, oblak: meta } });
-      return;
+      // Another phone saved in between: put the two together and save that. Phones saving over each other's shoulder
+      // settle in a try or two; more than that is something else.
+      if (pokusaj >= 4) throw new Error('The cloud copy could not be saved.');
+      if (await dohvatiMeta()) await povuci();
+      else zapisiRacun({ revizija: 0 }); // The copy is gone (deleted from another phone): this one starts a new one.
+      return spremi(pokusaj + 1);
     }
     const jos = brojac !== prije;
     zapisiRacun({ revizija: Number(data), zadnje: new Date().toISOString(), promjena: jos });
@@ -196,12 +245,7 @@ async function spremi(pokusaj = 0): Promise<void> {
     void import('./liga').then((l) => l.objaviRang()).catch(() => undefined);
     if (jos) zakazi(30_000);
   } catch (e) {
-    if (mreznaGreska(e)) {
-      postavi({ sinkronizacija: 'ceka-mrezu' });
-      zakazi(120_000);
-    } else {
-      postavi({ sinkronizacija: 'greska', greska: porukaGreske(e) });
-    }
+    javiGresku(e);
   }
 }
 
@@ -215,6 +259,7 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
   const korisnik = korisnikIz(data.session);
   const r = procitajRacun();
   const drugi = r.email !== korisnik.email;
+  const isti = vlasnikPodataka() === korisnik.id || (!drugi && r.revizija > 0);
   zapisiRacun({ email: korisnik.email, ime: korisnik.ime, prekinuto: false, sukob: false, ...(drugi ? { revizija: 0, zadnje: null } : {}) });
   // Not "Backed up" yet: that is only true once this phone and the cloud copy have been compared.
   postavi({ korisnik, greska: null, sukob: null, sinkronizacija: 'sprema' });
@@ -226,7 +271,8 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
     postavi({ sinkronizacija: mreznaGreska(e) ? 'ceka-mrezu' : 'greska', greska: porukaGreske(e) });
     throw e;
   }
-  const odluka = odlukaNakonPrijave(ovdje, meta, drugi ? 0 : r.revizija);
+  const odluka = odlukaNakonPrijave(ovdje, meta, drugi ? 0 : r.revizija, isti);
+  if (odluka !== 'pitaj') zapisiVlasnika(korisnik.id);
   let rezultat: RezultatPrijave = 'nova';
   if (odluka === 'nista') postavi({ sinkronizacija: 'mirno' });
   if (odluka === 'vrati') {
@@ -235,6 +281,10 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
       throw e;
     });
     rezultat = 'vraceno';
+  } else if (odluka === 'spoji') {
+    await uskladiSad();
+    if (stanje.sinkronizacija !== 'mirno') throw new Error(stanje.greska ?? 'No connection. Your workouts are put together when you\'re back online.');
+    rezultat = 'spojeno';
   } else if (odluka === 'pitaj') {
     zapisiRacun({ sukob: true });
     postavi({ sinkronizacija: 'sukob', sukob: { ovdje: ovdje!, oblak: meta! } });
@@ -286,21 +336,20 @@ export async function prijaviPreusmjeravanjem(): Promise<void> {
   }
 }
 
+async function dohvatiKopiju(): Promise<{ kopija: Kopija; revizija: number }> {
+  const { data, error } = await supabase.from('kopije').select('podaci, revizija').limit(1);
+  if (error) throw error;
+  const red = data?.[0] as { podaci: Kopija; revizija: number } | undefined;
+  if (!red) throw new Error('There is no copy in the cloud yet.');
+  return { kopija: provjeriKopiju(red.podaci), revizija: Number(red.revizija) };
+}
+
+/** Replaces what is on this phone with the cloud copy. */
 export async function vratiIzOblaka(): Promise<void> {
   await uz('vracanje', async () => {
-    const { data, error } = await supabase.from('kopije').select('podaci, revizija').limit(1);
-    if (error) throw error;
-    const red = data?.[0] as { podaci: Kopija; revizija: number } | undefined;
-    if (!red) throw new Error('There is no copy in the cloud yet.');
-    const k = provjeriKopiju(red.podaci);
-    tihoDo = Number.POSITIVE_INFINITY;
-    try {
-      await vratiKopiju(k);
-    } finally {
-      // Dexie reports the restore's own writes a moment later; they are not changes to send back.
-      tihoDo = Date.now() + 1500;
-    }
-    zapisiRacun({ revizija: Number(red.revizija), zadnje: new Date().toISOString(), promjena: false, sukob: false });
+    const { kopija, revizija } = await dohvatiKopiju();
+    await vratiKopiju(kopija, false);
+    zapisiRacun({ revizija, zadnje: new Date().toISOString(), promjena: false, sukob: false });
     postavi({ sinkronizacija: 'mirno', sukob: null });
   });
 }
@@ -321,13 +370,22 @@ async function ucitajSukob(): Promise<void> {
   }
 }
 
-/** Two phones disagree: keep this one's data (saved over the cloud copy) or the cloud's (replacing this phone's). */
-export async function rijesiSukob(izbor: 'ovdje' | 'oblak'): Promise<void> {
-  if (izbor === 'oblak') return vratiIzOblaka();
-  const meta = await uz(null, dohvatiMeta);
-  zapisiRacun({ revizija: meta?.revizija ?? 0, sukob: false, promjena: true });
-  postavi({ sukob: null, sinkronizacija: 'mirno' });
-  await spremiSad();
+/** What to do with workouts that were on this phone before signing in: put them in the account, or use only the account's. */
+export async function rijesiSukob(izbor: 'zajedno' | 'racun'): Promise<void> {
+  const id = stanje.korisnik?.id ?? null;
+  await uz('spajanje', async () => {
+    if (izbor === 'racun') {
+      await pohraniOvajMobitel();
+      await vratiIzOblaka();
+      zapisiVlasnika(id);
+      return;
+    }
+    await povuci();
+    zapisiVlasnika(id);
+    zapisiRacun({ sukob: false, promjena: true });
+    postavi({ sukob: null, sinkronizacija: 'mirno' });
+    await spremiSad();
+  });
 }
 
 /** Signs out on this phone only. The workouts stay here; what was not saved yet is saved first. */
@@ -370,9 +428,19 @@ function promjenaSesije(dogadaj: AuthChangeEvent, sesija: Session | null) {
       void uz('prijava', prijavaGotova).catch(() => undefined);
       return;
     }
-    // Two phones disagreed before the app was closed: show both sides again.
-    if (r.email && r.sukob && !stanje.sukob) void ucitajSukob();
-    else if (r.email && r.promjena) zakazi(3_000);
+    if (!r.email) return;
+    // Versions before the merge asked which copy to keep; when this phone had saved to the account, there's no question left.
+    if (r.sukob && r.revizija > 0) zapisiRacun({ sukob: false, promjena: true });
+    if (procitajRacun().sukob) {
+      if (!stanje.sukob) void ucitajSukob();
+      return;
+    }
+    // Signed in since before the app remembered whose the workouts are.
+    if (!vlasnikPodataka() && !stanje.radi) {
+      if (r.revizija > 0) zapisiVlasnika(sesija.user.id);
+      else return void uz('prijava', prijavaGotova).catch(() => undefined);
+    }
+    if (Date.now() - zadnjaProvjera > PROVJERA_MS) void uskladiSad();
     return;
   }
   postavi({ spreman: true, korisnik: null });
@@ -380,29 +448,28 @@ function promjenaSesije(dogadaj: AuthChangeEvent, sesija: Session | null) {
   if (r.email && !r.prekinuto && (dogadaj === 'INITIAL_SESSION' || dogadaj === 'SIGNED_OUT')) zapisiRacun({ prekinuto: true });
 }
 
+/** Coming back to the app looks for news from another phone, but not at every glance. */
+const PROVJERA_MS = 15_000;
 let pokrenuto = false;
 
 /** Starts listening: for the sign-in, for changes to save, and for the moments to save them. Safe to call again. */
 export function pokreni(): void {
   if (pokrenuto) return;
   pokrenuto = true;
-  Dexie.on('storagemutated', () => {
-    if (Date.now() < tihoDo) return;
+  window.addEventListener(PROMJENA, () => {
     brojac++;
-    const r = procitajRacun();
-    if (!r.email) return;
-    if (!r.promjena) zapisiRacun({ promjena: true });
     zakazi(30_000);
   });
   // Closing or leaving the app is the last chance before iOS freezes it; a save cut short is retried next time.
   document.addEventListener('visibilitychange', () => {
     const r = procitajRacun();
-    if (!r.email || !r.promjena) return;
-    if (document.visibilityState === 'hidden') void spremiSad();
-    else zakazi(2_000);
+    if (!r.email) return;
+    if (document.visibilityState === 'hidden') {
+      if (r.promjena) void spremiSad();
+    } else if (r.promjena || Date.now() - zadnjaProvjera > PROVJERA_MS) void uskladiSad();
   });
   window.addEventListener('online', () => {
-    if (procitajRacun().promjena) zakazi(1_000);
+    if (procitajRacun().email) void uskladiSad();
   });
   // Supabase asks not to await other Supabase calls inside this callback, so the work runs right after it.
   supabase.auth.onAuthStateChange((dogadaj, sesija) => {

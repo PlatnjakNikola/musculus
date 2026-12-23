@@ -212,6 +212,21 @@ describe('swap in the plan', () => {
   });
 });
 
+describe('the weekly bonus', () => {
+  it('a workout that ends after midnight on Sunday does not use up next week\'s bonus', async () => {
+    const odradi = async (kada: string) => {
+      vi.setSystemTime(new Date(kada));
+      await zavrsiTrening(await trening());
+    };
+    await odradi('2026-12-11T18:00:00');
+    await odradi('2026-12-14T00:20:00'); // started Sunday 23:40: the second of that week
+    await odradi('2026-12-15T18:00:00');
+    await odradi('2026-12-17T18:00:00');
+    expect(await xpTipa('tjedni_cilj')).toBe(2);
+    vi.setSystemTime(new Date('2026-12-09T12:00:00'));
+  });
+});
+
 describe('backup', () => {
   it('backup then restore gives the same data', async () => {
     await zavrsiTrening(await trening());

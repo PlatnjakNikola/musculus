@@ -66,6 +66,8 @@ export interface Vjezba {
   /** Only when the user picks it: plans, programs and swap suggestions never choose it on their own. */
   rucno?: boolean;
   vlastita?: boolean;
+  /** When it was last changed, in ms (own exercises only). */
+  izmjena?: number;
 }
 
 export interface Profil {
@@ -142,6 +144,8 @@ export interface Profil {
   razgibavanje?: string[];
   /** Notes per exercise that carry over to every workout (seat height, grip, which Smith machine). */
   biljeske?: Record<string, string>;
+  /** When each field was last changed, in ms ('field', or 'field/exercise' for the ones kept per exercise). */
+  izmjene?: Record<string, number>;
 }
 
 export interface PlanVjezba {
@@ -213,12 +217,18 @@ export interface Plan {
   pocetak?: string;
   /** Set when the plan came from the program library. */
   programId?: string;
+  /** When it was last changed by hand, in ms; missing on the plan from the first questions. */
+  izmjena?: number;
 }
 
 export type Ocjena = 'lako' | 'taman' | 'tesko';
 
 export interface Trening {
   id?: number;
+  /** The same on every phone, unlike the id (lib/oznake). */
+  uid?: string;
+  /** When it was last changed, in ms; the later one wins when two phones changed it. */
+  izmjena?: number;
   datum: string; // ISO timestamp of start
   zavrseno?: string; // ISO timestamp of finish; missing while the workout is running
   danNaziv: string;
@@ -251,6 +261,10 @@ export interface Trening {
 
 export interface Serija {
   id?: number;
+  /** The same on every phone, unlike the id (lib/oznake). */
+  uid?: string;
+  /** When it was last changed, in ms; the later one wins when two phones changed it. */
+  izmjena?: number;
   treningId: number;
   vjezbaId: string;
   redni: number;
@@ -273,6 +287,10 @@ export interface Serija {
 
 export interface Mjerenje {
   id?: number;
+  /** The same on every phone, unlike the id (lib/oznake). */
+  uid?: string;
+  /** When it was last changed, in ms; the later one wins when two phones changed it. */
+  izmjena?: number;
   datum: string;
   kg?: number;
   struk?: number;
@@ -284,6 +302,10 @@ export type TipTesta = 'milja' | '5km' | 'sklekovi';
 
 export interface Test {
   id?: number;
+  /** The same on every phone, unlike the id (lib/oznake). */
+  uid?: string;
+  /** When it was last changed, in ms; the later one wins when two phones changed it. */
+  izmjena?: number;
   datum: string;
   tip: TipTesta;
   /** Seconds for runs, repetitions for push-ups. */

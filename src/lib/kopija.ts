@@ -8,6 +8,8 @@ export interface Kopija {
   verzija: number;
   napravljena: string;
   podaci: Record<Tablica, unknown[]>;
+  /** What was deleted and when ('table|mark' → ms), so another phone deletes it too. Missing in older backups. */
+  obrisano?: Record<string, number>;
 }
 
 /** Checks a backup file before anything is replaced. Errors are written for the user. */

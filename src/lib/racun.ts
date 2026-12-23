@@ -14,7 +14,7 @@ export interface StanjeRacuna {
   zadnje: string | null;
   /** Something changed since the last save. Kept here so a save cut short by closing the app is retried on the next start. */
   promjena: boolean;
-  /** Another phone saved since: the app asks which copy to keep before saving again. */
+  /** Signed in with workouts here that aren't from this account: the app asks what to do with them before saving. */
   sukob: boolean;
   /** The sign-in ended without signing out (revoked or expired); saving waits for a new sign-in. */
   prekinuto: boolean;
@@ -53,6 +53,36 @@ export function zapisiRacun(promjena: Partial<StanjeRacuna> | null): void {
     // Without storage the account still works until the app closes.
   }
   window.dispatchEvent(new Event(DOGADAJ));
+}
+
+export const PROMJENA = 'musculus-promjena';
+
+/** Something the user did was written to the database: it waits to be saved to the cloud. */
+export function oznaciPromjenu(): void {
+  const r = procitajRacun();
+  if (!r.email) return;
+  if (!r.promjena) zapisiRacun({ promjena: true });
+  window.dispatchEvent(new Event(PROMJENA));
+}
+
+const KLJUC_VLASNIKA = 'musculus-vlasnik';
+
+/** The account the workouts on this phone belong to; stays after signing out, so signing in again simply carries on. */
+export function vlasnikPodataka(): string | null {
+  try {
+    return localStorage.getItem(KLJUC_VLASNIKA);
+  } catch {
+    return null;
+  }
+}
+
+export function zapisiVlasnika(id: string | null): void {
+  try {
+    if (id) localStorage.setItem(KLJUC_VLASNIKA, id);
+    else localStorage.removeItem(KLJUC_VLASNIKA);
+  } catch {
+    // Without storage the app asks again at the next sign-in.
+  }
 }
 
 function pretplati(f: () => void) {

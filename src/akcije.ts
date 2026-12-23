@@ -1,10 +1,13 @@
-import { db } from './db';
+import { bezBiljezenja, db, zadrziOznake, type Pohrana } from './db';
 import { rekordiUTreningu } from './lib/analiza';
 import { misicVjezbe, VJEZBE } from './data/vjezbe';
 import { prosjekKilaze } from './lib/tijelo';
 import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
+import { dodajOznake, OZNACENE, uidSerije, uidTreninga, type OznacenaTablica } from './lib/oznake';
+import { oznaciPromjenu, zapisiVlasnika } from './lib/racun';
+import { isto, istiXp, procitajStranu, spoji } from './lib/spajanje';
 import { odmorZa } from './lib/odmor';
 import { napraviPlan, planZaMjesto } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
@@ -17,10 +20,29 @@ import { DANA_ZA_NAKNADNO, XP, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaX
 import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, ucitajPodatke, type Podaci } from './stanje';
-import type { Jedinica, Mjerenje, Oprema, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Jedinica, Mjerenje, Oprema, OsvojenaZnacka, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
+
+/**
+ * Leaves a trace of what is being deleted, so another phone on the same account deletes it too. In the same transaction
+ * as the deletion. A workout's trace covers its sets and points.
+ */
+async function zabiljeziBrisanje(tablica: OznacenaTablica | 'vlastiteVjezbe' | 'znacke', redci: { id?: number | string; uid?: string }[]): Promise<void> {
+  const oznacena = (OZNACENE as string[]).includes(tablica);
+  if (oznacena) dodajOznake(tablica as OznacenaTablica, redci as { id?: number; uid?: string }[]);
+  await db.obrisano.bulkPut(redci.map((r) => ({ kljuc: `${tablica}|${oznacena ? r.uid : r.id}`, kad: Date.now() })));
+}
+
+/** Takes badges back. */
+async function skiniZnacke(koje: (z: OsvojenaZnacka) => boolean): Promise<void> {
+  await db.transaction('rw', db.znacke, db.obrisano, async () => {
+    const z = (await db.znacke.toArray()).filter(koje);
+    await zabiljeziBrisanje('znacke', z);
+    await db.znacke.bulkDelete(z.map((x) => x.id));
+  });
+}
 
 /** Exercises that were merged into another one: old id → id that replaced it. */
 const SPOJENE: Record<string, string> = { zgibovi_pomoc: 'zgibovi' };
@@ -35,6 +57,8 @@ export async function popraviSpojeneVjezbe(): Promise<void> {
   // A day may already have the new exercise; keep its first place only.
   const dan = (d: PlanDan): PlanDan => ({ ...d, vjezbe: d.vjezbe.map((x) => ({ ...x, vjezbaId: novi(x.vjezbaId) })).filter((x, i, sve) => sve.findIndex((y) => y.vjezbaId === x.vjezbaId) === i) });
   await db.transaction('rw', [db.serije, db.treninzi, db.plan, db.profil], async () => {
+    // Every phone does this by itself, so it is not a change to win over what the user did elsewhere.
+    bezBiljezenja();
     for (const [staro, novo] of Object.entries(SPOJENE)) await db.serije.where('vjezbaId').equals(staro).modify({ vjezbaId: novo });
     await db.treninzi.filter((t) => t.vjezbe.some((x) => stara(x.vjezbaId))).modify((t) => { t.vjezbe = dan({ naziv: '', vjezbe: t.vjezbe }).vjezbe; });
     const plan = await db.plan.get('aktivni');
@@ -275,7 +299,12 @@ export async function ocijeniNaporom(id: number, napor: Napor | undefined): Prom
 }
 
 export async function obrisiSeriju(id: number): Promise<void> {
-  await db.serije.delete(id);
+  await db.transaction('rw', db.serije, db.obrisano, async () => {
+    const s = await db.serije.get(id);
+    if (!s) return;
+    await zabiljeziBrisanje('serije', [s]);
+    await db.serije.delete(id);
+  });
 }
 
 /** Swap an exercise in the running workout, keeping its sets and reps. */
@@ -335,7 +364,9 @@ function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
   // The weekly goal counts workouts that earned points, in the week this one started; the bonus comes once a week.
   const tjedan = new Date(t.datum);
   const uTjednu = p.treninzi.filter((x) => x.id !== id && !x.vrsta && (x.xp ?? 0) > 0 && istiTjedan(x.datum, tjedan)).length + 1;
-  const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && x.treningId !== id && istiTjedan(x.datum, tjedan));
+  // By the workout's start, like the goal: one that ends after midnight on Sunday must not use up next week's bonus.
+  const pocetak = new Map(p.treninzi.map((x) => [x.id, x.datum]));
+  const bonusVecDan = p.xp.some((x) => x.tip === 'tjedni_cilj' && x.treningId !== id && istiTjedan(pocetak.get(x.treningId) ?? x.datum, tjedan));
   const imaTrup = radne.some((s) => p.vjezbe.get(s.vjezbaId)?.kategorija === 'trup');
   const vecDao = (vrsta: Trening['vrsta']) => p.treninzi.some((x) => x.id !== id && x.vrsta === vrsta && (x.xp ?? 0) > 0 && new Date(x.zavrseno!).toDateString() === danas);
   if (radne.length === 0) return [];
@@ -368,7 +399,9 @@ export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<vo
     if (!t?.zavrseno || !unos.some((s) => !s.zagrijavanje)) return false;
     const stare = await db.serije.where('treningId').equals(id).toArray();
     const ostaju = new Set(unos.map((s) => s.id));
-    await db.serije.bulkDelete(stare.filter((s) => !ostaju.has(s.id)).map((s) => s.id!));
+    const visak = stare.filter((s) => !ostaju.has(s.id));
+    await zabiljeziBrisanje('serije', visak);
+    await db.serije.bulkDelete(visak.map((s) => s.id!));
     // A set added now still belongs to that day: right after the last one that was logged.
     let kad = Math.max(new Date(t.datum).getTime(), ...stare.map((s) => new Date(s.datum).getTime()));
     const redni = new Map<string, number>();
@@ -397,7 +430,7 @@ export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<vo
   if (p) {
     const k = izracunajPregled(p).kontekstZnacki;
     // The year's badge too: its stars are counted again below, from the corrected sets.
-    await db.znacke.filter((z) => z.treningId === id && (z.id.startsWith('godina_') || !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k)))).delete();
+    await skiniZnacke((z) => z.treningId === id && (z.id.startsWith('godina_') || !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k))));
   }
   await dodijeliZnacke(id);
 }
@@ -448,10 +481,12 @@ async function dodijeliZnacke(treningId?: number): Promise<void> {
 
 /** Removes a workout (finished or still open) with its sets, points and the badges it earned. Badges still deserved come back. */
 export async function obrisiTrening(id: number): Promise<void> {
-  await db.transaction('rw', db.treninzi, db.serije, db.xp, db.znacke, async () => {
+  await db.transaction('rw', [db.treninzi, db.serije, db.xp, db.znacke, db.obrisano], async () => {
+    const t = await db.treninzi.get(id);
+    if (t) await zabiljeziBrisanje('treninzi', [t]);
     await db.serije.where('treningId').equals(id).delete();
     await db.xp.where('treningId').equals(id).delete();
-    await db.znacke.filter((z) => z.treningId === id).delete();
+    await skiniZnacke((z) => z.treningId === id);
     await db.treninzi.delete(id);
   });
   await dodijeliZnacke();
@@ -479,7 +514,8 @@ export async function dodajMjerenje(m: Omit<Mjerenje, 'id'>): Promise<void> {
 }
 
 export async function obrisiMjerenje(m: Mjerenje): Promise<void> {
-  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+  await db.transaction('rw', [db.mjerenja, db.testovi, db.xp, db.obrisano], async () => {
+    await zabiljeziBrisanje('mjerenja', [{ ...m }]);
     await db.mjerenja.delete(m.id!);
     await tjedniBodovi('mjerenje', m.datum);
   });
@@ -489,7 +525,7 @@ export async function obrisiMjerenje(m: Mjerenje): Promise<void> {
   const p = await ucitajPodatke();
   if (!p) return;
   const k = izracunajPregled(p).kontekstZnacki;
-  await db.znacke.filter((z) => z.treningId === undefined && z.datum >= m.datum && z.datum <= doTrenutka && !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k))).delete();
+  await skiniZnacke((z) => z.treningId === undefined && z.datum >= m.datum && z.datum <= doTrenutka && !!ZNACKE.find((x) => x.id === z.id && !x.osvojena(k)));
 }
 
 export async function dodajTest(t: Omit<Test, 'id'>): Promise<void> {
@@ -504,14 +540,15 @@ export async function dodajTest(t: Omit<Test, 'id'>): Promise<void> {
 const ZNACKE_TESTOVA = ['5km_25', '5km_20', 'milja_6', 'sklekovi_50'];
 
 export async function obrisiTest(t: Test): Promise<void> {
-  await db.transaction('rw', db.mjerenja, db.testovi, db.xp, async () => {
+  await db.transaction('rw', [db.mjerenja, db.testovi, db.xp, db.obrisano], async () => {
+    await zabiljeziBrisanje('testovi', [{ ...t }]);
     await db.testovi.delete(t.id!);
     await tjedniBodovi('test', t.datum);
   });
   const p = await ucitajPodatke();
   if (!p) return;
   const k = izracunajPregled(p).kontekstZnacki;
-  await db.znacke.bulkDelete(ZNACKE.filter((z) => ZNACKE_TESTOVA.includes(z.id) && !z.osvojena(k)).map((z) => z.id));
+  await skiniZnacke((o) => ZNACKE_TESTOVA.includes(o.id) && !ZNACKE.find((z) => z.id === o.id)!.osvojena(k));
 }
 
 export async function spremiVlastituVjezbu(v: Vjezba): Promise<void> {
@@ -520,10 +557,11 @@ export async function spremiVlastituVjezbu(v: Vjezba): Promise<void> {
 
 /** Only exercises that no set or open workout uses can go, so nothing ever points at a missing exercise. */
 export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
-  const obrisana = await db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, async () => {
+  const obrisana = await db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, db.obrisano, async () => {
     const uSerijama = await db.serije.where('vjezbaId').equals(id).count();
     const uTreningu = await db.treninzi.filter((t) => !t.zavrseno && t.vjezbe.some((v) => v.vjezbaId === id)).count();
     if (uSerijama || uTreningu) return false;
+    await zabiljeziBrisanje('vlastiteVjezbe', [{ id }]);
     await db.vlastiteVjezbe.delete(id);
     return true;
   });
@@ -537,9 +575,11 @@ export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
 
 /** Everything on this device as one backup. Read in one transaction, so a set saved meanwhile is in or out whole. */
 export async function sadrzajKopije(): Promise<Kopija> {
-  const podaci = await db.transaction('r', db.tables, async () =>
-    Object.fromEntries(await Promise.all(TABLICE.map(async (t) => [t, await db.table(t).toArray()]))) as Kopija['podaci']);
-  return { aplikacija: 'rangiraj', verzija: VERZIJA_KOPIJE, napravljena: sad(), podaci };
+  return db.transaction('r', db.tables, async () => ({
+    aplikacija: 'rangiraj' as const, verzija: VERZIJA_KOPIJE, napravljena: sad(),
+    podaci: Object.fromEntries(await Promise.all(TABLICE.map(async (t) => [t, await db.table(t).toArray()]))) as Kopija['podaci'],
+    obrisano: Object.fromEntries((await db.obrisano.toArray()).map((x) => [x.kljuc, x.kad]))
+  }));
 }
 
 /** Everything on this device in one file. */
@@ -555,17 +595,148 @@ export async function oznaciKopiju(): Promise<void> {
   await db.profil.update('ja', { zadnjaKopija: sad() });
 }
 
-/** Replaces everything on this device with a backup that procitajKopiju already checked. */
-export async function vratiKopiju(k: Kopija): Promise<void> {
+/**
+ * Replaces everything on this device with a backup that procitajKopiju already checked. From a file (`izDatoteke`),
+ * something deleted since comes back as if entered now, so another phone doesn't delete it again.
+ */
+export async function vratiKopiju(k: Kopija, izDatoteke = true): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
+    bezBiljezenja();
+    const obrisano = new Map(Object.entries(k.obrisano ?? {}));
+    const ovdje = new Map(izDatoteke ? (await db.obrisano.toArray()).map((x) => [x.kljuc, x.kad]) : []);
     for (const t of TABLICE) {
+      const redci = (k.podaci[t] as { id?: number; uid?: string; izmjena?: number }[]).map((x) => ({ ...x }));
+      if ((OZNACENE as string[]).includes(t)) dodajOznake(t as OznacenaTablica, redci);
+      for (const r of redci) {
+        const kljuc = `${t}|${(OZNACENE as string[]).includes(t) ? r.uid : r.id}`;
+        if (!ovdje.delete(kljuc) || t === 'znacke') continue;
+        r.izmjena = Date.now();
+        obrisano.delete(kljuc);
+      }
       await db.table(t).clear();
-      await db.table(t).bulkAdd(k.podaci[t]);
+      await db.table(t).bulkAdd(redci);
     }
+    for (const [kljuc, kad] of ovdje) obrisano.set(kljuc, Math.max(kad, obrisano.get(kljuc) ?? 0));
+    await db.obrisano.clear();
+    await db.obrisano.bulkAdd([...obrisano].map(([kljuc, kad]) => ({ kljuc, kad })));
   });
   await popraviSpojeneVjezbe();
   // Workout ids may repeat with different workouts, so forget which rank-ups were already shown.
   sessionStorage.clear();
+  if (izDatoteke) oznaciPromjenu();
+}
+
+/**
+ * Puts the cloud copy together with this phone (lib/spajanje). Reads and writes in one step, so a set logged meanwhile
+ * is never lost, and writes only what changes. Returns whether this phone has something to send back.
+ */
+export async function spojiKopiju(oblak: Kopija): Promise<boolean> {
+  const slati = await db.transaction('rw', db.tables, async () => {
+    bezBiljezenja();
+    const prije = await sadrzajKopije();
+    const ovdje = procitajStranu(prije);
+    const { strana, slati, ponovno } = spoji(ovdje, procitajStranu(oblak));
+    const pohrana = await db.pohrana.get('prije-spajanja');
+    if (!pohrana) await db.pohrana.put({ id: 'prije-spajanja', kad: Date.now(), ovdje: prije, oblak });
+    // After a month only the note that it happened stays.
+    else if (pohrana.ovdje && Date.now() - pohrana.kad >= POHRANA_MS) await db.pohrana.put({ id: pohrana.id, kad: pohrana.kad });
+
+    if (!isto(strana.profil, ovdje.profil)) await db.profil.put(strana.profil);
+    if (strana.plan && !isto(strana.plan, ovdje.plan)) await db.plan.put(strana.plan);
+    await db.vlastiteVjezbe.bulkDelete([...ovdje.vlastite.keys()].filter((id) => !strana.vlastite.has(id)));
+    await db.vlastiteVjezbe.bulkPut([...strana.vlastite].filter(([id, v]) => !isto(v, ovdje.vlastite.get(id))).map(([, v]) => v));
+
+    // Workouts first, for the numbers their sets, points and badges point at here.
+    const idTreninga = new Map<string, number>();
+    const nestali: number[] = [];
+    for (const [uid, x] of ovdje.treninzi) if (!strana.treninzi.has(uid)) nestali.push(x.t.id!);
+    for (const [uid, x] of strana.treninzi) {
+      const moj = ovdje.treninzi.get(uid);
+      const { id: _id, ...t } = x.t;
+      if (!moj) idTreninga.set(uid, (await db.treninzi.add(t)) as number);
+      else {
+        idTreninga.set(uid, moj.t.id!);
+        if (!isto(t, moj.t, ['id'])) await db.treninzi.put({ ...t, id: moj.t.id });
+      }
+      const treningId = idTreninga.get(uid)!;
+      await db.serije.bulkDelete([...(moj?.serije ?? [])].filter(([s]) => !x.serije.has(s)).map(([, s]) => s.id!));
+      const nove: Serija[] = [];
+      const druge: Serija[] = [];
+      for (const [s, v] of x.serije) {
+        const moja = moj?.serije.get(s);
+        const { id: _sid, ...serija } = v;
+        if (!moja) nove.push({ ...serija, treningId });
+        else if (!isto(serija, moja, ['id', 'treningId'])) druge.push({ ...serija, treningId, id: moja.id });
+      }
+      if (nove.length) await db.serije.bulkAdd(nove);
+      if (druge.length) await db.serije.bulkPut(druge);
+      if (!istiXp(x.xp, moj?.xp ?? [])) {
+        if (moj?.xp.length) await db.xp.bulkDelete(moj.xp.map((e) => e.id!));
+        await db.xp.bulkAdd(x.xp.map(({ id: _xid, ...e }) => ({ ...e, treningId })));
+      }
+    }
+    for (const id of nestali) {
+      await db.serije.where('treningId').equals(id).delete();
+      await db.xp.where('treningId').equals(id).delete();
+    }
+    await db.treninzi.bulkDelete(nestali);
+
+    for (const t of ['mjerenja', 'testovi'] as const) {
+      const [moje, sve] = [ovdje[t] as Map<string, Mjerenje | Test>, strana[t] as Map<string, Mjerenje | Test>];
+      const tablica = db.table(t);
+      await tablica.bulkDelete([...moje].filter(([uid]) => !sve.has(uid)).map(([, m]) => m.id!));
+      for (const [uid, m] of sve) {
+        const moje1 = moje.get(uid);
+        const { id: _id, ...zapis } = m;
+        if (!moje1) await tablica.add(zapis);
+        else if (!isto(zapis, moje1, ['id'])) await tablica.put({ ...zapis, id: moje1.id });
+      }
+    }
+    const drugaciji = (a: typeof strana.tjedniXp, b: typeof strana.tjedniXp) => [...a].filter(([k, x]) => !isto(x, b.get(k), ['id'])).map(([, x]) => x);
+    await db.xp.bulkDelete(drugaciji(ovdje.tjedniXp, strana.tjedniXp).map((x) => x.id!));
+    await db.xp.bulkAdd(drugaciji(strana.tjedniXp, ovdje.tjedniXp).map(({ id: _id, ...x }) => x));
+
+    await db.znacke.bulkDelete([...ovdje.znacke.keys()].filter((id) => !strana.znacke.has(id)));
+    const znacke = [...strana.znacke.values()].map(({ z, trening }) => ({ id: z.id, datum: z.datum, ...(trening ? { treningId: idTreninga.get(trening) } : {}) }));
+    await db.znacke.bulkPut(znacke.filter((z) => !isto(z, ovdje.znacke.get(z.id)?.z)));
+
+    await db.obrisano.clear();
+    await db.obrisano.bulkAdd([...strana.obrisano].map(([kljuc, kad]) => ({ kljuc, kad })));
+    if (ponovno.size) await preracunajTjedne([...ponovno].map((uid) => idTreninga.get(uid)!));
+    return slati;
+  });
+  await popraviSpojeneVjezbe();
+  // Together they may have earned what neither phone had alone (50 workouts, say).
+  await dodijeliZnacke();
+  return slati;
+}
+
+/**
+ * Counts the points of whole weeks again, workout by workout in the order they were finished: two phones that didn't
+ * know about each other could each give the weekly bonus or go past the daily limit together. Workouts that never had
+ * points (imported, written down late) stay without them.
+ */
+async function preracunajTjedne(ids: number[]): Promise<void> {
+  const svi = await db.treninzi.toArray();
+  const tjedni = new Set(svi.filter((t) => ids.includes(t.id!)).map((t) => kljucTjedna(new Date(t.datum))));
+  const sBodovima = new Set((await db.xp.toArray()).map((x) => x.treningId));
+  const red = svi.filter((t) => t.zavrseno && sBodovima.has(t.id) && tjedni.has(kljucTjedna(new Date(t.datum)))).sort((a, b) => a.zavrseno!.localeCompare(b.zavrseno!));
+  await db.xp.where('treningId').anyOf(red.map((t) => t.id!)).delete();
+  for (const t of red) await db.treninzi.update(t.id!, { xp: 0 });
+  for (const t of red) await upisiXp((await ucitajPodatke())!, t, new Date(t.zavrseno!));
+}
+
+/** Keeps what is on this phone before the account's copy takes its place. */
+export async function pohraniOvajMobitel(): Promise<void> {
+  await db.pohrana.put({ id: 'prije-spajanja', kad: Date.now(), ovdje: await sadrzajKopije() });
+}
+
+const POHRANA_MS = 30 * 864e5;
+
+/** The copies kept from before the first merge, for a month. */
+export async function pohranaPrijeSpajanja(): Promise<Pohrana | null> {
+  const p = await db.pohrana.get('prije-spajanja');
+  return p?.ovdje && Date.now() - p.kad < POHRANA_MS ? p : null;
 }
 
 /** Bring in a Hevy or Strong history. Unknown exercises become custom ones (they never count for rank). */
@@ -574,6 +745,8 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
   let treninga = 0;
   let serija = 0;
   await db.transaction('rw', db.treninzi, db.serije, db.vlastiteVjezbe, async () => {
+    // Marks made from the file itself: the same file imported on two phones is one history, not two.
+    zadrziOznake();
     // Checked inside the transaction, so the same file imported twice (or a double tap) never doubles the history.
     const vecPostoji = new Set((await db.treninzi.toArray()).map((t) => t.datum));
     for (const t of r.treninzi) {
@@ -582,6 +755,7 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
       vecPostoji.add(datum);
       treninga++;
       const id = (await db.treninzi.add({
+        uid: uidTreninga({ datum }),
         datum, zavrseno: new Date(t.datum.getTime() + t.trajanjeMin * 60000).toISOString(), danNaziv: t.naziv, izPlana: false,
         vjezbe: [], zagrijavanje: false, zglobovi: false, istezanje: false, xp: 0
       })) as number;
@@ -598,7 +772,7 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
         }
         const n = (redni.get(vjezbaId) ?? 0) + 1;
         redni.set(vjezbaId, n);
-        serije.push({ treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
+        serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
       }
       await db.serije.bulkAdd(serije);
       serija += serije.length;
@@ -614,6 +788,7 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
 export async function obrisiSve(): Promise<void> {
   await db.delete();
   await db.open();
+  zapisiVlasnika(null);
   // Workout ids start from 1 again, so forget which rank-ups were already shown.
   sessionStorage.clear();
 }

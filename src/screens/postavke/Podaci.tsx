@@ -95,7 +95,7 @@ export function PostavkeKopije() {
         <div className="stup" style={{ gap: 8 }}>
           <span style={{ fontSize: 14 }}>
             Backup from {formatDatum(new Date(kopija.napravljena))}: {mn((kopija.podaci.treninzi as Trening[]).filter((t) => t.zavrseno).length, 'workout')}.
-            It replaces everything that's on this device now.
+            It replaces everything that's on this device now.{racun.email ? ' Workouts from another phone on your account stay.' : ''}
           </span>
           <div className="red">
             <button type="button" className="gumb opasan" style={{ flex: 1 }} onClick={async () => { await vratiKopiju(kopija); location.assign('/'); }}>Restore backup</button>

@@ -12,7 +12,8 @@ const NASLOV_NAKON: Record<RezultatPrijave, string> = {
   spremljeno: 'You\'re signed in',
   nova: 'You\'re signed in',
   vraceno: 'Welcome back',
-  sukob: 'Pick which copy to keep'
+  spojeno: 'You\'re signed in',
+  sukob: 'Workouts on both sides'
 };
 
 interface Prozor { naslov: string; uvod?: string; rezultat: RezultatPrijave | null; naNovom?: () => void }

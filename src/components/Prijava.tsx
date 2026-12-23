@@ -1,12 +1,14 @@
 import type { RezultatPrijave } from '../lib/oblak';
 import { GoogleGumb } from './GoogleGumb';
 import { Ikona } from './Ikona';
+import { SpajanjeIzbor } from './SpajanjeIzbor';
 
 const ZAVRSETAK: Record<RezultatPrijave, string> = {
   spremljeno: 'Your workouts are backed up, and every change from now on is saved on its own.',
   nova: 'There\'s no backup in this account yet. Everything you log from now on is backed up.',
   vraceno: 'Your workouts are back on this phone.', // the sheet closes on its own
-  sukob: 'This phone and your cloud backup are different. Nothing was replaced; choose the one to keep in Settings.'
+  spojeno: 'This phone and your account now have the same workouts, and stay the same from now on.',
+  sukob: '' // the sheet asks instead
 };
 
 function Stavka({ children }: { children: string }) {
@@ -36,14 +38,13 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
     );
   }
 
+  if (rezultat === 'sukob') return <SpajanjeIzbor onGotovo={() => onRezultat('spojeno')} />;
+
   if (rezultat) {
     return (
       <div className="stup" style={{ gap: 14 }} role="status">
         <span className="sporedno" style={{ fontSize: 15 }}>{ZAVRSETAK[rezultat]}</span>
-        {rezultat === 'sukob'
-          // A plain link: the sheet also opens on the welcome screen, which has no router.
-          ? <a href="/postavke/racun" className="gumb glavni">Open Settings</a>
-          : <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>}
+        <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>
       </div>
     );
   }
@@ -52,7 +53,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
     <div className="stup" style={{ gap: 16 }}>
       {uvod && <span className="sporedno" style={{ fontSize: 15 }}>{uvod}</span>}
       <ul className="stup" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
-        <Stavka>Your workouts are backed up on their own and come back on any phone.</Stavka>
+        <Stavka>Your workouts are backed up on their own and stay the same on every phone you sign in on.</Stavka>
         <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>
       </ul>
       <GoogleGumb onPrijava={onRezultat} />

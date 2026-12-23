@@ -175,8 +175,8 @@ export function Danas() {
       {(racun.sukob || racun.prekinuto) && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
-            <strong>{racun.sukob ? 'Your cloud backup needs you' : 'Backups have stopped'}</strong>
-            <span className="sporedno mali">{racun.sukob ? 'Another phone saved a different copy. Pick the one to keep.' : 'You were signed out. Sign in again to keep backing up.'}</span>
+            <strong>{racun.sukob ? 'Your account has a question' : 'Backups have stopped'}</strong>
+            <span className="sporedno mali">{racun.sukob ? 'This phone and your account both have workouts. Say what to do with them.' : 'You were signed out. Sign in again to keep backing up.'}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
