@@ -36,7 +36,12 @@ export function ObavijestiPostavke() {
 
   async function proba() {
     setRadi(true);
-    setPoruka(await posaljiProbnu() ? 'Lock your phone now: it comes in about 5 seconds.' : 'The test couldn\'t be sent. Check your connection and try again.');
+    setPoruka('Lock your phone now: it comes in about 5 seconds.');
+    const r = await posaljiProbnu();
+    setPoruka(r.ishod === 'poslano' ? 'Sent. If nothing showed up, check that your phone\'s settings allow notifications for Musculus and that no Focus is on.'
+      : r.ishod === 'ne-znam' ? 'Didn\'t get it? Send it again and stay on this screen: it will say what went wrong.'
+        : r.ishod === 'odbijeno' ? `It couldn't be delivered (${r.razlog}). Try again in a few minutes.`
+          : 'The test couldn\'t be sent. Check your connection and try again.');
     setRadi(false);
   }
 

@@ -1,5 +1,5 @@
 # By hand only: checks the live Supabase project (scripts/provjeri-bazu.mjs) and the notification server
-# (scripts/provjeri-obavijesti.mjs) from outside.
+# (scripts/provjeri-obavijesti.mjs, and a real push in scripts/provjeri-push.mjs) from outside.
 name: Provjera baze
 
 on:
@@ -8,7 +8,7 @@ on:
 jobs:
   baza:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,3 +17,5 @@ jobs:
       - run: node scripts/provjeri-bazu.mjs
       - if: always()
         run: node scripts/provjeri-obavijesti.mjs
+      - if: always()
+        run: npm ci --ignore-scripts && xvfb-run -a node scripts/provjeri-push.mjs

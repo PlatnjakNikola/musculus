@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { generateVAPIDKeys } from 'web-push';
 
-const poslano = vi.hoisted(() => [] as { p: { endpoint: string }; poruka: Record<string, unknown>; o: { TTL: number; topic: string; vapidDetails: { publicKey: string } } }[]);
+const poslano = vi.hoisted(() => [] as { p: { endpoint: string }; poruka: Record<string, unknown>; o: { TTL: number; topic?: string; vapidDetails: { publicKey: string } }; zaglavlja: object }[]);
+const odgovor = vi.hoisted(() => ({ greska: null as { statusCode: number; body: string } | null }));
 const cekaju = vi.hoisted(() => [] as Promise<unknown>[]);
 // Everything but the call itself is real: the message is encrypted and signed, so a wrong key or option fails here.
 vi.mock('web-push', async (original) => {
   const m = await original<typeof import('web-push')>();
-  return { ...m, sendNotification: async (p: never, t: string, o: never) => { m.generateRequestDetails(p, t, o); poslano.push({ p, poruka: JSON.parse(t), o }); } };
+  return { ...m, sendNotification: async (p: never, t: string, o: never) => {
+    if (odgovor.greska) throw odgovor.greska;
+    poslano.push({ p, poruka: JSON.parse(t), o, zaglavlja: m.generateRequestDetails(p, t, o).headers });
+  } };
 });
 vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => cekaju.push(p) }));
 
@@ -20,7 +24,7 @@ const zahtjev = (put: string, tijelo: unknown, zaglavlja: Record<string, string>
   new Request(`https://musculus.test${put}`, { method: 'POST', body: JSON.stringify(tijelo), headers: { origin: 'https://musculus.test', host: 'musculus.test', ...zaglavlja } });
 
 describe('the server that sends notifications', () => {
-  beforeEach(() => { poslano.length = 0; cekaju.length = 0; process.env.VAPID_PRIVATE_KEY = k.privateKey; });
+  beforeEach(() => { poslano.length = 0; cekaju.length = 0; odgovor.greska = null; process.env.VAPID_PRIVATE_KEY = k.privateKey; });
 
   it('waits out the rest and sends one short message, signed with the app\'s key', async () => {
     vi.useFakeTimers();
@@ -31,7 +35,20 @@ describe('the server that sends notifications', () => {
     await vi.advanceTimersByTimeAsync(1_500);
     vi.useRealTimers();
     await Promise.all(cekaju);
-    expect(poslano).toMatchObject([{ poruka: { v: 'odmor', kraj: 1_798_000_000_000 }, o: { TTL: 60, topic: 'odmor', vapidDetails: { publicKey: k.publicKey } } }]);
+    expect(poslano).toMatchObject([{ poruka: { v: 'odmor', kraj: 1_798_000_000_000 }, o: { TTL: 60, vapidDetails: { publicKey: k.publicKey } } }]);
+    // Apple turned every message away because of it (400 BadWebPushTopic).
+    expect(Object.keys(poslano[0].zaglavlja).map((x) => x.toLowerCase())).not.toContain('topic');
+  });
+
+  it('a test says how the push service answered', async () => {
+    vi.useFakeTimers();
+    const proba = async () => { const r = odmor(zahtjev('/api/odmor', { pretplata: tel, za: 5, proba: true })); await vi.advanceTimersByTimeAsync(6_000); return (await r).json(); };
+    expect(await proba()).toEqual({ razlog: null });
+    odgovor.greska = { statusCode: 400, body: '{"reason":"BadWebPushTopic"}' };
+    expect(await proba()).toEqual({ razlog: '400 BadWebPushTopic' });
+    odgovor.greska = { statusCode: 410, body: '<html>gone</html>' };
+    expect(await proba()).toEqual({ razlog: '410' });
+    vi.useRealTimers();
   });
 
   it('refuses other sites, other addresses and impossible rests', async () => {
@@ -57,6 +74,6 @@ describe('the server that sends notifications', () => {
     expect(poslano).toHaveLength(0);
     const r = await podsjetnici(zahtjev('/api/podsjetnici', { red }, { authorization: `Bearer ${lozinkaPodsjetnika(k.privateKey)}` }));
     expect(await r.json()).toEqual({ poslano: 1, od: 2 });
-    expect(poslano[0]).toMatchObject({ poruka: { v: 'trening', naslov: 'Push today', tekst: 'Keep going.' }, o: { topic: 'trening' } });
+    expect(poslano[0]).toMatchObject({ poruka: { v: 'trening', naslov: 'Push today', tekst: 'Keep going.' }, o: { TTL: 3 * 3600 } });
   });
 });

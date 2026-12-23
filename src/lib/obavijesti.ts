@@ -101,17 +101,15 @@ export function zapamtiOdmor(kraj: number | null): void {
   void caches.open('musculus-odmor').then((c) => c.put('/__odmor', new Response(String(kraj ?? 0)))).catch(() => undefined);
 }
 
-function trazi(tijelo: object): Promise<boolean> {
-  // keepalive: the request has to survive the app going away a moment later.
-  return fetch('/api/odmor', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo) }).then((r) => r.ok, () => false);
-}
+// keepalive: the request has to survive the app going away a moment later.
+const trazi = (tijelo: object) => fetch('/api/odmor', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo) });
 
 /** The app is being left with a rest running: the server is asked to say when it's over. */
 export function najaviKrajOdmora(kraj: number, sada = Date.now()): void {
   const o = procitajObavijesti();
   const za = Math.round((kraj - sada) / 1000);
   if (!o.odmor || !o.pretplata || za < 3 || za > NAJDULJE_S) return;
-  void trazi({ pretplata: o.pretplata, za, kraj }).then((ok) => { bezServera = !ok; });
+  void trazi({ pretplata: o.pretplata, za, kraj }).then((r) => { bezServera = !r.ok; }, () => { bezServera = true; });
 }
 
 /** The rest ran out while the app is in the background and still awake (Android), and no server will say so. */
@@ -120,8 +118,23 @@ export function javiOvdje(): void {
   void navigator.serviceWorker.ready.then((r) => r.showNotification('Rest is over', { body: 'Time for your next set.', tag: 'odmor', icon: '/icon-192.png', badge: '/badge-96.png', data: { put: '/trening' } })).catch(() => undefined);
 }
 
-/** A test five seconds from now, long enough to lock the phone. */
-export async function posaljiProbnu(): Promise<boolean> {
+/**
+ * A test five seconds from now, long enough to lock the phone, and how it went. 'ne-znam': the phone was locked
+ * meanwhile, and the answer with it, so nobody can say from here.
+ */
+export async function posaljiProbnu(): Promise<{ ishod: 'poslano' | 'ne-znam' | 'mreza' } | { ishod: 'odbijeno'; razlog: string }> {
   const { pretplata } = procitajObavijesti();
-  return !!pretplata && trazi({ pretplata, za: 5, proba: true });
+  let otisao = false;
+  const gledaj = () => { otisao ||= document.visibilityState === 'hidden'; };
+  document.addEventListener('visibilitychange', gledaj);
+  try {
+    const r = await trazi({ pretplata, za: 5, proba: true });
+    if (!r.ok) return { ishod: 'odbijeno', razlog: `server ${r.status}` };
+    const { razlog } = (await r.json()) as { razlog: string | null };
+    return razlog === null ? { ishod: 'poslano' } : { ishod: 'odbijeno', razlog };
+  } catch {
+    return { ishod: otisao ? 'ne-znam' : 'mreza' };
+  } finally {
+    document.removeEventListener('visibilitychange', gledaj);
+  }
 }

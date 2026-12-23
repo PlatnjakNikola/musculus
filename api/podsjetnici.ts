@@ -16,9 +16,9 @@ export async function POST(request: Request): Promise<Response> {
   for (let i = 0; i < Math.min(red.length, 1000); i += 25) {
     const ishodi = await Promise.all(red.slice(i, i + 25).map(({ pretplata, naslov, tekst }) => {
       const p = provjeriPretplatu(pretplata);
-      return p ? posalji(p, { v: 'trening', naslov: String(naslov ?? '').slice(0, 80), tekst: String(tekst ?? '').slice(0, 200) }, 3 * 3600, 'trening') : false;
+      return p ? posalji(p, { v: 'trening', naslov: String(naslov ?? '').slice(0, 80), tekst: String(tekst ?? '').slice(0, 200) }, 3 * 3600) : 'not a phone';
     }));
-    poslano += ishodi.filter(Boolean).length;
+    poslano += ishodi.filter((x) => x === null).length;
   }
   return Response.json({ poslano, od: red.length });
 }

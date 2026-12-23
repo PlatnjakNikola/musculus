@@ -36,7 +36,12 @@ async function klupa(page: Page) {
 
 test('turned on in Settings, a rest is announced when the app is left, once, and a skipped one is forgotten', async ({ page }) => {
   const zahtjevi: Record<string, unknown>[] = [];
-  await page.route('**/api/odmor', (r) => { zahtjevi.push(r.request().postDataJSON()); return r.fulfill({ status: 202 }); });
+  let razlog: string | null = '400 BadJwtToken';
+  await page.route('**/api/odmor', (r) => {
+    const t = r.request().postDataJSON();
+    zahtjevi.push(t);
+    return t.proba ? r.fulfill({ json: { razlog } }) : r.fulfill({ status: 202 });
+  });
   await prvaPitanja(page);
   await page.goto('/postavke');
   const kartica = page.locator('#obavijesti');
@@ -45,7 +50,11 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
   await kartica.getByRole('checkbox', { name: /End of a rest/ }).click();
   await expect(kartica.getByRole('checkbox', { name: /End of a rest/ })).toBeChecked();
   await kartica.getByRole('button', { name: 'Send a test' }).click();
-  await expect(kartica.getByText(/Lock your phone now/)).toBeVisible();
+  await expect(kartica.getByText(/couldn't be delivered \(400 BadJwtToken\)/)).toBeVisible();
+  razlog = null;
+  zahtjevi.length = 0;
+  await kartica.getByRole('button', { name: 'Send a test' }).click();
+  await expect(kartica.getByText(/^Sent\. If nothing showed up/)).toBeVisible();
   expect(zahtjevi).toEqual([{ pretplata: TELEFON, za: 5, proba: true }]);
   if (process.env.SNIMKE) { await kartica.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SNIMKE}/obavijesti.png` }); }
 

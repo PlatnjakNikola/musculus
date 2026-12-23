@@ -27,6 +27,9 @@ export async function POST(request: Request): Promise<Response> {
   const za = Number(t.za);
   if (!pretplata || !Number.isFinite(za) || za < 1 || za > NAJDULJE_S) return odbij(400);
   const kraj = Number.isSafeInteger(t.kraj) ? t.kraj : 0;
-  waitUntil(new Promise((r) => setTimeout(r, za * 1000)).then(() => posalji(pretplata, { v: t.proba === true ? 'proba' : 'odmor', kraj }, 60, 'odmor')));
-  return odbij(202);
+  const proba = t.proba === true;
+  const slanje = new Promise((r) => setTimeout(r, za * 1000)).then(() => posalji(pretplata, { v: proba ? 'proba' : 'odmor', kraj }, 60));
+  waitUntil(slanje);
+  // The test in Settings waits to hear how it went; a rest doesn't, the phone is locked by then.
+  return proba ? Response.json({ razlog: await slanje }) : new Response(null, { status: 202 });
 }

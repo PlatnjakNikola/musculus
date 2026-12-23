@@ -41,16 +41,21 @@ export function istaLozinka(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-/** True when the push service took it; false when this phone is no longer reachable or the service refused. */
-export async function posalji(p: Pretplata, poruka: object, ttl: number, tema: string): Promise<boolean> {
+/**
+ * Null when the push service took it, otherwise its answer, like "410" or "400 BadJwtToken". No Topic header: Apple reads
+ * it as base64 and turned "odmor" away, and a newer notification replaces the older one by its tag anyway.
+ */
+export async function posalji(p: Pretplata, poruka: object, ttl: number): Promise<string | null> {
   const vapidDetails = kljucevi();
-  if (!vapidDetails) return false;
+  if (!vapidDetails) return 'no key';
   try {
-    await sendNotification(p, JSON.stringify(poruka), { vapidDetails, TTL: ttl, urgency: 'high', topic: tema, timeout: 10_000 });
-    return true;
+    await sendNotification(p, JSON.stringify(poruka), { vapidDetails, TTL: ttl, urgency: 'high', timeout: 10_000 });
+    return null;
   } catch (e) {
     // 404 and 410 are phones that turned notifications off or removed the app: nothing to fix here.
-    console.warn('push', (e as { statusCode?: number }).statusCode ?? 'network');
-    return false;
+    const { statusCode, body } = e as { statusCode?: number; body?: string };
+    const razlog = [statusCode ?? 'network', /"reason"\s*:\s*"(\w{1,40})"/.exec(body ?? '')?.[1]].filter(Boolean).join(' ');
+    console.warn('push', razlog);
+    return razlog;
   }
 }
