@@ -144,9 +144,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('home today: the same day with dumbbells, then back to the gym', async () => {
     await page.getByRole('button', { name: 'Home with dumbbells' }).click();
-    await expect.soft(page.locator('main')).toContainText('Bench Press (Dumbbell)');
+    await expect.soft(page.locator('main')).toContainText('One-Arm Row');
     await page.getByRole('button', { name: 'Gym', exact: true }).click();
-    await expect(page.locator('main')).toContainText('Bench Press (Barbell)');
+    await expect(page.locator('main')).toContainText('Bench Press, Pull-Up');
     await expect.soft(page.getByText('Home core')).toBeVisible();
   });
 
@@ -415,13 +415,23 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.mouse.wheel(0, 3000);
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    // Every part has its own screen, and back returns to the list.
+    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', 'End of a rest'], ['Privacy and health', 'No tracking']]) {
+      await page.getByRole('link', { name: ime }).click();
+      await expect(page.getByRole('heading', { name: ime, level: 1 })).toBeVisible();
+      await expect(page.getByText(naslov, { exact: false }).first()).toBeVisible();
+      await page.getByRole('button', { name: 'Back', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+    }
+    await page.getByRole('link', { name: 'About you' }).click();
     await page.getByLabel('Height (cm)').fill('181');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect.soft(page.getByText('Saved.')).toBeVisible();
   });
 
   await test.step('an exercise swap in the plan stays and can be undone', async () => {
-    await page.getByText('View and edit plan').click();
+    await page.goto('/profil');
+    await page.getByRole('link', { name: 'Your plan' }).click();
     await page.locator('li .popis-red', { hasText: 'Bench Press (Barbell)' }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
     await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Bench Press (Dumbbell)', { exact: true }) }).click();
@@ -429,22 +439,24 @@ test('from the first launch to the second workout', async ({ page, context }, in
     // Saving leaves the editor for Today.
     await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({ bench: 'bucice_ravna' });
-    await page.goto('/postavke');
+    await page.goto('/postavke/plan');
     await page.getByRole('button', { name: 'Strength' }).click();
     await expect.poll(async () => (await tablica(page, 'plan'))[0].dani.some((d: Red) => d.vjezbe.some((v: Red) => v.vjezbaId === 'bucice_ravna'))).toBe(true);
+    await page.goto('/postavke/vjezbe');
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].zamjene).toEqual({});
   });
 
   await test.step('hidden bodyweight does not show in the trophy either', async () => {
-    await page.locator('label:has-text("Hide bodyweight") input').click();
+    await page.goto('/postavke/izgled');
+    await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].sakrijKilazu).toBe(true);
     await page.goto('/napredak');
     await expect.soft(page.locator('table.trofej')).toContainText('×');
   });
 
   await test.step('import with a double click and export for Excel', async () => {
-    await page.goto('/postavke');
+    await page.goto('/postavke/uvoz');
     await page.locator('input[type=file][data-datoteka="csv"]').setInputFiles('e2e/hevy.csv');
     await page.getByRole('button', { name: 'Import', exact: true }).dblclick();
     await expect(page.getByText(/^Imported/)).toBeVisible();
@@ -528,7 +540,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('a backup brings everything back on a "new phone"', async () => {
-    await page.goto('/postavke');
+    await page.goto('/postavke/kopija');
     const preuzeto = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Create backup' }).click();
     const datoteka = info.outputPath('kopija.json');
@@ -536,6 +548,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByText(/^Last backup/)).toBeVisible();
     const treninga = (await tablica(page, 'treninzi')).length;
 
+    await page.goto('/postavke/brisanje');
     await page.getByRole('button', { name: 'Delete all data' }).click();
     await page.getByRole('button', { name: 'Really delete everything' }).click();
     await page.getByRole('button', { name: 'Have a backup file? Restore it' }).waitFor();
@@ -545,7 +558,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('dark theme', async () => {
-    await page.goto('/postavke');
+    await page.goto('/postavke/izgled');
     await page.getByRole('button', { name: 'Dark' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'tamna');
   });
@@ -673,7 +686,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
   expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
   // A new bar in Settings is for new sets: the Smith set already done keeps its weight and bar.
-  await page.goto('/postavke');
+  await page.goto('/postavke/upis');
   await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '15 kg' }).click();
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(15);
   expect(await smithSerija()).toMatchObject({ kg: 40, sipka: 10 });
@@ -867,7 +880,8 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
 
   // Phases of a plan already some weeks in, set by hand: drop the first deload and say this is week 12.
   await page.goto('/plan');
-  const faze = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Weeks and phases' }) });
+  const faze = page.locator('details.kartica', { has: page.getByRole('heading', { name: 'Weeks and phases' }) });
+  await faze.getByRole('heading').click();
   await faze.getByRole('group', { name: 'Phase layout' }).getByRole('button', { name: 'Foundation, build, strength, cut' }).click();
   await faze.getByRole('button', { name: 'Remove Deload' }).first().click();
   await upisi(faze.getByLabel('This week is week'), '12');
@@ -893,7 +907,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(citat).toHaveCount(0);
 
   // The Smith machine bar is set in Settings: a usual weight, or typed in.
-  await page.goto('/postavke');
+  await page.goto('/postavke/upis');
   await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '8 kg' }).click();
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(8);
   await page.getByLabel('Other weight (kg)').fill('6');
@@ -1057,9 +1071,10 @@ Sandbag carry 3x40m`);
 
   await test.step('later, from Settings: a Hevy export becomes the plan and brings its history', async () => {
     await page.goto('/postavke');
-    await page.getByRole('link', { name: /Import your own workout/ }).click();
+    await page.getByRole('link', { name: 'Plan', exact: false }).first().click();
+    await page.getByRole('link', { name: 'Import your own' }).click();
     await page.waitForURL('**/uvoz');
-    // The screen loads on demand; Settings stays up (with its own file input) until it is there.
+    // The screen loads on demand.
     await expect(page.getByRole('heading', { name: 'Import your workout' })).toBeVisible();
     const red = (title: string, start: string, ex: string, i: number, type: string, kg: string, reps: string) =>
       `"${title}","${start}","${start}","","${ex}","","","${i}","${type}","${kg}","${reps}","","",""`;
@@ -1077,7 +1092,7 @@ Sandbag carry 3x40m`);
     await expect(page.getByText(/2 workouts, 3 sets from Hevy/)).toBeVisible();
     await page.getByRole('button', { name: 'Use this plan' }).click();
     await page.waitForURL(/\/plan$/);
-    await expect(page.getByRole('heading', { name: 'Edit plan' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
     const [plan] = await tablica(page, 'plan');
     expect(plan.splitNaziv).toBe('Hevy routine');
     expect(plan.dani.map((d: Red) => d.naziv)).toEqual(['Upper', 'Lower']);

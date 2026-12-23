@@ -23,7 +23,7 @@ type KljucDana = number | 'trup';
 
 /**
  * The proposed plan, day by day, to accept as it is or change: swap, add or remove an exercise, set its sets and reps,
- * and drag it up or down. Opened right after the first questions (?prvi=1) and later from Settings.
+ * and drag it up or down. Opened right after the first questions (?prvi=1) and later from Today, Profile and Settings.
  */
 export function UrediPlan() {
   const { p } = useStanje();
@@ -46,7 +46,6 @@ export function UrediPlan() {
   const tjedanValja = tjedanTekst === null || (Number(tjedanTekst) >= 1 && Number(tjedanTekst) <= 200);
   const [zamjene, setZamjene] = useState<Record<string, string>>(prof.zamjene ?? {});
   const [promijenjen, setPromijenjen] = useState(false);
-  const [spremljeno, setSpremljeno] = useState(false);
   /** The days were changed by hand here (the screen also proposes days on its own, and those aren't anyone's edits). */
   const [daniDirani, setDaniDirani] = useState(false);
   const mijenjajDane = (d: number[]) => { setDaniTreninga(d); setDaniDirani(true); };
@@ -86,7 +85,6 @@ export function UrediPlan() {
       return k === 'trup' ? { ...pl, trup: novi } : { ...pl, dani: pl.dani.map((d, i) => (i === k ? novi : d)) };
     });
     setPromijenjen(true);
-    setSpremljeno(false);
   }
 
   /** Reps a new exercise starts with: its own range for isolation work, otherwise by goal and place in the day. */
@@ -123,7 +121,6 @@ export function UrediPlan() {
     setPlan(napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id));
     if (daniTreninga.length && daniTreninga.length !== split.dani.length) setDaniTreninga(predlozeniDani(split.dani.length));
     setPromijenjen(true);
-    setSpremljeno(false);
   }
 
   // Saving (or nothing to save) leaves the editor for Today, where the plan shows.
@@ -172,44 +169,42 @@ export function UrediPlan() {
     pomakni(k, i, e.key === 'ArrowUp' ? i - 1 : i + 1);
   };
 
+  // Only looking at the plan needs no button.
+  const imaZaSpremiti = prvi || novi || promijenjen || daniPromijenjeni || !tjedanValja;
+
   const dani: [KljucDana, PlanDan][] = [...plan.dani.map((d, i): [KljucDana, PlanDan] => [i, d]), ...(plan.trup ? [['trup', plan.trup] as [KljucDana, PlanDan]] : [])];
   const otvorenaVjezba = otvoren ? danIz(otvoren.dan)?.vjezbe[otvoren.i] : undefined;
+
+  const tjedan = (
+    <section className="kartica" style={{ gap: 10 }}>
+      <div className="red razmak">
+        <h2 style={{ fontSize: 18 }}>Your week</h2>
+        <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
+      </div>
+      <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} onChange={mijenjajDane} />
+      {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
+    </section>
+  );
+  const faze = (
+    <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); }}
+      tjedanTekst={tjedanTekst} onTjedanTekst={setTjedanTekst} obavezan={novi}
+      onTjedan={(pocetak) => { setPlan({ ...plan, pocetak }); setPromijenjen(true); }} />
+  );
 
   return (
     <main className="ekran bez-nav">
       <div className="red">
         {!prvi && <Natrag onKlik={nespremljeno ? odlazi : undefined} />}
-        <h1 style={{ fontSize: 26 }}>{prvi ? 'Your plan' : 'Edit plan'}</h1>
+        <h1 style={{ fontSize: 26 }}>Your plan</h1>
       </div>
       <p className="sporedno">
-        {prvi ? (plan.splitId === UVEZENO ? 'Here\'s your own plan, brought in. Accept it as it is or adjust it. ' : 'Here\'s what I suggest for you. Accept it as it is or adjust it. ') : ''}
-        Tap an exercise to change it or set its sets, superset or drop set. Hold the handle and drag it up or down to move it.
+        {!prvi && <><strong style={{ color: 'var(--text)' }}>{plan.splitNaziv}.</strong> </>}{prvi ? (plan.splitId === UVEZENO ? 'Here\'s your own plan, brought in. Accept it as it is or adjust it. ' : 'Here\'s what I suggest for you. Accept it as it is or adjust it. ') : ''}
+        Tap an exercise to change it, drag the handle to move it.
       </p>
 
-      <label className="polje"><span>Weekly schedule</span>
-        <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
-          {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
-          {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
-        </select>
-      </label>
-      <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
-        <Link to="/programi" className="gumb mekan" style={{ flex: '1 1 160px' }}>Program library</Link>
-        <Link to={prvi ? '/uvoz?prvi=1' : '/uvoz'} className="gumb mekan" style={{ flex: '1 1 160px' }}>Import your own</Link>
-      </div>
-
-      <section className="kartica" style={{ gap: 10 }}>
-        <div className="red razmak">
-          <h2 style={{ fontSize: 18 }}>Your week</h2>
-          <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
-        </div>
-        <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} onChange={mijenjajDane} />
-        {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
-      </section>
-
-      <Faze faze={plan.faze ?? []} plan={plan} onPromijeni={(faze) => { setPlan({ ...plan, faze }); setPromijenjen(true); setSpremljeno(false); }}
-        tjedanTekst={tjedanTekst} onTjedanTekst={setTjedanTekst} obavezan={novi}
-        onTjedan={(pocetak) => { setPlan({ ...plan, pocetak }); setPromijenjen(true); setSpremljeno(false); }} />
-
+      {/* What you do comes first; what it's made of, and the calendar around it, after. A program just started asks for its week before anything else. */}
+      {novi && faze}
+      {prvi && tjedan}
       {dani.map(([k, d]) => (
         <section key={String(k)} className="kartica" style={{ gap: 6 }}>
           <div className="red razmak">
@@ -223,7 +218,7 @@ export function UrediPlan() {
               const vucem = vuce?.dan === k && vuce.i === i;
               return (
                 <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--primary-soft)' : undefined, borderRadius: 10 }}>
-                  <button type="button" className="ikona-gumb" aria-label={`Move ${ime(x.vjezbaId)}, with the up and down arrow keys`}
+                  <button type="button" className="ikona-gumb tihi" aria-label={`Move ${ime(x.vjezbaId)}, with the up and down arrow keys`}
                     style={{ touchAction: 'none', cursor: 'grab', color: 'var(--text2)', flex: 'none' }}
                     onPointerDown={ruckaDolje(k, i)} onKeyDown={ruckaTipka(k, i)}>
                     <Ikona ime="rucka" velicina={20} debljina={3} />
@@ -245,10 +240,32 @@ export function UrediPlan() {
         </section>
       ))}
 
-      <div className="dno">
+      {!prvi && tjedan}
+      {!novi && faze}
+      <section className="kartica">
+        <h2 style={{ fontSize: 18 }}>{prvi ? 'Want something else?' : 'Change the whole plan'}</h2>
+        <label className="polje"><span>Weekly schedule</span>
+          <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
+            {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
+            {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
+          </select>
+        </label>
+        <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
+          <Link to="/programi" className="gumb mekan" style={{ flex: '1 1 160px' }}>Program library</Link>
+          <Link to={prvi ? '/uvoz?prvi=1' : '/uvoz'} className="gumb mekan" style={{ flex: '1 1 160px' }}>Import your own</Link>
+        </div>
+        {!prvi && (
+          <Link to="/postavke/plan" className="popis-red">
+            <span className="stup" style={{ gap: 0 }}><strong>Goal, places and joints</strong><span className="sporedno mali">What the plan is built from</span></span>
+            <Ikona ime="strelica" velicina={18} />
+          </Link>
+        )}
+      </section>
+
+      {imaZaSpremiti && <div className="dno">
         {!tjedanValja && (
           <button type="button" role="alert" className="tekst-gumb mali" style={{ color: 'var(--danger)', alignSelf: 'center' }}
-            onClick={() => { const polje = document.getElementById('tjedan-plana'); polje?.scrollIntoView({ block: 'center' }); polje?.focus(); }}>
+            onClick={() => { const polje = document.getElementById('tjedan-plana'); polje?.closest('details')?.setAttribute('open', ''); polje?.scrollIntoView({ block: 'center' }); polje?.focus(); }}>
             Fill in which week of the plan this is (1 if you start now)
           </button>
         )}
@@ -256,8 +273,7 @@ export function UrediPlan() {
           {/* Either way the plan starts on Today next, so the button says so. */}
           {promijenjen || daniPromijenjeni || novi ? 'Save and start' : 'Accept plan'}
         </button>
-        {spremljeno && <span role="status" className="sporedno" style={{ textAlign: 'center' }}>Plan saved.</span>}
-      </div>
+      </div>}
 
       {otvoren && otvorenaVjezba && (
         <PostavkeVjezbe
@@ -409,17 +425,19 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
   tjedanTekst: string | null; onTjedanTekst: (s: string | null) => void; obavezan: boolean;
 }) {
   const { p, pr } = useStanje();
+  const [otvoreno, setOtvoreno] = useState(obavezan || faze.length > 0);
   const gdje = mjestoUPlanu(plan, new Date(), pr.odmor.tjedniOdmora);
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   const promijeni = (i: number, f: Partial<Faza>) => onPromijeni(faze.map((x, j) => (j === i ? { ...x, ...f } : x)));
   const imaDeload = faze.some((f) => f.tjedana > 0 && (f.serije ?? 1) < 1);
   let prije = 0;
   return (
-    <section className="kartica" style={{ gap: 10 }}>
-      <div className="red razmak">
+    <details className="kartica faze" open={otvoreno} onToggle={(e) => setOtvoreno(e.currentTarget.open)}>
+      <summary className="red razmak">
         <h2 style={{ fontSize: 18 }}>Weeks and phases</h2>
-        <span className="sporedno mali">Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}` : ''}</span>
-      </div>
+        <span className="sporedno red" style={{ gap: 4 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}` : ''}<Ikona ime="dolje2" velicina={18} /></span>
+      </summary>
+      <div className="stup" style={{ gap: 10, paddingTop: 10 }}>
       <div className="cipovi" role="group" aria-label="Phase layout">
         {PREDLOSCI_FAZA.map((pr) => (
           <button key={pr.id} type="button" className="cip" title={pr.opis} aria-pressed={JSON.stringify(pr.faze) === JSON.stringify(faze)} onClick={() => onPromijeni(pr.faze.map((f) => ({ ...f })))}>{pr.naziv}</button>
@@ -470,6 +488,7 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
       {imaDeload && p.profil.tjedanOdmora !== false && (
         <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke/upis">Turn it off in Settings</Link> if you go by the phases.</span>
       )}
-    </section>
+      </div>
+    </details>
   );
 }

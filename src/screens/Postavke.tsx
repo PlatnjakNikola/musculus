@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
-import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Ikona, type ImeIkone } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { ObavijestiPostavke } from '../components/ObavijestiPostavke';
@@ -49,12 +49,14 @@ const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
 /** One part of the settings on its own screen. */
 export function PostavkeDio() {
   const { dio = '' } = useParams();
+  const navigate = useNavigate();
   const d = DIJELOVI[dio];
   if (!d) return <Navigate to="/postavke" replace />;
   const [naslov, Sadrzaj] = d;
   return (
     <main className="ekran">
-      <div className="red"><Natrag /><h1 style={{ fontSize: 24 }}>{naslov}</h1></div>
+      {/* Opened from a link elsewhere there may be nothing behind it: then back is the list. */}
+      <div className="red"><Natrag onKlik={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate('/postavke', { replace: true }))} /><h1 style={{ fontSize: 24 }}>{naslov}</h1></div>
       <Sadrzaj />
     </main>
   );
@@ -98,7 +100,7 @@ export function Postavke() {
         <span className="postavka-ikona"><Ikona ime={racun.email ? 'stit' : 'profil'} velicina={20} /></span>
         <span className="stup" style={{ gap: 2, flex: 1, minWidth: 0 }}>
           <strong>{racun.email ? 'Account' : 'Sign in to back up'}</strong>
-          <span className="sporedno racun-email">{racun.email ?? 'Your workouts are only on this phone'}</span>
+          <span className="sporedno racun-email">{racun.email ?? 'Only on this phone for now'}</span>
         </span>
         <Ikona ime="strelica" velicina={18} />
       </Link>
@@ -106,7 +108,7 @@ export function Postavke() {
       <section className="stup">
         <h2 className="oznaka">Training</h2>
         <ul className="popis kartica postavke-popis">
-          <Redak put="/plan" ikona="danas" naziv="Plan" sada={p.plan?.splitNaziv} />
+          <Redak put="/plan" ikona="kalendar" naziv="Plan" sada={p.plan?.splitNaziv} />
           <Redak put="/postavke/plan" ikona="zastava" naziv="Goal, places and joints" sada={ciljevi} />
           <Redak put="/postavke/upis" ikona="sipka" naziv="Units, bars and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
           <Redak put="/postavke/zagrijavanje" ikona="termometar" naziv="Warm-up" sada={prof.zagSerije === false ? 'No sets' : '3 sets'} />

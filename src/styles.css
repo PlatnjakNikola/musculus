@@ -1,7 +1,8 @@
 :root {
   /* Paper, ink and ember: the same look as the first screen and the quote of the day. Main buttons are ink, ember is the accent, rewards are gold. */
   --bg: #F2EDE3; --surface: #FFFCF7; --border: #E4DBCC; --chip: #EBE4D8; --track: #E4DCCE; --nav: #FFFCF7;
-  --text: #1C1712; --text2: #6E6458; --muted: #ABA092;
+  --text: #1C1712; --text2: #5F564B; --muted: #978B7C;
+  --sjena: 0 1px 2px rgba(60, 44, 24, .05), 0 10px 24px -18px rgba(60, 44, 24, .35);
   --primary: #C2410C; --primary-soft: #FBE6DA; --on-primary: #FFFFFF;
   --cta: #1C1712; --on-cta: #F2EDE3;
   --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
@@ -13,7 +14,8 @@
   --ease-out: cubic-bezier(.22, 1, .36, 1);
   color-scheme: light;
 }
-:root[data-theme='tamna'] {
+/* Dark, and also the ink card (.ploca) that carries the one thing that matters on a screen, in either theme. */
+:root[data-theme='tamna'], .ploca {
   --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
   --text: #F2EEE6; --text2: #A89E91; --muted: #6E655A;
   --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --on-primary: #0B0A09;
@@ -22,6 +24,7 @@
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --diamond: #6F9BFF; --emerald: #3DCB8B; --master: #C08BFF; --legend: #FF7F2A; --mythic: #FF4D5E;
   --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B0A09;
+  --sjena: none;
   color-scheme: dark;
 }
 
@@ -75,13 +78,19 @@ p { margin: 0; text-wrap: pretty; }
 .ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
 
-.kartica { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
+.kartica { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sjena); }
+.ploca { color: var(--text); }
+.kartica.ploca { background: radial-gradient(120% 130% at 100% 0%, rgba(255, 106, 51, .2), transparent 58%), linear-gradient(180deg, #1F1A15, #15120E); border-color: #3A3128; }
+:root:not([data-theme='tamna']) .ploca { box-shadow: 0 18px 34px -22px rgba(40, 26, 12, .75); }
+/* The way forward on an ink card is ember: the one loud button of the screen. */
+.ploca .gumb.glavni { background: var(--primary); color: var(--on-primary); }
+.ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
 .kartica.uska { padding: 12px 16px; border-radius: 16px; }
 .oznaka { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
 .oznaka.plava { color: var(--primary); }
 .oznaka.nagrada { color: var(--reward); }
-.sporedno { color: var(--text2); font-size: 13px; }
-.mali { font-size: 12px; }
+.sporedno { color: var(--text2); font-size: 14px; }
+.mali { font-size: 13px; }
 .broj { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; }
 .red { display: flex; align-items: center; gap: 8px; }
 .red.razmak { justify-content: space-between; }
@@ -133,6 +142,7 @@ p { margin: 0; text-wrap: pretty; }
 .polje { display: flex; flex-direction: column; gap: 6px; }
 .polje > span { font-size: 13px; color: var(--text2); }
 .polje input, .polje select, .polje textarea { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; }
+.polje select { appearance: none; -webkit-appearance: none; padding-right: 38px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(-45deg, transparent 50%, var(--text2) 50%); background-size: 7px 7px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; }
 .polje textarea.uvoz-tekst { min-height: 220px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
 .polje textarea.uvoz-tekst::placeholder { color: var(--text2); opacity: .7; }
 .polje input:focus, .polje select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
@@ -274,15 +284,16 @@ p { margin: 0; text-wrap: pretty; }
 .napor-kutija.fali { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 
 .popis { list-style: none; margin: 0; padding: 0; }
+.popis.kartica { gap: 0; }
 .popis > li + li { border-top: 1px solid var(--border); }
 .tablica-lige { list-style: none; margin: 4px -10px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; width: 100%; background: none; border: 0; padding: 0; text-align: left; }
+.popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; width: 100%; background: none; border: 0; padding: 7px 0; text-align: left; }
 /* Long names wrap; the arrow never shrinks and a value never breaks in two. */
 .popis-red svg { flex: none; }
 .vrijednost { white-space: nowrap; }
 
 .tabbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
-.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
 .tabbar a.active { color: var(--primary); }
 
 .dno { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 520px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
@@ -359,7 +370,7 @@ p { margin: 0; text-wrap: pretty; }
 .kvacica { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); align-items: center; justify-content: center; }
 .zag-oznaka { font-size: 11px; font-weight: 700; color: var(--reward); background: var(--reward-soft); border-radius: 6px; padding: 1px 6px; }
 
-.znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 11px; line-height: 1.3; }
+.znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 12.5px; line-height: 1.3; }
 .znacka-ikona { width: 52px; height: 52px; border-radius: 16px; background: var(--reward-soft); color: var(--reward); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; }
 .znacka.zakljucana { color: var(--text2); }
 .znacka.zakljucana .znacka-ikona, .znacka-ikona.zakljucana { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
@@ -614,7 +625,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 
 /* League ------------------------------------------------------------------------------------------------------ */
 .liga-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
-  background: radial-gradient(130% 95% at 50% 0%, color-mix(in srgb, var(--liga) 30%, var(--surface)) 0%, var(--surface) 72%); border: 1px solid color-mix(in srgb, var(--liga) 38%, var(--border)); }
+  background: radial-gradient(130% 95% at 50% 0%, color-mix(in srgb, var(--liga) 30%, #14110D) 0%, #14110D 72%); border: 1px solid color-mix(in srgb, var(--liga) 38%, var(--border)); }
 .liga-hero::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 70px; width: 560px; height: 560px; margin: -280px 0 0 -280px;
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--liga) 16%, transparent) 0deg 7deg, transparent 7deg 22deg);
   -webkit-mask: radial-gradient(circle, #000 0 18%, transparent 55%); mask: radial-gradient(circle, #000 0 18%, transparent 55%); animation: zrakeOkret 60s linear infinite; }
@@ -665,17 +676,16 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .ja .red-lige-traka span { background: var(--primary); }
 .zona-gore .red-lige-traka span { background: var(--emerald); } .zona-dolje .red-lige-traka span { background: var(--danger); }
 @keyframes trakaRaste { from { transform: scaleX(0); } }
-.zona-oznaka { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 10px 4px; }
+.zona-oznaka { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 10px 4px; }
 .zona-oznaka.gore { color: var(--emerald); }
 .zona-oznaka.dolje { color: var(--danger); border-top: 1px dashed color-mix(in srgb, var(--danger) 45%, transparent); margin-top: 6px; padding-top: 12px; }
 .zona-oznaka.gore + .red-lige { margin-top: 0; }
 .motivacija { gap: 16px; border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
 .motivacija-ikona { width: 36px; height: 36px; border-radius: 11px; background: var(--chip); color: var(--text2); display: flex; align-items: center; justify-content: center; flex: none; }
 .motivacija-ikona.jak { background: var(--primary-soft); color: var(--primary); }
-.put-liga { display: flex; align-items: flex-end; justify-content: space-between; gap: 2px; position: relative; padding: 4px 0 0; }
-.put-liga::before { content: ''; position: absolute; left: 8%; right: 8%; top: 38%; height: 2px; background: repeating-linear-gradient(90deg, var(--border) 0 6px, transparent 6px 11px); z-index: 0; }
-.put-liga-korak { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: clamp(8.5px, 2.9vw, 11px); color: var(--muted); font-weight: 600; min-width: 0; }
-.put-liga-korak.tvoja { color: var(--text); }
+.put-liga { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; padding: 6px 0 0; }
+.put-liga-korak { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 13px; color: var(--text2); font-weight: 600; min-width: 0; }
+.put-liga-korak.tvoja { color: var(--text); font-weight: 700; }
 .prijatelji-liga { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
 .mala-liga { display: flex; flex-direction: column; gap: 8px; }
 .mala-liga-ime { color: inherit; text-decoration: none; min-width: 0; }
@@ -1088,3 +1098,52 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .otkrivanje-ranga { min-height: 100dvh; }
 .otkrivanje-ranga > .or-scena { margin-top: auto; }
 .otkrivanje-ranga > .stup { margin-bottom: auto; }
+
+/* History: a month to look at, a search over everything, and rows that start with the day. */
+.kalendar { padding: 14px 16px 16px; gap: 8px; }
+.kal-mreza { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
+.kal-ime { font-size: 12px; color: var(--text2); padding: 2px 0; }
+.kal-dan { position: relative; width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text2); font-size: 15px; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.kal-dan:disabled { opacity: .4; cursor: default; }
+.kal-dan.odraden { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.kal-dan.oporavak { background: color-mix(in srgb, var(--emerald) 20%, transparent); color: var(--emerald); font-weight: 700; }
+.kal-dan.danas:not(.odraden) { box-shadow: inset 0 0 0 2px var(--primary); color: var(--text); font-weight: 700; }
+.kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--primary) 45%, transparent); }
+.kal-dan[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
+/* A PR that day: a gold bead on the edge of the day. */
+.kal-dan i { position: absolute; top: -1px; right: -1px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold-fill); border: 2px solid var(--surface); }
+.trazilica { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
+.trazilica:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.trazilica input { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text); font-size: 16px; }
+.trazilica input::placeholder { color: var(--text2); opacity: .85; }
+.trazilica button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+.pov-popis { padding: 2px 16px; }
+.pov-red { gap: 14px; }
+.pov-dan { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; padding: 5px 0; border-radius: 12px; background: var(--chip); font-size: 12px; line-height: 1.2; color: var(--text2); }
+.pov-dan strong { font-family: 'Space Grotesk', sans-serif; font-size: 18px; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.pov-dan.oporavak strong { color: var(--emerald); }
+.pov-pr { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--reward-soft); color: var(--reward); font-size: 12px; font-weight: 700; }
+/* An icon button that sits in a list or a header without a box of its own. */
+.ikona-gumb.tihi { border-color: transparent; background: transparent; color: var(--text2); }
+.ikona-gumb:disabled { opacity: .3; }
+
+/* Settings: a list to scan, each row with what it is set to now. */
+.postavke-popis { padding: 2px 16px; }
+.postavka { gap: 12px; min-height: 54px; }
+.postavka-ikona { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--chip); color: var(--text); }
+.postavka-naziv { flex: none; max-width: 70%; margin-right: auto; font-weight: 500; }
+.postavka-sada { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.postavka > svg { color: var(--text2); }
+.racun-kartica { flex-direction: row; align-items: center; gap: 12px; }
+.racun-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prekidac-red { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+.prekidac { appearance: none; -webkit-appearance: none; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 999px; background: var(--muted); position: relative; cursor: pointer; transition: background-color .2s; }
+.prekidac::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s var(--ease-out); }
+.prekidac:checked { background: var(--primary); }
+.prekidac:checked::after { transform: translateX(20px); }
+.prekidac:disabled { opacity: .4; cursor: default; }
+.faze > summary { list-style: none; cursor: pointer; min-height: 32px; }
+.faze > summary::-webkit-details-marker { display: none; }
+.faze > summary svg { transition: transform .2s var(--ease-out); }
+.faze[open] > summary svg { transform: rotate(180deg); }
+.dva-reda { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; }

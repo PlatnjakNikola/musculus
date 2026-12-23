@@ -10,7 +10,7 @@ import { TijeloKarta } from '../components/TijeloKarta';
 import { sporedniMisici } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
-import { br, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
+import { br, najboljeTekst, opisSerije, serijeUkratko, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
@@ -61,14 +61,9 @@ export function VjezbaDetalj() {
   const glavniMisic = misicVjezbe(v) === 'kardio' ? null : misicVjezbe(v);
   const pomocni: Misic[] = sporedniMisici(v).filter((m) => m !== 'kardio');
 
-  return (
-    <main className="ekran">
-      <div className="red"><Natrag /></div>
-      <div className="stup" style={{ gap: 4 }}>
-        <h1>{v.naziv}</h1>
-        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
-      </div>
-
+  // How it's done comes first only until there are results of your own to look at.
+  const kako = (
+    <>
       {(glavniMisic || pomocni.length > 0) && (
         <section className="kartica" style={{ gap: 10 }}>
           <span className="oznaka">{v.istezanje ? 'What it stretches' : 'Muscles worked'}</span>
@@ -89,6 +84,18 @@ export function VjezbaDetalj() {
           <KakoSeRadi vjezbaId={v.id} />
         </section>
       )}
+    </>
+  );
+
+  return (
+    <main className="ekran">
+      <div className="red"><Natrag /></div>
+      <div className="stup" style={{ gap: 4 }}>
+        <h1>{v.naziv}</h1>
+        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
+      </div>
+
+      {treninzi.length === 0 && kako}
 
       {kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -142,11 +149,13 @@ export function VjezbaDetalj() {
           {[...treninzi].reverse().slice(0, 8).map((t) => (
             <Link key={t.tid} to={`/povijest/${t.tid}`} className="stup" style={{ gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
               <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
-              <span className="tablicni">{t.ss.map((s) => opisSerije(s, v)).join(' · ')}</span>
+              <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
             </Link>
           ))}
         </section>
       )}
+
+      {treninzi.length > 0 && kako}
 
       {!v.vlastita && (
         <button type="button" className="gumb" onClick={() => azurirajProfil({ iskljuceneVjezbe: iskljucena ? p.profil.iskljuceneVjezbe.filter((x) => x !== v.id) : [...p.profil.iskljuceneVjezbe, v.id] }, true)}>

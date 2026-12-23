@@ -176,7 +176,7 @@ function Snaga() {
           kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
           sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} />
       )}
-      <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      <section className="kartica ploca red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         {u ? (
           <button type="button" className="grb-gumb" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setIzlog(true)}>
             <RankIcon rang={u.rang} size={60} stupanj={u.stupanj} />
@@ -203,7 +203,7 @@ function Snaga() {
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
-                {najslabija && <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--reward)' }}>Weakest</span>}
+                {najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
               </span>
             );
             return (
@@ -399,7 +399,7 @@ function Kondicija() {
                 <span>{TEST_NAZIVI[t.tip]}</span>
                 <span className="red" style={{ gap: 4 }}>
                   <span className="sporedno">{prikaz(t)} · {formatDatum(new Date(t.datum))}</span>
-                  <button type="button" className="ikona-gumb" aria-label={`Delete test ${TEST_NAZIVI[t.tip]} from ${formatDatum(new Date(t.datum))}`} onClick={() => { if (confirm('Delete this test?')) obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
+                  <button type="button" className="ikona-gumb tihi" aria-label={`Delete test ${TEST_NAZIVI[t.tip]} from ${formatDatum(new Date(t.datum))}`} onClick={() => { if (confirm('Delete this test?')) obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
                 </span>
               </li>
             ))}
@@ -476,7 +476,7 @@ function Tijelo() {
         </section>
         <section className="kartica uska">
           <span className="sporedno mali">Waist / height</span>
-          <span className="broj" style={{ fontSize: 22, color: omjer !== null && omjer < 0.5 ? 'var(--primary)' : undefined }}>{omjer ? br(omjer, 2) : '–'}</span>
+          <span className="broj" style={{ fontSize: 22, color: omjer === null ? undefined : omjer < 0.5 ? 'var(--emerald)' : 'var(--reward)' }}>{omjer ? br(omjer, 2) : '–'}</span>
           <span className="sporedno mali">{omjer ? opisOmjera(omjer) : 'Goal: under 0.50'}</span>
         </section>
       </div>
@@ -494,7 +494,7 @@ function Tijelo() {
             {zadnja.map((m) => (
               <li key={m.id} className="red razmak" style={{ minHeight: 48 }}>
                 <span className="stup" style={{ gap: 0 }}><span>{opisMjerenja(m)}</span><span className="sporedno mali">{formatDatum(new Date(m.datum))}</span></span>
-                <button type="button" className="ikona-gumb" aria-label={`Delete measurement from ${formatDatum(new Date(m.datum))}`} onClick={() => { if (confirm('Delete this measurement?')) obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
+                <button type="button" className="ikona-gumb tihi" aria-label={`Delete measurement from ${formatDatum(new Date(m.datum))}`} onClick={() => { if (confirm('Delete this measurement?')) obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
               </li>
             ))}
           </ul>

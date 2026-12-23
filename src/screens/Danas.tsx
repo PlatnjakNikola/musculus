@@ -34,6 +34,9 @@ import { usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
+/** "Hack Squat (Machine)" as "Hack Squat": in a one-glance list the equipment only takes room. */
+const kratkoIme = (n: string) => n.replace(/\s*\([^)]*\)$/, '');
+
 export function Danas() {
   const lokacija = useLocation();
   // Right after the first plan is accepted: the setup ends on a small celebration, once.
@@ -190,7 +193,7 @@ export function Danas() {
       )}
 
       {p.aktivni ? (
-        <section className="kartica">
+        <section className="kartica ploca">
           <span className="oznaka plava">Workout in progress</span>
           <h2>{p.aktivni.danNaziv}</h2>
           <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Continue</Link>
@@ -213,14 +216,14 @@ export function Danas() {
           }}
           kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
-        <section className="kartica" style={{ gap: 14 }}>
+        <section className="kartica ploca" style={{ gap: 14 }}>
           <div className="stup" style={{ gap: 4 }}>
             <div className="red razmak">
               <span className="oznaka plava">Today's workout</span>
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Other day</button>
             </div>
             <h2 style={{ fontSize: 26 }}>{planDan.naziv}</h2>
-            <span className="sporedno" style={{ fontSize: 14 }}>about {procjena} min · {mn(glavne.length, 'exercise')}{trup.length ? ' · core at the end' : ''}</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>about {procjena} min · {mn(glavne.length + trup.length, 'exercise')}{trup.length ? ', core at the end' : ''}</span>
             {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span className="sporedno" style={{ fontSize: 14 }}>Week {TJEDANA_DO_ODMORA} of {TJEDANA_DO_ODMORA} · next week is your rest week</span>}
             {gdje && <span className="sporedno" style={{ fontSize: 14 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}${gdje.faza.napor ? ` · ${gdje.faza.napor}` : ''}` : ''}</span>}
           </div>
@@ -240,18 +243,18 @@ export function Danas() {
               <button type="button" className="cip" disabled={krece} onClick={() => { setBiraDan(false); setIpakDanas(false); void azurirajProfil({ danOporavka: kljucDana(new Date()) }); }}>Recovery day</button>
             </div>
           )}
-          <ol className="popis" style={{ fontSize: 14 }}>
+          <ol className="popis" style={{ fontSize: 15 }}>
             {[
               ['Warm-up', '5 min', true],
               ['Joint mobility', '4 min', true],
-              [`Main part · ${glavne.slice(0, 3).map((v) => ime(v.vjezbaId)).join(', ')}${glavne.length > 3 ? '…' : ''}`, `${glavne.length * 8} min`, false],
-              ...(trup.length ? [[`Core · ${trup.map((v) => ime(v.vjezbaId)).join(', ')}`, `${trup.length * 3} min`, false]] : []),
+              [glavne.map((v) => kratkoIme(ime(v.vjezbaId))).join(', '), `${glavne.length * 8} min`, false],
+              ...(trup.length ? [[`Core: ${trup.map((v) => kratkoIme(ime(v.vjezbaId))).join(', ')}`, `${trup.length * 3} min`, false]] : []),
               ['Stretching', '5 min', false]
             ].map(([n, t, prvi]) => (
-              <li key={String(n)} className="red razmak" style={{ minHeight: 34, borderTop: 0 }}>
-                <span className="red" style={{ gap: 10, minWidth: 0 }}>
+              <li key={String(n)} className="red razmak" style={{ padding: '6px 0', borderTop: 0, alignItems: 'baseline', gap: 12 }}>
+                <span className="red" style={{ gap: 10, minWidth: 0, alignItems: 'baseline' }}>
                   <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: prvi ? 'var(--primary)' : 'transparent', border: prvi ? 0 : '1.5px solid var(--muted)' }} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{n}</span>
+                  <span className="dva-reda">{n}</span>
                 </span>
                 <span className="sporedno" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{t}</span>
               </li>
@@ -261,6 +264,17 @@ export function Danas() {
           {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </section>
       ) : null}
+
+      {p.plan && (
+        <Link to="/plan" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <span className="postavka-ikona"><Ikona ime="kalendar" velicina={19} /></span>
+          <span className="stup" style={{ gap: 2, flex: 1, minWidth: 0 }}>
+            <strong>Your plan</strong>
+            <span className="sporedno">{p.plan.dani.map((d) => d.naziv).join(', ')}</span>
+          </span>
+          <Ikona ime="strelica" velicina={18} />
+        </Link>
+      )}
 
       {!p.aktivni && prof.daniTreninga === undefined && p.treninzi.some((t) => !t.vrsta) && <PitanjeDana />}
 
@@ -309,7 +323,7 @@ export function Danas() {
           <h3>This week</h3>
           <span className="sporedno">{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 11, color: 'var(--text2)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 12.5, color: 'var(--text2)' }}>
           {DANI_KRATKO.map((d, i) => {
             const gotov = pr.daniOvajTjedan.includes(i);
             const oporavak = !gotov && pr.oporavakOvajTjedan.includes(i);
@@ -517,8 +531,8 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
   const [bira, setBira] = useState(false);
   // What a tap opens: the activity's summary first, and only its own button starts it.
   const [pregled, setPregled] = useState<{ oporavak: Oporavak } | { vjezbaId: string } | null>(null);
-  const opcije: [Oporavak, string, string, 'zgib' | 'trcanje'][] = [
-    ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'zgib'],
+  const opcije: [Oporavak, string, string, 'mobilnost' | 'trcanje'][] = [
+    ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'mobilnost'],
     ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
   ];
   return (
@@ -583,7 +597,7 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
   const o = useMemo(() => ocijeniTrening(t, p.serije, p.vjezbe, pr.kilaza), [t, p.serije, p.vjezbe, pr.kilaza]);
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
   return (
-    <section className="kartica" style={{ gap: 14, borderColor: 'color-mix(in srgb, var(--emerald) 40%, var(--border))' }}>
+    <section className="kartica ploca" style={{ gap: 14 }}>
       <div className="red razmak">
         <span className="oznaka red" style={{ gap: 6, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Done for today</span>
         <span className="sporedno mali">{trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>

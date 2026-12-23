@@ -39,11 +39,11 @@ export function Programi() {
     <main className="ekran">
       <div className="red"><Natrag /><h1 style={{ fontSize: 24 }}>Program library</h1></div>
       <p className="sporedno">Proven programs. Starting one makes it your plan, with each exercise fitted to your equipment and joints.</p>
-      <div className="cipovi" role="group" aria-label="Level">
+      <div className="cipovi klizni" role="group" aria-label="Level">
         <button type="button" className="cip" aria-pressed={!razina} onClick={() => setRazina(null)}>All levels</button>
         {RAZINE.map((r) => <button key={r} type="button" className="cip" aria-pressed={razina === r} onClick={() => setRazina(r)}>{r}</button>)}
       </div>
-      <div className="cipovi" role="group" aria-label="Days per week">
+      <div className="cipovi klizni" role="group" aria-label="Days per week">
         <button type="button" className="cip" aria-pressed={!dani} onClick={() => setDani(null)}>Any days</button>
         {[3, 4, 5, 6].map((d) => <button key={d} type="button" className="cip" aria-pressed={dani === d} onClick={() => setDani(d)}>{d} days</button>)}
       </div>

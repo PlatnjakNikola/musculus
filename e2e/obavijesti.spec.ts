@@ -43,12 +43,12 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
     return t.proba ? r.fulfill({ json: { razlog } }) : r.fulfill({ status: 202 });
   });
   await prvaPitanja(page);
-  await page.goto('/postavke');
+  await page.goto('/postavke/obavijesti');
   const kartica = page.locator('#obavijesti');
   // Without an account there is nowhere to keep reminders, and it says so.
-  await expect(kartica.getByRole('checkbox', { name: /Workout reminder/ })).toBeDisabled();
-  await kartica.getByRole('checkbox', { name: /End of a rest/ }).click();
-  await expect(kartica.getByRole('checkbox', { name: /End of a rest/ })).toBeChecked();
+  await expect(kartica.getByRole('switch', { name: /Workout reminder/ })).toBeDisabled();
+  await kartica.getByRole('switch', { name: /End of a rest/ }).click();
+  await expect(kartica.getByRole('switch', { name: /End of a rest/ })).toBeChecked();
   await kartica.getByRole('button', { name: 'Send a test' }).click();
   await expect(kartica.getByText(/couldn't be delivered \(400 BadJwtToken\)/)).toBeVisible();
   razlog = null;

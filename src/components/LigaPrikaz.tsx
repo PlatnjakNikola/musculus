@@ -136,7 +136,7 @@ export function PutLiga({ liga }: { liga: number }) {
     <div className="put-liga" role="img" aria-label={`Leagues from lowest: ${LIGE.map(([n]) => n).join(', ')}. You're in ${LIGE[liga][0]}.`}>
       {LIGE.map(([n], i) => (
         <div key={n} className={`put-liga-korak${i === liga ? ' tvoja' : ''}`}>
-          <GrbLige liga={i} velicina={i === liga ? 44 : 30} zakljucan={i > liga} sjaj={i === liga} />
+          <GrbLige liga={i} velicina={i === liga ? 60 : 48} zakljucan={i > liga} sjaj={i === liga} />
           <span>{n}</span>
         </div>
       ))}

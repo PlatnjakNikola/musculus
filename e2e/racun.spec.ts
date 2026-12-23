@@ -193,7 +193,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await page.goto('/liga');
     await expect(page.getByRole('heading', { name: 'See where you stand among everyone' })).toBeVisible();
     await expect(page.getByText(/never your weights, bodyweight, age or measurements/i)).toBeVisible();
-    await page.goto('/postavke');
+    await page.goto('/postavke/racun');
     await expect(racun(page).getByText(/Optional\. Sign in to keep a copy/)).toBeVisible();
     expect(google).toBe(0);
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
@@ -218,7 +218,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     // The league got this phone's rank and DOTS, never weights or bodyweight.
     await expect.poll(() => (oblak.javno ?? []).length).toBeGreaterThan(0);
     expect(Object.keys(oblak.javno!.find((j) => j) ?? {}).sort()).toEqual(['dots', 'rang']);
-    await page.goto('/postavke');
+    await page.goto('/postavke/racun');
   });
 
   await test.step('another phone saved in between: nothing is overwritten, the app asks', async () => {
@@ -239,7 +239,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
   });
 
   await test.step('signing out keeps the workouts on this phone', async () => {
-    await page.goto('/postavke');
+    await page.goto('/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign out' }).click();
     await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
     expect(await tablica(page, 'profil')).toHaveLength(1);
@@ -270,7 +270,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     expect(oblak.spremanja).toEqual([1, 2, 8]);
 
     await test.step('deleting the account removes the cloud copy; the phone keeps its data', async () => {
-      await novi.goto('/postavke');
+      await novi.goto('/postavke/racun');
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
       await expect(racun(novi).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
@@ -402,7 +402,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText(/hidden from the standings/)).toHaveCount(0);
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-ime.png` });
-    // Settings has a way in too: it opens the same sheet on the League screen.
+    // Settings has a way in too (an old link with # still lands there): it opens the same sheet on the League screen.
     await page.goto('/postavke#racun');
     await page.getByRole('link', { name: 'Change your name in leagues' }).click();
     await expect(page.getByRole('dialog', { name: 'How others see you' }).getByLabel('Name')).toHaveValue('Niko');
@@ -529,13 +529,14 @@ test.describe('workout reminders', () => {
       await new Promise((r) => { t.oncomplete = r; });
       db.close();
     });
-    await page.goto('/postavke');
+    await page.goto('/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
+    await page.goto('/postavke/obavijesti');
     const kartica = page.locator('#obavijesti');
-    const prekidac = kartica.getByRole('checkbox', { name: /Workout reminder/ });
+    const prekidac = kartica.getByRole('switch', { name: /Workout reminder/ });
     // The database part isn't there yet: the switch stays off and says why.
     await prekidac.click();
     await expect(kartica.getByText('Workout reminders aren\'t set up on the server yet.')).toBeVisible();
@@ -551,10 +552,12 @@ test.describe('workout reminders', () => {
     for (const x of redovi.flatMap((y) => y.p_red)) expect(Object.keys(x).sort()).toEqual(['k', 'n', 't']);
 
     const prije = redovi.length;
+    await page.goto('/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign out' }).click();
     await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
     await expect.poll(() => redovi.length).toBeGreaterThan(prije);
     expect(redovi.at(-1)!.p_red).toEqual([]);
+    await page.goto('/postavke/obavijesti');
     await expect(prekidac).toBeDisabled();
     expect(oblak.nepoznato ?? []).toEqual([]);
   });

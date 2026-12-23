@@ -81,7 +81,11 @@ export function UrediTrening() {
   const [provjera, setProvjera] = useState<{ v: Vjezba; s: Sumnja }[] | null>(null);
   // A forgotten workout also needs its day, length and name.
   const danas = danasKljuc();
-  const [dan, setDan] = useState(() => danasKljuc(dodajDane(new Date(), -1)));
+  const [dan, setDan] = useState(() => {
+    // From the calendar in History, for the day tapped there.
+    const d = new URLSearchParams(location.search).get('dan') ?? '';
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= danasKljuc() ? d : danasKljuc(dodajDane(new Date(), -1));
+  });
   const [minuta, setMinuta] = useState(p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60);
   const [planDan, setPlanDan] = useState<number | null>(null);
   const [zagrijan, setZagrijan] = useState(false);

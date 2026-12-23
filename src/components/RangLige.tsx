@@ -61,7 +61,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light. Climb back.</span>
         </div>
       )}
-      <section className={`liga-hero rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
+      <section className={`liga-hero ploca rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
         {promaknut && <span className="or-zatamni" aria-hidden="true" />}
         {promaknut && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
           const kut = (i / 18) * Math.PI * 2;

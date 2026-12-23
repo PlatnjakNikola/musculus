@@ -84,3 +84,15 @@ export function najboljeTekst(vrijednost: number, v: Vjezba): string {
   if (v.tip === 'ponavljanja') return mn(Math.round(vrijednost), 'rep');
   return `1RM ${tezina(vrijednost, v, 1)}`;
 }
+
+/** A workout's sets of one exercise in one short line, a weight written once: "100 kg × 6, 6, 5 · 95 kg × 8". */
+export function serijeUkratko(serije: Serija[], v: Vjezba): string {
+  if (v.tip !== 'kg') return serije.map((s) => opisSerije(s, v)).join(' · ');
+  const skupine: { kg?: number; rep: number[] }[] = [];
+  for (const s of serije) {
+    const z = skupine.at(-1);
+    if (z && z.kg === s.kg) z.rep.push(s.ponavljanja ?? 0);
+    else skupine.push({ kg: s.kg, rep: [s.ponavljanja ?? 0] });
+  }
+  return skupine.map((x) => `${tezina(x.kg ?? 0, v)} × ${x.rep.join(', ')}`).join(' · ');
+}

@@ -4,7 +4,6 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
 import { Medalja } from '../components/Medalja';
-import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
@@ -18,8 +17,8 @@ function stazTekst(mjeseci: number): string {
   const g = Math.floor(m / 12);
   const ost = m % 12;
   if (m < 1) return 'Just getting started';
-  if (g === 0) return `${mn(m, 'month')} of training`;
-  return `${mn(g, 'year')}${ost ? ` ${mn(ost, 'month')}` : ''} of training`;
+  if (g === 0) return `Training for ${mn(m, 'month')}`;
+  return `Training for ${g} y${ost ? ` ${ost} mo` : ''}`;
 }
 
 export function Profil() {
@@ -48,7 +47,7 @@ export function Profil() {
           <h1 style={{ fontSize: 24 }}>{p.profil.ime || 'My profile'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
         </div>
-        {pr.ukupno && <span className="red" style={{ gap: 4, fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
+        {pr.ukupno && <span className="red" style={{ gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
       </header>
 
       <dl className="kartica" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', margin: 0, padding: '14px 8px', textAlign: 'center' }}>
@@ -57,6 +56,23 @@ export function Profil() {
           return <div key={b}><dd className="broj" style={{ margin: 0, fontSize: 22 }}>{broj}</dd><dt className="sporedno mali">{rijeci.join(' ')}</dt></div>;
         })}
       </dl>
+
+      <ul className="popis kartica postavke-popis">
+        <li>
+          <Link to="/plan" className="popis-red postavka">
+            <span className="postavka-ikona"><Ikona ime="kalendar" velicina={19} /></span>
+            <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}><strong>Your plan</strong><span className="sporedno">{p.plan?.splitNaziv ?? 'None yet'}</span></span>
+            <Ikona ime="strelica" velicina={18} />
+          </Link>
+        </li>
+        <li>
+          <Link to="/postavke" className="popis-red postavka">
+            <span className="postavka-ikona"><Ikona ime="postavke" velicina={19} /></span>
+            <strong style={{ flex: 1 }}>Settings</strong>
+            <Ikona ime="strelica" velicina={18} />
+          </Link>
+        </li>
+      </ul>
 
       <section className="stup">
         <h2 style={{ fontSize: 18 }}>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{zaradene.length} earned</span></h2>
@@ -75,13 +91,6 @@ export function Profil() {
         </ul>
         {zaradene.length + zakljucane.length > prikazane.length || sve ? <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} aria-expanded={sve} onClick={() => setSve(!sve)}>{sve ? 'Show fewer' : `See all ${zaradene.length + zakljucane.length}`}</button> : null}
       </section>
-
-      <ul className="popis kartica" style={{ padding: '4px 16px' }}>
-        <li><Link to="/postavke#plan" className="popis-red"><span>Plan and split</span><span className="sporedno red" style={{ gap: 4 }}>{p.plan?.splitNaziv ?? '–'}<Ikona ime="strelica" velicina={16} /></span></Link></li>
-        <li><Link to="/postavke#oprema" className="popis-red"><span>Equipment</span><span className="sporedno red" style={{ gap: 4 }}>{[p.profil.oprema, p.profil.drugoMjesto].filter(Boolean).map((m) => MJESTA.find(([x]) => x === m)?.[1]).join(' and ')}<Ikona ime="strelica" velicina={16} /></span></Link></li>
-        <li><Link to="/postavke#vjezbe" className="popis-red"><span>Excluded and custom exercises</span><span className="sporedno red" style={{ gap: 4 }}>{p.profil.iskljuceneVjezbe.length + p.vlastite.length}<Ikona ime="strelica" velicina={16} /></span></Link></li>
-        <li><Link to="/postavke" className="popis-red"><span className="red" style={{ gap: 8 }}><Ikona ime="postavke" velicina={20} />Settings, import and export</span><Ikona ime="strelica" velicina={16} /></Link></li>
-      </ul>
 
       {znacka && (() => {
         const o = osvojene.get(znacka.id);

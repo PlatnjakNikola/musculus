@@ -31,7 +31,7 @@ async function neMozeUStranu(page: Page, gdje: string) {
 test('on Android nothing slides sideways, and the page itself never scrolls', async ({ page }) => {
   await prvaPitanja(page);
   await expect(page.locator('html')).toHaveClass(/android-app/);
-  for (const put of ['/', '/napredak', '/povijest', '/liga', '/profil', '/postavke', '/plan', '/programi', '/uvoz', '/vjezba/bench']) {
+  for (const put of ['/', '/napredak', '/povijest', '/liga', '/profil', '/postavke', '/postavke/racun', '/postavke/plan', '/postavke/vjezbe', '/postavke/upis', '/postavke/zagrijavanje', '/postavke/obavijesti', '/postavke/izgled', '/postavke/kopija', '/postavke/uvoz', '/plan', '/programi', '/uvoz', '/vjezba/bench']) {
     await page.goto(put);
     await expect(page.locator('main h1, main h2').first()).toBeVisible();
     await neMozeUStranu(page, put);
@@ -144,7 +144,7 @@ test('back closes what is open, and goes one question back instead of closing th
 
   // An edited plan asks before it's left, and staying keeps the change.
   await page.goto('/postavke');
-  await page.getByRole('link', { name: /View and edit plan/ }).click();
+  await page.getByRole('link', { name: 'Plan', exact: false }).first().click();
   await page.locator('.popis-red').first().click();
   await page.getByRole('button', { name: 'Remove from plan' }).click();
   const redova = await page.locator('main .popis li').count();
