@@ -56,7 +56,12 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
 
   // Back to the first month there is, and no further; a day without a workout offers to add one for it.
   const natrag = kalendar.getByRole('button', { name: 'Previous month' });
-  for (let i = 0; i < 4 && await natrag.isEnabled(); i++) await natrag.click();
+  const [od, doo] = [danPrije(70), new Date()];
+  for (let m = doo.getFullYear() * 12 + doo.getMonth() - (danPrije(1).getMonth() !== doo.getMonth() ? 1 : 0); m > od.getFullYear() * 12 + od.getMonth(); m--) {
+    await natrag.click();
+    // The next tap only once this one has turned the page.
+    await expect(kalendar.getByRole('heading')).toHaveText(new Date(Math.floor((m - 1) / 12), (m - 1) % 12, 15).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }));
+  }
   await expect(natrag).toBeDisabled();
   await expect(page.getByText('Old Push')).toBeVisible();
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/povijest-kalendar.png` });
