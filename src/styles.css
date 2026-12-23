@@ -1082,8 +1082,8 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .svjetla { display: inline-flex; align-items: center; gap: calc(var(--v) * .55); vertical-align: middle; }
 .svjetla i { width: var(--v); height: var(--v); border-radius: 22%; transform: rotate(45deg) scale(.86); border: 1.5px solid color-mix(in srgb, var(--liga, var(--text2)) 70%, var(--text2)); box-sizing: border-box; }
 .svjetla i.gori { background: var(--liga, var(--text)); border-color: transparent; box-shadow: 0 0 calc(var(--v) * .9) color-mix(in srgb, var(--liga, transparent) 70%, transparent), inset 0 0 0 1px rgba(0, 0, 0, .18); }
-.mjesto-lige { white-space: nowrap; }
-.mjesto-lige .svjetla { margin-left: .15em; }
+/* The lights go under the name where both don't fit in one line (a long league on a small card). */
+.mjesto-lige { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .1em .45em; max-width: 100%; }
 /* The reveal stands in the middle of a tall screen; on a short one the margins are simply gone. */
 .otkrivanje-ranga { min-height: 100dvh; }
 .otkrivanje-ranga > .or-scena { margin-top: auto; }
