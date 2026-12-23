@@ -1078,9 +1078,9 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .uredi-brisi { width: 40px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); border-radius: 12px; }
 .greska-tekst { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text2); }
 .uredi-serije select { width: 0; box-sizing: border-box; }
-/* The three lights of a league's division. */
+/* The three lights of a league's division, cut like the gems on its medallion. */
 .svjetla { display: inline-flex; align-items: center; gap: calc(var(--v) * .55); vertical-align: middle; }
-.svjetla i { width: var(--v); height: var(--v); border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--liga, var(--text2)) 70%, var(--text2)); box-sizing: border-box; }
+.svjetla i { width: var(--v); height: var(--v); border-radius: 22%; transform: rotate(45deg) scale(.86); border: 1.5px solid color-mix(in srgb, var(--liga, var(--text2)) 70%, var(--text2)); box-sizing: border-box; }
 .svjetla i.gori { background: var(--liga, var(--text)); border-color: transparent; box-shadow: 0 0 calc(var(--v) * .9) color-mix(in srgb, var(--liga, transparent) 70%, transparent), inset 0 0 0 1px rgba(0, 0, 0, .18); }
 .mjesto-lige { white-space: nowrap; }
 .mjesto-lige .svjetla { margin-left: .15em; }

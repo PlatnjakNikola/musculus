@@ -37,8 +37,6 @@ export interface OpisGrba {
   mjerilo: number;
   /** The animal or symbol, on a 512 grid. */
   zivotinja: string;
-  /** Leagues: a round medallion instead of a shield, with blades all the way round, a beaded rim and three lights for the division. */
-  medaljon?: boolean;
   /** Leagues: a bright face with the animal in black ink. Ranks: a dark recess with the symbol in light metal. */
   svijetloLice?: boolean;
 }
@@ -63,22 +61,8 @@ function siljciFan([n, dugi, kratki, sirina]: [number, number, number, number]):
   return { svijetli, tamni };
 }
 
-/** Broad sun rays all round a medallion, their bases side by side on its rim. */
-function zrakeUkrug([n, dugi, kratki]: [number, number, number, number]): { svijetli: string; tamni: string } {
-  let svijetli = '';
-  let tamni = '';
-  for (let i = 0; i < n; i++) {
-    const kut = -90 + i * (360 / n);
-    const r = i % 2 ? kratki : dugi;
-    const pola = 180 / n * (i % 2 ? 0.86 : 1.08);
-    svijetli += `M${pol(60, kut - pola)} L${pol(r, kut)} L${pol(58, kut)} Z `;
-    tamni += `M${pol(58, kut)} L${pol(r, kut)} L${pol(60, kut + pola)} Z `;
-  }
-  return { svijetli, tamni };
-}
-
 /** Crystal shards fanning up behind the shield: long thin prisms, each with a lit and a shaded face. */
-function kristaliFan(n: number): { svijetli: string; tamni: string } {
+export function kristaliFan(n: number): { svijetli: string; tamni: string } {
   let svijetli = '';
   let tamni = '';
   for (let i = 0; i < n; i++) {
@@ -105,13 +89,13 @@ function lovorGrana(n: number): { d: string; listovi: { x: number; y: number; ku
 const LIST = 'M0,0 C6,-7 17,-8 24,0 C17,8 6,7 0,0 Z';
 
 /** One feather of a wing, pointing right from its root: a long blade with a hooked tip. */
-const pero = (l: number) => {
+export const pero = (l: number) => {
   const w = Math.max(4.5, l * 0.085);
   return `M0,${-w} C${l * 0.3},${-w * 2.1} ${l * 0.72},${-w * 2.2} ${l},${-w * 0.5} C${l * 0.86},${w * 0.6} ${l * 0.55},${w * 1.25} ${l * 0.25},${w * 1.1} C${l * 0.1},${w} 0,${w} 0,${w} Z`;
 };
 
 /** A spread wing of feathers, right side, root at 0,0: long flight feathers sweeping up, shorter ones out and down. */
-function perjeKrila(perja: number, krila: number, zadnji: boolean) {
+export function perjeKrila(perja: number, krila: number, zadnji: boolean) {
   const osnova = (58 + krila * 7) * (zadnji ? 1.1 : 1);
   return Array.from({ length: perja }, (_, i) => {
     const t = perja > 1 ? i / (perja - 1) : 0;
@@ -120,13 +104,13 @@ function perjeKrila(perja: number, krila: number, zadnji: boolean) {
 }
 
 /** A bat wing, right side, root at 0,0: the membrane between the finger bones, scalloped at the edge. */
-const MEMBRANA = 'M0,0 L22,-50 L62,-70 Q48,-50 66,-34 Q50,-26 54,-4 Q40,-6 32,16 Q16,6 0,14 Z';
-const KOSTI = 'M0,0 L22,-50 L62,-70 M22,-50 L66,-34 M22,-50 L54,-4 M22,-50 L32,16';
+export const MEMBRANA = 'M0,0 L22,-50 L62,-70 Q48,-50 66,-34 Q50,-26 54,-4 Q40,-6 32,16 Q16,6 0,14 Z';
+export const KOSTI = 'M0,0 L22,-50 L62,-70 M22,-50 L66,-34 M22,-50 L54,-4 M22,-50 L32,16';
 
 /** A flame tongue standing on 0,0, curling at the tip. */
-const plamenD = (l: number, w: number) => `M${-w},0 C${-w * 1.3},${-l * 0.4} ${-w * 0.2},${-l * 0.55} ${w * 0.1},${-l} C${w * 0.5},${-l * 0.7} ${w * 1.4},${-l * 0.45} ${w},0 Z`;
+export const plamenD = (l: number, w: number) => `M${-w},0 C${-w * 1.3},${-l * 0.4} ${-w * 0.2},${-l * 0.55} ${w * 0.1},${-l} C${w * 0.5},${-l * 0.7} ${w * 1.4},${-l * 0.45} ${w},0 Z`;
 /** Where the flames rise from behind the top of the shield: tallest in the middle, leaning out. */
-const PLAMENOVI = [-64, -52, -40, -28, -16, -5, 5, 16, 28, 40, 52, 64].map((x, i) => ({ x, visina: (1 - (Math.abs(x) / 64) * 0.25) * (i % 2 ? 0.78 : 1), kasni: ((i * 0.37) % 1).toFixed(2) }));
+export const PLAMENOVI = [-64, -52, -40, -28, -16, -5, 5, 16, 28, 40, 52, 64].map((x, i) => ({ x, visina: (1 - (Math.abs(x) / 64) * 0.25) * (i % 2 ? 0.78 : 1), kasni: ((i * 0.37) % 1).toFixed(2) }));
 
 /**
  * A crest, all vector. Behind it, by tier: rays of light, turning rings, flames, crystal shards, blades, laurels and
@@ -134,7 +118,7 @@ const PLAMENOVI = [-64, -52, -40, -28, -16, -5, 5, 16, 28, 40, 52, 64].map((x, i
  * horns and a cut gem. With `detalji` (40 px and up) it gets its glow, light sweep, lightning, the glowing core and the
  * division ribbon; the CSS animates them.
  */
-export function Grb({ opis, m, stupanj, svjetla, detalji }: { opis: OpisGrba; m: Metal; stupanj?: number; svjetla?: number; detalji: boolean }) {
+export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; stupanj?: number; detalji: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (ime: string) => `url(#${ime}${id})`;
   const { oblik, siljci, lovor = 0, perja = 0, krila = 0, dragulj, kristali = 0, aureola = 0, zrake = 0, sismis } = opis;
@@ -142,7 +126,7 @@ export function Grb({ opis, m, stupanj, svjetla, detalji }: { opis: OpisGrba; m:
   const svijetlo = !!opis.svijetloLice;
   const jezgra = !!opis.jezgra && detalji;
   const jakPlamen = opis.plamen === 'jak';
-  const fan = siljci ? (opis.medaljon ? zrakeUkrug : siljciFan)(siljci) : null;
+  const fan = siljci ? siljciFan(siljci) : null;
   const kristal = kristali ? kristaliFan(kristali) : null;
   return (
     <svg viewBox="-100 -100 200 200" width="100%" height="100%" className="rang-svg" aria-hidden="true">
@@ -355,7 +339,7 @@ export function Grb({ opis, m, stupanj, svjetla, detalji }: { opis: OpisGrba; m:
         <path d={oblik} fill={u('d')} stroke={m.tamna} strokeWidth="2" transform="translate(0 3) scale(.8)" />
         {jezgra && <circle className="ri-jezgra" cx="0" cy="2" r="44" fill={u('j')} clipPath={u('clip')} />}
         <path d={oblik} fill="none" stroke={svijetlo ? '#fff' : jezgra ? m.sjaj : m.svijetla} strokeOpacity={svijetlo ? 0.7 : jezgra ? 0.9 : 0.5} strokeWidth="1.3" transform="translate(0 3) scale(.76)" />
-        <g transform={opis.medaljon ? (svjetla !== undefined ? 'translate(-41 -50) scale(.16)' : 'translate(-46 -46) scale(.18)') : 'translate(-42 -46) scale(.164)'}>
+        <g transform="translate(-42 -46) scale(.164)">
           {svijetlo ? (
             <>
               <path d={opis.zivotinja} fill="#fff" fillOpacity=".5" transform="translate(0 14)" />
@@ -394,32 +378,6 @@ export function Grb({ opis, m, stupanj, svjetla, detalji }: { opis: OpisGrba; m:
         {detalji && (
           <g clipPath={u('clip')}>
             <rect className="ri-svjetlo" x="-20" y="-110" width="40" height="220" fill={u('o')} transform="translate(-200 0) skewX(-18)" />
-          </g>
-        )}
-        {opis.medaljon && detalji && (
-          <g>
-            {Array.from({ length: 40 }, (_, i) => {
-              const kut = 90 + (i * 360) / 40;
-              if (svjetla !== undefined && Math.abs(kut - 90) < 42 || svjetla !== undefined && kut > 408) return null;
-              const [x, y] = pol(57.5, kut).split(',');
-              return <circle key={i} cx={x} cy={y} r="1.9" fill={m.svijetla} stroke={m.dubina} strokeWidth=".7" />;
-            })}
-          </g>
-        )}
-        {opis.medaljon && svjetla !== undefined && detalji && (
-          <g>
-            <path d={`M${pol(66, 132)} A66,66 0 0 0 ${pol(66, 48)} L${pol(47, 48)} A47,47 0 0 1 ${pol(47, 132)} Z`} fill={m.dubina} stroke={u('k')} strokeWidth="2.6" strokeLinejoin="round" />
-            {[116, 90, 64].map((kut, i) => {
-              const [x, y] = pol(56.5, kut).split(',');
-              const gori = i <= svjetla;
-              return (
-                <g key={kut} transform={`translate(${x} ${y})`}>
-                  {gori && <circle r="12" fill={u('j')} className={i === svjetla ? 'ri-jezgra' : undefined} />}
-                  <circle r="6.4" fill={gori ? m.sjaj : '#000'} fillOpacity={gori ? 1 : 0.55} stroke={gori ? '#fff' : m.srednja} strokeOpacity={gori ? 0.9 : 0.7} strokeWidth="1.5" />
-                  {gori && <circle cx="-1.8" cy="-2" r="2" fill="#fff" fillOpacity=".9" />}
-                </g>
-              );
-            })}
           </g>
         )}
         {stupanj !== undefined && detalji && (
