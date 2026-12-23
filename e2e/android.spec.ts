@@ -233,7 +233,8 @@ test.describe('an Android app older than the one on the site', () => {
 
   test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
     await prvaPitanja(page);
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     const app = await context.newPage();
     await izAppa(app);

@@ -22,9 +22,9 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
           ? 'The new version is downloading. Android will ask you to confirm the rest.'
           : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
         <ol className="nova-verzija-koraci" data-korak={skida ? 2 : 1}>
-          <li>Tap <strong>Update now</strong> and let it download</li>
-          <li>Tap <strong>Open</strong> when it's done</li>
-          <li>Tap <strong>Update</strong> or <strong>Install</strong>. If Android asks about Chrome, allow it once</li>
+          <li><span>Tap <strong>Update now</strong> and let it download</span></li>
+          <li><span>Tap <strong>Open</strong> when it's done</span></li>
+          <li><span>Tap <strong>Update</strong> or <strong>Install</strong>. If Android asks about Chrome, allow it once</span></li>
         </ol>
       </div>
       <div className="stup" style={{ gap: 8 }}>
