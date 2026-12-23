@@ -93,6 +93,16 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
   await trazi.fill('quads');
   await expect(page.getByRole('link', { name: /Squat/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Bench/ })).toHaveCount(0);
+
+  // Two taps in the same instant, before the screen is drawn again: neither undoes the other.
+  await page.evaluate(() => {
+    const kartica = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((x) => x.textContent === 'Workouts')!;
+    const brisi = document.querySelector<HTMLElement>('[aria-label="Clear search"]')!;
+    kartica.click();
+    brisi.click();
+  });
+  await expect(page.getByRole('tab', { name: 'Workouts' })).toHaveAttribute('aria-selected', 'true');
+  await expect(trazi).toHaveValue('');
 });
 
 test('the plan is one tap from Today, and only asks to save when something changed', async ({ page }) => {

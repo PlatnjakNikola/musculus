@@ -83,11 +83,12 @@ export function Povijest() {
   const [par, setPar] = useSearchParams();
   const kartica = par.get('t') === 'vjezbe' ? 'vjezbe' : 'treninzi';
   const upit = par.get('q') ?? '';
-  const postavi = (x: Record<string, string | null>) => setPar((stari) => {
-    const n = new URLSearchParams(stari);
+  const postavi = (x: Record<string, string | null>) => {
+    // From the address itself: the router's own copy is as old as the last drawing, so a quick second tap would undo the first.
+    const n = new URLSearchParams(window.location.search);
     for (const [k, v] of Object.entries(x)) if (v) n.set(k, v); else n.delete(k);
-    return n;
-  }, { replace: true });
+    setPar(n, { replace: true });
+  };
   const [koliko, setKoliko] = useState(PO_STRANICI);
 
   const sve = useMemo(() => zapisi(p.treninzi, p.serije, p.xp, p.vjezbe), [p]);
