@@ -158,7 +158,7 @@ export function App() {
   const apkOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);
   const [apkOdgoden, setApkOdgoden] = useState<string | null>(null);
   if (apkOdluka.current?.dan !== dan && podaci) {
-    apkOdluka.current = { dan, pokazi: trebaNoviApk() && !p?.treninzi.some((t) => !t.zavrseno) && !/^\/(trening|kraj)/.test(location.pathname) };
+    apkOdluka.current = { dan, pokazi: trebaNoviApk() && !p?.aktivni && !/^\/(trening|kraj)/.test(location.pathname) };
   }
   const noviApk = !!apkOdluka.current?.pokazi && apkOdgoden !== dan;
 

@@ -239,7 +239,7 @@ test.describe('an Android app older than the one on the site', () => {
     const app = await context.newPage();
     await izAppa(app);
     await app.goto('/');
-    await expect(app.getByRole('button', { name: /Continue/ })).toBeVisible();
+    await expect(app.getByRole('link', { name: 'Continue' })).toBeVisible();
     await expect(ekran(app)).toHaveCount(0);
     await page.goto('/');
     await expect(page.getByRole('navigation')).toBeVisible();

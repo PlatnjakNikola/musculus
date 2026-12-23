@@ -17,9 +17,16 @@ const pisi = (x, y) => console.log(`${x}: ${typeof y === 'string' ? y : JSON.str
 
 /** Runs something in the page the app shows. */
 async function uStranici(izraz) {
-  execSync('adb forward tcp:9334 localabstract:chrome_devtools_remote');
-  const stranice = await (await fetch('http://127.0.0.1:9334/json')).json();
-  const s = stranice.filter((x) => x.type === 'page' && /^https?:/.test(x.url))[0];
+  let s, stranice = [];
+  // Chrome takes its time to start on an emulator.
+  for (let i = 0; i < 25 && !s; i++) {
+    if (i) await cekaj(2000);
+    try {
+      execSync('adb forward tcp:9334 localabstract:chrome_devtools_remote');
+      stranice = await (await fetch('http://127.0.0.1:9334/json')).json();
+      s = stranice.find((x) => x.type === 'page' && /^https?:/.test(x.url));
+    } catch { /* not up yet */ }
+  }
   if (!s) return { stranice: stranice.map((x) => x.url) };
   const ws = new WebSocket(s.webSocketDebuggerUrl);
   await new Promise((da, ne) => { ws.onopen = da; ws.onerror = () => ne(new Error('no socket')); });
@@ -52,6 +59,8 @@ const otvori = async (adresa) => {
 
 try {
   sh('settings put global hide_error_dialogs 1');
+  // A phone with nothing in Chrome yet: the walk before this one left a workout running, and that puts the update off.
+  sh('pm clear com.android.chrome');
   sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
   sh(`pm uninstall ${PAKET} || true`);
   execSync(`adb install ${STARI}`, { timeout: 120_000 });
@@ -61,8 +70,11 @@ try {
   sh(`echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url="http://localhost:4199"' > /data/local/tmp/chrome-command-line`);
   sh('am set-debug-app --persistent com.android.chrome');
   await otvori('http://localhost:4199/');
-  slika('stari-app');
   pisi('old app opened', await uStranici(STANJE));
+  await cekaj(3000);
+  // The emulator's own launcher hangs at times; its message is not the app's.
+  for (let i = 0; i < 3; i++) { const c = naEkranu().find((x) => /^(Close app|Wait)$/.test(x.tekst)); if (!c) break; await dodirni(c); }
+  slika('stari-app');
 
   const gumb = await uStranici(`(() => { const b = document.querySelector('.nova-verzija a.gumb')?.getBoundingClientRect(); return b && { x: b.x + b.width / 2, y: b.y + b.height / 2, h: innerHeight, dpr: devicePixelRatio }; })()`);
   if (!gumb) throw new Error('the old app did not ask for an update');
@@ -80,7 +92,7 @@ try {
     if (opis !== zadnje) { pisi(`screen ${i}`, opis); slika(`korak-${i}`); zadnje = opis; }
     const nadji = (r) => e.find((c) => r.test(c.tekst) && !c.paket.includes('systemui'));
     const prekidac = e.find((c) => c.klasa === 'Switch' && !c.odabrano);
-    const cilj = nadji(/^(Update|Install)$/i) ?? nadji(/^(Download anyway|Keep|Update anyway|Install anyway|Install without scanning|Got it)$/i) ?? nadji(/^Settings$/i)
+    const cilj = nadji(/^(Close app|Wait)$/) ?? nadji(/^(Update|Install)$/i) ?? nadji(/^(Download anyway|Keep|Update anyway|Install anyway|Install without scanning|Got it)$/i) ?? nadji(/^Settings$/i)
       ?? (e.some((c) => /Allow from this source|Install unknown apps/i.test(c.tekst)) ? prekidac ?? 'natrag' : null) ?? nadji(/^(Open|OPEN)$/) ?? nadji(/^(Continue|Allow)$/i);
     if (cilj === 'natrag') { pisi('tap', 'back'); sh('input keyevent 4'); await cekaj(2500); }
     else if (cilj) { pisi('tap', cilj.tekst || cilj.klasa); await dodirni(cilj); }
@@ -94,18 +106,20 @@ try {
 
   // "Open" on Android's last window, or the icon: the new app, on the live site.
   const otvoriGumb = kraj.find((c) => /^open$/i.test(c.tekst) && c.paket.includes('installer'));
-  if (otvoriGumb) await dodirni(otvoriGumb); else sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1`);
+  if (otvoriGumb) await dodirni(otvoriGumb); else sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`);
   await cekaj(9000);
   slika('nakon-open');
   pisi('new app opened', await uStranici(STANJE).catch((e) => e.message));
   // From the icon while it's already open: must not go back to the old page.
   sh('input keyevent 3'); await cekaj(1500);
-  sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1`); await cekaj(7000);
+  sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`); await cekaj(7000);
   slika('s-ikone');
   pisi('from the icon', await uStranici(STANJE).catch((e) => e.message));
   await otvori('http://localhost:4199/?apk=5');
   slika('novi-app');
   pisi('new app, this build', await uStranici(STANJE));
+  // Put in the background, as a person would: then Chrome has written down what the app said.
+  sh('input keyevent 3'); await cekaj(8000);
   await otvori('http://localhost:4199/liga');
   pisi('new app from a notification', await uStranici(STANJE));
 } catch (e) {
