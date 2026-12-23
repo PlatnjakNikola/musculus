@@ -78,9 +78,11 @@ export function ciljUTreningu(u: {
   return { dosegnuto, sljedeci: { info, kg: Math.round(kg * 1e4) / 1e4, ponavljanja: rep } };
 }
 
-/** Whether a typed set brings the step. */
-export const donosi = (v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, cilj: RangInfo, profil: Tko, kilaza: number | null): boolean =>
-  (bodoviSerije(v, { ...s, zagrijavanje: false }, profil, kilaza) ?? 0) + 1e-6 >= Math.floor(cilj.bodovi + 1e-9);
+/** The step a typed set brings when it reaches at least this one (a big jump can pass a few), otherwise null. */
+export function donosi(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, cilj: RangInfo, profil: Tko, kilaza: number | null): RangInfo | null {
+  const b = (bodoviSerije(v, { ...s, zagrijavanje: false }, profil, kilaza) ?? 0) + 1e-6;
+  return b >= Math.floor(cilj.bodovi + 1e-9) ? rangIzBodova(b) : null;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Before a rank drops: it stands on the best sets of the last 12 weeks, and those run out

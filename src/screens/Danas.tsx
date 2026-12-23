@@ -360,7 +360,7 @@ export function Danas() {
             </p>
           </div>
           <div className="red" style={{ gap: 8 }}>
-            <Link to={`/vjezba/${pad.vjezba.id}`} className="gumb mali" style={{ flex: 1 }}>See the exercise</Link>
+            <Link to={`/vjezba/${pad.vjezba.id}`} className="gumb mali" style={{ flex: 1 }}>See exercise</Link>
             <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={() => { odbijPad(pad); osvjeziPad((n) => n + 1); }}>Let it drop</button>
           </div>
         </section>

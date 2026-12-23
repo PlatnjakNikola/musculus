@@ -372,7 +372,15 @@ export function Trening() {
   const c = cilj?.sljedeci;
   const opisCilja = !c || !v ? null : v.tip === 'vrijeme' ? `${c.sekunde} s` : v.tip === 'ponavljanja' ? mn(c.ponavljanja!, 'rep') : `${broj(c.kg!, jed)} × ${c.ponavljanja}`;
   const upisanaSerija = !zag && !naZagrijavanju ? procitaj() : null;
-  const donosiCilj = !!(v && c && upisanaSerija && donosi(v, upisanaSerija, c.info, p.profil, pr.kilaza));
+  const donosiCilj = v && c && upisanaSerija ? donosi(v, upisanaSerija, c.info, p.profil, pr.kilaza) : null;
+
+  /** Enter goes on to the next box (weight, then reps), also from a keyboard whose "next" key only sends Enter. */
+  function naSljedecePolje(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+    const polja = [...e.currentTarget.querySelectorAll('input')];
+    const sljedece = polja[polja.indexOf(e.target as HTMLInputElement) + 1];
+    if (sljedece) { e.preventDefault(); sljedece.focus(); }
+  }
 
   /** Saves the typed set; one that looks mistyped asks first and comes back here with `provjereno`. */
   async function spremi(vrijednosti = procitaj(), provjereno = false) {
@@ -823,7 +831,7 @@ export function Trening() {
           )}
 
           {unosVidljiv && (<>
-          <div className={smith ? 'unos-tri' : undefined} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
+          <div className={smith ? 'unos-tri' : undefined} onKeyDown={naSljedecePolje} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Assistance ({jed})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="none" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) })} />

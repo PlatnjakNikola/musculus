@@ -31,7 +31,7 @@ const greske = [];
 let kontekst, p;
 /** Chrome with the app's page. Changing the system's font or theme starts it anew, so it's opened again after that. */
 const otvoriChrome = async () => {
-  kontekst = await uredaj.launchBrowser({ viewport: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
+  kontekst = await uredaj.launchBrowser({ viewport: null, colorScheme: null, args: ['--disable-fre', '--no-first-run', '--no-default-browser-check', '--disable-notifications-prompt'] });
   p = kontekst.pages()[0] ?? await kontekst.newPage();
   p.setDefaultTimeout(45_000);
   p.on('pageerror', (e) => greske.push(e.message));
@@ -75,7 +75,7 @@ if (radi) {
     await cekaj(400);
     if ((await p.getByLabel('Year of birth').inputValue()) !== '1990') await p.getByLabel('Year of birth').fill('1990');
     await p.getByLabel('Height (cm)').fill('180'); await p.getByLabel(/Bodyweight/).fill('85');
-    if (tipkovnica()) await natrag();
+    await p.evaluate(() => document.activeElement?.blur()); await cekaj(900);
     await gumb('Next').click();
     for (const r of ['Muscle', 'Full body, 3 days', '45 minutes']) { await p.getByRole(r === 'Muscle' ? 'checkbox' : 'radio', { name: r }).click(); await gumb('Next').click(); }
     await p.getByRole('checkbox', { name: /At the gym/ }).click(); await gumb('Next').click();
@@ -147,7 +147,7 @@ if (radi) {
     sh('input keyevent 66'); await cekaj(700);
     if (tipkovnica()) await natrag();
     await slika('nakon-upisa');
-    return { dosla, upisano, fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
+    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
   });
   await korak('prozor i natrag', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');

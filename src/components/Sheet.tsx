@@ -12,7 +12,8 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false }: { naslo
   useEffect(() => {
     const prije = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno && !ANDROID) zatvori.current(); };
+    // On Android with CloseWatcher (useNatrag) Escape already comes as back.
+    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno && !(ANDROID && 'CloseWatcher' in window)) zatvori.current(); };
     document.addEventListener('keydown', tipka);
     return () => {
       document.removeEventListener('keydown', tipka);

@@ -15,10 +15,14 @@ const mjesec = (d: Date) => d.toLocaleDateString('en-GB', { month: 'short', ...(
 /** Where the rank has been: a line over bands in the ranks' own colours, for the overall rank or one group. */
 export function GrafRanga() {
   const { p } = useStanje();
-  const [sto, setSto] = useState<'ukupno' | RangKategorija>('ukupno');
+  const [odabrano, setSto] = useState<'ukupno' | RangKategorija | null>(null);
   const povijest = useMemo(() => povijestRanga(serijeGotovih(p), p.vjezbe, p.profil, p.mjerenja), [p]);
   const skupine = RANG_KATEGORIJE.filter((k) => povijest.some((t) => t.kategorije[k] !== undefined));
-  const tocke = povijest.flatMap((t) => { const b = sto === 'ukupno' ? t.ukupno : t.kategorije[sto]; return b === null || b === undefined ? [] : [{ datum: t.datum, b }]; });
+  const crta = (k: 'ukupno' | RangKategorija) => povijest.flatMap((t) => { const b = k === 'ukupno' ? t.ukupno : t.kategorije[k]; return b === null || b === undefined ? [] : [{ datum: t.datum, b }]; });
+  const imaUkupno = crta('ukupno').length > 0;
+  // Opens on the overall rank, or on the group with the longest line until there is one.
+  const sto = odabrano ?? (crta('ukupno').length > 1 || !skupine.length ? 'ukupno' : [...skupine].sort((a, b) => crta(b).length - crta(a).length)[0]);
+  const tocke = crta(sto);
   // One point is not a story yet; with nothing at all the card stays away.
   if (!povijest.some((t, i) => i > 0 && t.ukupno !== null) && skupine.length === 0) return null;
 
@@ -34,7 +38,7 @@ export function GrafRanga() {
     <section className="kartica" style={{ gap: 12 }}>
       <h2 style={{ fontSize: 18 }}>Your rank over time</h2>
       <div className="cipovi klizni" role="group" aria-label="Which rank">
-        <button type="button" className="cip" aria-pressed={sto === 'ukupno'} onClick={() => setSto('ukupno')}>Overall</button>
+        {imaUkupno && <button type="button" className="cip" aria-pressed={sto === 'ukupno'} onClick={() => setSto('ukupno')}>Overall</button>}
         {skupine.map((k) => <button key={k} type="button" className="cip" aria-pressed={sto === k} onClick={() => setSto(k)}>{KATEGORIJE_NAZIVI[k]}</button>)}
       </div>
       {tocke.length > 1 && <Crta tocke={tocke} opis={opis()} />}

@@ -7,14 +7,16 @@ import { BOJA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
  * set that brings it is typed in, and the step itself once it's done. Where nothing is in reach, just where you stand.
  */
 export function CiljCip({ skupina, sada, cilj, opis, upisano }: {
-  skupina: string; sada: RangInfo; cilj: CiljUTreningu | null; opis: string | null; upisano: boolean;
+  skupina: string; sada: RangInfo; cilj: CiljUTreningu | null; opis: string | null;
+  /** The step the typed set brings. */
+  upisano: RangInfo | null;
 }) {
   const s = cilj?.sljedeci;
   const novi = cilj?.dosegnuto;
-  if (upisano && s) {
+  if (upisano) {
     return (
-      <span className="cilj-cip pali" role="status" style={{ '--sjaj': SJAJ_RANGA[s.info.rang] } as React.CSSProperties}>
-        <RankIcon rang={s.info.rang} size={22} />This set = {s.info.naziv}
+      <span className="cilj-cip pali" role="status" style={{ '--sjaj': SJAJ_RANGA[upisano.rang] } as React.CSSProperties}>
+        <RankIcon rang={upisano.rang} size={22} />This set = {upisano.naziv}
       </span>
     );
   }

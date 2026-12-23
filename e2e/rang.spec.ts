@@ -21,8 +21,9 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await page.goto('/');
     const upozorenje = page.locator('section', { hasText: /rank is about to drop/ });
     await expect(upozorenje).toBeVisible();
+    await upozorenje.scrollIntoViewIfNeeded();
     await slika('pad');
-    await upozorenje.getByRole('link', { name: 'See the exercise' }).click();
+    await upozorenje.getByRole('link', { name: 'See exercise' }).click();
     await expect(page.getByRole('heading', { name: 'Bench Press (Barbell)' })).toBeVisible();
     await page.goto('/');
     await upozorenje.getByRole('button', { name: 'Let it drop' }).click();
@@ -62,8 +63,12 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await expect(cip).toContainText(/^\d+([.,]\d+)? × \d+ for \w+ I/);
     await slika('cilj');
     await page.getByLabel(/^Weight/).fill('110');
+    await page.getByLabel(/^Weight/).press('Enter');
+    await expect(page.getByLabel('Reps', { exact: true })).toBeFocused();
     await page.getByLabel('Reps', { exact: true }).fill('8');
+    // The step this set really brings, not just the next one: the same as after it's done.
     await expect(cip).toContainText('This set = ');
+    const obecano = (await cip.innerText()).replace('This set = ', '').trim();
     await slika('cilj-pali');
     // The workout still fits one screen with it.
     expect(await page.evaluate(() => { const r = document.getElementById('root')!; return Math.max(r.scrollHeight - r.clientHeight, document.documentElement.scrollHeight - innerHeight); })).toBeLessThanOrEqual(1);
@@ -71,7 +76,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await page.getByRole('button', { name: /^Finish set/ }).click();
     const jesi = page.getByRole('dialog').locator('.gumb').first();
     if (await jesi.isVisible().catch(() => false)) await jesi.click();
-    await expect(cip).toContainText('reached');
+    await expect(cip).toContainText(`${obecano} reached`);
     await slika('cilj-dosegnut');
   });
 });

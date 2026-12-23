@@ -21,16 +21,16 @@ describe('the goal in the middle of a workout', () => {
     const c = cilj([s('bench', 70, 6, 3)], { kg: 70, ponavljanja: 8 });
     expect(c.sljedeci!.kg).toBe(70);
     const { kg, ponavljanja, info } = c.sljedeci!;
-    expect(donosi(bench, { kg, ponavljanja }, info, profil, 80)).toBe(true);
-    expect(donosi(bench, { kg, ponavljanja: ponavljanja! - 1 }, info, profil, 80)).toBe(false);
+    expect(donosi(bench, { kg, ponavljanja }, info, profil, 80)).not.toBeNull();
+    expect(donosi(bench, { kg, ponavljanja: ponavljanja! - 1 }, info, profil, 80)).toBeNull();
   });
 
   it('asks for more weight when today\'s would take over 10 reps', () => {
     const c = cilj([s('bench', 70, 10, 3)], { kg: 65, ponavljanja: 8 });
     expect(c.sljedeci!.ponavljanja).toBe(8);
     expect(c.sljedeci!.kg! % 2.5).toBe(0);
-    expect(donosi(bench, c.sljedeci!, c.sljedeci!.info, profil, 80)).toBe(true);
-    expect(donosi(bench, { ...c.sljedeci!, kg: c.sljedeci!.kg! - 2.5 }, c.sljedeci!.info, profil, 80)).toBe(false);
+    expect(donosi(bench, c.sljedeci!, c.sljedeci!.info, profil, 80)).not.toBeNull();
+    expect(donosi(bench, { ...c.sljedeci!, kg: c.sljedeci!.kg! - 2.5 }, c.sljedeci!.info, profil, 80)).toBeNull();
   });
 
   it('a set already done today moves the goal to the step after it', () => {

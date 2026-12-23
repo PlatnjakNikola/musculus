@@ -78,7 +78,6 @@ test('from the first launch to the second workout', async ({ page, context }, in
   const greske: string[] = [];
   page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
   page.on('console', (m) => { if (m.type() === 'error') greske.push(`console: ${m.text()}`); });
-  await potvrdjuj(page);
   await page.clock.install();
 
   const kg = page.locator('label.unos:has-text("Weight") input');
@@ -356,6 +355,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByText('Recent measurements')).toBeVisible();
     const broj = (await tablica(page, 'mjerenja')).length;
     await page.locator('button[aria-label^="Delete measurement"]').first().click();
+    await page.locator('.potvrda .gumb').first().click();
     await expect.poll(async () => (await tablica(page, 'mjerenja')).length).toBe(broj - 1);
   });
 
@@ -371,6 +371,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('dialog').getByRole('button', { name: 'Save test' }).click();
     await expect.poll(async () => (await tablica(page, 'testovi')).at(-1)?.vrijednost).toBe(1560);
     await page.locator('button[aria-label^="Delete test"]').first().click();
+    await page.locator('.potvrda .gumb').first().click();
     await expect.poll(async () => (await tablica(page, 'testovi')).length).toBe(0);
     expect.soft((await tablica(page, 'xp')).filter((x) => x.tip === 'test')).toHaveLength(0);
   });

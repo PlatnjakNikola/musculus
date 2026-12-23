@@ -209,8 +209,7 @@ function Snaga() {
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
-                {pad ? <span className="mali" style={{ fontWeight: 600, color: 'var(--danger)', whiteSpace: 'nowrap' }}>Drops {kratkiDatum(pad.dan)}</span>
-                  : najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
+                {najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
               </span>
             );
             return (
@@ -219,7 +218,10 @@ function Snaga() {
                   <Link to={`/vjezba/${r.vjezbaId}`} style={red}>
                     {naziv}
                     <div className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></div>
-                    <span className="red" style={{ justifyContent: 'flex-end', gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span>
+                    <span className="stup" style={{ gap: 0, alignItems: 'flex-end' }}>
+                      <span className="red" style={{ gap: 6, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span>
+                      {pad && <span className="mali" style={{ fontWeight: 600, color: 'var(--danger)' }}>Drops {kratkiDatum(pad.dan)}</span>}
+                    </span>
                   </Link>
                 ) : (
                   <div style={red}>

@@ -50,7 +50,7 @@ export function GrbLige({ liga, divizija, velicina = 96, zakljucan = false, sjaj
     <span aria-hidden="true" className={`grb rang-ikona${sjaj ? ' sjaj ziv' : ''}${sjaj && velicina >= 90 ? ' velika' : ''}${okrece ? ' vrti' : ''}${vrti ? ' klik' : ''}`}
       style={{ width: velicina, height: velicina, '--grb': m.srednja, '--sjaj': m.sjaj, '--vel': `${velicina}px`, filter: zakljucan ? 'grayscale(1) opacity(.45)' : undefined } as CSSProperties}
       onClick={vrti ? () => setOkrece(true) : undefined} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setOkrece(false); }}>
-      <Medaljon liga={l} m={m} svjetla={velicina >= 90 ? divizija : undefined} velicina={velicina} />
+      <Medaljon liga={l} m={m} svjetla={velicina >= 90 ? divizija : undefined} velicina={velicina} miran={zakljucan} />
       {sjaj && <Iskre razina={l + 1} />}
     </span>
   );

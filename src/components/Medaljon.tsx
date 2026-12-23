@@ -74,11 +74,12 @@ const KANDZE = 'M-44,-20 C-22,-10 2,12 20,46 C-2,20 -24,2 -44,-20 Z M-34,-38 C-8
 
 /** A league's medallion: a forged ring with curved blades, a face of embers with the animal in black against it, and three
  * lights for the division. Under 36 px only the ring and the animal, or everything around them would turn to specks. */
-export function Medaljon({ liga, m, svjetla, velicina }: { liga: number; m: Metal; svjetla?: number; velicina: number }) {
+export function Medaljon({ liga, m, svjetla, velicina, miran = false }: { liga: number; m: Metal; svjetla?: number; velicina: number; miran?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   const u = (ime: string) => `url(#${ime}${id})`;
   const malen = velicina < 36;
-  const detalji = velicina >= 40;
+  // Glows are the costly part to draw: a still one (a locked league, grey anyway) goes without.
+  const detalji = velicina >= 40 && !miran;
   const o = OPREMA[liga];
   const { perja = 0, krila = 0, kristali = 0, aureola = 0, zrake = 0, sismis } = o;
   const jak = o.plamen === 'jak';
