@@ -2,7 +2,7 @@
 # Serves the built app to the emulator and walks through it (proba.mjs). Never fails the emulator step: what went wrong
 # is in out/izvjestaj.txt.
 mkdir -p out
-npx vite preview --port 4199 --strictPort --host 127.0.0.1 > out/server.txt 2>&1 &
+node android/proba/server.mjs > out/server.txt 2>&1 &
 sleep 4
 adb reverse tcp:4199 tcp:4199
 [ "$2" = nadogradnja ] || timeout 1200 node android/proba/proba.mjs "$1" 2>&1 | tee out/izvjestaj.txt

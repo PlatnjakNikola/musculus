@@ -80,7 +80,7 @@ try {
   if (!gumb) throw new Error('the old app did not ask for an update');
   const H = Number(/x(\d+)/.exec(sh('wm size'))[1]);
   await dodirni({ x: gumb.x * gumb.dpr, y: H - Math.round(24 * 2.625) - (gumb.h - gumb.y) * gumb.dpr });
-  await cekaj(3000);
+  await cekaj(500);
   slika('preuzima');
 
   // Whatever Android asks on the way, as long as it isn't installed.
@@ -90,12 +90,12 @@ try {
     const opis = [...new Set(e.filter((c) => c.tekst && (c.paket !== 'com.android.chrome' || c.y < H * 0.17)).map((c) => c.tekst))].join(' | ').slice(0, 400);
     if (opis !== zadnje) { pisi(`screen ${i}`, opis); slika(`korak-${i}`); zadnje = opis; }
     // Only what Android and Chrome itself show: the page says "Update" and "Open" too.
-    const izvan = e.filter((c) => c.paket !== 'com.android.chrome' || c.y < H * 0.17);
+    const izvan = e.filter((c) => (c.paket !== 'com.android.chrome' || c.y < H * 0.17) && !(c.paket === 'com.android.systemui' && !/^Musculus/.test(c.tekst)));
     const nadji = (r) => izvan.find((c) => r.test(c.tekst));
     const prekidac = izvan.find((c) => c.klasa === 'Switch' && !c.odabrano);
     const izvor = izvan.some((c) => /Allow from this source|Install unknown apps/i.test(c.tekst));
     const cilj = nadji(/^(Close app|Wait)$/) ?? (izvor ? prekidac ?? 'natrag' : null) ?? nadji(/^(Update|Install)$/i)
-      ?? nadji(/^(Download anyway|Update anyway|Install anyway|Install without scanning|Got it)$/i) ?? nadji(/^Settings$/i) ?? nadji(/^(Open|Continue|Allow)$/i) ?? nadji(/^Musculus.*\.apk$/);
+      ?? nadji(/^(Download anyway|Update anyway|Install anyway|Install without scanning|Got it)$/i) ?? (izvan.some((c) => c.paket !== 'com.android.chrome' && /^Settings$/i.test(c.tekst)) ? nadji(/^Settings$/i) : null) ?? nadji(/^(Open|Continue|Allow)$/i) ?? nadji(/^Musculus.*\.apk$/);
     if (!cilj && ++prazno === 2) { pisi('nothing to tap', 'the notifications'); sh('cmd statusbar expand-notifications'); await cekaj(2500); continue; }
     if (cilj === 'natrag') { pisi('tap', 'back'); sh('input keyevent 4'); await cekaj(2500); }
     else if (cilj) { pisi('tap', cilj.tekst || cilj.klasa); await dodirni(cilj); }
