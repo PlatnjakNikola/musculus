@@ -47,7 +47,8 @@ const lose = (f: (ime: string, dodaj: (sto: string) => void) => void) => {
 };
 const tijela = (ime: string): Tijelo[] => faze.map((x) => slozi(pozaU(POKRETI[ime], x)));
 
-describe('movements', () => {
+// All movements, point by point: minutes of drawing on a slow machine, and it's the shapes that are tested, not the time.
+describe('movements', { timeout: 60_000 }, () => {
   it('belong to exercises of the library, each to one kind only, except those that need both sides', () => {
     const ids = new Set(VJEZBE.map((v) => v.id));
     expect([...Object.keys(POKRETI), ...Object.keys(SPRIJEDA)].filter((k) => !ids.has(k))).toEqual([]);

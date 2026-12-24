@@ -132,7 +132,7 @@ export function Povijest() {
       {sve.length > 0 && (
         <label className="trazilica">
           <Ikona ime="trazi" velicina={19} />
-          <input type="text" enterKeyHint="search" autoComplete="off" value={upit} aria-label="Search history" placeholder={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Workout, exercise, note or month'}
+          <input type="text" enterKeyHint="search" autoComplete="off" value={upit} aria-label="Search history" placeholder={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'}
             onChange={(e) => { setKoliko(PO_STRANICI); postavi({ q: e.target.value }); }} />
           {upit && <button type="button" aria-label="Clear search" onClick={() => postavi({ q: null })}><Ikona ime="zatvori" velicina={18} /></button>}
         </label>

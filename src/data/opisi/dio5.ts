@@ -30,7 +30,7 @@ export const DIO_5: Record<string, OpisVjezbe> = {
   },
   bodyweight_triceps_extension: {
     koraci: [
-      'Hold a bar set at about hip height, or the edge of a sturdy table, with your hands shoulder-width apart.',
+      'Hold a bar set between your waist and your chest, or the edge of a sturdy table, with your hands shoulder-width apart.',
       'Walk your feet back into a straight plank with your arms straight.',
       'Bend only your elbows to lower your head under the bar, keeping your body straight.',
       'Straighten your arms to push yourself back up.'
@@ -193,7 +193,7 @@ export const DIO_5: Record<string, OpisVjezbe> = {
   },
   press_around_cable: {
     koraci: [
-      'Set a pulley at chest height, stand with your back to it and hold the handle in one hand, elbow bent beside your body.',
+      'Set a pulley at chest height, stand side-on to it, half turned away, and hold the handle in the hand nearest to it, elbow bent beside your body.',
       'Press the handle forward and across your body in an arc, so your hand finishes past the middle of your chest.',
       'Squeeze your chest for a moment, then let your arm come back slowly along the same path.',
       'Finish your reps, then switch arms.'
@@ -337,7 +337,7 @@ export const DIO_5: Record<string, OpisVjezbe> = {
   },
   single_arm_overhead_triceps_extension_dumbbell: {
     koraci: [
-      'Sit on a bench with back support and hold a dumbbell in one hand straight above your shoulder.',
+      'Sit upright on a bench and hold a dumbbell in one hand straight above your shoulder.',
       'Bend your elbow to lower the dumbbell slowly behind your head, keeping your upper arm pointing up.',
       'Straighten your arm to press it back up, finish your reps and switch arms.'
     ],
@@ -525,7 +525,7 @@ export const DIO_5: Record<string, OpisVjezbe> = {
   },
   chest_fly_band: {
     koraci: [
-      'Anchor a band behind you at chest height, or wrap it across your upper back, and hold one end in each hand with your arms open wide.',
+      'Anchor a band on each side of you at chest height, or wrap one across your upper back, and hold an end in each hand with your arms open wide.',
       'With a slight bend in your elbows, bring your hands together in a wide arc in front of your chest.',
       'Let your arms open slowly against the band until they are in line with your chest.'
     ],

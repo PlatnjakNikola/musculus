@@ -3,7 +3,7 @@ import type { OpisVjezbe } from './tip';
 export const DIO_4: Record<string, OpisVjezbe> = {
   single_leg_rdl_bodyweight: {
     koraci: [
-      'Stand on one leg with a soft bend in the knee and your hands on your hips or out to the sides.',
+      'Stand on one leg with a soft bend in the knee and your arms hanging, or out to the sides for balance.',
       'Hinge at the hips, tipping your chest forward as your free leg reaches straight back behind you.',
       'Stop when you feel a stretch in the back of the standing leg, then squeeze your glute to stand tall.'
     ],
@@ -32,7 +32,7 @@ export const DIO_4: Record<string, OpisVjezbe> = {
       'Slowly lower your upper body forward by straightening your knees, keeping a straight line from knees to head.',
       'Pull yourself back up by bending your knees with your hamstrings until your body is upright again.'
     ],
-    savjet: 'Keep your hips straight and glutes tight the whole time, and push off the floor with your hands if you need help.'
+    savjet: 'Keep your hips straight and glutes tight the whole time. If you need help, hold a band or push lightly off a box in front of you.'
   },
   hip_thrust: {
     koraci: [
@@ -326,7 +326,7 @@ export const DIO_4: Record<string, OpisVjezbe> = {
   },
   sit_up: {
     koraci: [
-      'Lie on your back with knees bent, feet flat and arms crossed over your chest.',
+      'Lie on your back with knees bent, feet flat and your hands lightly behind your head, or crossed over your chest if that is too hard.',
       'Tighten your stomach and curl your upper body all the way up until you are sitting upright.',
       'Lower yourself back down slowly, one part of your spine at a time.'
     ],
@@ -407,10 +407,10 @@ export const DIO_4: Record<string, OpisVjezbe> = {
   captains_chair_leg_raise: {
     koraci: [
       'Stand in the captain\'s chair with your back against the pad and forearms on the arm rests, gripping the handles.',
-      'Let your legs hang, then raise your knees or straight legs until your thighs are at least level with your hips.',
+      'Let your legs hang, then raise them, straight or only slightly bent, until they are at least level with your hips.',
       'Lower your legs slowly without swinging.'
     ],
-    savjet: 'Keep your back pressed into the pad and curl your hips up slightly at the top, so your stomach does the work.'
+    savjet: 'Keep your back pressed into the pad and curl your hips up slightly at the top. Bend your knees more if straight legs are too hard.'
   },
   ab_wheel: {
     koraci: [
@@ -430,7 +430,7 @@ export const DIO_4: Record<string, OpisVjezbe> = {
   },
   stability_ball_rollout: {
     koraci: [
-      'Kneel on a mat with your forearms resting on a stability ball in front of you.',
+      'Kneel on a mat with your hands and wrists on top of a stability ball in front of you.',
       'Brace your stomach and roll the ball forward, moving your arms and hips forward together.',
       'Roll back to the start using your stomach, keeping your back flat.'
     ],

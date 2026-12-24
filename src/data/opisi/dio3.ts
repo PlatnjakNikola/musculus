@@ -4,7 +4,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
   towel_hang: {
     koraci: [
       'Loop two towels over a pull-up bar, about shoulder width apart.',
-      'Grip one towel end in each hand and lift your feet so you hang with straight arms.',
+      'Grip both ends of one towel in each hand, so neither can slide off the bar, and lift your feet to hang with straight arms.',
       'Hold for the set time, then put your feet down before your grip gives out.'
     ],
     savjet: 'Squeeze the towels as hard as you can and keep your shoulders pulled slightly down, not shrugged up to your ears.'
@@ -149,7 +149,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand on one leg, holding the other leg straight out in front of you.',
       'Squat down slowly on the standing leg, reaching your arms forward for balance.',
-      'Go as low as you can control, then push through your whole foot to stand up.'
+      'Go as low as you can control, then push through your whole foot to stand up. Finish your reps, then switch legs.'
     ],
     savjet: 'Hold a post or squat down to a box at first, and keep the standing knee in line with your toes.'
   },
@@ -199,7 +199,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
       'Release the safety handles and lower the platform by bending your knees toward your chest.',
       'Press back up through your whole foot, stopping just short of locking your knees.'
     ],
-    savjet: 'Lower only until your lower back starts to lift off the pad, and never lock your knees at the top.'
+    savjet: 'Stop just before your lower back starts to lift off the pad, and never lock your knees at the top.'
   },
   horizontal_leg_press: {
     koraci: [
@@ -237,7 +237,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall with a dumbbell in each hand at your sides.',
       'Step forward and lower until both knees are bent, back knee close to the floor.',
-      'Push through your front foot to step back to the start.'
+      'Push through your front foot to step back to the start, finish your reps, then switch legs.'
     ],
     savjet: 'Take a long enough step that your front shin stays fairly upright, this spares the knee.'
   },
@@ -253,7 +253,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall with a dumbbell in each hand at your sides.',
       'Step one foot back and lower until your back knee nearly touches the floor.',
-      'Push through your front heel to bring the back foot forward to the start.'
+      'Push through your front heel to bring the back foot forward to the start, finish your reps, then switch legs.'
     ],
     savjet: 'Keep most of your weight on the front heel, which makes this lunge easier on the knees than stepping forward.'
   },
@@ -261,7 +261,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Set the bar on your upper back and stand with feet hip width apart.',
       'Step forward and lower until your back knee is close to the floor.',
-      'Push through your front foot to step back to the start.'
+      'Push through your front foot to step back to the start, finish your reps, then switch legs.'
     ],
     savjet: 'Start lighter than you think, balance is harder with a bar, and keep your torso upright.'
   },
@@ -277,7 +277,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall with feet hip width apart and hands on your hips.',
       'Step forward and lower until both knees are bent to about 90 degrees.',
-      'Push through your front foot to step back to the start.'
+      'Push through your front foot to step back to the start, finish your reps, then switch legs.'
     ],
     savjet: 'Drop straight down rather than lunging forward, and keep your front knee in line with your toes.'
   },
@@ -285,7 +285,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall with feet hip width apart and hands on your hips.',
       'Step one foot back and lower your back knee toward the floor.',
-      'Push through your front heel to return to standing.'
+      'Push through your front heel to return to standing, finish your reps, then switch legs.'
     ],
     savjet: 'Keep your weight on the front heel, this is one of the easiest lunges on the knees.'
   },
@@ -341,7 +341,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand with your feet together and hands in front of your chest.',
       'Take a big step to the side and sit back into that hip, keeping the other leg straight.',
-      'Push off the bent leg to return to the start.'
+      'Push off the bent leg to return to the start, finish your reps, then switch legs.'
     ],
     savjet: 'Push your hips back as you step and keep the bent knee pointing the same way as your toes.'
   },
@@ -349,7 +349,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall with feet hip width apart.',
       'Step one leg back and across behind the other, bending both knees as in a curtsy.',
-      'Push through your front foot to return to standing.'
+      'Push through your front foot to return to standing, finish your reps, then switch legs.'
     ],
     savjet: 'Do not cross too far behind, and keep your front knee over your foot so it does not twist.'
   },
@@ -357,7 +357,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand in front of a sturdy box or bench, a dumbbell in each hand.',
       'Place one whole foot on the box and push through it to stand up on top.',
-      'Lower yourself back down slowly with the same leg, then repeat.'
+      'Lower yourself back down slowly with the same leg, finish your reps, then switch legs.'
     ],
     savjet: 'Push with the top leg instead of bouncing off the bottom foot, and use a box that keeps your knee below hip height.'
   },
@@ -365,7 +365,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand in front of a sturdy box or step.',
       'Place one whole foot on the box and push through it to stand up tall.',
-      'Step down slowly and repeat with the same leg.'
+      'Step down slowly, finish your reps on the same leg, then switch.'
     ],
     savjet: 'Start with a low step and keep your knee in line with your toes as you rise.'
   },
@@ -373,7 +373,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand on a low step on one foot, the other foot hanging off the edge.',
       'Bend the standing knee slowly to lower the free heel toward the floor.',
-      'Tap the floor lightly, then straighten the standing leg to rise.'
+      'Tap the floor lightly, then straighten the standing leg to rise. Finish your reps, then switch legs.'
     ],
     savjet: 'Go slowly and keep the standing knee pointing over your middle toes, this builds strong, stable knees.'
   },
@@ -381,7 +381,7 @@ export const DIO_3: Record<string, OpisVjezbe> = {
     koraci: [
       'Loop a band around a post and behind one knee, then step back until it pulls.',
       'Let the band bend your knee slightly, keeping your heel on the floor.',
-      'Straighten the knee fully by squeezing your thigh, then let it bend slowly.'
+      'Straighten the knee fully by squeezing your thigh, then let it bend slowly. Finish your reps, then switch legs.'
     ],
     savjet: 'Keep the movement small and smooth, the goal is to squeeze the thigh muscle just above the knee.'
   },
@@ -563,7 +563,8 @@ export const DIO_3: Record<string, OpisVjezbe> = {
   },
   leg_press_calf_raise: {
     koraci: [
-      'Sit in the leg press, press the platform up and place only the balls of your feet on its bottom edge.',
+      'Sit in the leg press with the safety handles locked and place only the balls of your feet on the bottom edge of the platform.',
+      'Press it up until your knees are almost straight. If your machine allows it, leave the safety handles locked.',
       'With your knees almost straight, let the platform push your toes back for a stretch.',
       'Push the platform away with your toes as far as you can, pause, then lower slowly.'
     ],

@@ -13,7 +13,7 @@ export const DIO_11: Record<string, OpisVjezbe> = {
     koraci: [
       'Sit on a bench or stand holding a support, and lift one foot off the floor.',
       'Draw slow, big circles with your toes, moving only at the ankle.',
-      'Do 10 circles one way and 10 the other way, then switch feet.'
+      'Go one way for half the time and the other way for the rest, then switch feet.'
     ],
     savjet: 'Make the circles as big as you can and go slowly, fast small circles do very little for stiff ankles.'
   },
@@ -295,7 +295,7 @@ export const DIO_11: Record<string, OpisVjezbe> = {
       'Stand side-on to a wall or rack, hold it with one hand and shift your weight onto the inside leg.',
       'Lift the outside knee to hip height in front of you.',
       'Open the knee out to the side, then bring it back down and around in a big, slow circle.',
-      'Do 8 to 10 circles each way, then switch legs.'
+      'Circle one way for half the time and the other way for the rest, then switch legs.'
     ],
     savjet: 'Keep your trunk still and upright so only the hip moves. If you lean, make the circles smaller.'
   },
@@ -579,7 +579,7 @@ export const DIO_11: Record<string, OpisVjezbe> = {
     koraci: [
       'Squat down on your toes with your knees together and twist your chest to the right.',
       'Place your hands on the floor shoulder-width apart, to the right of your legs, and bend your elbows back.',
-      'Rest the outside of your left thigh on the back of your left upper arm.',
+      'Rest the outside of your right thigh on the back of your left upper arm.',
       'Lean forward until your feet float off the floor, hold for a few breaths, then switch sides.'
     ],
     savjet: 'Keep your elbows bent at about 90 degrees and lean your chest forward. Put a pillow in front of your face while you learn it.'
@@ -713,7 +713,7 @@ export const DIO_11: Record<string, OpisVjezbe> = {
     koraci: [
       'Interlace your fingers in front of your chest, or hold your fists out in front of you.',
       'Roll your wrists in slow, big circles in one direction.',
-      'After 10 circles, switch direction.'
+      'After 15 to 20 seconds, switch direction.'
     ],
     savjet: 'Move slowly and as far as the joint goes in every direction. It warms the wrists up before presses and push-ups.'
   },

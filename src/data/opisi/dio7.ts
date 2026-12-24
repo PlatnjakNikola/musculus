@@ -179,7 +179,7 @@ export const DIO_7: Record<string, OpisVjezbe> = {
     koraci: [
       'Set a bench to about 30 degrees and lie on your side against it, a light dumbbell in your top hand.',
       'Let the dumbbell hang in front of your body with a slight bend in your elbow.',
-      'Raise your arm out to the side until it points just past straight up.',
+      'Raise your arm out to the side until it points almost straight up, and stop there while it still feels heavy.',
       'Lower it slowly, finish your reps, then switch sides.'
     ],
     savjet: 'Use less weight than for a standing raise, this version is hardest at the bottom where most raises are easy.'
@@ -264,7 +264,7 @@ export const DIO_7: Record<string, OpisVjezbe> = {
   },
   single_arm_lateral_raise_dumbbell: {
     koraci: [
-      'Stand tall next to a rack or bench, holding it lightly with one hand and a dumbbell in the other.',
+      'Stand tall with a dumbbell in one hand. Hold a rack lightly with the other if it helps you stay still.',
       'With a slight bend in your elbow, raise the dumbbell out to the side until your hand reaches shoulder height.',
       'Lower it slowly, finish your reps, then switch sides.'
     ],

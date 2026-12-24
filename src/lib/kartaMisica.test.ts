@@ -38,6 +38,11 @@ describe('every exercise on the body', () => {
     expect(bez).toEqual([]);
   });
 
+  it('variations count the helping muscles their main version counts: a curl is a curl, with one arm or on a cable', () => {
+    const uvijekPomazu = ['biceps', 'bocno_rame', 'prednje_rame', 'straznje_rame', 'loza', 'trbuh'];
+    expect(VJEZBE.filter((v) => !v.istezanje && uvijekPomazu.includes(misicVjezbe(v)) && !v.sporedni?.length).map((v) => v.id)).toEqual([]);
+  });
+
   it('stretches are only for stretching: no arm balance or strength hold is marked as one', () => {
     const drzanja = ['bound_headstand', 'eight_angle_pose', 'firefly_pose', 'flying_lizard_pose', 'four_limbed_staff_pose', 'half_boat_pose', 'side_crow_pose'];
     for (const id of drzanja) expect(mapa.get(id)?.istezanje, id).toBeFalsy();

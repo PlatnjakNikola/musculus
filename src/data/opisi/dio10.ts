@@ -64,7 +64,7 @@ export const DIO_10: Record<string, OpisVjezbe> = {
       'Work on the bag, on pads or in a class in rounds, usually 2 to 3 minutes with a minute of rest.',
       'Keep your hands up and chin down, and turn your hips and feet into each punch.'
     ],
-    savjet: 'Make a tight fist and keep your wrist straight when you hit, a bent wrist is the most common boxing injury.'
+    savjet: 'Make a tight fist and keep your wrist straight when you hit, because a wrist that bends on impact is easily sprained.'
   },
   butt_kicks: {
     koraci: [
@@ -226,7 +226,7 @@ export const DIO_10: Record<string, OpisVjezbe> = {
     koraci: [
       'Stand tall, then bend forward and put your hands on the floor, bending your knees as much as you need.',
       'Walk your hands forward until you are in a high plank.',
-      'Hold for a moment, then walk your feet in toward your hands and stand up.'
+      'Hold for a moment, then walk your hands back to your feet and stand up.'
     ],
     savjet: 'Keep your hips level in the plank and do not let your lower back sag before you walk back in.'
   },
@@ -522,7 +522,7 @@ export const DIO_10: Record<string, OpisVjezbe> = {
       'Play or train, treading water with an eggbeater kick and keeping your head up.',
       'Log your time in the water and stretch your shoulders afterward.'
     ],
-    savjet: 'Warm up your shoulders well before throwing, because hard throws on cold shoulders cause most water polo injuries.'
+    savjet: 'Warm up your shoulders well before throwing, because hard throws on cold shoulders are an easy way to hurt them.'
   },
   single_arm_oblique_crunch_cable: {
     koraci: [

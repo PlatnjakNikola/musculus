@@ -742,7 +742,7 @@ export const DIO_8: Record<string, OpisVjezbe> = {
   single_leg_leg_press_calf_raise: {
     koraci: [
       'Sit in the leg press and place the ball of one foot on the bottom edge of the platform, the other foot on the frame.',
-      'With the knee almost straight, let the platform push your toes back for a stretch.',
+      'Press it up until your knee is almost straight, then let the platform push your toes back for a stretch.',
       'Push the platform away with your toes as far as you can, pause, then lower slowly and switch legs after your reps.'
     ],
     savjet: 'Use a light weight you fully control and keep the foot firmly on the edge, a slipping foot on one leg is hard to save.'
