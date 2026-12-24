@@ -45,15 +45,17 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
         <h1 id="nova-verzija-naslov">{skida && !sam ? 'Almost there' : 'Time to update'}</h1>
         <p className="sporedno">{skida && !sam
           ? 'It\'s downloading. Steps 2 and 3 are all that\'s left.'
-          : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
+          : mozda
+            ? `Did you install Musculus from a file? Update it to ${APK_VERZIJA}: your workouts, rank and league stay. If you added it from your browser's menu, it's always up to date and you don't need this.`
+            : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
         {sam
           ? <p className="sporedno">One tap and it updates itself, in a few seconds.</p>
           : <KoraciApka skida={skida} />}
       </div>
       <div className="stup" style={{ gap: 8 }}>
         <GumbAzuriranja skida={skida} onSkida={() => setSkida(true)} sam={sam} natpis="Update now" />
+        {mozda && <button type="button" className="gumb" onClick={() => { ovoNijeApp(); onKasnije(); }}>I added it from the browser</button>}
         <button type="button" className="gumb" onClick={kasnije}>Later</button>
-        {mozda && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => { ovoNijeApp(); onKasnije(); }}>I added it from the browser, don't ask again</button>}
       </div>
     </div>
   );

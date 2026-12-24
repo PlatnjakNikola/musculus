@@ -18,10 +18,10 @@
     <string name="najnovija_tekst">Nothing to update.</string>
     <string name="otvori">Open Musculus</string>
     <string name="greska_naslov">The update didn\'t work</string>
-    <string name="greska_mreza">No connection to the site. Check your internet and try again.</string>
+    <string name="greska_mreza">It couldn\'t be downloaded. Check your internet and the free space on your phone, then try again.</string>
     <string name="greska_datoteka">The file didn\'t arrive whole. Try again.</string>
     <string name="greska_prekinuto">It was cancelled. Your app is still the old one.</string>
-    <string name="greska_nepoznata">Android didn\'t say why. Try again.</string>
+    <string name="greska_nepoznata">Android didn\'t install it. If it said that apps from unknown sources are blocked, allow them in your phone\'s settings and try again.</string>
     <string name="ponovi">Try again</string>
     <string name="preglednik">Download it in the browser instead</string>
 </resources>

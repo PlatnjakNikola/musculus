@@ -45,15 +45,19 @@ public class NovaVerzija extends JobService {
     }
 
     static void zakazi(Context c) {
-        JobScheduler raspored = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
-        for (JobInfo posao : raspored.getAllPendingJobs()) {
-            if (posao.getId() == POSAO) return;
+        try {
+            JobScheduler raspored = (JobScheduler) c.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            for (JobInfo posao : raspored.getAllPendingJobs()) {
+                if (posao.getId() == POSAO) return;
+            }
+            raspored.schedule(new JobInfo.Builder(POSAO, new ComponentName(c, NovaVerzija.class))
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .setPeriodic(SVAKIH)
+                    .setPersisted(true)
+                    .build());
+        } catch (RuntimeException e) {
+            // Some makers' phones fail at this. The app has to open all the same; there the screen inside it tells of a new version.
         }
-        raspored.schedule(new JobInfo.Builder(POSAO, new ComponentName(c, NovaVerzija.class))
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPeriodic(SVAKIH)
-                .setPersisted(true)
-                .build());
     }
 
     @Override

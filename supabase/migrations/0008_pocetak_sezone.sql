@@ -3,7 +3,8 @@
 -- Matters from season 2 on (1 July 2027). Run once in the Supabase SQL Editor after 0007. Safe to run again.
 
 -- Half of the league before, rounded up, season by season: the league kept here, or the highest one the backup's XP
--- could have reached that season, whichever is higher.
+-- could have reached that season, whichever is higher: someone signed out since spring has an old one kept here. The XP
+-- in the backup is trusted no more than it already is within a season.
 create or replace function liga.pocetna_liga(uid uuid, s smallint) returns integer
 language plpgsql stable set search_path = '' as $$
 declare

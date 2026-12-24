@@ -270,7 +270,8 @@ test.describe('an Android app older than the one on the site', () => {
     const nista = await context.newPage();
     await saEkrana(nista, null);
     await nista.goto('/');
-    await expect(ekran(nista)).toBeVisible();
+    await expect(ekran(nista)).toContainText('Did you install Musculus from a file?');
+    if (process.env.SNIMKE) await nista.screenshot({ path: `${process.env.SNIMKE}/azuriraj-mozda.png` });
     // Known to be the site itself: never asked.
     const stranica = await context.newPage();
     await saEkrana(stranica, [{ platform: 'webapp' }]);

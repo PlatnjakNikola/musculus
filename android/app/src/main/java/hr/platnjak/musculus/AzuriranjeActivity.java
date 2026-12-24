@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.util.UUID;
 
 /**
  * Updates the app from inside: downloads the newest APK from the site and hands it to Android, which puts it in place of
@@ -33,8 +34,10 @@ import java.net.HttpURLConnection;
  * Whatever is downloaded, Android only accepts it signed with the same key as this app.
  */
 public class AzuriranjeActivity extends Activity {
-    private static final String ODGOVOR = "hr.platnjak.musculus.ODGOVOR_INSTALACIJE";
     private static final String PAMTI = "azuriranje";
+
+    /** Another name every time: before Android 13 any app could send this one an answer, and it opens what's inside. */
+    private final String odgovorIme = "hr.platnjak.musculus.ODGOVOR_INSTALACIJE." + UUID.randomUUID();
 
     private TextView naslov, tekst;
     private ProgressBar traka;
@@ -44,6 +47,9 @@ public class AzuriranjeActivity extends Activity {
     private boolean naEkranu;
     /** Android's question came while this screen wasn't up, when nothing may be opened: asked on the way back. */
     private Intent pitanje;
+    /** Android's question has been on the screen and no answer has come. */
+    private boolean pitano;
+    private final Runnable bezOdgovora = () -> greska(null);
 
     private final BroadcastReceiver odgovor = new BroadcastReceiver() {
         @Override
@@ -51,9 +57,13 @@ public class AzuriranjeActivity extends Activity {
             int ishod = sto.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (ishod == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent potvrda = sto.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (naEkranu && potvrda != null) startActivity(potvrda);
+                if (naEkranu) pitaj(potvrda);
                 else pitanje = potvrda;
-            } else if (ishod == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                return;
+            }
+            pitano = false;
+            tekst.removeCallbacks(bezOdgovora);
+            if (ishod == PackageInstaller.STATUS_FAILURE_ABORTED) {
                 greska(getString(R.string.greska_prekinuto));
             } else if (ishod != PackageInstaller.STATUS_SUCCESS) {
                 greska(sto.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
@@ -71,12 +81,13 @@ public class AzuriranjeActivity extends Activity {
         gumb = findViewById(R.id.gumb);
         preglednik = findViewById(R.id.preglednik);
         preglednik.setOnClickListener(v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.azuriranje) + "/Musculus.apk"))));
-        if (Build.VERSION.SDK_INT >= 33) registerReceiver(odgovor, new IntentFilter(ODGOVOR), Context.RECEIVER_NOT_EXPORTED);
-        else registerReceiver(odgovor, new IntentFilter(ODGOVOR));
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(odgovor, new IntentFilter(odgovorIme), Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(odgovor, new IntentFilter(odgovorIme));
     }
 
     @Override
     protected void onDestroy() {
+        tekst.removeCallbacks(bezOdgovora);
         unregisterReceiver(odgovor);
         super.onDestroy();
     }
@@ -86,8 +97,13 @@ public class AzuriranjeActivity extends Activity {
         super.onResume();
         naEkranu = true;
         if (pitanje != null) {
-            startActivity(pitanje);
+            pitaj(pitanje);
             pitanje = null;
+        } else if (pitano) {
+            // Its window is gone. When the answer was yes, this app closes within seconds; older phones close it without a word
+            // when they don't let the app install anything yet, or have no space.
+            tekst.removeCallbacks(bezOdgovora);
+            tekst.postDelayed(bezOdgovora, 12_000);
         }
         // Also back from Android's settings, with the permission given there.
         if (!radi) kreni();
@@ -99,8 +115,15 @@ public class AzuriranjeActivity extends Activity {
         super.onPause();
     }
 
+    private void pitaj(Intent potvrda) {
+        if (potvrda == null) return;
+        pitano = true;
+        startActivity(potvrda);
+    }
+
     private void kreni() {
         radi = true;
+        pitano = false;
         prikazi(R.string.azuriram, getString(R.string.trazim), -1);
         new Thread(() -> {
             try {
@@ -113,17 +136,23 @@ public class AzuriranjeActivity extends Activity {
                     runOnUiThread(this::traziDozvolu);
                     return;
                 }
-                File apk = skini(novo.verzija);
-                runOnUiThread(() -> prikazi(R.string.jos_malo, getString(R.string.instaliram), -1));
-                instaliraj(apk);
+                File apk = File.createTempFile("Musculus", ".apk", getCacheDir());
+                try {
+                    skini(apk, novo.verzija);
+                    // Left with Back meanwhile: then it wasn't wanted.
+                    if (isDestroyed()) return;
+                    runOnUiThread(() -> prikazi(R.string.jos_malo, getString(R.string.instaliram), -1));
+                    instaliraj(apk);
+                } finally {
+                    apk.delete();
+                }
             } catch (Exception e) {
                 runOnUiThread(() -> greska(e instanceof IOException ? getString(R.string.greska_mreza) : e.getMessage()));
             }
         }).start();
     }
 
-    private File skini(String verzija) throws Exception {
-        File apk = new File(getCacheDir(), "Musculus.apk");
+    private void skini(File apk, String verzija) throws Exception {
         HttpURLConnection veza = NovaVerzija.otvori(this, "/Musculus.apk");
         try (InputStream ulaz = veza.getInputStream(); OutputStream izlaz = new FileOutputStream(apk)) {
             int ukupno = veza.getContentLength(), ima = 0;
@@ -141,7 +170,6 @@ public class AzuriranjeActivity extends Activity {
         if (sto == null || !getPackageName().equals(sto.packageName) || sto.versionCode <= NovaVerzija.ovaj(this)) {
             throw new IllegalStateException(getString(R.string.greska_datoteka));
         }
-        return apk;
     }
 
     private void instaliraj(File apk) throws Exception {
@@ -158,7 +186,7 @@ public class AzuriranjeActivity extends Activity {
                 instalacija.fsync(izlaz);
             }
             pamti().edit().putLong("krenulo", System.currentTimeMillis()).commit();
-            Intent javi = new Intent(ODGOVOR).setPackage(getPackageName());
+            Intent javi = new Intent(odgovorIme).setPackage(getPackageName());
             // Android adds how it went to this intent, so it can't be immutable.
             instalacija.commit(PendingIntent.getBroadcast(this, broj, javi, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0)).getIntentSender());
         }

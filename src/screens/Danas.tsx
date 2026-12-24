@@ -435,7 +435,7 @@ export function Danas() {
         </Sheet>
       )}
 
-      {!p.aktivni && (pravi.length > 0 || apk.uAppu) && <PonudaObavijesti />}
+      {!p.aktivni && (pravi.length > 0 || (apk.uAppu && apk.sam)) && <PonudaObavijesti />}
 
       {podsjetnikKopije && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

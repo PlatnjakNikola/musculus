@@ -6,8 +6,8 @@ plugins {
 }
 
 def adresa = 'musculus-psi.vercel.app'
-// Raise it, and versionName, for every new APK or bundle, together with NAJNOVIJI_APK in src/lib/apk.ts: older apps are
-// then asked to update. The website itself updates without one.
+// Raise it, and versionName, for every new APK or bundle, together with NAJNOVIJI_APK in src/lib/apk.ts and
+// public/apk.json: older apps are then asked to update. The website itself updates without one.
 def verzija = 7
 
 android {
