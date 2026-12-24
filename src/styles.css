@@ -3,7 +3,7 @@
   --bg: #F1F0ED; --surface: #FFFFFF; --border: #DFDCD6; --chip: #E9E7E2; --track: #E1DED8; --nav: #FFFFFF;
   --text: #161412; --text2: #55504A; --muted: #8A857E;
   --sjena: 0 1px 2px rgba(22, 20, 18, .05), 0 12px 26px -20px rgba(22, 20, 18, .4);
-  --primary: #C2410C; --primary-soft: #FFEDE3; --on-primary: #FFFFFF;
+  --primary: #C2410C; --primary-soft: #FFEDE3; --primary-mid: #E79A73; --on-primary: #FFFFFF;
   --cta: #161412; --on-cta: #FFFFFF;
   --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
@@ -20,7 +20,7 @@
 :root[data-theme='tamna'], .ploca {
   --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
   --text: #F2EEE6; --text2: #A89E91; --muted: #6E655A;
-  --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --on-primary: #0B0A09;
+  --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --primary-mid: #A9563A; --on-primary: #0B0A09;
   --cta: #F2EEE6; --on-cta: #0B0A09;
   --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
@@ -127,6 +127,10 @@ p { margin: 0; text-wrap: pretty; }
 .tekst-gumb { background: none; border: 0; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0 4px; }
 
 .segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+/* The body that does the exercise: a tap stops and starts it. */
+.pokret-figura { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
+.pokret-figura canvas { display: block; }
+.pokret-kreni { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
 .segmenti button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; }
 .segmenti button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--primary-soft); color: var(--primary); }
 

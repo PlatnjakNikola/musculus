@@ -7,6 +7,7 @@ import {
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { CiljCip } from '../components/CiljCip';
 import { KakoSeRadi } from '../components/KakoSeRadi';
+import { MisiciVjezbe } from '../components/MisiciVjezbe';
 import { Ikona } from '../components/Ikona';
 import { PotvrdaUnosa } from '../components/PotvrdaUnosa';
 import { Sheet } from '../components/Sheet';
@@ -1029,6 +1030,7 @@ export function Trening() {
 
       {sheet === 'kako' && v && (
         <Sheet naslov={v.naziv} onZatvori={() => setSheet(null)}>
+          <MisiciVjezbe v={v} />
           <KakoSeRadi vjezbaId={v.id} />
         </Sheet>
       )}

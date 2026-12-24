@@ -55,6 +55,58 @@ test('a mistyped bodyweight gives its badges back when it is deleted', async ({ 
   expect(await znacke()).toContain('prvi_trening');
 });
 
+test('an exercise is shown moving, from every side, and stops on a tap', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  });
+  const greske: string[] = [];
+  page.on('pageerror', (e) => greske.push(e.message));
+  await prvaPitanja(page);
+
+  const platno = page.locator('.pokret-figura canvas');
+  const slika = () => platno.evaluate((c: HTMLCanvasElement) => c.toDataURL());
+  const giba = async () => { const a = await slika(); await page.waitForTimeout(250); return a !== (await slika()); };
+  await page.goto('/vjezba/cucanj');
+  await expect(platno).toBeVisible();
+  // Something is drawn, not an empty canvas, and it moves.
+  expect(await platno.evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((x) => x > 0))).toBe(true);
+  expect(await giba()).toBe(true);
+  for (const strana of ['Front', 'Back', 'Side']) {
+    const prije = await slika();
+    await page.getByRole('button', { name: `${strana} view`, exact: true }).click();
+    await expect(page.getByRole('button', { name: `${strana} view`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(await slika()).not.toBe(prije);
+    expect(await giba()).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Pause the movement: Squat (Barbell)' }).click();
+  await expect(page.getByRole('button', { name: 'Play the movement: Squat (Barbell)' })).toBeVisible();
+  expect(await giba()).toBe(false);
+  // The card doesn't push the page sideways.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+
+  // Lying down there is no front to show moving: that side is the still map. The body on it is drawn, not a canvas.
+  await page.goto('/vjezba/bench');
+  await expect(platno).toBeVisible();
+  await page.getByRole('button', { name: 'Front view', exact: true }).click();
+  await expect(platno).toHaveCount(0);
+  await expect(page.getByRole('img', { name: /Front of the body: Chest: main/ })).toBeVisible();
+
+  // Machines and cardio keep the still map of both sides.
+  for (const id of ['leg_press', 'running']) {
+    await page.goto(`/vjezba/${id}`);
+    await expect(page.getByRole('img', { name: /Back of the body/ })).toBeVisible();
+    await expect(platno).toHaveCount(0);
+  }
+
+  // Someone who asked for less motion gets the figure standing still, and can still start it.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/vjezba/bird_dog');
+  await expect(page.getByRole('button', { name: /^Play the movement/ })).toBeVisible();
+  expect(await giba()).toBe(false);
+  expect(greske).toEqual([]);
+});
+
 test('finishing a workout always ends on its summary, on a slow phone too', async ({ page }) => {
   await page.addInitScript(() => {
     const d = new Date();

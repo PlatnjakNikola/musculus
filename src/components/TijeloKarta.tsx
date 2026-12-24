@@ -20,10 +20,12 @@ interface Svojstva {
   /** Tapping a muscle; without it the map is a picture. */
   onMisic?: (m: Misic) => void;
   odabran?: Misic | null;
+  /** Only the front or only the back. */
+  strana?: Pogled;
 }
 
 /** Front and back of a detailed body, each muscle coloured by the caller (rank, sets, or main and helping muscles). */
-export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva) {
+export function TijeloKarta({ boja, opis, legenda, onMisic, odabran, strana }: Svojstva) {
   const { p } = useStanje();
   const spol: Spol = p.profil.spol === 'z' ? 'zenski' : 'muski';
   const [, osvjezi] = useState(0);
@@ -33,27 +35,33 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
   return (
     <div className="stup" style={{ gap: 10 }}>
       <div className="red" style={{ gap: 0, alignItems: 'flex-start', justifyContent: 'center', margin: '0 -12px' }}>
-        {(['prednji', 'straznji'] as Pogled[]).map((pogled) => (
+        {(strana ? [strana] : (['prednji', 'straznji'] as Pogled[])).map((pogled) => (
           <figure key={pogled} className="stup" style={{ flex: 1, gap: 4, margin: 0, alignItems: 'center', maxWidth: 240 }}>
             {tijela
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 16, background: 'var(--chip)' }} />}
-            <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
+            {!strana && <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>}
           </figure>
         ))}
       </div>
-      {legenda.length > 0 && (
-        <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 13.5, color: 'var(--text2)' }}>
-          {legenda.map(([b, n]) => (
-            <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, background: b }} />{n}</span>
-          ))}
-        </div>
-      )}
+      <Legenda boje={legenda} />
     </div>
   );
 }
 
-function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda'>) {
+/** What the colours mean, under a map. */
+export function Legenda({ boje }: { boje: [string, string][] }) {
+  if (!boje.length) return null;
+  return (
+    <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 13.5, color: 'var(--text2)' }}>
+      {boje.map(([b, n]) => (
+        <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, flex: 'none', background: b }} />{n}</span>
+      ))}
+    </div>
+  );
+}
+
+function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda' | 'strana'>) {
   const t = tijela!.TIJELA[spol];
   const okvir = tijela!.OKVIRI[spol][pogled];
   const id = `tk-${spol}-${pogled}`;

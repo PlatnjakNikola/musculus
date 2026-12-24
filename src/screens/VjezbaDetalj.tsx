@@ -3,11 +3,10 @@ import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { azurirajProfil } from '../akcije';
 import { Graf } from '../components/Graf';
+import { MisiciVjezbe } from '../components/MisiciVjezbe';
 import { Natrag } from '../components/Natrag';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
-import { TijeloKarta } from '../components/TijeloKarta';
-import { sporedniMisici } from '../lib/volumen';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
 import { br, najboljeTekst, opisSerije, serijeUkratko, uMinutama } from '../lib/format';
@@ -15,9 +14,7 @@ import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
-import type { Misic, RangKategorija, Serija } from '../types';
-
-const POMOCNI = 'color-mix(in srgb, var(--primary) 40%, var(--track))';
+import type { RangKategorija, Serija } from '../types';
 
 export function VjezbaDetalj() {
   const { id } = useParams();
@@ -57,26 +54,10 @@ export function VjezbaDetalj() {
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
-  // On the body: the main muscle strong, the helping ones lighter. Cardio isn't a muscle, but what it works still shows.
-  const glavniMisic = misicVjezbe(v) === 'kardio' ? null : misicVjezbe(v);
-  const pomocni: Misic[] = sporedniMisici(v).filter((m) => m !== 'kardio');
-
   // How it's done comes first only until there are results of your own to look at.
   const kako = (
     <>
-      {(glavniMisic || pomocni.length > 0) && (
-        <section className="kartica" style={{ gap: 10 }}>
-          <span className="oznaka">{v.istezanje ? 'What it stretches' : 'Muscles worked'}</span>
-          <TijeloKarta
-            boja={(m) => (m === glavniMisic ? 'var(--primary)' : pomocni.includes(m) ? POMOCNI : 'var(--track)')}
-            opis={(m) => `${NAZIV_MISICA[m]}${m === glavniMisic ? ': main' : pomocni.includes(m) ? ': helping' : ''}`}
-            legenda={[
-              ...(glavniMisic ? [['var(--primary)', NAZIV_MISICA[glavniMisic]] as [string, string]] : []),
-              ...(pomocni.length ? [[POMOCNI, pomocni.map((m) => NAZIV_MISICA[m]).join(', ')] as [string, string]] : [])
-            ]}
-          />
-        </section>
-      )}
+      <MisiciVjezbe v={v} />
 
       {!v.vlastita && (
         <section className="kartica" style={{ gap: 10 }}>
