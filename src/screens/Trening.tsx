@@ -325,7 +325,7 @@ export function Trening() {
   }, []);
   // A warm-up set just saved, until the live data has it: a quick second tap would otherwise save the same one again.
   const [cekaZag, setCekaZag] = useState<number | null>(null);
-  const zadnjeZag = useRef(0);
+  const zadnjeZag = useRef({ gdje: false, kad: 0 });
   useEffect(() => { if (cekaZag !== null && ove.some((s) => s.id === cekaZag)) setCekaZag(null); }, [ove, cekaZag]);
   const zauzeto = spremam || cekaZag !== null;
   // The set just saved, so its tick can pop once.
@@ -534,9 +534,10 @@ export function Trening() {
 
   /** Saves a warm-up set as done: what was typed in the boxes, or the suggested weight and reps. */
   async function odradiZagrijavanje(z: ZagrijavajucaSerija, upisano = false) {
-    // A double tap is one tap: right after a set is ticked the next one stands in its place.
-    if (!pv || zauzeto || (upisano && greskaUnosa) || Date.now() - zadnjeZag.current < 350) return;
-    zadnjeZag.current = Date.now();
+    // A double tap is one tap: right after a set is ticked the next one stands in its place, under the same finger.
+    const dvaput = zadnjeZag.current.gdje === upisano && Date.now() - zadnjeZag.current.kad < 350;
+    if (!pv || zauzeto || dvaput || (upisano && greskaUnosa)) return;
+    zadnjeZag.current = { gdje: upisano, kad: Date.now() };
     setSpremam(true);
     const kg = (upisano ? kgUnosa : null) ?? z.kg;
     const ponavljanja = (upisano ? parseBroj(unos.rep) : null) ?? z.ponavljanja;
