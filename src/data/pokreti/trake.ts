@@ -26,6 +26,16 @@ function natrag(o: { gore: number; hvat: Tocka; z: readonly [number, number]; l:
   const dno = nadji((k) => { const r = tijeloPod(k).rame; return Math.hypot(H[0] - r[0], H[1] - r[1]) - D; }, 12, o.gore - 2);
   return { poze: [{ ...tijeloPod(dno), a: { c: H, z: o.z[0], l: o.l } }, { ...vrh, a: { c: H, z: o.z[1], l: o.l } }], oprema: [trx(H[0] + 0.32)] };
 }
+/** The same with straight arms that open to the sides as the body comes up: they are as far apart as straight arms get. */
+function letenje(hvat: Tocka, l0: number): Pokret {
+  const p = natrag({ gore: 72, hvat, z: [0.2, 0.2], l: [l0, -1, 0.3] }), [dno, vrh] = p.poze, H = dno.a.c!, n = 5;
+  const poze = Array.from({ length: n }, (_, i): Poza => {
+    const q = i / (n - 1), t = dno.t + (vrh.t - dno.t) * q, k = (90 + t) * RAD, rame: Tocka = [0.9 - TIJELO * Math.cos(k), 0.11 + TIJELO * Math.sin(k)];
+    const z = 0.19 + Math.sqrt(Math.max(0, (DOSEG - 0.004) ** 2 - (H[0] - rame[0]) ** 2 - (H[1] - rame[1]) ** 2));
+    return { rame, t, n: { k: [-t, -t], s: -t * 0.75 }, g: 4, a: { c: H, z, l: [l0, -1, 0.3] } };
+  });
+  return { ...p, poze, s: 3.4 };
+}
 /** Leaning forward on the toes. */
 function naprijed(k: number): Omit<Poza, 'a'> & { rame: Tocka } {
   const g = prsti(0, -62).c;
@@ -53,8 +63,8 @@ const NOGE_U_TRAKAMA = [trx(NAD_STOPALIMA, 'stopalo')];
 export const TRAKE: Pokreti = {
   trx_row: natrag({ gore: 58, hvat: [0.2, 0.38], z: [0.2, 0.26], l: [-0.6, -1, 0.35] }),
   biceps_curl_trx: natrag({ gore: 66, hvat: [0.13, 0.77], z: [0.19, 0.19], l: [1, -0.2, 0] }),
-  y_fly_trx: natrag({ gore: 72, hvat: [0.12, 0.9], z: [0.14, 0.58], l: [0.3, -1, 0.3] }),
-  t_fly_trx: natrag({ gore: 72, hvat: [0.1, 0.5], z: [0.14, 0.73], l: [0.2, -1, 0.3] }),
+  y_fly_trx: letenje([0.12, 0.9], 0.3),
+  t_fly_trx: letenje([0.1, 0.5], 0.2),
   trx_pull_up: (() => {
     const a: RukaPoza = { c: [0.02, 1.46], z: 0.24, l: [0.5, -1, 0.4] }, n = { c: [0.34, 0.11] as Tocka, s: 22 };
     return { poze: [{ rame: [0, 0.89], t: 2, n, a }, { rame: [-0.07, 1.32], t: -8, n, a }], oprema: [trx(0.02)] };
@@ -64,7 +74,7 @@ export const TRAKE: Pokreti = {
     const k = nadji((q) => { const p = naprijed(q); return okreni([H[0] - p.rame[0], H[1] - p.rame[1]], -p.t)[0] - 0.12; }, 20, 60);
     return { poze: [g, naprijed(k)].map((p, i) => ({ ...p, a: { c: H, z: i ? 0.3 : 0.22, l: [-1, -0.2, 0.8] } })), oprema: [trx(g.rame[0] - 0.3)] };
   })(),
-  trx_triceps_extension: naSipci(106, 136, 228, { oprema: () => trx(-0.55) }),
+  trx_triceps_extension: naSipci(100, 86, 175, { oprema: () => trx(-0.55) }),
   trx_ab_rollout: (() => {
     const g = naprijed(64), d = naprijed(42), A: Tocka = [g.rame[0] - 0.12, VRH], ruka = (k: number): RukaPoza => ({ k: [k, k] });
     const H = (p: { rame: Tocka }, k: number): Tocka => [p.rame[0] + Math.sin(k * RAD) * RUKA, p.rame[1] - Math.cos(k * RAD) * RUKA], L = (h: Tocka) => Math.hypot(h[0] - A[0], h[1] - A[1]);
@@ -92,8 +102,12 @@ export const TRAKE: Pokreti = {
     const p = { ...nadRukama([0.77, 0.53], 0), n: noga(0.02) }, skupi = noga(0.64);
     return { poze: [{ ...p, n: skupi, d: noga(0.02) }, { ...p, d: skupi }], s: 1.8, oprema: NOGE_U_TRAKAMA };
   })(),
-  trx_saw_pike: {
-    poze: [nadRukama([0.64, 0.455], -0.14, [RAME_X - 0.15, VISOKA - 0.02]), { ...visoka, a: RUKE }, { ...nadRukama([0.95, 1.01], 0.5, [RAME_X - 0.04, 0.585]), g: 0 }],
-    s: 5, oprema: NOGE_U_TRAKAMA
-  }
+  trx_saw_pike: (() => {
+    // The legs stay straight: the hips are where a straight leg from the straps meets the trunk over the hands.
+    const vrh = (x: number, r: Tocka): Poza => {
+      const s = uTrakama(x), L = 0.777, T = 0.522, dx = r[0] - s[0], dy = r[1] - s[1], D = Math.hypot(dx, dy), q = (L * L - T * T + D * D) / (2 * D), h = Math.sqrt(L * L - q * q);
+      return nadRukama([s[0] + (dx * q - dy * h) / D, s[1] + (dy * q + dx * h) / D], x, r);
+    };
+    return { poze: [nadRukama([0.64, 0.455], -0.14, [RAME_X - 0.15, VISOKA - 0.02]), { ...visoka, a: RUKE }, vrh(0.14, [RAME_X - 0.01, VISOKA + 0.01]), vrh(0.34, [RAME_X - 0.03, VISOKA + 0.015]), { ...vrh(0.54, [RAME_X - 0.05, VISOKA + 0.02]), g: 0 }], s: 5.4, oprema: NOGE_U_TRAKAMA };
+  })()
 };

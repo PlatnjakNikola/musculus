@@ -14,18 +14,18 @@ const krizno = (y: number, x = 0.95): OpremaPrednja[] => [ST(x, y, 'l'), ST(-x, 
 /** Arms from wide open to together in front of the body, where they point at you and look short. */
 const zagrljaj = (od: UdP, kraj: UdP, oprema: OpremaPrednja[], jedna = false): PokretPrednji =>
   P({ ...STOJI, a: od, ...(jedna ? { e: NA_KUKU } : {}) }, { ...STOJI, a: kraj, ...(jedna ? { e: NA_KUKU } : {}) }, { oprema });
-/** Both hands across the body, the trunk goes along; in the middle the arms point at you. */
-function sjekira(od: Tocka, kraj: Tocka, y: number): PokretPrednji {
+/** Both hands across the body, the trunk goes along; in the middle the arms point at you. `ravne`: the arm nearer to the hands stays straight too, so it points at you at the ends. */
+function sjekira(od: Tocka, kraj: Tocka, y: number, ravne = false): PokretPrednji {
   const poza = ([x, h]: Tocka, kr: number): PozaPrednja => {
-    const { a, e } = zajedno(x, h, 0.03);
-    return { kuk: [x * 0.12, h < 1 ? 0.83 : 0.88], t: x * 6, b: x * 14, n: { c: [0.27, 0.128] }, a: { ...a, kr: [kr, kr] }, e: { ...e!, kr: [kr, kr] } };
+    const { a, e } = zajedno(x, h, 0.03), blize = ravne && kr === 1 ? 0.34 : kr;
+    return { kuk: [x * 0.12, h < 1 ? 0.83 : 0.88], t: x * 6, b: x * 14, n: { c: [0.27, 0.128] }, a: { ...a, kr: x < 0 ? [blize, blize] : [kr, kr] }, e: { ...e!, kr: x > 0 ? [blize, blize] : [kr, kr] } };
   };
   return { pogled: 'prednji', poze: [poza(od, 1), poza([(od[0] + kraj[0]) / 2, (od[1] + kraj[1]) / 2], 0.62), poza(kraj, 1)], oprema: [ST(-0.95, y, 'obje')], s: 3.6 };
 }
 /** Pressing straight at you while the cable pulls to the side: the elbows go in and the arms get short. */
 const pallof = (tijelo: BezRuku, y: number): PokretPrednji =>
   P({ ...tijelo, a: { c: [0.03, y] } }, { ...tijelo, a: { c: [0.03, y], kr: [0.44, 0.44] } }, { oprema: [ST(-0.95, y, 'obje')], s: 3.2 });
-const KLECI: BezRuku = { kuk: [0, 0.46], n: { k: [6, 0], kr: [1, 0.12] } };
+const KLECI: BezRuku = { kuk: [0, 0.46], n: { k: [6, 0], kr: [1, 0.04] } };
 
 export const KABELI_SPRIJEDA: Record<string, PokretPrednji> = {
   // Chest
@@ -63,11 +63,11 @@ export const KABELI_SPRIJEDA: Record<string, PokretPrednji> = {
   // Core
   pallof: pallof({ ...STOJI, kuk: [0, 0.9] }, 1.29),
   half_kneeling_pallof_press_cable: pallof({ kuk: [0, 0.46], n: KLECI.n, m: { k: [14, 0], kr: [0.1, 0.76] } }, 0.85),
-  rotacija_kabel: sjekira([-0.33, 1.3], [0.33, 1.3], 1.3),
+  rotacija_kabel: sjekira([-0.31, 1.3], [0.31, 1.3], 1.3, true),
   high_to_low_woodchop: sjekira([-0.27, 1.72], [0.3, 0.93], VISOKO),
   low_to_high_woodchop: sjekira([-0.3, 0.88], [0.27, 1.76], DOLJE),
   single_arm_side_bend_cable: P({ ...STOJI, b: -16, a: { k: [16, 13] }, e: { k: [30, -60] } }, { ...STOJI, b: 20, a: { k: [6, 4] }, e: { k: [48, -44] } }, { oprema: [ST(-0.72, DOLJE, 'l')], s: 2.8 }),
   // Straps
-  trx_side_lunge: uStranu((x) => (x <= 0 ? { c: [0.1 - x * 0.55, x < 0 ? 1.12 : 1.25], kr: [0.8, 0.8] } : { c: [0.1 - x * 0.55, 1.12], kr: [0.8, 0.8] }), { pogled: 'straznji', rukeIza: true, oprema: [{ v: 'trx', od: [0, 2.3], na: 'ruke' }] }),
+  trx_side_lunge: uStranu((x) => ({ c: [0.1 - x * 0.55, x ? 1.12 : 1.25], kr: x ? [0.8, 0.8] : [0.3, 0.3] }), { pogled: 'straznji', rukeIza: true, oprema: [{ v: 'trx', od: [0, 2.3], na: 'ruke' }] }),
   trx_side_plank: (() => { const p = { ...bocniUpor(84.6), a: GORE, e: PODLAKTICA_POD }; return P(p, { ...p, b: 1.5 }, { dlan: true, s: 4, oprema: [{ v: 'trx', od: [-0.78, 2.3], na: 'stopala' }] }); })()
 };

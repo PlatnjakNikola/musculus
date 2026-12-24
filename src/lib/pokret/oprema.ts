@@ -1,6 +1,6 @@
 import type { Boje, Platno } from './bok';
 import type { Oprema, Rucka, Tocka } from './tipovi';
-import { okreni, sm, smjer, type Ruka, type Tijelo } from './zglobovi';
+import { naTrupu as naTijelu, okreni, sm, smjer, type Ruka, type Tijelo } from './zglobovi';
 
 const TAU = Math.PI * 2;
 
@@ -39,8 +39,7 @@ function kutija({ c, mj, ox, oy }: Platno, [x, y]: Tocka, w: number, h: number, 
 }
 
 const plus = (a: Tocka, b: Tocka, k = 1): Tocka => [a[0] + b[0] * k, a[1] + b[1] * k];
-/** A place on the body: [to the front, up] from the hip, along the chest. */
-const naTrupu = (z: Tijelo, [f, s]: Tocka): Tocka => plus(plus(z.kuk, okreni([0, 0.2], z.t)), okreni([f, s - 0.2], z.t + z.b));
+const naTrupu = (z: Tijelo, m: Tocka): Tocka => naTijelu(z.kuk, z.t, z.b, m);
 
 /** Where the middle of a bar is. */
 export const mjestoSipke = (z: Tijelo, o: Extract<Oprema, { v: 'sipka' }>): Tocka => (o.trup ? naTrupu(z, o.trup) : o.na ? plus(z.noga.glezanj, okreni([0.05, -0.155], -z.noga.k3)) : z.ruka.hvat);
@@ -52,19 +51,27 @@ function sipka(p: Platno, m: Tocka, r: number, b: Boje) {
     krug(p, m, r * 0.33, b.sredina);
   }
 }
-function bucica(p: Platno, r: Ruka, m: Tocka, uz: boolean, v: number, b: Boje, kut?: number) {
+function bucica(p: Platno, r: Ruka, m: Tocka, uz: boolean, v: number, b: Boje, kut?: number | 'ruka') {
   if (!uz) {
     krug(p, m, v, b.tamno);
     prsten(p, m, v * 0.72, 0.006, b.sredina);
     return;
   }
   // The handle lies across the palm: at a right angle to the forearm.
-  const k = kut ?? -r.k3;
+  const k = kut === 'ruka' ? 90 - r.k3 : kut ?? -r.k3;
   const [ux, uy] = okreni([1, 0], k);
   crta(p, plus(m, [ux, uy], -0.09), plus(m, [ux, uy], 0.09), 0.026, b.metal);
   for (const s of [-1, 1]) {
     kutija(p, plus(m, [ux, uy], s * 0.098), 0.05, v * 1.9, 0.012, b.tamno, k);
     kutija(p, plus(m, [ux, uy], s * 0.132), 0.026, v * 1.5, 0.008, b.sredina, k);
+  }
+}
+function sipkaUz(p: Platno, z: Tijelo, r: number, b: Boje) {
+  const a = z.daljaRuka.hvat, c = z.ruka.hvat, m: Tocka = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], k = (-Math.atan2(c[1] - a[1], c[0] - a[0]) * 180) / Math.PI, u: Tocka = okreni([1, 0], k);
+  crta(p, plus(m, u, -0.62), plus(m, u, 0.62), 0.024, b.metal);
+  for (const s of [-1, 1]) {
+    kutija(p, plus(m, u, s * 0.5), 0.045, r * 2, 0.012, b.tamno, k);
+    kutija(p, plus(m, u, s * 0.545), 0.034, r * 1.52, 0.012, b.sredina, k);
   }
 }
 function girja(p: Platno, r: Ruka, m: Tocka, v: number, b: Boje, kut?: number | 'ruka' | 'polica') {
@@ -120,6 +127,9 @@ function doRuke(p: Platno, od: Tocka, m: Tocka, rucka: Rucka, b: Boje, debljina 
   }
   krug(p, spoj, 0.013, b.tamno);
 }
+/** What a band is held by: `prsti` is the top of the foot, behind the toes. */
+const naTraci = (z: Tijelo, o: Extract<Oprema, { v: 'traka' }>): Tocka =>
+  o.na === 'ruka' ? z.ruka.hvat : o.na === 'kuk' ? naTrupu(z, [0.09, 0]) : o.na === 'koljeno' ? z.noga.koljeno : o.na === 'prsti' ? plus(z.noga.glezanj, okreni([0.12, -0.06], -z.noga.k3)) : z.noga.glezanj;
 /** Where the foot rests in a strap. */
 const uTraci = (n: Tijelo['noga']): Tocka => plus(n.glezanj, okreni([0.05, -0.05], -n.k3));
 
@@ -139,6 +149,10 @@ export function opremaIza(p: Platno, z: Tijelo, oprema: readonly Oprema[], b: Bo
       crta(p, [o.od[0] - 0.09, o.od[1] + 0.015], [o.od[0] + 0.09, o.od[1] + 0.015], 0.03, b.metal);
       const m = o.na === 'ruka' ? dalja : plus(uTraci(z.dalja), o.na === 'dalje' ? [0, 0] : daleko);
       doRuke(p, o.od, m, o.na === 'ruka' ? 'rucka' : 'manzeta', { ...b, tamno: b.sredina, sredina: b.metal }, 0.016);
+    } else if (o.v === 'sipkaUz') sipkaUz(p, z, o.r ?? 0.2, b);
+    else if (o.v === 'stup') {
+      crta(p, [o.x - 0.09, 0.014], [o.x + 0.09, 0.014], 0.028, b.metal);
+      crta(p, [o.x, 0.02], [o.x, 1.72], 0.04, b.metal);
     } else if (o.v === 'zid') kutija(p, [o.x + 0.03, 0.98], 0.06, 1.96, 0.01, b.jastuk);
     else if (o.v === 'kutija') {
       kutija(p, [o.x, o.h / 2], o.w, o.h, 0.02, b.jastuk);
@@ -172,13 +186,13 @@ export function opremaIza(p: Platno, z: Tijelo, oprema: readonly Oprema[], b: Bo
     else if (o.v === 'medicinka') { krug(p, z.ruka.hvat, o.r ?? 0.13, b.tamno); prsten(p, z.ruka.hvat, (o.r ?? 0.13) * 0.6, 0.008, b.sredina); }
     else if (o.v === 'kotac') { krug(p, z.ruka.hvat, o.r ?? 0.095, b.tamno); prsten(p, z.ruka.hvat, (o.r ?? 0.095) * 0.66, 0.008, b.sredina); }
     else if (o.v === 'landmine') {
-      crta(p, o.od, z.ruka.hvat, 0.024, b.metal);
-      krug(p, o.od, 0.03, b.tamno);
       const [x, y] = z.ruka.hvat, L = Math.hypot(x - o.od[0], y - o.od[1]) || 1, u: Tocka = [(x - o.od[0]) / L, (y - o.od[1]) / L], r = o.r ?? 0.16;
-      if (r) kutija(p, plus(z.ruka.hvat, u, -0.16), 0.05, r * 2, 0.012, b.tamno, (-Math.atan2(u[1], u[0]) * 180) / Math.PI);
-    } else if (o.v === 'traka' && o.na === 'kuk') crta(p, o.od, naTrupu(z, [0.09, 0]), 0.016, b.glavni);
-    if (o.v === 'bucica' && !o.jedna) bucica(p, z.daljaRuka, dalja, !!o.uz, o.r ?? 0.082, { ...b, tamno: b.sredina, sredina: b.metal }, o.kut);
-    if (o.v === 'girja' && !o.jedna) girja(p, z.daljaRuka, dalja, o.r ?? 0.095, { ...b, tamno: b.sredina, sredina: b.metal }, o.kut);
+      crta(p, o.od, plus(z.ruka.hvat, u, r ? 0.2 : 0), 0.024, b.metal);
+      krug(p, o.od, 0.03, b.tamno);
+      if (r) kutija(p, plus(z.ruka.hvat, u, 0.16), 0.05, r * 2, 0.012, b.tamno, (-Math.atan2(u[1], u[0]) * 180) / Math.PI);
+    } else if (o.v === 'traka' && (o.na === 'kuk' || o.iza)) crta(p, o.od, naTraci(z, o), 0.016, o.na === 'kuk' ? b.glavni : b.metal);
+    if (o.v === 'bucica' && o.jedna !== true) bucica(p, z.daljaRuka, dalja, !!o.uz, o.r ?? 0.082, { ...b, tamno: b.sredina, sredina: b.metal }, o.kut);
+    if (o.v === 'girja' && o.jedna !== true) girja(p, z.daljaRuka, dalja, o.r ?? 0.095, { ...b, tamno: b.sredina, sredina: b.metal }, o.kut);
   }
 }
 
@@ -186,12 +200,13 @@ export function opremaIza(p: Platno, z: Tijelo, oprema: readonly Oprema[], b: Bo
 export function opremaIspred(p: Platno, z: Tijelo, oprema: readonly Oprema[], b: Boje) {
   const m = z.ruka.hvat;
   for (const o of oprema) {
+    if ('jedna' in o && o.jedna === 'dalja') continue;
     if (o.v === 'bucica') bucica(p, z.ruka, o.na ? uzStopalo(z) : m, !!o.uz, o.r ?? 0.082, b, o.kut);
     else if (o.v === 'girja') girja(p, z.ruka, m, o.r ?? 0.095, b, o.kut);
     else if (o.v === 'ploca' && o.bok) kutija(p, o.trup ? naTrupu(z, o.trup) : m, 0.045, (o.r ?? 0.16) * 2, 0.012, b.tamno, o.trup ? z.t + z.b + (o.lezi ? 90 : 0) : -z.ruka.k3 + 90);
     else if (o.v === 'kabel' && !o.iza) doRuke(p, o.od, o.na ? z.noga.glezanj : m, o.rucka, b);
     else if (o.v === 'trx' && o.na !== 'dalje') doRuke(p, o.od, o.na === 'ruka' ? m : uTraci(z.noga), o.na === 'ruka' ? 'rucka' : 'manzeta', b, 0.016);
-    else if (o.v === 'traka' && o.na !== 'kuk') crta(p, o.od, o.na === 'ruka' ? m : o.na === 'koljeno' ? z.noga.koljeno : z.noga.glezanj, o.tanka ? 0.011 : 0.016, b.metal);
+    else if (o.v === 'traka' && o.na !== 'kuk' && !o.iza) crta(p, o.stopala ? plus(z.noga.glezanj, okreni([0.03, -0.12], -z.noga.k3)) : o.od, naTraci(z, o), o.tanka ? 0.011 : 0.016, b.metal);
     else if (o.v === 'precka' && !o.uz) krug(p, [o.x, o.y], 0.0185, b.metal);
     else if (o.v === 'prsten') {
       // The near strap runs in front of the body, up from the hand.
@@ -219,6 +234,8 @@ export function opsegOpreme(z: Tijelo, oprema: readonly Oprema[]): Tocka[] {
   const oko = ([x, y]: Tocka, r: number) => o.push([x - r, y - r], [x + r, y + r]);
   for (const q of oprema) {
     if (q.v === 'sipka') oko(mjestoSipke(z, q), q.r ?? 0.225);
+    else if (q.v === 'sipkaUz') { const x = (z.ruka.hvat[0] + z.daljaRuka.hvat[0]) / 2, y = z.ruka.hvat[1]; o.push([x - 0.64, y - 0.2], [x + 0.64, y + 0.2]); }
+    else if (q.v === 'stup') o.push([q.x - 0.1, 0], [q.x + 0.1, 1.74]);
     else if (q.v === 'ploca') oko(q.trup ? naTrupu(z, q.trup) : z.ruka.hvat, q.r ?? 0.16);
     else if (q.v === 'bucica') oko(q.na ? uzStopalo(z) : z.ruka.hvat, q.uz ? 0.15 : 0.07);
     else if (q.v === 'girja') oko(z.ruka.hvat, 0.17);

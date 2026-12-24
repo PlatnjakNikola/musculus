@@ -66,13 +66,15 @@ export type Rucka = 'sipka' | 'uze' | 'v' | 'rucka' | 'manzeta';
 export type Oprema =
   /** A bar seen from its end, in the hands or on the body [front, up along the trunk]. */
   | { v: 'sipka'; r?: number; trup?: Tocka; /** On the sole of the near foot. */ na?: 'stopalo' }
-  /** A dumbbell in each hand (or only the near one); `uz` along the front instead of from its end. */
-  | { v: 'bucica'; uz?: boolean; jedna?: boolean; r?: number; kut?: number; na?: 'stopalo' }
+  /** A bar along the front, between the legs, with a hand on each side of the body. */
+  | { v: 'sipkaUz'; r?: number }
+  /** A dumbbell in each hand (or only in the near one, or the far one); `uz` along the front instead of from its end, at an angle or in line with the forearm. */
+  | { v: 'bucica'; uz?: boolean; jedna?: boolean | 'dalja'; r?: number; kut?: number | 'ruka'; na?: 'stopalo' }
   /**
    * A kettlebell hangs from the hand, goes on in line with the arm, or (`polica`) turns over the hand as the forearm comes
    * up and rests on its back: at the shoulder, overhead, and on the way there.
    */
-  | { v: 'girja'; jedna?: boolean; kut?: number | 'ruka' | 'polica'; r?: number }
+  | { v: 'girja'; jedna?: boolean | 'dalja'; kut?: number | 'ruka' | 'polica'; r?: number }
   /** A plate from its face, from its edge (`bok`), or lying on the lap. */
   | { v: 'ploca'; r?: number; trup?: Tocka; bok?: boolean; lezi?: boolean }
   /** Medicine ball in the hands. */
@@ -87,8 +89,10 @@ export type Oprema =
   /** Rings on straps, held in the hands. */
   | { v: 'prsten'; x: number; y: number }
   | { v: 'zid'; x: number }
+  /** A post to hold on to. */
+  | { v: 'stup'; x: number }
   /** A band or a rope between a fixed point and a hand, a foot, or the trunk. */
-  | { v: 'traka'; od: Tocka; na: 'ruka' | 'stopalo' | 'koljeno' | 'kuk'; tanka?: boolean }
+  | { v: 'traka'; od: Tocka; na: 'ruka' | 'stopalo' | 'prsti' | 'koljeno' | 'kuk'; tanka?: boolean; /** Behind the body. */ iza?: boolean; /** From the soles of the feet instead of a fixed point. */ stopala?: boolean }
   /** A bar on a hinge at the floor (landmine, T-bar), held in the hands. */
   | { v: 'landmine'; od: Tocka; r?: number }
   | { v: 'kotac'; r?: number }

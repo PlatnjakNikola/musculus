@@ -549,7 +549,7 @@ export const DIO_7: Record<string, OpisVjezbe> = {
   },
   side_lying_rear_delt_raise: {
     koraci: [
-      'Lie on your side on a flat bench, a light dumbbell in your top hand hanging in front of your chest.',
+      'Lie on your side on the floor or a flat bench, a light dumbbell in your top hand hanging in front of your chest.',
       'With a slight bend in your elbow, raise your arm up and back until it points at the ceiling.',
       'Lower it slowly, finish your reps, then switch sides.'
     ],

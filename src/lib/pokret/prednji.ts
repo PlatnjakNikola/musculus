@@ -47,7 +47,7 @@ const mix = (a: Preslika, b: Preslika, k: number, x: number, y: number) => {
 interface Karte { dio: Record<DioPrednji, Preslika>; nadPod: Preslika }
 
 /** `s` is -1 for the picture's left side and 1 for the right one, which is the drawing's mirror. */
-function karte(z: TijeloPrednje, pogled: Strana, s: -1 | 1): Karte {
+function karte(z: TijeloPrednje, pogled: Strana, s: -1 | 1, bezStopala: boolean): Karte {
   const r = R[pogled], u = s < 0 ? z.l : z.d;
   // Everything is worked out on the drawing's left side; x of the right side is turned over on the way out.
   const m = (t: Tocka): Tocka => [s < 0 ? t[0] : -t[0], t[1]];
@@ -56,7 +56,9 @@ function karte(z: TijeloPrednje, pogled: Strana, s: -1 | 1): Karte {
   const trup: Preslika = (x, y) => mix(donji, gornji, sm(1.05, 1.27, y), x, y);
   const bedro = kost(r.kuk, r.koljeno, m(u.kuk), m(u.koljeno)), golj = kost(r.koljeno, r.glezanj, m(u.koljeno), m(u.glezanj));
   const g = m(u.glezanj);
-  const stopalo: Preslika = (x, y) => { X = x - r.glezanj[0] + g[0]; Y = y - r.glezanj[1] + g[1]; };
+  // Kneeling, the shins point away from you: the knee is on the floor and the foot behind it isn't seen.
+  const skriveno = bezStopala || Math.hypot(u.koljeno[0] - u.glezanj[0], u.koljeno[1] - u.glezanj[1]) < 0.09;
+  const stopalo: Preslika = (x, y) => { const q = skriveno ? 0.25 : 1; X = (x - r.glezanj[0]) * (skriveno ? 0.8 : 1) + g[0]; Y = (y - r.glezanj[1]) * q + g[1]; };
   const nad = kost(r.rame, r.lakat, m(u.rame), m(u.lakat)), kapa = kost(r.rame, r.lakat, m(u.rame), m(u.lakat), 0.92);
   const pod = kost(r.lakat, r.saka, m(u.lakat), m(u.saka));
   const v = m(z.vrat), gl = m(z.glava), dx = gl[0] - v[0], dy = gl[1] - v[1], D = Math.hypot(dx, dy) || 1e-6, tx = dx / D, ty = dy / D;
@@ -106,10 +108,10 @@ function saka({ c, mj, ox, oy }: Platno, u: UdoviPrednji, b: Boje, dlan: boolean
   c.restore();
 }
 
-export function crtajPrednji(p: Platno, z: TijeloPrednje, pogled: Strana, boje: Boje, misic: BojaMisica, o: { dlan?: boolean; oprema?: readonly OpremaPrednja[]; rukeIza?: boolean; nogeIza?: boolean } = {}) {
+export function crtajPrednji(p: Platno, z: TijeloPrednje, pogled: Strana, boje: Boje, misic: BojaMisica, o: { dlan?: boolean; oprema?: readonly OpremaPrednja[]; rukeIza?: boolean; nogeIza?: boolean; bezStopala?: boolean } = {}) {
   const { c, mj, ox, oy } = p;
   const stalne: Record<string, string> = { pod: boje.pod, '-': boje.misic, glava: boje.glava, kosa: boje.kosa };
-  const strane = ([-1, 1] as const).map((s) => ({ s, k: karte(z, pogled, s) }));
+  const strane = ([-1, 1] as const).map((s) => ({ s, k: karte(z, pogled, s, !!o.bezStopala) }));
   const crtaj = (dio: DioPrednji, samo?: -1 | 1) => {
     for (const q of LIKOVI[pogled]) {
       if (q.dio !== dio) continue;

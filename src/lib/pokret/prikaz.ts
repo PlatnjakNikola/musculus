@@ -43,7 +43,9 @@ function okvirPrednji(tijela: TijeloPrednje[], oprema: readonly OpremaPrednja[])
     oko([z.glava[0] + (z.vrat[0] - z.glava[0]) * 0.3, z.glava[1] + (z.vrat[1] - z.glava[1]) * 0.3], 0.1);
     for (const u of [z.l, z.d]) {
       oko(u.koljeno, 0.07);
-      oko(u.glezanj, 0.1, 0.12);
+      // The sole is this far under the ankle when standing; a lying foot and a knee on the floor take less.
+      const gx = Math.abs(u.koljeno[0] - u.glezanj[0]), gy = Math.abs(u.koljeno[1] - u.glezanj[1]);
+      oko(u.glezanj, 0.1, Math.hypot(gx, gy) < 0.09 ? 0.05 : gx > gy ? 0.06 : 0.12);
       oko(u.lakat, 0.05);
       oko(u.saka, uRuci ? 0.15 : 0.12);
     }
@@ -71,13 +73,14 @@ function opremaSprijeda(p: Pokret, z: Tijelo, iza: boolean): OpremaPrednja[] | n
     else if (q.v === 'bucica' && !q.na) {
       if (zajedno) o.push({ v: 'uObje', sto: 'bucica' });
       else if (q.uz && q.kut === undefined && faze(p).some((x) => Math.abs(Math.sin((slozi(pozaU(p, x)).ruka.k3 * Math.PI) / 180)) > 0.5)) return null;
-      else o.push({ v: 'bucica', os: q.uz ? 'o' : 'x', ...(q.jedna ? { ruka: 'l' as const } : {}) });
-    } else if (q.v === 'girja') o.push(zajedno ? { v: 'uObje', sto: 'girja' } : { v: 'girja', gore: q.kut !== undefined, ...(q.jedna ? { ruka: 'l' as const } : {}) });
+      else o.push({ v: 'bucica', os: q.uz ? 'o' : 'x', ...(q.jedna ? { ruka: q.jedna === 'dalja' ? ('d' as const) : ('l' as const) } : {}) });
+    } else if (q.v === 'girja') o.push(zajedno ? { v: 'uObje', sto: 'girja' } : { v: 'girja', gore: q.kut !== undefined, ...(q.jedna ? { ruka: q.jedna === 'dalja' ? ('d' as const) : ('l' as const) } : {}) });
     else if (q.v === 'ploca' && !q.trup) o.push({ v: 'uObje', sto: 'ploca' });
     else if (q.v === 'klupa' && p.poze[0].kuk && q.noge !== 'stup') {
       // The back pad is hidden behind the body; the seat isn't.
       if (q.noge !== false) o.push({ v: 'klupa', x: 0, w: 0.46, y: 0.46 });
     } else if (q.v === 'smith') o.push({ v: 'okvir', w: 0.5 });
+    else if (q.v === 'stup') continue;
     else if (q.v === 'precka' && !q.uz) o.push({ v: 'precka', y: q.y });
     else return null;
   }
@@ -128,7 +131,7 @@ function odPrednjeg(p: PokretPrednji): Partial<Record<Strana, Crtac>> {
     o[s] = {
       tlo: !p.odozgo,
       okvir: okvirPrednji(faze(p).map(z), oprema),
-      crtaj: (pl, x, boje, misic) => crtajPrednji(pl, z(x), s, boje, misic, { dlan: p.dlan, oprema, rukeIza: druga ? !p.rukeIza : p.rukeIza, nogeIza: p.nogeIza })
+      crtaj: (pl, x, boje, misic) => crtajPrednji(pl, z(x), s, boje, misic, { dlan: p.dlan, oprema, rukeIza: druga ? !p.rukeIza : p.rukeIza, nogeIza: p.nogeIza, bezStopala: p.bezStopala })
     };
   }
   return o;
@@ -140,7 +143,7 @@ export function slicica(id: string): Slicica | null {
   const s = SPRIJEDA[id], p = POKRETI[id];
   if (s && !p) {
     const z = sloziPrednji(pozaU(s, s.krug ? 0.25 : 0.5)), oprema = s.oprema ?? [];
-    return { okvir: okvirPrednji([z], oprema), crtaj: (p, boje, misic) => crtajPrednji(p, z, s.pogled, boje, misic, { dlan: s.dlan, oprema, rukeIza: s.rukeIza, nogeIza: s.nogeIza }) };
+    return { okvir: okvirPrednji([z], oprema), crtaj: (p, boje, misic) => crtajPrednji(p, z, s.pogled, boje, misic, { dlan: s.dlan, oprema, rukeIza: s.rukeIza, nogeIza: s.nogeIza, bezStopala: s.bezStopala }) };
   }
   if (!p) return null;
   const poza = pozaU(p, p.krug ? 0 : 0.5), okvir = okvirPokreta({ ...p, krug: undefined, poze: [poza] }), z = slozi(poza);

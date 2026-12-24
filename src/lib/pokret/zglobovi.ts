@@ -26,6 +26,9 @@ export const okreni = ([x, y]: Tocka, k: number): [number, number] => {
 /** Where a limb at angle a points. */
 export const smjer = (a: number): [number, number] => [Math.sin(a * RAD), -Math.cos(a * RAD)];
 const plus = (a: Tocka, b: Tocka, k = 1): [number, number] => [a[0] + b[0] * k, a[1] + b[1] * k];
+/** A place on the body, [to the front, up] from the hip: up to the waist it goes with the hips, above it with the chest. */
+export const naTrupu = (kuk: Tocka, t: number, b: number, [f, s]: Tocka): [number, number] =>
+  s < SAVIJANJE ? plus(kuk, okreni([f, s], t)) : plus(plus(kuk, okreni([0, SAVIJANJE], t)), okreni([f, s - SAVIJANJE], t + b));
 const kutOd = (x: number, y: number) => Math.atan2(x, -y) / RAD;
 /** The same angle, written within one turn from `od`. */
 const uKrug = (a: number, od: number) => ((((a - od) % 360) + 360) % 360) + od;
@@ -36,12 +39,13 @@ export interface Tijelo { kuk: Tocka; struk: Tocka; vrat: Tocka; t: number; b: n
 
 type V3 = [number, number, number];
 
-function sloziRuku(p: RukaPoza, rame: Tocka, kuk: Tocka, trup: number): Ruka {
+function sloziRuku(p: RukaPoza, rame: Tocka, kuk: Tocka, t: number, b: number): Ruka {
+  const trup = t + b;
   const dlan = !!p.dlan;
   const donji = p.dlan || p.s !== undefined ? PODLAKTICA : PODLAKTICA + HVAT;
   let lakat: Tocka, kraj: Tocka, s1 = 1, s2 = 1, k1: number, k2: number, zl = RAME_Z + 0.03, zh = RAME_Z + 0.04;
   if (p.c) {
-    const c = p.trup ? plus(kuk, okreni([p.c[0], p.c[1]], trup)) : p.c;
+    const c = p.trup ? naTrupu(kuk, t, b, p.c) : p.c;
     // The elbow's place in space: the arm may point out to the side, and then looks shorter from here.
     const S: V3 = [rame[0], rame[1], RAME_Z];
     const l = p.l ?? [-0.2, -1, 0.3];
@@ -115,14 +119,14 @@ export function slozi(p: Poza): Tijelo {
   const rame = plus(kuk, rameOd);
   const trup = t + b;
   const noga = sloziNogu(p.n, kuk);
-  const ruka = sloziRuku(p.a, rame, kuk, trup);
+  const ruka = sloziRuku(p.a, rame, kuk, t, b);
   return {
     kuk, t, b, noga, ruka, rameGore: p.r ?? 0,
     struk: plus(kuk, okreni([0, 0.25], t + b * 0.5)),
     vrat: plus(kuk, odKuka(VRAT)),
     g: p.g ?? glavaRavno(trup),
     dalja: p.d ? sloziNogu(p.d, kuk) : noga,
-    daljaRuka: p.e ? sloziRuku(p.e, rame, kuk, trup) : ruka
+    daljaRuka: p.e ? sloziRuku(p.e, rame, kuk, t, b) : ruka
   };
 }
 

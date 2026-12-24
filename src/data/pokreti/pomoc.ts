@@ -1,5 +1,5 @@
 import type { Oprema, Pokret, Poza, RukaPoza, Tocka } from '../../lib/pokret/tipovi';
-import { BEDRO, GLEZANJ, GOLJENICA, HVAT, NADLAKTICA, okreni, PODLAKTICA, slozi, smjer } from '../../lib/pokret/zglobovi';
+import { BEDRO, GLEZANJ, GOLJENICA, HVAT, NADLAKTICA, naTrupu, okreni, PODLAKTICA, slozi, smjer } from '../../lib/pokret/zglobovi';
 
 /** Which muscles to light up is the exercise's own data; a movement only says how the body goes. */
 export type Pokreti = Record<string, Pokret>;
@@ -16,7 +16,7 @@ const miruj: RukaPoza = { k: [0, 0] };
 /** Joints of a pose before its arms are known. */
 export const tijelo = (p: Omit<Poza, 'a'> & { a?: RukaPoza }) => slozi({ a: miruj, ...p });
 /** A place on the body [to the front, up] from the hip, in the room. */
-export const naTijelu = (p: Omit<Poza, 'a'>, [f, s]: Tocka): Tocka => plus(tijelo(p).kuk, okreni([f, s], p.t + (p.b ?? 0)));
+export const naTijelu = (p: Omit<Poza, 'a'>, m: Tocka): Tocka => naTrupu(tijelo(p).kuk, p.t, p.b ?? 0, m);
 /** Where straight hanging arms end. */
 export const visi = (p: Omit<Poza, 'a'>, dx = 0): Tocka => {
   const r = tijelo(p).ruka.rame;
@@ -59,14 +59,16 @@ export function ravnoteza(k: readonly [number, number], teret: Tocka, x = 0.055)
 /** What is carried, and how the arms hold it. */
 export interface Teret { a: RukaPoza; o: readonly Oprema[]; na?: Tocka; /** Lean at the bottom of a squat when the load isn't what decides it. */ nagib?: number }
 export const NA_LEDJIMA: Teret = { na: [-0.1, 0.535], a: { c: [-0.1, 0.535], trup: true, z: 0.35, l: [-0.1, -1, 0.1] }, o: [{ v: 'sipka', trup: [-0.1, 0.535] }] };
-export const PREDNJI: Teret = { nagib: 17, na: [0.085, 0.5], a: { c: [0.085, 0.51], trup: true, z: 0.24, l: [1, 0.25, 0.1] }, o: [{ v: 'sipka', trup: [0.085, 0.51] }] };
+/** The bar on the front of the shoulders, the elbows up in front of it. */
+export const PREDNJI: Teret = { nagib: 17, na: [0.085, 0.5], a: { c: [0.07, 0.56], trup: true, z: 0.3, l: [1, 0.2, -0.45] }, o: [{ v: 'sipka', trup: [0.075, 0.55] }] };
 export const ZERCHER: Teret = { nagib: 27, na: [0.2, 0.27], a: { c: [0.2, 0.46], trup: true, z: 0.1, l: [0.35, -1, 0.1] }, o: [{ v: 'sipka', trup: [0.185, 0.27] }] };
 export const IZNAD: Teret = { na: [-0.02, 1.09], a: { c: [-0.02, 1.1], trup: true, z: 0.42, l: [0, 0, 1] }, o: [{ v: 'sipka' }] };
 export const UZ_TIJELO: Teret = { nagib: 34, na: [0.02, 0.3], a: { k: [0, 3] }, o: [{ v: 'bucica', uz: true, kut: 0 }] };
 export const UZ_TIJELO_GIRJE: Teret = { nagib: 34, na: [0.02, 0.3], a: { k: [0, 3] }, o: [{ v: 'girja' }] };
 export const GOBLET: Teret = { nagib: 25, na: [0.15, 0.4], a: { c: [0.19, 0.4], trup: true, z: 0.06, l: [0.1, -1, 0.25] }, o: [{ v: 'bucica', uz: true, jedna: true, kut: 90 }] };
 export const GOBLET_GIRJA: Teret = { nagib: 25, na: [0.15, 0.4], a: { c: [0.19, 0.45], trup: true, z: 0.06, l: [0.1, -1, 0.25] }, o: [{ v: 'girja', jedna: true }] };
-export const NA_RAMENIMA: Teret = { nagib: 19, na: [0.08, 0.5], a: { c: [0.1, 0.545], trup: true, z: 0.2, l: [0.6, -1, 0.1] }, o: [{ v: 'bucica' }] };
+/** One end of each dumbbell on the shoulder, the elbows in front. */
+export const NA_RAMENIMA: Teret = { nagib: 19, na: [0.08, 0.5], a: { c: [0.09, 0.6], trup: true, z: 0.22, l: [1, -0.75, 0] }, o: [{ v: 'bucica', uz: true, kut: 8 }] };
 export const NA_RAMENIMA_GIRJE: Teret = { nagib: 19, na: [0.08, 0.5], a: { c: [0.115, 0.5], trup: true, z: 0.2, l: [0.4, -1, 0.1] }, o: [{ v: 'girja', kut: 'polica', r: 0.085 }] };
 /** Arms straight out to the front, for balance. */
 export const NAPRIJED: Teret = { nagib: 36, na: [0.12, 0.36], a: { k: [84, 88], dlan: true }, o: [] };

@@ -311,9 +311,9 @@ export const DIO_8: Record<string, OpisVjezbe> = {
   },
   low_lunge_hamstring_stretch: {
     koraci: [
-      'Kneel in a low lunge with one foot forward, the back knee on a soft mat and your hands on the floor or blocks.',
+      'Kneel in a low lunge with one foot forward, the back knee on a soft mat and your hands on your front thigh.',
       'Sink your hips forward gently to stretch the front of the back hip, and hold for a breath.',
-      'Shift your hips back over the back knee, straighten the front leg and pull its toes up to stretch the hamstring.',
+      'Shift your hips back over the back knee, straighten the front leg with your hands on the floor or on blocks beside it, and pull its toes up to stretch the hamstring.',
       'Move slowly between the two positions for the set time, then switch legs.'
     ],
     savjet: 'Keep your back long and fold from the hips in the hamstring part, rounding your back only stretches your spine.'

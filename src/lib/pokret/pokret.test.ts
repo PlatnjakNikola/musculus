@@ -35,7 +35,7 @@ const BEZ_POKRETA = [
 ];
 /** Twins that differ only in what can't be seen from here: the grip, the bar, how hard you squeeze. */
 const ISTI_IZGLED = [
-  ['x_push_up', 'wide_push_up'], ['band_row', 'seated_towel_row'], ['biceps', 'zottman_curl'], ['barbell_curl', 'wide_grip_barbell_curl'], ['ez_bar_curl', 'close_grip_ez_bar_curl'],
+  ['x_push_up', 'wide_push_up'], ['biceps', 'zottman_curl'], ['barbell_curl', 'wide_grip_barbell_curl'], ['ez_bar_curl', 'close_grip_ez_bar_curl'],
   ['reverse_curl_barbell', 'reverse_curl_ez'], ['preacher_curl_ez', 'preacher_curl_barbell'], ['skull_crusher_ez', 'skull_crusher_barbell'], ['plank', 'rkc_plank'],
   ['downward_dog_leg_raise', 'three_legged_downward_dog'], ['triceps_kabel', 'reverse_grip_pushdown'], ['single_arm_pushdown', 'single_arm_reverse_grip_pushdown'],
   ['rope_hammer_curl', 'towel_hammer_curl_cable']
@@ -84,11 +84,21 @@ describe('movements', { timeout: 60_000 }, () => {
     expect(lose((ime, dodaj) => {
       const p = POKRETI[ime].poze;
       for (const u of ['n', 'd', 'a', 'e'] as const) {
-        const vrste = new Set(p.map((q) => (q[u] ? (q[u]!.c ? 'c' : 'k') : '-')));
+        const vrste = new Set(p.map((q) => (q[u] ? (q[u]!.c ? ('trup' in q[u]! && q[u]!.trup ? 'c on the body' : 'c') : 'k') : '-')));
         if (vrste.size > 1) dodaj(`${u} is ${[...vrste]}`);
       }
       const sidro = new Set(p.map((q: Poza) => (q.kuk ? 'kuk' : q.rame ? 'rame' : 'glezanj')));
       if (sidro.size > 1) dodaj(`placed by ${[...sidro]}`);
+    })).toEqual([]);
+    expect(Object.entries(SPRIJEDA).flatMap(([ime, p]) => (['n', 'm', 'a', 'e'] as const).filter((u) => new Set(p.poze.map((q) => (q[u]!.c ? 'c' : 'k'))).size > 1).map((u) => `${ime}: ${u}`))).toEqual([]);
+  });
+
+  it('keep the bar out of the head on the way up and down', () => {
+    // The middle of the head, a little under its top; the bar itself is thin, but the skull isn't.
+    expect(lose((ime, dodaj) => {
+      if (!POKRETI[ime].oprema?.some((o) => o.v === 'sipka' && !o.trup && !o.na)) return;
+      const d = Math.min(...tijela(ime).map((t) => { const k = ((t.t + t.b + t.g) * Math.PI) / 180, g = [t.vrat[0] + Math.sin(k) * 0.155 + Math.cos(k) * 0.012, t.vrat[1] + Math.cos(k) * 0.155 - Math.sin(k) * 0.012]; return Math.hypot(t.ruka.hvat[0] - g[0], t.ruka.hvat[1] - g[1]); }));
+      if (d < 0.118) dodaj(`${d.toFixed(3)} m from the middle of the head`);
     })).toEqual([]);
   });
 

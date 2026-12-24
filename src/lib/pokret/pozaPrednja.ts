@@ -37,6 +37,8 @@ export interface PokretPrednji {
   dlan?: boolean;
   /** Arms (legs) behind the trunk instead of in front of it. */
   rukeIza?: boolean; nogeIza?: boolean;
+  /** The feet are hidden: turned away, or under the hands. */
+  bezStopala?: boolean;
   /** Seen from above, lying: there is no floor to stand on. */
   odozgo?: boolean;
 }

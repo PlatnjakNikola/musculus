@@ -131,8 +131,15 @@ function drzi(p: Platno, z: TijeloPrednje, o: OpremaPrednja, b: Boje) {
     else if (o.sto === 'girja') girja(p, m, b);
     else krug(p, m, o.sto === 'ploca' ? 0.14 : 0.13, b.tamno, b.sredina);
   } else if (o.v === 'traka') crta(p, o.od, hvat(z[o.na]), 0.016, b.metal);
-  else if (o.v === 'trakaIzmedu') crta(p, o.sto === 'saka' ? hvat(z.l) : z.l[o.sto], o.sto === 'saka' ? hvat(z.d) : z.d[o.sto], 0.02, b.metal);
+  else if (o.v === 'trakaIzmedu') {
+    // The loose ends hang from the hands, so the band is seen from behind too.
+    if (o.sto === 'saka') for (const u of [z.l, z.d]) crta(p, hvat(u), [hvat(u)[0], hvat(u)[1] - 0.15], 0.02, b.metal);
+    crta(p, o.sto === 'saka' ? hvat(z.l) : z.l[o.sto], o.sto === 'saka' ? hvat(z.d) : z.d[o.sto], 0.02, b.metal);
+  }
 }
+
+/** A band between the legs is seen from both sides; one between the hands is in front of the body. */
+const uzNoge = (o: OpremaPrednja) => o.v === 'trakaIzmedu' && o.sto !== 'saka';
 
 /** Behind the body: benches and boxes, and what is held when seen from the side the weight isn't on. */
 export function opremaIzaPrednja(p: Platno, z: TijeloPrednje, oprema: readonly OpremaPrednja[], b: Boje, pogled: Strana) {
@@ -157,13 +164,13 @@ export function opremaIzaPrednja(p: Platno, z: TijeloPrednje, oprema: readonly O
     else if (o.v === 'okvir') {
       for (const q of [-1, 1]) crta(p, [q * o.w, 0.02], [q * o.w, 2.02], 0.05, b.jastuk);
       crta(p, [-o.w, 2.02], [o.w, 2.02], 0.05, b.jastuk);
-    } else if ((pogled === 'straznji' && o.v !== 'sipka' && o.v !== 'trakaIzmedu') || (o.v === 'sipka' && !!o.iza === (pogled === 'prednji'))) drzi(p, z, o, b);
+    } else if ((pogled === 'straznji' && o.v !== 'sipka' && !uzNoge(o)) || (o.v === 'sipka' && !!o.iza === (pogled === 'prednji'))) drzi(p, z, o, b);
   }
 }
 export function opremaIspredPrednja(p: Platno, z: TijeloPrednje, oprema: readonly OpremaPrednja[], b: Boje, pogled: Strana) {
   for (const o of oprema) {
     if (o.v === 'klupaOdozgo' || o.v === 'klupa' || o.v === 'kutija' || o.v === 'precka' || o.v === 'okvir' || o.v === 'stup' || o.v === 'trx') continue;
     if (o.v === 'stanica') { if (!!o.iza !== (pogled === 'prednji')) kabel(p, z, o, b); continue; }
-    if (o.v === 'sipka' ? !!o.iza !== (pogled === 'prednji') : o.v === 'trakaIzmedu' || pogled === 'prednji') drzi(p, z, o, b);
+    if (o.v === 'sipka' ? !!o.iza !== (pogled === 'prednji') : uzNoge(o) || pogled === 'prednji') drzi(p, z, o, b);
   }
 }

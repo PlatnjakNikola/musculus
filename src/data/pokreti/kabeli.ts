@@ -86,17 +86,17 @@ export const KABELI: Pokreti = {
   single_arm_cable_row: sjedeceVeslanje('rucka', [0.06, 0.12], 0.21, [-1, -0.4, 0.1], true),
   single_arm_standing_cable_row: povuci({ p: { ...RASKORAK, t: 10 }, od: [1.2, 1.15], rucka: 'rucka', do: [0.03, 0.14], z: 0.21, l: [-1, -0.4, 0.1], e: NA_KUKU }),
   bent_over_row_cable: povuci({ p: { t: 46, n: { k: [36, -16] } }, od: [1.25, 0.2], rucka: 'sipka', do: [0.15, 0.2], z: 0.26, l: [-0.8, 0.7, 0.35] }),
-  shrug_cable: slijeganje([K(0.42, DOLJE, 'sipka')]),
+  shrug_cable: slijeganje([K(0.21, DOLJE, 'sipka')]),
   // Shoulders
   front_raise_cable: predrucenje([K(-0.72, DOLJE, 'sipka', { iza: true })]),
   single_arm_front_raise_cable: predrucenje([K(-0.72, DOLJE, 'rucka', { iza: true })], true),
   upright_row_cable: (() => {
     const l = [0.25, 1, 1] as const, g = visi(STOJI);
-    return { poze: [{ ...STOJI, a: ruka([0.11, g[1] + 0.02], 0.16, l) }, { ...STOJI, a: ruka(naTijelu(STOJI, [0.14, 0.46]), 0.16, l) }], oprema: [K(0.46, DOLJE, 'sipka')] };
+    return { poze: [{ ...STOJI, a: ruka([0.11, g[1] + 0.02], 0.16, l) }, { ...STOJI, a: ruka(naTijelu(STOJI, [0.14, 0.335]), 0.16, l) }], oprema: [K(0.46, DOLJE, 'sipka')] };
   })(),
   single_arm_upright_row_cable: (() => {
     const l = [0.2, 1, 1] as const, g = visi(STOJI);
-    return { poze: [{ ...STOJI, a: ruka([0.11, g[1] + 0.02], 0.19, l), e: MIRNA }, { ...STOJI, a: ruka(naTijelu(STOJI, [0.16, 0.48]), 0.34, l), e: MIRNA }], oprema: [K(0.46, DOLJE, 'rucka')] };
+    return { poze: [{ ...STOJI, a: ruka([0.11, g[1] + 0.02], 0.19, l), e: MIRNA }, { ...STOJI, a: ruka(naTijelu(STOJI, [0.14, 0.34]), 0.33, l), e: MIRNA }], oprema: [K(0.46, DOLJE, 'rucka')] };
   })(),
   face_pull: povuci({ p: { t: -4, n: { k: [2, -5] } }, od: [1.15, 1.55], rucka: 'uze', do: [0.12, 0.67], z: 0.32, z0: 0.12, l: [-0.35, 0.1, 1] }),
   single_arm_face_pull_cable: povuci({ p: { t: -4, n: { k: [2, -5] } }, od: [1.15, 1.6], rucka: 'rucka', do: [0.02, 0.73], z: 0.4, z0: 0.19, l: [-0.35, 0.0, 1], e: NA_KUKU }),
@@ -111,7 +111,7 @@ export const KABELI: Pokreti = {
   single_arm_chest_press_cable: potisakNaprijed(RASKORAK, [-0.7, 1.24], true),
   seated_chest_press_cable: potisakNaprijed({ ...SJEDI, t: -4 }, [-0.6, 0.95], false, klupa([0, 0.555], -4)),
   incline_cable_chest_press: lezeciPotisak({ t: -52, dolje: [0.13, 0.45], oprema: [K(-0.85, DOLJE, 'rucka')] }),
-  incline_cable_fly: (() => { const p = letenjeBok(-52); return { ...p, oprema: [...p.oprema!.filter((o) => o.v !== 'bucica'), K(-0.85, DOLJE, 'rucka')] }; })(),
+  incline_cable_fly: (() => { const p = letenjeBok(-52); return { ...p, poze: [p.poze[1], p.poze[0]], oprema: [...p.oprema!.filter((o) => o.v !== 'bucica'), K(-0.43, DOLJE, 'rucka', { stup: -0.5, iza: true })] }; })(),
   // Biceps and forearms
   cable_curl: stojeciPregib('sipka'),
   reverse_curl_cable: stojeciPregib('sipka', { gore: 126 }),
@@ -158,8 +158,8 @@ export const KABELI: Pokreti = {
   bulgarian_split_squat_cable: iskorak({ a: { c: [0.17, 0.42], trup: true, z: 0.05, l: [0.1, -1, 0.4] }, o: [K(0.95, DOLJE, 'rucka')] }, { straznja: 'klupa' }),
   // Core
   cable_crunch: (() => {
-    const a = (p: BezRuku): Poza => ({ ...p, a: ruka(uzGlavu(p, [0.13, 0.12]), 0.12, [0.7, -1, 0.5]) });
-    return { poze: [a({ kuk: [-0.06, KLEK_Y - 0.01], t: 10, b: 4, g: 0, n: KLEK }), a({ kuk: [-0.06, KLEK_Y - 0.01], t: 34, b: 66, g: 12, n: KLEK })], oprema: [K(0.66, GORE, 'uze')], s: 3 };
+    const a = (p: BezRuku): Poza => ({ ...p, a: ruka(uzGlavu(p, [0.08, 0.12]), 0.14, [0.8, -1, 0.5]) }), kuk: Tocka = [-0.36, KLEK_Y - 0.01];
+    return { poze: [a({ kuk, t: 12, b: 4, g: 0, n: KLEK }), a({ kuk, t: 36, b: 76, g: 14, n: KLEK })], oprema: [K(0.66, GORE, 'uze')], s: 3 };
   })(),
   standing_cable_crunch: (() => {
     const a = (p: BezRuku): Poza => ({ ...p, a: ruka(uzGlavu(p, [0.07, 0.07]), 0.17, [0.8, -1, 0.3]) });
