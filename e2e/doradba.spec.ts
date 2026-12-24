@@ -105,9 +105,9 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
   await expect(trazi).toHaveValue('');
 });
 
-test('the plan is one tap from Today, and only asks to save when something changed', async ({ page }) => {
+test('the plan is on Profile, and only asks to save when something changed', async ({ page }) => {
   await prvaPitanja(page);
-  await page.goto('/');
+  await page.goto('/profil');
   await page.getByRole('link', { name: /^Your plan/ }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Full body A');

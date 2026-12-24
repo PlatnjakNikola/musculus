@@ -151,6 +151,10 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   });
   await prvaPitanja(page);
+  // On Profile, not on Today.
+  await expect(page.getByText('This week', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^All exercises/ })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Profile' }).click();
   await page.getByRole('link', { name: /^All exercises/ }).click();
   await expect(page.getByRole('heading', { name: 'All exercises' })).toBeVisible();
   const koliko = async () => parseInt(await page.locator('main [role=status]').innerText());

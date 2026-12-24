@@ -66,6 +66,13 @@ export function Profil() {
           </Link>
         </li>
         <li>
+          <Link to="/vjezbe" className="popis-red postavka">
+            <span className="postavka-ikona"><Ikona ime="sipka" velicina={19} /></span>
+            <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}><strong>All exercises</strong><span className="sporedno">See how each one is done</span></span>
+            <Ikona ime="strelica" velicina={18} />
+          </Link>
+        </li>
+        <li>
           <Link to="/postavke" className="popis-red postavka">
             <span className="postavka-ikona"><Ikona ime="postavke" velicina={19} /></span>
             <strong style={{ flex: 1 }}>Settings</strong>

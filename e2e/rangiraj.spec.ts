@@ -1072,9 +1072,9 @@ Sandbag carry 3x40m`);
     await page.getByRole('button', { name: "Let's go" }).click();
   });
 
-  await test.step('later, from Settings: a Hevy export becomes the plan and brings its history', async () => {
-    await page.goto('/postavke');
-    await page.getByRole('link', { name: 'Plan', exact: false }).first().click();
+  await test.step('later, from Profile: a Hevy export becomes the plan and brings its history', async () => {
+    await page.goto('/profil');
+    await page.getByRole('link', { name: 'Your plan' }).click();
     await page.getByRole('link', { name: 'Import your own' }).click();
     await page.waitForURL('**/uvoz');
     // The screen loads on demand.

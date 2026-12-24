@@ -144,8 +144,8 @@ test('back closes what is open, and goes one question back instead of closing th
   await expect(page).toHaveURL(/\/$/);
 
   // An edited plan asks before it's left, and staying keeps the change.
-  await page.goto('/postavke');
-  await page.getByRole('link', { name: 'Plan', exact: false }).first().click();
+  await page.goto('/profil');
+  await page.getByRole('link', { name: 'Your plan' }).click();
   await page.locator('.popis-red').first().click();
   await page.getByRole('button', { name: 'Remove from plan' }).click();
   const redova = await page.locator('main .popis li').count();
@@ -159,7 +159,7 @@ test('back closes what is open, and goes one question back instead of closing th
   expect(await page.locator('main .popis li').count()).toBe(redova);
   await natrag(page);
   await pitanje.getByRole('button', { name: 'Leave' }).click();
-  await expect(page).toHaveURL(/\/postavke/);
+  await expect(page).toHaveURL(/\/profil/);
 });
 
 test('a workout comes back where it was after Android closes the app', async ({ page }) => {

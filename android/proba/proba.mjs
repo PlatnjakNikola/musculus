@@ -111,7 +111,7 @@ if (radi) {
   const povuciGore = async (puta = 1) => { const [W, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number); for (let i = 0; i < puta; i++) sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.25)} 180`); await mirno(); };
   const visina = () => p.evaluate(() => Math.round(Math.max(scrollY, document.getElementById('root').scrollTop)));
   await korak('popis vjezbi: prstom do vjezbe i natrag na isto mjesto', async () => {
-    await p.goto(ADRESA); await cekaj(1200);
+    await p.goto(ADRESA + '/profil'); await cekaj(1200);
     await prstom(p.getByRole('link', { name: /^All exercises/ })); await cekaj(1500); await slika('popis');
     const prveSlicice = await dokNije(() => p.evaluate(() => { const c = [...document.querySelectorAll('.slicica canvas')].slice(0, 4); return c.length === 4 && c.every((e) => e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x) => x)); }));
     await povuciGore(6); const prije = await visina(); await slika('popis-nize');

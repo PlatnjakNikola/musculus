@@ -37,7 +37,7 @@ function PostavkeRacuna() {
 const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
   racun: ['Account', PostavkeRacuna],
   plan: ['Goal, places and joints', PostavkePlana],
-  vjezbe: ['Exercises', PostavkeVjezbi],
+  vjezbe: ['My exercises', PostavkeVjezbi],
   upis: ['Units, bars and effort', PostavkeUpisa],
   zagrijavanje: ['Warm-up', PostavkeZagrijavanja],
   obavijesti: ['Notifications', ObavijestiPostavke],
@@ -82,7 +82,7 @@ function Redak({ put, ikona, naziv, sada, opasno }: { put: string; ikona: ImeIko
 /** Links from before each part had its own screen (/postavke#racun). */
 const STARO: Record<string, string> = { oprema: 'plan', podaci: 'kopija' };
 
-/** The list of settings, each with what it's set to now. */
+/** The list of settings, each with what it's set to now. The plan and the list of all exercises are on Profile, one step before this. */
 export function Postavke() {
   const { p } = useStanje();
   const { hash } = useLocation();
@@ -113,11 +113,10 @@ export function Postavke() {
       <section className="stup">
         <h2 className="oznaka">Training</h2>
         <ul className="popis kartica postavke-popis">
-          <Redak put="/plan" ikona="kalendar" naziv="Plan" sada={p.plan?.splitNaziv} />
           <Redak put="/postavke/plan" ikona="zastava" naziv="Goal, places and joints" sada={ciljevi} />
           <Redak put="/postavke/upis" ikona="sipka" naziv="Units, bars and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
           <Redak put="/postavke/zagrijavanje" ikona="termometar" naziv="Warm-up" sada={prof.zagSerije === false ? 'No sets' : '3 sets'} />
-          <Redak put="/postavke/vjezbe" ikona="napredak" naziv="Exercises" sada={vjezbe || undefined} />
+          <Redak put="/postavke/vjezbe" ikona="napredak" naziv="My exercises" sada={vjezbe || undefined} />
         </ul>
       </section>
 

@@ -270,31 +270,6 @@ export function Danas() {
         </section>
       ) : null}
 
-      <ul className="popis kartica postavke-popis">
-        {p.plan && (
-          <li>
-            <Link to="/plan" className="popis-red postavka" style={{ padding: '10px 0' }}>
-              <span className="postavka-ikona"><Ikona ime="kalendar" velicina={19} /></span>
-              <span className="stup" style={{ gap: 2, flex: 1, minWidth: 0 }}>
-                <strong>Your plan</strong>
-                <span className="sporedno">{p.plan.dani.map((d) => d.naziv).join(', ')}</span>
-              </span>
-              <Ikona ime="strelica" velicina={18} />
-            </Link>
-          </li>
-        )}
-        <li>
-          <Link to="/vjezbe" className="popis-red postavka" style={{ padding: '10px 0' }}>
-            <span className="postavka-ikona"><Ikona ime="sipka" velicina={19} /></span>
-            <span className="stup" style={{ gap: 2, flex: 1, minWidth: 0 }}>
-              <strong>All exercises</strong>
-              <span className="sporedno">See how each one is done</span>
-            </span>
-            <Ikona ime="strelica" velicina={18} />
-          </Link>
-        </li>
-      </ul>
-
       {!p.aktivni && prof.daniTreninga === undefined && p.treninzi.some((t) => !t.vrsta) && <PitanjeDana />}
 
       {!p.aktivni && !odmor && trupDan && trupDan.vjezbe.length > 0 && (
