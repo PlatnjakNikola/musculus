@@ -23,7 +23,7 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
           : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
         <ol className="nova-verzija-koraci" data-korak={skida ? 2 : 1}>
           <li><span>Tap <strong>Update now</strong>. If Chrome says the file might be harmful, choose <strong>Download anyway</strong>: it says that about every app from outside Google Play</span></li>
-          <li><span>Tap <strong>Open</strong> at the top. If you get a list, tap <strong>Musculus-{APK_VERZIJA}.apk</strong></span></li>
+          <li><span>Tap <strong>Open</strong> at the top, then <strong>Musculus-{APK_VERZIJA}.apk</strong> if you get a list. It's in your notifications too</span></li>
           <li><span>Tap <strong>Update</strong>. The first time, Android asks about Chrome: tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> and go back</span></li>
         </ol>
       </div>
