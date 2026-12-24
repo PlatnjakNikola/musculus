@@ -1,8 +1,9 @@
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useState } from 'react';
 import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { StanjeKontekst } from '../kontekst';
 import { idVlastite } from '../lib/csv';
+import { ISTEZANJE, KARDIO, odgovara, OPREMA_FILTER, rijeciUpita, SKUPINE_FILTER, useDrugaImena } from '../lib/trazenjeVjezbi';
 import type { Misic, Oprema, OpremaVjezbe, Problem, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
@@ -58,23 +59,6 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
   );
 }
 
-/** Lower case, no accents or punctuation, plural "s" dropped: "Single-Arm Push-Ups" and "single arm pushup" meet. */
-const normaliziraj = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const rijeciUpita = (t: string) => normaliziraj(t).split(' ').filter(Boolean).map((r) => (r.length > 3 && r.endsWith('s') && !r.endsWith('ss') ? r.slice(0, -1) : r));
-
-/** Every word of the search is somewhere in the name (or another name it goes by), in any order. */
-function odgovara(v: Vjezba, upit: string[], drugaImena: Record<string, string[]>): boolean {
-  if (!upit.length) return true;
-  return [v.naziv, ...(drugaImena[v.id] ?? [])].some((ime) => {
-    const n = normaliziraj(ime);
-    const spojeno = n.replace(/ /g, '');
-    return upit.every((r) => n.includes(r) || spojeno.includes(r));
-  });
-}
-
-const KARDIO = 'Cardio';
-const ISTEZANJE = 'Stretching';
-const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', 'Barbell'], ['bucice', 'Dumbbells'], ['sprava', 'Machine'], ['kabel', 'Cable'], ['bez', 'Bodyweight'], ['sipka_zgibovi', 'Bar'], ['kettlebell', 'Kettlebell']];
 
 /**
  * Pick an exercise, grouped by muscle (chest, back, shoulders, arms, legs, core and their parts), then cardio and
@@ -97,12 +81,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   const [nova, setNova] = useState(false);
   const [skupina, setSkupina] = useState<string | null>(null);
   const [opremaFilter, setOpremaFilter] = useState<OpremaVjezbe | null>(null);
-  const [drugaImena, setDrugaImena] = useState<Record<string, string[]>>({});
-  useEffect(() => {
-    let vazi = true;
-    void import('../data/imena').then(({ DRUGA_IMENA }) => vazi && setDrugaImena(DRUGA_IMENA));
-    return () => { vazi = false; };
-  }, []);
+  const drugaImena = useDrugaImena();
   const bolni = new Set((problemi ?? stanje?.p.profil.problemi ?? []).map(zglobProblema));
   const upit = rijeciUpita(trazi);
   const sve = [...sveVjezbe.values()]
@@ -146,7 +125,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
           <label className="polje"><span>Search</span><input type="text" enterKeyHint="search" autoComplete="off" value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. single arm cable row" /></label>
           <div className="cipovi klizni" role="group" aria-label="Muscle group">
             <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>All</button>
-            {[...SKUPINE_MISICA.map((g) => g.naziv), KARDIO, ISTEZANJE].map((g) => <button key={g} type="button" className="cip" aria-pressed={skupina === g} onClick={() => setSkupina(skupina === g ? null : g)}>{g}</button>)}
+            {SKUPINE_FILTER.map((g) => <button key={g} type="button" className="cip" aria-pressed={skupina === g} onClick={() => setSkupina(skupina === g ? null : g)}>{g}</button>)}
           </div>
           <div className="cipovi klizni" role="group" aria-label="Equipment">
             {OPREMA_FILTER.filter(([o]) => [...sveVjezbe.values()].some((x) => x.oprema === o && dostupna(x, oprema))).map(([o, n]) => (

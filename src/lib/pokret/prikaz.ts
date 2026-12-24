@@ -131,6 +131,20 @@ function odPrednjeg(p: PokretPrednji): Partial<Record<Strana, Crtac>> {
   return o;
 }
 
+/** One still picture of an exercise, at the far end of its movement, for a list. */
+export interface Slicica { okvir: Crtac['okvir']; crtaj: (p: Platno, boje: Boje, misic: BojaMisica) => void }
+export function slicica(id: string): Slicica | null {
+  const s = SPRIJEDA[id];
+  if (s) {
+    const z = sloziPrednji(pozaU(s, s.krug ? 0.25 : 0.5)), oprema = s.oprema ?? [];
+    return { okvir: okvirPrednji([z], oprema), crtaj: (p, boje, misic) => crtajPrednji(p, z, s.pogled, boje, misic, { dlan: s.dlan, oprema, rukeIza: s.rukeIza, nogeIza: s.nogeIza }) };
+  }
+  const p = POKRETI[id];
+  if (!p) return null;
+  const poza = pozaU(p, p.krug ? 0 : 0.5), okvir = okvirPokreta({ ...p, krug: undefined, poze: [poza] }), z = slozi(poza);
+  return { okvir, crtaj: (pl, boje, misic) => crtajBok(pl, z, p.oprema ?? [], boje, misic, okvir.daleko) };
+}
+
 /** How an exercise is shown moving; null for one that has no movement drawn (machines, cardio, a few yoga poses). */
 export function prikaz(id: string): Prikaz | null {
   const s = SPRIJEDA[id];

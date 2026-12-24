@@ -135,3 +135,49 @@ test('finishing a workout always ends on its summary, on a slow phone too', asyn
     await expect(page).toHaveURL(/\/kraj\//);
   }
 });
+
+test('all exercises can be browsed: by muscle, by any name, and back to the same place', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  });
+  await prvaPitanja(page);
+  await page.getByRole('link', { name: /^All exercises/ }).click();
+  await expect(page.getByRole('heading', { name: 'All exercises' })).toBeVisible();
+  const koliko = async () => parseInt(await page.locator('main [role=status]').innerText());
+  const sve = await koliko();
+  expect(sve).toBeGreaterThan(800);
+  // The first pictures are drawn, not left blank.
+  const nacrtano = () => page.locator('.slicica canvas').first().evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((x) => x > 0));
+  await expect.poll(nacrtano).toBe(true);
+
+  // Far down the list, into an exercise and back: the same row is on the screen again.
+  const visina = () => page.evaluate(() => Math.max(window.scrollY, document.getElementById('root')!.scrollTop));
+  await expect(async () => {
+    await page.locator('.vjezba-red').last().scrollIntoViewIfNeeded();
+    expect(await page.locator('.vjezba-red').count()).toBeGreaterThan(150);
+  }).toPass();
+  const red = page.locator('.vjezba-red').nth(150);
+  await red.scrollIntoViewIfNeeded();
+  const naziv = await red.locator('strong').innerText();
+  await red.click();
+  await expect(page.getByRole('heading', { level: 1, name: naziv, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect.poll(visina).toBeGreaterThan(5000);
+  await expect(page.locator('.vjezba-red', { hasText: naziv }).first()).toBeInViewport();
+
+  // Another name gyms use finds it too, and the muscle and equipment narrow it down.
+  await page.getByLabel('Search exercises').fill('RFESS');
+  await expect(page.getByRole('link', { name: /^Bulgarian Split Squat \(Dumbbell\)/ })).toBeVisible();
+  await page.getByLabel('Clear search').click();
+  await page.getByRole('button', { name: 'Legs', exact: true }).click();
+  await page.getByRole('button', { name: 'Barbell', exact: true }).click();
+  await expect.poll(koliko).toBeLessThan(sve / 5);
+  await expect(page.getByRole('link', { name: /^Squat \(Barbell\)/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Bench Press/ })).toHaveCount(0);
+
+  // History lists only what was done, so it leads here with what was searched for.
+  await page.goto('/povijest?t=vjezbe');
+  await page.getByRole('link', { name: 'Browse all exercises' }).click();
+  await expect(page.getByRole('heading', { name: 'All exercises' })).toBeVisible();
+});

@@ -7,14 +7,14 @@ import { OcjenaKrug } from '../components/OcjenaKrug';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
-import { najboljePoVjezbi, najtezaSerija } from '../lib/analiza';
-import { mn, najboljeTekst, oznakaNapora, opisSerije, trajanje } from '../lib/format';
+import { najtezaSerija } from '../lib/analiza';
+import { mn, oznakaNapora, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
+import { mojiRezultati } from '../lib/mojiRezultati';
 import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi, type Zapis } from '../lib/povijest';
 import { DANI_KRATKO, danasKljuc, formatDatum } from '../lib/vrijeme';
-import { serijeGotovih } from '../stanje';
-import type { Serija, Trening } from '../types';
+import type { Trening } from '../types';
 
 /** One workout in the list: the day in a tile, its name, and how long and how much, or the set a search is about. */
 function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
@@ -103,21 +103,7 @@ export function Povijest() {
   const mjesec = /^\d{4}-\d{2}$/.test(trazeni) && trazeni >= prvi && trazeni <= ovaj ? trazeni : ovaj;
   const dan = par.get('d')?.startsWith(mjesec) ? par.get('d') : null;
 
-  /** Every exercise with finished working sets and its best result in words. */
-  const vjezbe = useMemo(() => {
-    const radne = serijeGotovih(p).filter((s) => !s.zagrijavanje);
-    const najbolje = najboljePoVjezbi(radne, p.vjezbe, undefined, undefined, pr.kilaza);
-    const poVjezbi = new Map<string, Serija[]>();
-    for (const s of radne) poVjezbi.set(s.vjezbaId, [...(poVjezbi.get(s.vjezbaId) ?? []), s]);
-    return [...poVjezbi].flatMap(([id, serije]) => {
-      const v = p.vjezbe.get(id);
-      const n = najbolje.get(id);
-      // Sets above 10 reps have no 1RM estimate, so those show their heaviest set instead.
-      if (!v) return [];
-      // Assisted work shows its best set (with the help), since equivalent strict reps mean little in a list.
-      return [{ v, tekst: n ? (n.serija.pomoc ? opisSerije(n.serija, v) : najboljeTekst(n.vrijednost, v)) : opisSerije(najtezaSerija(serije), v) }];
-    }).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'en'));
-  }, [p, pr.kilaza]);
+  const vjezbe = useMemo(() => mojiRezultati(p, pr.kilaza).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'en')), [p, pr.kilaza]);
   const nadjeneVjezbe = vjezbe.filter(({ v }) => odgovara(`${v.naziv} ${NAZIV_MISICA[misicVjezbe(v)]}`, upit));
 
   const nadjeni = kartica === 'treninzi' && upit.trim() ? sve.filter((z) => odgovara(z.tekst, upit)) : null;
@@ -200,6 +186,7 @@ export function Povijest() {
           ))}
         </ul>
       ))}
+      {kartica === 'vjezbe' && <Link to={`/vjezbe${upit.trim() && !nadjeneVjezbe.length ? `?q=${encodeURIComponent(upit.trim())}` : ''}`} className="gumb mekan">Browse all exercises</Link>}
     </main>
   );
 }

@@ -35,6 +35,7 @@ import type { Tema } from './types';
 // Bringing in a plan is rare, so its reader loads only when it opens.
 const UvozPlana = lazy(() => import('./screens/UvozPlana').then((m) => ({ default: m.UvozPlana })));
 const MalaLiga = lazy(() => import('./screens/MalaLiga'));
+const Vjezbe = lazy(() => import('./screens/Vjezbe').then((m) => ({ default: m.Vjezbe })));
 const UrediTrening = lazy(() => import('./screens/UrediTrening').then((m) => ({ default: m.UrediTrening })));
 
 function useTema(tema: Tema | undefined) {
@@ -181,6 +182,7 @@ export function App() {
               <Route path="/povijest/novi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
               <Route path="/povijest/:id" element={<TreningDetalj />} />
               <Route path="/povijest/:id/uredi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
+              <Route path="/vjezbe" element={<Suspense fallback={null}><Vjezbe /></Suspense>} />
               <Route path="/vjezba/:id" element={<VjezbaDetalj />} />
               <Route path="/liga" element={<Liga />} />
               <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />

@@ -8,7 +8,7 @@ export interface Okvir { x0: number; x1: number; y0: number; y1: number; daleko:
 /** The room a movement takes from its first to its last pose, with what it uses and the floor. */
 export function okvirPokreta(p: Pokret): Okvir {
   const o: Okvir = { x0: Infinity, x1: -Infinity, y0: 0, y1: -Infinity, daleko: pomakDaljih(p.poze[0].t) };
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < (p.poze.length > 1 ? 12 : 1); i++) {
     const z = slozi(pozaU(p, p.krug ? i / 12 : i / 22));
     for (const [x, y] of [...tockeBok(z), ...opsegOpreme(z, p.oprema ?? [])]) {
       if (x < o.x0) o.x0 = x;
