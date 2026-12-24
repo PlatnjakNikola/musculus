@@ -47,7 +47,7 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
           ? 'It\'s downloading. Steps 2 and 3 are all that\'s left.'
           : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
         {sam
-          ? <p className="sporedno">One tap and it updates itself. The app closes for a moment at the end: open it again from its icon.</p>
+          ? <p className="sporedno">One tap and it updates itself, in a few seconds.</p>
           : <KoraciApka skida={skida} />}
       </div>
       <div className="stup" style={{ gap: 8 }}>

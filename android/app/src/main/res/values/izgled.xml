@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The update screen (AzuriranjeActivity), as the website looks: --bg, --text, --text2, --primary, --cta in src/styles.css. -->
 <resources>
     <color name="pozadina">@color/svijetla_pozadina</color>
-    <color name="slova">#16120E</color>
-    <color name="slova_tiha">#5C5449</color>
+    <color name="slova">#161412</color>
+    <color name="slova_tiha">#55504A</color>
     <color name="narancasta">#C2410C</color>
-    <color name="na_narancastoj">#FFFFFF</color>
+    <color name="gumb">#161412</color>
+    <color name="na_gumbu">#FFFFFF</color>
 
+    <!-- The oldest phones only have white signs in the system's bars, so there the bars stay dark; from Android 8.1 see values-v27. -->
     <style name="Azuriranje" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/pozadina</item>
         <item name="android:colorAccent">@color/narancasta</item>

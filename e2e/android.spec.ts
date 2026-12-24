@@ -301,13 +301,16 @@ test.describe('an Android app older than the one on the site', () => {
     await iphone.close();
   });
 
-  test('from 1.6 on updates itself: one tap opens its own update screen, and Settings turns its notifications on', async ({ page, context }) => {
+  test('from 1.6 on offers the notification about a new version in Settings', async ({ page, context }) => {
     await prvaPitanja(page);
     const app = await context.newPage();
     await saEkrana(app, [{ platform: 'play', id: 'hr.platnjak.musculus', version: '1.6' }]);
     await app.goto('/postavke/aplikacija');
     await expect(app.getByRole('heading', { name: 'You have version 1.6' })).toBeVisible();
-    await expect(app.getByText(/notification/)).toBeVisible();
+    await expect(app.getByRole('button', { name: 'Turn on notifications' })).toBeVisible();
+    await context.grantPermissions(['notifications']);
+    await app.getByRole('button', { name: 'Turn on notifications' }).click();
+    await expect(app.getByText('a notification tells you', { exact: false })).toBeVisible();
   });
 
   test('a workout forgotten in the morning doesn\'t hold the update back', async ({ page, context }) => {

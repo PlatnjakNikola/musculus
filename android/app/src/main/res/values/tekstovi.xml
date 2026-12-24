@@ -10,7 +10,7 @@
     <string name="trazim">Looking for the newest version…</string>
     <string name="skidam">Downloading version %1$s…</string>
     <string name="jos_malo">Almost done</string>
-    <string name="instaliram">If Android asks, tap Update. The app then closes for a moment: open it again from its icon.</string>
+    <string name="instaliram">If Android asks, tap Update. This screen closes by itself when it\'s done.</string>
     <string name="dozvola_naslov">One thing first</string>
     <string name="dozvola_tekst">Android wants to know whether Musculus may install its own updates. Turn on “Allow from this source” and go back. It asks only this once.</string>
     <string name="dozvola_gumb">Open settings</string>

@@ -41,6 +41,9 @@ public class AzuriranjeActivity extends Activity {
     private Button gumb, preglednik;
     /** Something is going on: coming back to this screen doesn't start it again. */
     private boolean radi;
+    private boolean naEkranu;
+    /** Android's question came while this screen wasn't up, when nothing may be opened: asked on the way back. */
+    private Intent pitanje;
 
     private final BroadcastReceiver odgovor = new BroadcastReceiver() {
         @Override
@@ -48,7 +51,8 @@ public class AzuriranjeActivity extends Activity {
             int ishod = sto.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (ishod == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent potvrda = sto.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (potvrda != null) startActivity(potvrda);
+                if (naEkranu && potvrda != null) startActivity(potvrda);
+                else pitanje = potvrda;
             } else if (ishod == PackageInstaller.STATUS_FAILURE_ABORTED) {
                 greska(getString(R.string.greska_prekinuto));
             } else if (ishod != PackageInstaller.STATUS_SUCCESS) {
@@ -80,8 +84,19 @@ public class AzuriranjeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        naEkranu = true;
+        if (pitanje != null) {
+            startActivity(pitanje);
+            pitanje = null;
+        }
         // Also back from Android's settings, with the permission given there.
         if (!radi) kreni();
+    }
+
+    @Override
+    protected void onPause() {
+        naEkranu = false;
+        super.onPause();
     }
 
     private void kreni() {

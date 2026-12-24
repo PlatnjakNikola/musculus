@@ -9,6 +9,15 @@ import { cekaj, dodirni, dodirniUStranici, naEkranu, naVrhu, PAKET, pisi, sh, sl
 const API = process.argv[2];
 const slika = slikaj(`${API}-a`);
 const server = (sto) => fetch(`http://127.0.0.1:4199/__posluzi?${sto}`);
+/** Until `kad` says yes, for as long as a slow emulator may need; its own launcher's "isn't responding" is tapped away. */
+async function docekaj(kad, s = 40) {
+  for (const do_ = Date.now() + s * 1000; Date.now() < do_; await cekaj(1500)) {
+    const smeta = naEkranu().find((c) => /^(Close app|Wait)$/.test(c.tekst));
+    if (smeta) await dodirni(smeta);
+    if (await Promise.resolve(kad()).catch(() => false)) return true;
+  }
+  return false;
+}
 const obavijesti = () => sh(`dumpsys notification --noredact | grep -A60 'pkg=${PAKET}' | grep -E 'android.title=|android.text=' | sort -u || true`).replace(/\s+/g, ' ').slice(0, 300);
 
 /** Taps through whatever Android asks until the new number is in. Returns how many taps it took. */
@@ -33,23 +42,26 @@ async function doVerzije(cilj) {
 
 try {
   sh('pm clear com.android.chrome'); sh(`pm uninstall ${PAKET} || true`);
-  sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
+  if (Number(API) >= 33) sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS');
   execSync('adb install /tmp/az/7.apk', { timeout: 120_000 });
-  sh(`pm grant ${PAKET} android.permission.POST_NOTIFICATIONS || true`);
+  if (Number(API) >= 33) sh(`pm grant ${PAKET} android.permission.POST_NOTIFICATIONS`);
   vjerujLocalhostu();
   await server('izdanje=8');
   uAppu('http://localhost:4199/?apk=7');
-  await cekaj(12_000);
+  await docekaj(() => uStranici(`!!document.querySelector('.nova-verzija a.gumb')`));
+  await cekaj(2000);
   pisi('the app says', await uStranici(`({ prozor: document.querySelector('.nova-verzija')?.innerText.replace(/\\n+/g, ' | ') ?? null, gumb: document.querySelector('.nova-verzija a.gumb')?.getAttribute('href') })`).catch((e) => e.message));
   slika('ekran');
   if (!(await dodirniUStranici('.nova-verzija a.gumb').catch(() => false))) {
     pisi('no button on the page', 'opened by hand');
     sh(`am start -a android.intent.action.VIEW -d musculus://azuriraj`);
   }
-  await cekaj(1500);
+  if (!(await docekaj(() => naVrhu().includes('AzuriranjeActivity'), 8))) { pisi('tapped again', ''); await dodirniUStranici('.nova-verzija a.gumb').catch(() => false); await cekaj(3000); }
   pisi('on top after the tap', naVrhu());
+  slika('ekran-azuriranja');
   await doVerzije(8);
-  await cekaj(4000);
+  // Android tells the new version that it's in with a delay; the message about that must not come over the next one.
+  await docekaj(() => obavijesti().includes('is updated'), 60);
   slika('nakon-8');
   pisi('on top after the update', naVrhu());
   pisi('notifications', obavijesti());
@@ -73,7 +85,7 @@ try {
   await dodirni(poruka);
   pisi('on top after the tap', naVrhu());
   await doVerzije(9);
-  await cekaj(4000);
+  await docekaj(() => obavijesti().includes('is updated'), 60);
   sh('cmd statusbar expand-notifications'); await cekaj(3000);
   slika('nakon-9');
   pisi('notifications', obavijesti());
@@ -91,5 +103,5 @@ try {
   console.log('PAO', String(e.message ?? e).slice(0, 400));
   try { slika('pao'); } catch { /* the phone is gone */ }
 }
-console.log(sh(`logcat -d | grep -E 'AndroidRuntime|FATAL|${PAKET}.*Exception' | tail -20 || true`).slice(0, 3000));
+console.log(sh(`logcat -d | grep -E 'E AndroidRuntime|FATAL|${PAKET}.*Exception' | tail -20 || true`).slice(0, 3000));
 process.exit(0);

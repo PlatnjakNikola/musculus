@@ -8,9 +8,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="28dp">
+        android:padding="24dp">
 
         <View android:layout_width="1dp" android:layout_height="0dp" android:layout_weight="1" />
 
@@ -18,28 +17,26 @@
             android:layout_width="88dp"
             android:layout_height="88dp"
             android:contentDescription="@null"
-            android:src="@mipmap/ic_launcher" />
+            android:src="@drawable/ikona" />
 
         <TextView
             android:id="@+id/naslov"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="20dp"
             android:accessibilityLiveRegion="polite"
-            android:gravity="center"
             android:textColor="@color/slova"
-            android:textSize="24sp"
+            android:textSize="32sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tekst"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
+            android:layout_marginTop="12dp"
             android:lineSpacingMultiplier="1.15"
-            android:maxWidth="340dp"
-            android:minLines="3"
+            android:maxWidth="440dp"
+            android:minLines="4"
             android:textColor="@color/slova_tiha"
             android:textSize="16sp" />
 
@@ -57,10 +54,12 @@
             android:id="@+id/gumb"
             android:layout_width="match_parent"
             android:layout_height="56dp"
-            android:backgroundTint="@color/narancasta"
+            android:background="@drawable/gumb_glavni"
+            android:stateListAnimator="@null"
             android:textAllCaps="false"
-            android:textColor="@color/na_narancastoj"
+            android:textColor="@color/na_gumbu"
             android:textSize="17sp"
+            android:textStyle="bold"
             android:visibility="invisible" />
 
         <Button
