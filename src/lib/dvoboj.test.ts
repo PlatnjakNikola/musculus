@@ -50,5 +50,6 @@ describe('what the duel card says', () => {
     const s = new Date('2027-01-13T12:00:00');
     expect(['2027-01-13T11:58:00', '2027-01-13T11:20:00', '2027-01-13T02:00:00', '2027-01-12T23:30:00', '2027-01-08T10:00:00'].map((t) => prijeKoliko(new Date(t).toISOString(), s)))
       .toEqual(['just now', '40 min ago', '10 h ago', 'yesterday', '5 days ago']);
+    expect(prijeKoliko(new Date('2027-01-12T22:30:00').toISOString(), new Date('2027-01-13T00:30:00'))).toBe('2 h ago');
   });
 });

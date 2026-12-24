@@ -66,6 +66,8 @@ export function prijeKoliko(iso: string, sada = new Date()): string {
   const d = new Date(iso);
   const min = Math.floor((sada.getTime() - d.getTime()) / 60_000);
   if (min < 60) return min < 5 ? 'just now' : `${min} min ago`;
+  // Also past midnight: something from two hours ago isn't "yesterday" yet.
+  if (min < 12 * 60) return `${Math.floor(min / 60)} h ago`;
   const dana = Math.round((new Date(sada.getFullYear(), sada.getMonth(), sada.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);
   return dana === 0 ? `${Math.floor(min / 60)} h ago` : dana === 1 ? 'yesterday' : `${dana} days ago`;
 }
