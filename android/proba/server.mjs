@@ -8,11 +8,14 @@ import { extname, join, normalize } from 'node:path';
  */
 const VRSTE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2' };
 const { headers } = JSON.parse(await readFile('vercel.json', 'utf8'));
+// Another folder can take its place while the phone is watching, as a deploy does (stari.mjs): /__posluzi?staro and back.
+let mapa = 'dist';
 createServer(async (zahtjev, odgovor) => {
+  if (zahtjev.url.startsWith('/__posluzi')) { mapa = zahtjev.url.endsWith('staro') ? '/tmp/stari/dist' : 'dist'; return odgovor.end(mapa); }
   const put = normalize(decodeURIComponent(new URL(zahtjev.url, 'http://x').pathname));
   const datoteka = extname(put) ? put : '/index.html';
   try {
-    const sadrzaj = await readFile(join('dist', datoteka));
+    const sadrzaj = await readFile(join(mapa, datoteka));
     odgovor.setHeader('Content-Type', VRSTE[extname(datoteka)] ?? 'application/octet-stream');
     for (const h of headers.filter((x) => x.source === put).flatMap((x) => x.headers)) odgovor.setHeader(h.key, h.value);
     odgovor.end(sadrzaj);

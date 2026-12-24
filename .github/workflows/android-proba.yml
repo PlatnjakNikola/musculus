@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       samo:
-        description: 'Only the update of the installed app (nadogradnja)'
+        description: 'Only a part of it: nadogradnja (from the published APK to this one) or stari (every APK so far)'
         default: ''
   push:
     branches: [proba-android]
@@ -24,12 +24,21 @@ jobs:
         api: [34, 35, 36]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The older APKs and the site as it was then are in the history (stari).
+          fetch-depth: ${{ inputs.samo == 'stari' && 0 || 1 }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      - name: The site from before the update screen
+        if: inputs.samo == 'stari'
+        run: |
+          git worktree add -q /tmp/stari-kod 2626819
+          ln -s "$PWD/node_modules" /tmp/stari-kod/node_modules
+          cd /tmp/stari-kod && npx vite build && mkdir -p /tmp/stari && mv dist /tmp/stari/dist
       - name: Let the emulator use the hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
