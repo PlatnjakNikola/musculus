@@ -33,6 +33,9 @@ const otvori = async (adresa) => {
 try {
   // A phone with nothing in Chrome yet: the walk before this one left a workout running, and that puts the update off.
   sh('pm clear com.android.chrome');
+  // Right after booting Android passes the news about that on with a delay, and then takes from Chrome the files it has:
+  // a download from a moment ago would be gone from its list, which happens to nobody outside this walk.
+  try { execSync('adb shell am wait-for-broadcast-idle', { timeout: 240_000, stdio: 'ignore' }); } catch { pisi('broadcasts', 'still going after 4 minutes'); }
   sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
   sh(`pm uninstall ${PAKET} || true`);
   execSync(`adb install ${STARI}`, { timeout: 120_000 });
@@ -71,6 +74,7 @@ try {
   }
   await cekaj(2500);
   slika('instalirano');
+  if (verzija() === stara) pisi('files', sh('ls -l /sdcard/Download; content query --uri content://media/external/downloads --projection _display_name:owner_package_name:is_trashed 2>&1 | tail -4 || true'));
   if (verzija() === stara) console.log(sh(`logcat -d | grep -E 'START u0|cr_Down|ActivityNotFound' | tail -15 || true`).split('\n').map((x) => x.slice(0, 260)).join('\n'));
   pisi('installed now', verzija());
   const kraj = naEkranu();
