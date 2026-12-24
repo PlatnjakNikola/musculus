@@ -338,6 +338,11 @@ export function Danas() {
             );
           })}
         </div>
+        <Link to="/plan" className="kartica-dno">
+          <strong>Your plan</strong>
+          <span className="sporedno">{p.plan?.splitNaziv ?? 'None yet'}</span>
+          <Ikona ime="strelica" velicina={16} />
+        </Link>
       </section>
 
       {pad && (

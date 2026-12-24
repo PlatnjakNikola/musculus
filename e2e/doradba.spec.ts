@@ -105,8 +105,14 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
   await expect(trazi).toHaveValue('');
 });
 
-test('the plan is on Profile, and only asks to save when something changed', async ({ page }) => {
+test('the plan is one tap from Today and from Profile, and only asks to save when something changed', async ({ page }) => {
   await prvaPitanja(page);
+  // On Today it's the bottom of the week, not a card of its own.
+  await page.goto('/');
+  await page.locator('section.kartica', { hasText: 'This week' }).getByRole('link', { name: /^Your plan/ }).click();
+  await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(page.getByText('This week', { exact: true })).toBeVisible();
   await page.goto('/profil');
   await page.getByRole('link', { name: /^Your plan/ }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();

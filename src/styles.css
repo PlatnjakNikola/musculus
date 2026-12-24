@@ -97,6 +97,11 @@ p { margin: 0; text-wrap: pretty; }
 .ploca .gumb.glavni { background: var(--primary); color: var(--on-primary); }
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
 .kartica.uska { padding: 12px 16px; border-radius: 16px; }
+/* A link along the bottom of a card, as wide as the card so the whole strip can be tapped. */
+.kartica-dno { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px -20px -16px; padding: 0 20px; border-top: 1px solid var(--border); color: var(--text); font-size: 15px; }
+.kartica-dno > strong { flex: none; font-weight: 600; }
+.kartica-dno > span { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kartica-dno > svg { flex: none; color: var(--text2); }
 .oznaka { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
 .oznaka.plava { color: var(--primary); }
 .oznaka.nagrada { color: var(--reward); }
