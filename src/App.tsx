@@ -5,7 +5,7 @@ import { NovaVerzija } from './components/NovaVerzija';
 import { postaviJavno, postaviLjestvicu, postaviTjedne, trebaOblak, ucitajOblak, useRacun } from './lib/racun';
 import { tjedniPlana } from './lib/dvoboj';
 import { bodoviZa } from './lib/rangLiga';
-import { trebaNoviApk } from './lib/apk';
+import { trebaNoviApk, useApk } from './lib/apk';
 import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
 import { danasKljuc } from './lib/vrijeme';
@@ -155,11 +155,12 @@ export function App() {
   }
 
   // An old Android app is asked to update as soon as it opens, before the quote too. Decided once, like the quote, and
-  // never during a workout: that one can wait for the next opening.
-  const apkOdluka = useRef<{ dan: string; pokazi: boolean } | null>(null);
+  // never during a workout: that one can wait for the next opening. The phone may say a moment later that it's old.
+  const { star } = useApk();
+  const apkOdluka = useRef<{ dan: string; star: boolean; pokazi: boolean } | null>(null);
   const [apkOdgoden, setApkOdgoden] = useState<string | null>(null);
-  if (apkOdluka.current?.dan !== dan && podaci) {
-    apkOdluka.current = { dan, pokazi: trebaNoviApk() && !p?.aktivni && !/^\/(trening|kraj)/.test(location.pathname) };
+  if ((apkOdluka.current?.dan !== dan || apkOdluka.current.star !== star) && podaci) {
+    apkOdluka.current = { dan, star, pokazi: trebaNoviApk() && !p?.aktivni && !/^\/(trening|kraj)/.test(location.pathname) };
   }
   const noviApk = !!apkOdluka.current?.pokazi && apkOdgoden !== dan;
 

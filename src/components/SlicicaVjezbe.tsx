@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { misicVjezbe } from '../data/vjezbe';
 import { boje } from '../lib/pokret/boje';
+import { kontekst2d } from '../lib/platno';
 import { mozdaPokret } from '../lib/pokret/ima';
 import { sporedniMisici } from '../lib/volumen';
 import type { Vjezba } from '../types';
@@ -28,7 +29,7 @@ export function SlicicaVjezbe({ v }: { v: Vjezba }) {
     if (bez || !el) return;
     let modul: typeof import('../lib/pokret/prikaz') | undefined, blizu = false;
     const nacrtaj = () => {
-      const s = modul!.slicica(v.id), c = el.getContext('2d');
+      const s = modul!.slicica(v.id), c = kontekst2d(el, true);
       io.disconnect();
       if (!s || !c) return setBez(true);
       const gustoca = Math.min(3, window.devicePixelRatio || 1), { x0, x1, y0, y1 } = s.okvir;
@@ -39,8 +40,9 @@ export function SlicicaVjezbe({ v }: { v: Vjezba }) {
       s.crtaj({ c, mj, ox: VELICINA / 2 - ((x0 + x1) / 2) * mj, oy: VELICINA / 2 + ((y0 + y1) / 2) * mj }, b, (d) => (d === glavni ? b.glavni : pomocni.has(d) ? b.pomocni : b.misic));
     };
     // Only what is near the screen: the whole list would be hundreds of drawings.
-    const io = new IntersectionObserver(async ([e]) => {
-      blizu = e.isIntersecting;
+    const io = new IntersectionObserver(async (e) => {
+      // Several can come at once on a busy phone; the last one is how it is now.
+      blizu = e.at(-1)!.isIntersecting;
       if (!blizu) return void red.delete(nacrtaj);
       modul ??= await import('../lib/pokret/prikaz').catch(() => undefined);
       if (!modul || !blizu) return;

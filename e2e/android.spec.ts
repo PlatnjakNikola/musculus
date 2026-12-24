@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { prvaPitanja } from './pomoc';
+import { APK_VERZIJA } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
 // Runs in the android project (playwright.config.ts).
@@ -231,6 +232,37 @@ test.describe('an Android app older than the one on the site', () => {
     expect(info.errors).toEqual([]);
   });
 
+  test('is found by asking the phone when the browser doesn\'t say who opened the page, and Settings names the version', async ({ page, context }) => {
+    await prvaPitanja(page);
+    const telefon = async (verzija: string) => {
+      const app = await context.newPage();
+      await app.addInitScript((v) => {
+        Object.defineProperty(navigator, 'getInstalledRelatedApps', { value: () => new Promise((r) => { setTimeout(() => r([{ platform: 'play', id: 'hr.platnjak.musculus', version: v }]), 400); }) });
+        const pravi = window.matchMedia.bind(window);
+        window.matchMedia = (u: string) => (u === '(display-mode: standalone)' ? { ...pravi('all'), matches: true } as MediaQueryList : pravi(u));
+      }, verzija);
+      return app;
+    };
+    const stari = await telefon('1.3');
+    await stari.goto('/');
+    await expect(ekran(stari)).toBeVisible();
+    await stari.getByRole('button', { name: 'Later' }).click();
+    await stari.goto('/postavke');
+    await stari.getByRole('link', { name: /Android app.*1\.3, update/ }).click();
+    await expect(stari.getByRole('heading', { name: 'You have version 1.3' })).toBeVisible();
+    const [preuzimanje] = await Promise.all([stari.waitForEvent('download'), stari.getByRole('link', { name: 'Update now' }).click()]);
+    expect(preuzimanje.suggestedFilename()).toMatch(/^Musculus-\d+\.\d+\.apk$/);
+
+    const novi = await telefon(APK_VERZIJA);
+    await novi.goto('/postavke');
+    await novi.getByRole('link', { name: new RegExp(`Android app.*${APK_VERZIJA}`) }).click();
+    await expect(novi.getByText('It\'s the newest one.', { exact: false })).toBeVisible();
+    await expect(novi.getByRole('link', { name: 'Update now' })).toHaveCount(0);
+    // The website itself never asks; it only offers the app.
+    await page.goto('/postavke/aplikacija');
+    await expect(page.getByRole('link', { name: 'Get the app' })).toBeVisible();
+  });
+
   test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
     await prvaPitanja(page);
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
@@ -245,4 +277,21 @@ test.describe('an Android app older than the one on the site', () => {
     await expect(page.getByRole('navigation')).toBeVisible();
     await expect(ekran(page)).toHaveCount(0);
   });
+});
+
+test('figures are drawn on a phone whose graphics card draws nothing', async ({ page }) => {
+  await page.addInitScript(() => {
+    const pravi = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, vrsta: string, o?: { willReadFrequently?: boolean }) {
+      const c = (pravi as (v: string, o?: unknown) => CanvasRenderingContext2D | null).call(this, vrsta, o);
+      if (c && vrsta === '2d' && !o?.willReadFrequently) c.fill = c.stroke = c.fillRect = () => undefined;
+      return c;
+    } as typeof pravi;
+  });
+  await prvaPitanja(page);
+  const nacrtano = (gdje: string) => page.locator(gdje).first().evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((x) => x > 0));
+  await page.goto('/vjezbe');
+  await expect.poll(() => nacrtano('.slicica canvas')).toBe(true);
+  await page.goto('/vjezba/lat_pull');
+  await expect.poll(() => nacrtano('.pokret-figura canvas')).toBe(true);
 });

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { inflateRawSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { APK_VERZIJA, apkStranice, NAJNOVIJI_APK } from './apk';
+import { APK_VERZIJA, apkStranice, NAJNOVIJI_APK, stanjeApka, starijaVerzija } from './apk';
 
 const korijen = (put: string) => new URL(`../../${put}`, import.meta.url);
 
@@ -36,6 +36,25 @@ describe('which shell opened the page', () => {
     ['among other things in the address', '?a=1&apk=7&b=2', APP, null, 7],
     ['junk for a number', '?apk=x', APP, null, 4]
   ])('%s', (_, upit, referrer, zapamceno, ocekivano) => expect(apkStranice(upit, referrer, zapamceno)).toBe(ocekivano));
+});
+
+describe('which Android app is on the phone', () => {
+  it('compares versions by their numbers, not as text', () => {
+    expect(starijaVerzija('1.3', '1.4')).toBe(true);
+    expect(starijaVerzija('1.10', '1.9')).toBe(false);
+    expect(starijaVerzija('1.4', '1.4')).toBe(false);
+    expect(starijaVerzija('1.4', '1.4.1')).toBe(true);
+  });
+  it.each([
+    ['the website, nothing installed', null, null, false, { uAppu: false, verzija: null, star: false }],
+    ['the website on a phone with an old app', null, '1.3', false, { uAppu: false, verzija: '1.3', star: true }],
+    ['an old app in a browser that hides who opened the page', null, '1.3', true, { uAppu: true, verzija: '1.3', star: true }],
+    ['an old app that Android says nothing about', 4, null, true, { uAppu: true, verzija: null, star: true }],
+    ['an old app', 4, '1.2', true, { uAppu: true, verzija: '1.2', star: true }],
+    ['the new app whose number was forgotten', 4, APK_VERZIJA, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
+    ['the new app', NAJNOVIJI_APK, null, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
+    ['the new app, before Android has noticed the update', NAJNOVIJI_APK, '1.3', true, { uAppu: true, verzija: APK_VERZIJA, star: false }]
+  ])('%s', (_, shell, inst, samostalno, ocekivano) => expect(stanjeApka(shell, inst, samostalno)).toEqual(ocekivano));
 });
 
 describe('the number is the same everywhere', () => {

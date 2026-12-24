@@ -25,13 +25,14 @@ import { popraviSpojeneVjezbe } from './akcije';
 import { App } from './App';
 import { Zastita } from './components/Zastita';
 import { ANDROID, bezIzbornika, pratiTipkovnicu } from './lib/android';
-import { uhvatiApk } from './lib/apk';
+import { pitajZaInstalirani, uhvatiApk } from './lib/apk';
 import { opisGreske, zapamtiGresku } from './lib/greske';
 import { uhvatiPozivnicu } from './lib/pozivnica';
 
 uhvatiApk();
 uhvatiPozivnicu();
 if (ANDROID) {
+  void pitajZaInstalirani();
   pratiTipkovnicu();
   bezIzbornika();
   // Chrome's own "Add to Home screen" bar lies right over the tab bar; the browser's menu still offers it.

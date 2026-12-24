@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { danasKljuc } from './vrijeme';
 
 /**
@@ -51,12 +52,60 @@ export function uhvatiApk(): void {
   }
 }
 
+/** The version Android says is installed, null when it can't or won't say. */
+let instalirana: string | null = null;
+
+/** Chrome can say which version of the app is on the phone, as the app and the site name each other (assetlinks, manifest). */
+type SaAplikacijama = Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string; id?: string; version?: string }[]> };
+
+const brojevi = (v: string) => v.split('.').map((x) => parseInt(x) || 0);
+export function starijaVerzija(a: string, b: string): boolean {
+  const [x, y] = [brojevi(a), brojevi(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+}
+
+export interface StanjeApka {
+  /** Opened as the installed app, not as a page in the browser. */
+  uAppu: boolean;
+  /** Which one is on the phone; null when there is none, or it doesn't say. */
+  verzija: string | null;
+  star: boolean;
+}
+/**
+ * What is known about the Android app. A shell that says its number is believed. Otherwise the installed version
+ * decides: not every browser says that a page was opened by the shell, and one that forgot its number isn't old.
+ */
+export function stanjeApka(shell: number | null, inst: string | null, samostalno: boolean): StanjeApka {
+  if (shell !== null && shell >= NAJNOVIJI_APK) return { uAppu: true, verzija: APK_VERZIJA, star: false };
+  if (inst) return { uAppu: shell !== null || samostalno, verzija: inst, star: starijaVerzija(inst, APK_VERZIJA) };
+  return { uAppu: shell !== null, verzija: null, star: shell !== null };
+}
+
+const slusaci = new Set<() => void>();
+let stanje: StanjeApka | null = null;
+const samostalno = () => window.matchMedia?.('(display-mode: standalone)').matches ?? false;
+const procitaj = (): StanjeApka => (stanje ??= stanjeApka(ovaj, instalirana, samostalno()));
+/** Asks the phone once, after the app has started; whoever shows the version hears about it. */
+export async function pitajZaInstalirani(): Promise<void> {
+  try {
+    const a = await (navigator as SaAplikacijama).getInstalledRelatedApps?.();
+    const v = a?.find((x) => x.id === PAKET.slice('android-app://'.length))?.version;
+    if (!v) return;
+    instalirana = v;
+    stanje = null;
+    slusaci.forEach((s) => s());
+  } catch { /* not in this browser: what the opening said is all there is */ }
+}
+export const useApk = (): StanjeApka => useSyncExternalStore((s) => { slusaci.add(s); return () => slusaci.delete(s); }, procitaj);
+
 /** Put off for this opening; the next one, or the next day, asks again. */
 export function odgodiApk(): void {
   try { sessionStorage.setItem(KASNIJE, danasKljuc()); } catch { /* it comes back on the next load */ }
 }
 
 export function trebaNoviApk(): boolean {
-  if (ovaj === null || ovaj >= NAJNOVIJI_APK || !navigator.onLine) return false;
+  const { uAppu, star } = procitaj();
+  if (!uAppu || !star || !navigator.onLine) return false;
   try { return sessionStorage.getItem(KASNIJE) !== danasKljuc(); } catch { return true; }
 }

@@ -1,10 +1,13 @@
 import { lazy, Suspense, type ComponentType } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { AplikacijaPostavke } from '../components/AplikacijaPostavke';
 import { Ikona, type ImeIkone } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { ObavijestiPostavke } from '../components/ObavijestiPostavke';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { useStanje } from '../kontekst';
+import { ANDROID } from '../lib/android';
+import { useApk } from '../lib/apk';
 import { mn } from '../lib/format';
 import { useObavijesti } from '../lib/obavijesti';
 import { useRacun } from '../lib/racun';
@@ -40,6 +43,7 @@ const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
   obavijesti: ['Notifications', ObavijestiPostavke],
   izgled: ['Look and sound', PostavkeIzgleda],
   profil: ['About you', PostavkeOsobe],
+  aplikacija: ['Android app', AplikacijaPostavke],
   kopija: ['Backup file', PostavkeKopije],
   uvoz: ['Import and export', PostavkeUvoza],
   privatnost: ['Privacy and health', PostavkePrivatnosti],
@@ -84,6 +88,7 @@ export function Postavke() {
   const { hash } = useLocation();
   const racun = useRacun();
   const obavijesti = useObavijesti();
+  const apk = useApk();
   const staro = hash.slice(1);
   if (staro && (STARO[staro] ?? DIJELOVI[staro])) return <Navigate to={`/postavke/${STARO[staro] ?? staro}`} replace />;
   const prof = p.profil;
@@ -122,6 +127,7 @@ export function Postavke() {
           <Redak put="/postavke/obavijesti" ikona="zvono" naziv="Notifications" sada={javlja || 'Off'} />
           <Redak put="/postavke/izgled" ikona="postavke" naziv="Look and sound" sada={TEME.find(([t]) => t === prof.tema)?.[1]} />
           <Redak put="/postavke/profil" ikona="profil" naziv="About you" sada={prof.ime || `${prof.visina} cm`} />
+          {ANDROID && <Redak put="/postavke/aplikacija" ikona="uvoz" naziv="Android app" sada={apk.star ? `${apk.verzija ?? 'Older'}, update` : apk.verzija ?? 'Get it'} />}
         </ul>
       </section>
 

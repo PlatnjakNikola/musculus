@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { boje } from '../lib/pokret/boje';
+import { kontekst2d } from '../lib/platno';
 import type { Crtac, Platno, Pogled, Prikaz } from '../lib/pokret/prikaz';
 import type { Misic } from '../types';
 
@@ -46,7 +47,7 @@ export function PokretKartica({ prikaz, glavni, pomocni, naziv, naslov, mapa, le
   }, []);
 
   useEffect(() => {
-    const el = platno.current, c = el?.getContext('2d');
+    const el = platno.current, c = el && kontekst2d(el);
     if (!el || !c || !crtac || !m) return;
     const gustoca = Math.min(3, window.devicePixelRatio || 1);
     el.width = Math.round(sirina * gustoca);
@@ -82,7 +83,7 @@ export function PokretKartica({ prikaz, glavni, pomocni, naziv, naslov, mapa, le
       proslo = 0;
       if (vidi && !document.hidden) id = requestAnimationFrame(korak);
     };
-    const io = new IntersectionObserver(([e]) => { vidi = e.isIntersecting; kreni(); });
+    const io = new IntersectionObserver((e) => { vidi = e.at(-1)!.isIntersecting; kreni(); });
     io.observe(el);
     document.addEventListener('visibilitychange', kreni);
     kreni();

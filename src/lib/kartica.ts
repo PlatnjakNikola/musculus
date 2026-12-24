@@ -1,5 +1,6 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { kontekst2d } from './platno';
 import { RankSvg, SJAJ_RANGA } from '../components/RankIcon';
 import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
@@ -25,7 +26,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   const c = document.createElement('canvas');
   c.width = 1080;
   c.height = 1920;
-  const g = c.getContext('2d')!;
+  const g = kontekst2d(c)!;
   // Canvas only uses a web font that is already loaded, so load the ones the card needs first.
   await Promise.all(['700 128px "Space Grotesk"', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
 

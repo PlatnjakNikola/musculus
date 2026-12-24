@@ -259,7 +259,11 @@ if (Number(API) >= 33) {
     execSync('adb forward tcp:9333 localabstract:chrome_devtools_remote');
     const b = await chromium.connectOverCDP('http://127.0.0.1:9333', { timeout: 30_000 });
     const s = b.contexts().flatMap((c) => c.pages()).find((x) => x.url().includes('musculus'));
-    const r = s ? await s.evaluate(() => ({ url: location.href, w: innerWidth, h: innerHeight, sve: screen.height, standalone: matchMedia('(display-mode: standalone)').matches, app: document.documentElement.className })) : 'nema stranice';
+    const r = s ? await s.evaluate(async () => ({ instalirano: await navigator.getInstalledRelatedApps?.().catch((e) => String(e)), referrer: document.referrer, url: location.href, w: innerWidth, h: innerHeight, sve: screen.height, standalone: matchMedia('(display-mode: standalone)').matches, app: document.documentElement.className })) : 'nema stranice';
+    if (s) {
+      // From what the live site keeps on this phone: nothing yet, so only the row for the version is looked at after the first questions.
+      r.grafickaCrta = await s.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 300; const g = c.getContext('2d'); g.arc(150, 150, 120, 0, 7); g.fill(); return g.getImageData(150, 150, 1, 1).data[3]; });
+    }
     await b.close();
     return r;
   });

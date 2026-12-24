@@ -63,7 +63,7 @@ export function Vjezbe() {
   const ima = ukupno > koliko;
   useEffect(() => {
     if (!ima || !kraj.current) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) setKoliko((n) => n + PO_STRANICI); }, { rootMargin: '800px 0px' });
+    const io = new IntersectionObserver((e) => { if (e.at(-1)!.isIntersecting) setKoliko((n) => n + PO_STRANICI); }, { rootMargin: '800px 0px' });
     io.observe(kraj.current);
     return () => io.disconnect();
   }, [ima, koliko]);
