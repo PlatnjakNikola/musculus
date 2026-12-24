@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The update screen (AzuriranjeActivity), as the website looks: --bg, --text, --text2, --primary, --cta in src/styles.css. -->
+<!-- The update screen (AzuriranjeActivity) in the colours of the website (src/styles.css). -->
 <resources>
     <color name="pozadina">@color/svijetla_pozadina</color>
     <color name="slova">#161412</color>
