@@ -86,14 +86,20 @@ export interface Pregled {
   rangLige: StanjeRanga;
 }
 
-/** What the league ladder is worked out from; `bez` leaves one workout out (where you stood before it). */
 /** The finished workouts that count as training (see `vrijedi`), without rest-day sessions and core at home. */
 export function praviTreninzi(p: Pick<Podaci, 'treninzi' | 'serije'>): Trening[] {
   const radnih = new Map<number, number>();
-  for (const s of p.serije) if (!s.zagrijavanje) radnih.set(s.treningId, (radnih.get(s.treningId) ?? 0) + 1);
-  return p.treninzi.filter((t) => !t.vrsta && vrijedi(t, radnih.get(t.id!) ?? 0));
+  // Sets brought from another app all carry the workout's own start; one logged here is always later than that.
+  const pocetak = new Map(p.treninzi.filter((t) => !t.izPlana).map((t) => [t.id!, t.datum]));
+  const uvezeni = new Set<number>();
+  for (const s of p.serije) {
+    if (!s.zagrijavanje) radnih.set(s.treningId, (radnih.get(s.treningId) ?? 0) + 1);
+    if (s.datum === pocetak.get(s.treningId)) uvezeni.add(s.treningId);
+  }
+  return p.treninzi.filter((t) => !t.vrsta && vrijedi(t, radnih.get(t.id!) ?? 0, uvezeni.has(t.id!)));
 }
 
+/** What the league ladder is worked out from; `bez` leaves one workout out (where you stood before it). */
 export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga {
   const kilaza = prosjekKilaze(p.mjerenja);
   const serije = serijeGotovih(p);

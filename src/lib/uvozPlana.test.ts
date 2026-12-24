@@ -259,6 +259,8 @@ describe('into the app', () => {
     expect(novaVjezba(s('cable wizardry curl'))).toMatchObject({ id: 'v_cable_wizardry_curl', naziv: 'Cable wizardry curl', misic: 'biceps', oprema: 'kabel', tip: 'kg', standard: null, vlastita: true });
     expect(novaVjezba(s('Jumping jacks'))).toMatchObject({ tip: 'ponavljanja', kategorija: 'ostalo', oprema: 'bez' });
     expect(novaVjezba(s('Wall hold', 30))).toMatchObject({ tip: 'vrijeme' });
+    // Sets of it in a history brought along say how it's counted, better than its name does.
+    expect(novaVjezba(s('Dragon squat'), [{ vjezba: 'Dragon squat', ponavljanja: 12, zagrijavanje: false }])).toMatchObject({ tip: 'ponavljanja' });
   });
 
   it('reads every day of a real plan to the library with confidence', () => {

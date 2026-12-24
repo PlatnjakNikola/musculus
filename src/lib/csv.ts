@@ -1,5 +1,6 @@
 import { uKg } from './jedinice';
-import type { TipUnosa } from '../types';
+import { VJEZBE } from '../data/vjezbe';
+import type { OpremaVjezbe, TipUnosa } from '../types';
 
 /** Minimal CSV parser: quoted fields, escaped quotes, comma or semicolon. */
 export function parseCsv(tekst: string): string[][] {
@@ -145,31 +146,119 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
 }
 
 /**
- * English names used by Hevy and Strong, first match wins. An empty id keeps the exercise as a custom one:
- * assisted, Smith, decline, band and other machine versions of the free-weight lifts are not comparable
- * with the standard lifts and would inflate the rank.
+ * English names used by Hevy and Strong that the library writes differently, first match wins. An empty id keeps the
+ * exercise as a custom one: the wrong version of a lift would give a rank nobody earned.
  */
 const MAPA: [RegExp, string][] = [
-  [/assisted|smith|decline|band/, ''],
+  [/incline.*press.*smith/, 'smith_kosi'],
+  [/(overhead|shoulder|military) press.*smith/, 'shoulder_press_smith'],
+  [/calf raise.*smith/, 'standing_calf_raise_smith'],
+  [/assisted|smith|decline|band|weighted|iso lateral|suspension|trx|squat row/, ''],
+  // Particular versions before the general rows below, which would take them for something else.
+  [/reverse nordic/, 'reverse_nordic'],
+  [/nordic/, 'nordic_curl'],
+  [/(reverse|reverse grip|palms down) wrist curl.*barbell/, 'reverse_wrist_curl_barbell'],
+  [/(reverse|reverse grip|palms down) wrist curl/, 'reverse_wrist_curl_dumbbell'],
+  [/behind the back.*wrist curl/, 'behind_the_back_wrist_curl_barbell'],
+  [/wrist curl.*cable/, 'wrist_curl_cable'],
+  [/wrist curl.*barbell|barbell.*wrist curl/, 'wrist_curl_barbell'],
+  [/wrist curl/, 'wrist_curl_dumbbell'],
+  [/wrist roller/, 'wrist_roller'],
+  [/skull crusher.*dumbbell/, 'skull_crusher_dumbbell'],
+  [/skull crusher.*cable/, 'skull_crusher_cable'],
+  [/skull crusher.*barbell/, 'skull_crusher_barbell'],
+  [/skull crusher/, 'skull_crusher_ez'],
+  [/reverse (pec deck|fly.*machine)|rear delt.*machine/, 'reverse_pec_deck'],
+  [/(reverse|rear delt).*fly.*cable|cable.*(reverse|rear delt).*fly/, 'obrnuto_razvlacenje'],
+  [/chest supported.*reverse fly/, 'chest_supported_reverse_fly'],
+  [/reverse fly|rear delt.*(fly|raise)|bent over.*(lateral raise|fly)/, 'reverse_fly_dumbbell'],
+  [/chest supported.*row.*dumbbell/, 'chest_supported_row_dumbbell'],
+  [/straight arm.*(pulldown|pushdown)/, 'straight_arm_pulldown'],
+  [/single arm.*cable row|one arm.*cable row/, 'single_arm_cable_row'],
+  [/hip abductor/, 'abdukcija'],
+  [/hip adductor/, 'adukcija'],
+  [/treadmill/, 'treadmill_running'],
+  [/clean and jerk/, 'clean_and_jerk'],
+  [/hang (power )?clean/, 'hang_clean'],
+  [/power clean/, 'power_clean'],
+  [/hang snatch/, 'hang_snatch'],
+  [/power snatch/, 'power_snatch'],
+  [/^snatch/, 'snatch_barbell'],
+  [/shoulder press machine$/, 'potisak_iznad_sprava'],
+  [/seated leg press/, 'horizontal_leg_press'],
+  [/jump squat|squat jump/, 'jump_squat'],
+  [/(squat|air).*bodyweight|bodyweight squat|air squat/, 'cucanj_tt'],
+  [/pistol squat/, 'pistol_squat'],
+  [/sissy squat/, 'sissy_squat'],
+  [/cossack squat/, 'cossack_squat'],
+  [/pendulum squat/, 'pendulum_squat'],
+  [/belt squat/, 'belt_squat'],
+  [/overhead squat/, 'overhead_squat'],
+  [/zercher squat/, 'zercher_squat'],
+  [/pause squat/, 'pause_squat'],
+  [/sumo squat/, 'sumo_squat_dumbbell'],
+  [/hack squat.*barbell/, 'hack_squat_barbell'],
+  [/preacher curl.*machine/, 'pregib_sprava'],
+  [/preacher curl.*dumbbell/, 'preacher_curl_dumbbell'],
+  [/preacher curl.*cable/, 'preacher_curl_cable'],
+  [/preacher curl.*barbell/, 'preacher_curl_barbell'],
+  [/preacher curl/, 'preacher_curl_ez'],
+  [/concentration curl/, 'concentration_curl'],
+  [/spider curl/, 'spider_curl'],
+  [/zottman curl/, 'zottman_curl'],
+  [/drag curl/, 'drag_curl'],
+  [/cross body.*hammer/, 'cross_body_hammer_curl'],
+  [/rope.*hammer|hammer curl.*cable/, 'rope_hammer_curl'],
+  [/reverse curl.*(ez|barbell)/, 'reverse_curl_barbell'],
+  [/reverse curl.*cable/, 'reverse_curl_cable'],
+  [/reverse curl/, 'reverse_curl_dumbbell'],
+  [/seated calf/, 'list_sjedeci'],
+  [/calf press/, 'leg_press_calf_raise'],
+  [/calf raise.*bodyweight/, 'list_tt'],
+  [/calf raise.*dumbbell/, 'standing_calf_raise_dumbbell'],
+  [/calf raise.*barbell/, 'standing_calf_raise_barbell'],
+  [/leg extension/, 'ekstenzija_nogu'],
+  [/lying leg curl/, 'lying_leg_curl'],
+  [/standing leg curl/, 'standing_leg_curl'],
+  [/lying leg raise/, 'lying_leg_raise'],
+  [/captain|leg raise parallel|parallel bars/, 'captains_chair_leg_raise'],
   // Machines and accessories the app knows by name (machine versions are fine here).
   [/incline.*press.*dumbbell|incline dumbbell (bench )?press/, 'bucice_kosa'],
+  [/incline.*(cable|machine)/, ''],
   [/incline (bench )?press/, 'bench_kosi'],
+  [/bench press.*(cable|machine)/, ''],
   [/bench press.*dumbbell|dumbbell bench/, 'bucice_ravna'],
   [/chest press/, 'sprava_prsa'],
   [/hack squat/, 'hack_cucanj'],
   [/leg press/, 'leg_press'],
-  [/leg extension/, 'ekstenzija_nogu'],
   [/leg curl/, 'pregib_nogu'],
   [/calf raise/, 'list'],
   [/lat pulldown/, 'lat_pull'],
   [/cable row|seated row/, 'veslanje_kabel'],
   [/face pull/, 'face_pull'],
+  [/lateral raise.*cable/, 'lateralno_kabel'],
+  [/lateral raise.*machine/, 'lateralno_sprava'],
   [/lateral raise/, 'lateralno'],
+  [/(pec|butterfly|chest fly|fly).*(machine|deck)|pec deck|butterfly/, 'letenje_sprava'],
+  [/incline.*fly/, 'incline_chest_fly_dumbbell'],
+  [/fly.*dumbbell|dumbbell fly/, 'chest_fly_dumbbell'],
   [/fly/, 'letenje_kabel'],
   [/hammer curl/, 'cekic'],
+  [/incline.*curl/, 'biceps_kosa'],
+  [/curl.*(ez|e z)\b|(ez|e z) bar.*curl/, 'ez_bar_curl'],
+  [/curl.*barbell|barbell.*curl/, 'barbell_curl'],
+  [/curl.*cable|cable.*curl/, 'cable_curl'],
+  [/curl up/, ''],
   [/curl/, 'biceps'],
   [/pushdown/, 'triceps_kabel'],
-  [/triceps|skull/, 'triceps_iznad'],
+  [/triceps dip/, 'triceps_dip'],
+  [/bench dip/, 'bench_dip'],
+  [/kickback.*cable/, ''],
+  [/triceps kickback/, 'kickback_dumbbell'],
+  [/triceps.*cable/, 'triceps_iznad_kabel'],
+  [/triceps.*(ez|barbell)/, 'overhead_triceps_extension_ez'],
+  [/triceps.*machine/, 'triceps_extension_machine'],
+  [/triceps/, 'triceps_iznad'],
   [/side plank/, 'bocni_plank'],
   [/plank/, 'plank'],
   [/ab wheel|ab roller/, 'ab_wheel'],
@@ -179,45 +268,90 @@ const MAPA: [RegExp, string][] = [
   [/pallof/, 'pallof'],
   [/kettlebell swing/, 'kb_swing'],
   [/back extension|hyperextension/, 'hiperekstenzija'],
+  [/glute bridge.*barbell/, 'glute_bridge_barbell'],
   [/glute bridge/, 'most_tt'],
-  [/diamond push|close grip push/, 'dijamant_sklek'],
+  [/diamond push/, 'dijamant_sklek'],
+  [/close grip push/, 'close_grip_push_up'],
   [/push up/, 'sklekovi'],
   [/\bdips?\b/, 'propadanja'],
-  [/machine/, ''],
+  [/machine|lever|\bt bar/, ''],
   // Free-weight lifts that carry a rank.
   [/front squat/, 'prednji_cucanj'],
   [/box squat/, 'cucanj_klupa'],
-  [/goblet squat|squat.*dumbbell|dumbbell squat/, 'goblet_cucanj'],
-  [/bulgarian.*smith|smith.*bulgarian/, 'bulgarian_split_squat_smith'],
-  [/bulgarian.*barbell|barbell.*bulgarian/, 'bulgarian_split_squat_barbell'],
-  [/bulgarian.*bodyweight/, 'bulgarian_split_squat_bodyweight'],
+  [/goblet squat/, 'goblet_cucanj'],
   [/bulgarian/, 'bulgarian_split_squat_dumbbell'],
-  [/split squat/, 'iskorak_bucice'],
-  [/(lunge|step up).*barbell|barbell (lunge|step up)/, ''],
+  [/split squat/, 'split_squat_dumbbell'],
+  [/single leg.*squat|squat.*single leg/, ''],
+  [/walking lunge/, 'walking_lunge_dumbbell'],
+  [/reverse lunge/, 'reverse_lunge_dumbbell'],
   [/lunge/, 'iskorak_bucice'],
   [/step up/, 'step_up'],
+  [/squat.*dumbbell|dumbbell squat/, 'squat_dumbbell'],
+  [/squat.*kettlebell|squat.*trap|squat.*landmine/, ''],
   [/squat/, 'cucanj'],
+  [/(single|one) leg.*(deadlift|rdl).*dumbbell/, 'single_leg_rdl_dumbbell'],
+  [/(single|one) leg.*(deadlift|rdl)/, ''],
   [/romanian deadlift.*dumbbell|dumbbell romanian/, 'rdl_bucice'],
-  [/romanian deadlift|\brdl\b|stiff leg/, 'rumunjsko'],
+  [/(stiff|straight) leg.*deadlift.*dumbbell/, 'rdl_bucice'],
+  [/(stiff|straight) leg.*deadlift/, 'stiff_leg_deadlift'],
+  [/romanian deadlift|\brdl\b/, 'rumunjsko'],
   [/trap bar|hex bar/, 'trap_bar'],
+  [/sumo deadlift/, 'sumo_deadlift'],
+  [/deficit deadlift/, 'deficit_deadlift'],
+  [/rack pull/, 'rack_pull'],
+  [/deadlift.*dumbbell/, 'deadlift_dumbbell'],
+  [/deadlift high pull/, ''],
   [/deadlift/, 'mrtvo'],
   [/hip thrust/, 'hip_thrust'],
+  [/close grip.*bench|bench.*close grip/, 'close_grip_bench'],
   [/bench press/, 'bench'],
   [/arnold/, 'arnold'],
-  [/landmine/, 'landmine'],
+  [/landmine press/, 'landmine'],
+  [/push press/, 'push_press'],
   [/(shoulder|overhead) press.*dumbbell|dumbbell shoulder/, 'bucice_iznad'],
+  [/(shoulder|overhead) press.*(cable|kettlebell)/, ''],
   [/overhead press|military press|shoulder press/, 'vojnicki'],
   [/chin up/, 'chin_up'],
   [/pull up/, 'zgibovi'],
   [/inverted row/, 'australsko'],
+  [/pendlay/, 'pendlay_row'],
+  [/bent over row.*dumbbell/, 'bent_over_row_dumbbell'],
+  [/upright row/, ''],
   [/dumbbell row|row.*dumbbell/, 'veslanje_bucica'],
-  [/bent over row|barbell row|pendlay/, 'veslanje_sipka']
+  [/bent over row|barbell row/, 'veslanje_sipka']
 ];
 
+/** One spelling for what the apps write in several ways: "Skullcrusher", "Bicep Curls", "Pullup". */
+const ISTO: [RegExp, string][] = [
+  [/skullcrushers?/g, 'skull crusher'], [/\bbicep\b/g, 'biceps'], [/\btricep\b/g, 'triceps'], [/\bhamstrings\b/g, 'hamstring'], [/\bflye?s?\b/g, 'fly'],
+  [/\b(pull|push|chin|sit|step) ?ups?\b/g, '$1 up'], [/\bpush ?downs?\b/g, 'pushdown'], [/\bpull ?downs?\b/g, 'pulldown'],
+  [/\b(curl|squat|lunge|row|raise|extension|dip|plank|crunch|deadlift|kickback|crusher)e?s\b/g, '$1']
+];
+const obican = (naziv: string) => ISTO.reduce((s, [re, u]) => s.replace(re, u), naziv.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim());
+/** The same words in any order: "EZ Bar Biceps Curl" is "Biceps Curl (EZ Bar)". */
+const kljucNaziva = (naziv: string) => [...new Set(obican(naziv).split(' '))].sort().join(' ');
+let poNazivu: Map<string, string> | null = null;
+
+/** What a name says it is done with, against what the exercise is done with. */
+const SPRAVE: [RegExp, OpremaVjezbe[]][] = [
+  [/barbell|\bez\b|trap bar|hex bar/, ['sipka']], [/dumbbell/, ['bucice']], [/kettlebell/, ['kettlebell']],
+  [/cable|machine|plate loaded|lever/, ['sprava', 'kabel']], [/bodyweight/, ['bez', 'sipka_zgibovi']]
+];
+
+/**
+ * The library's exercise for a name from Hevy or Strong, or null to keep it as one's own. The library's own name first
+ * (most are the same), then the table, and there only when the equipment in the name is the one the exercise is done with.
+ */
 export function prepoznajVjezbu(naziv: string): string | null {
-  const n = naziv.toLowerCase().replace(/[-_]/g, ' ').replace(/\s+/g, ' ');
-  for (const [re, id] of MAPA) if (re.test(n)) return id || null;
-  return null;
+  poNazivu ??= new Map([...VJEZBE].reverse().map((v) => [kljucNaziva(v.naziv), v.id]));
+  const isti = poNazivu.get(kljucNaziva(naziv));
+  if (isti) return isti;
+  const n = obican(naziv);
+  const id = MAPA.find(([re]) => re.test(n))?.[1];
+  const v = id ? VJEZBE.find((x) => x.id === id) : undefined;
+  if (!v) return null;
+  const receno = SPRAVE.filter(([re]) => re.test(n));
+  return receno.length === 0 || receno.some(([, o]) => o.includes(v.oprema)) ? v.id : null;
 }
 
 export function tipIzSerija(serije: UvezenaSerija[]): TipUnosa {

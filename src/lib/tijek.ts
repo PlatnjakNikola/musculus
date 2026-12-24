@@ -1,7 +1,8 @@
 import type { Serija, Trening } from '../types';
 
 /**
- * Where the open workout stands on screen: the exercise, the rest timer, a running stopwatch and skipped warm-up sets.
+ * Where the open workout stands on screen: the exercise, the rest timer, a running stopwatch, and the exercises and
+ * warm-up sets skipped today.
  * Kept outside the screen, so going back to Today, or Android closing the app while music is open, loses none of it.
  */
 export interface Tijek {
@@ -10,6 +11,8 @@ export interface Tijek {
   odmorUkupno: number;
   stoperica: number | null;
   bezRampe: string[];
+  /** Exercises left out today: the workout goes on without them, unless a set of one is logged after all. */
+  preskocene: string[];
 }
 
 const KLJUC = 'musculus-tijek';
@@ -19,6 +22,7 @@ const oznaka = (t: Pick<Trening, 'id' | 'datum'>) => `${t.id}|${t.datum}`;
 /** What was saved for this workout, made safe to use now: a rest that ran out meanwhile is simply over. */
 export function procitajTijek(t: Pick<Trening, 'id' | 'datum' | 'vjezbe'> | undefined, sada = Date.now()): Tijek | null {
   if (!t) return null;
+  const popis = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
   try {
     const z = JSON.parse(localStorage.getItem(KLJUC) ?? 'null') as (Tijek & { trening: string }) | null;
     if (!z || z.trening !== oznaka(t)) return null;
@@ -27,7 +31,8 @@ export function procitajTijek(t: Pick<Trening, 'id' | 'datum' | 'vjezbe'> | unde
       odmorDo: typeof z.odmorDo === 'number' && z.odmorDo > sada ? z.odmorDo : null,
       odmorUkupno: Number(z.odmorUkupno) || 120,
       stoperica: typeof z.stoperica === 'number' && z.stoperica <= sada ? z.stoperica : null,
-      bezRampe: Array.isArray(z.bezRampe) ? z.bezRampe.map(String) : []
+      bezRampe: popis(z.bezRampe),
+      preskocene: popis(z.preskocene)
     };
   } catch {
     return null;

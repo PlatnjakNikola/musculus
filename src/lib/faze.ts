@@ -16,9 +16,12 @@ export interface MjestoUPlanu {
 /** Where a date falls in the plan: which week, and which phase when the plan has phases (they repeat in order). */
 export function mjestoUPlanu(plan: Pick<Plan, 'faze' | 'pocetak'>, sada = new Date(), tjedniOdmora: string[] = []): MjestoUPlanu {
   const pocetak = plan.pocetak ? new Date(plan.pocetak) : sada;
+  // By calendar days, not hours: a plan started on a Monday evening turns to its second week on Monday morning.
+  const ponoc = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dana = Math.round((ponoc(sada) - ponoc(pocetak)) / 864e5);
   // Rest weeks since the start do not move the plan on: after the week off it picks up where it stopped.
   const odmora = tjedniOdmora.filter((k) => k >= kljucTjedna(pocetak) && k < kljucTjedna(sada)).length;
-  const tjedan = Math.max(1, Math.floor((sada.getTime() - pocetak.getTime()) / (7 * 864e5)) + 1 - odmora);
+  const tjedan = Math.max(1, Math.floor(dana / 7) + 1 - odmora);
   const faze = plan.faze?.filter((f) => f.tjedana > 0) ?? [];
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   if (!ukupno) return { tjedan, tjedanCiklusa: tjedan, ukupnoCiklus: 0, faza: null, tjedanFaze: tjedan };
@@ -69,7 +72,7 @@ export function vjezbaUTjednu(pv: PlanVjezba, tjedan: number, faza: Faza | null)
     r.repMax = val.repMax ?? r.repMax;
     if (val.posto) r.posto = val.posto;
   }
-  if (faza?.serije && faza.serije !== 1) r.serije = Math.max(1, Math.round(r.serije * faza.serije));
+  if (faza?.serije !== undefined && faza.serije !== 1) r.serije = Math.max(1, Math.round(r.serije * faza.serije));
   return r;
 }
 

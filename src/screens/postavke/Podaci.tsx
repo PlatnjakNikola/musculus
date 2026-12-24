@@ -1,15 +1,15 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { azurirajProfil, napraviKopiju, obrisiSve, oznaciKopiju, uvezi, vratiKopiju } from '../../akcije';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { Ikona } from '../../components/Ikona';
 import { useStanje } from '../../kontekst';
 import { vrsteDatoteka } from '../../lib/android';
-import { izveziCsv, uveziCsv, type RezultatUvoza } from '../../lib/csv';
+import { izveziCsv, uveziCsv } from '../../lib/csv';
 import { spremiDatoteku } from '../../lib/datoteka';
 import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../../lib/format';
 import { imeKopije, procitajKopiju, type Kopija } from '../../lib/kopija';
 import { ucitajOblak, useRacun } from '../../lib/racun';
-import { formatDatum } from '../../lib/vrijeme';
+import { danasKljuc, formatDatum } from '../../lib/vrijeme';
 import type { Jedinica, Tema, Trening } from '../../types';
 
 export const TEME: [Tema, string][] = [['auto', 'Same as phone'], ['svijetla', 'Light'], ['tamna', 'Dark']];
@@ -111,23 +111,26 @@ export function PostavkeKopije() {
 export function PostavkeUvoza() {
   const { p } = useStanje();
   const [jedinica, setJedinica] = useState<Jedinica>('kg');
-  const [uvoz, setUvoz] = useState<RezultatUvoza | null>(null);
+  // The file's own text: the unit can be picked after the file, and then it's read again.
+  const [tekst, setTekst] = useState<string | null>(null);
+  const uvoz = useMemo(() => (tekst === null ? null : uveziCsv(tekst, jedinica)), [tekst, jedinica]);
   const [uvozim, setUvozim] = useState(false);
   const [poruka, setPoruka] = useState<string | null>(null);
   const datoteka = useRef<HTMLInputElement>(null);
 
   async function ucitaj(f: File) {
     setPoruka(null);
-    const r = uveziCsv(await f.text(), jedinica);
-    if (!r || r.treninzi.length === 0) { setPoruka('This doesn\'t look like a Hevy or Strong export.'); setUvoz(null); return; }
-    setUvoz(r);
+    const t = await f.text();
+    const dobar = !!uveziCsv(t, jedinica)?.treninzi.length;
+    setTekst(dobar ? t : null);
+    if (!dobar) setPoruka('This doesn\'t look like a Hevy or Strong export.');
   }
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
       serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena && OCJENA_NAZIV[s.ocjena]
     })));
-    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `musculus-${new Date().toISOString().slice(0, 10)}.csv`);
+    spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `musculus-${danasKljuc()}.csv`);
   }
   return (
     <>
@@ -145,10 +148,10 @@ export function PostavkeUvoza() {
                 setUvozim(true);
                 const r = await uvezi(uvoz);
                 setUvozim(false);
-                setUvoz(null);
+                setTekst(null);
                 setPoruka(`Imported: ${mn(r.treninga, 'workout')}, ${mn(r.serija, 'set')}.${r.preskoceno ? ` Skipped because they already exist: ${r.preskoceno}.` : ''}${r.nepoznate.length ? ` Added as custom exercises: ${r.nepoznate.slice(0, 6).join(', ')}${r.nepoznate.length > 6 ? '…' : ''}.` : ''}`);
               }}>Import</button>
-              <button type="button" className="gumb" onClick={() => setUvoz(null)}>Cancel</button>
+              <button type="button" className="gumb" onClick={() => setTekst(null)}>Cancel</button>
             </div>
           </div>
         ) : (

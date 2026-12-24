@@ -3,8 +3,8 @@ import { useSyncExternalStore } from 'react';
 import { pohraniOvajMobitel, sadrzajKopije, spojiKopiju, vratiKopiju } from '../akcije';
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
-import { procitajObavijesti, zapisiObavijesti } from './obavijesti';
-import { javiPrijatelje, objaviPodsjetnike } from './podsjetniciServer';
+import { procitajObavijesti, promijeniAdresu, zapisiObavijesti } from './obavijesti';
+import { javiPrijatelje, objaviPodsjetnike, zaboraviJavljeno } from './podsjetniciServer';
 import { procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
 import { supabase } from './supabase';
 
@@ -172,15 +172,24 @@ export function uskladiSad(): Promise<void> {
   return obavi({ provjeri: true });
 }
 
+/**
+ * For the League: waits for the saved sign-in to be checked, then brings in what another phone saved. What goes out
+ * after it is everything the account has, never only what this phone knew.
+ */
+export async function uskladiZaLigu(): Promise<void> {
+  for (let i = 0; i < 50 && !stanje.spreman; i++) await new Promise((r) => setTimeout(r, 100));
+  await uskladiSad();
+}
+
 /** Only for workouts known to be this account's: nothing is ever joined or saved before the sign-in has settled that. */
-const smije = () => {
+export const racunSlozen = () => {
   const r = procitajRacun();
   return !!r.email && !r.sukob && !r.prekinuto && !!stanje.korisnik && vlasnikPodataka() === stanje.korisnik.id;
 };
 
 /** Looks whether the cloud copy is newer than the one this phone knows, and joins it in. False when it couldn't look. */
 async function provjeri(): Promise<boolean> {
-  if (!smije() || !navigator.onLine) return smije();
+  if (!racunSlozen() || !navigator.onLine) return racunSlozen();
   zadnjaProvjera = Date.now();
   try {
     const { data, error } = await supabase.from('kopije').select('revizija').limit(1);
@@ -203,9 +212,15 @@ async function povuci(): Promise<void> {
   const slati = await spojiKopiju(kopija);
   // Nothing here that the cloud doesn't have: also when the last save got there but its answer didn't (the app was
   // closed right after), so the same copy isn't sent twice.
-  zapisiRacun({ revizija, zadnje: new Date().toISOString(), promjena: slati || brojac !== prije });
+  const promjena = slati || brojac !== prije;
+  zapisiRacun({ revizija, zadnje: new Date().toISOString(), promjena });
   postavi({ sinkronizacija: 'mirno' });
+  // Nothing to save, but this phone now knows more than when the league last heard from it.
+  if (!promjena) objaviZaLigu();
 }
+
+/** The league checks your place against the XP in the cloud copy. A failure here never touches the backup. */
+const objaviZaLigu = () => void import('./liga').then((l) => l.objaviRang()).catch(() => undefined);
 
 function javiGresku(e: unknown) {
   if (mreznaGreska(e)) {
@@ -217,7 +232,7 @@ function javiGresku(e: unknown) {
 }
 
 async function spremi(pokusaj = 0): Promise<void> {
-  if (!smije()) return;
+  if (!racunSlozen()) return;
   if (!navigator.onLine) {
     postavi({ sinkronizacija: 'ceka-mrezu' });
     return;
@@ -244,8 +259,7 @@ async function spremi(pokusaj = 0): Promise<void> {
     const jos = brojac !== prije;
     zapisiRacun({ revizija: Number(data), zadnje: new Date().toISOString(), promjena: jos });
     postavi({ sinkronizacija: 'mirno' });
-    // The league checks your place against the XP in the copy just saved. A failure here never touches the backup.
-    void import('./liga').then((l) => l.objaviRang()).catch(() => undefined);
+    objaviZaLigu();
     if (jos) zakazi(30_000);
   } catch (e) {
     javiGresku(e);
@@ -397,9 +411,14 @@ export async function odjavi(): Promise<void> {
     const r = procitajRacun();
     if (r.promjena && !r.sukob && !r.prekinuto) await spremiSad();
     // Reminders belong to the account: this phone gets none after signing out.
-    if (procitajObavijesti().trening) await objaviPodsjetnike([]).catch(() => undefined);
-    if (procitajObavijesti().prijatelji) await javiPrijatelje(false).catch(() => undefined);
+    const o = procitajObavijesti();
+    const javljeno = [
+      !o.trening || await objaviPodsjetnike([]).then((x) => x !== 'greska', () => false),
+      !o.prijatelji || await javiPrijatelje(false).then((x) => x !== 'greska', () => false)
+    ];
     zapisiObavijesti({ trening: false, prijatelji: false });
+    zaboraviJavljeno();
+    if (javljeno.includes(false)) await promijeniAdresu();
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
     await supabase.auth.signOut({ scope: 'local' });
@@ -411,6 +430,9 @@ export async function obrisiRacun(): Promise<void> {
   await uz('brisanje', async () => {
     const { error } = await supabase.rpc('obrisi_racun');
     if (error) throw error;
+    // The server forgot this phone with the account, so a new one starts with these off and tells it again.
+    zapisiObavijesti({ trening: false, prijatelji: false });
+    zaboraviJavljeno();
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
@@ -418,6 +440,15 @@ export async function obrisiRacun(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+
+/** The sign-in itself is still on this phone, whether or not it could be renewed just now. */
+function prijavaSpremljena(): boolean {
+  try {
+    return Object.keys(localStorage).some((k) => /^sb-.+-auth-token$/.test(k));
+  } catch {
+    return false;
+  }
+}
 
 function promjenaSesije(dogadaj: AuthChangeEvent, sesija: Session | null) {
   const r = procitajRacun();
@@ -439,17 +470,21 @@ function promjenaSesije(dogadaj: AuthChangeEvent, sesija: Session | null) {
       if (!stanje.sukob) void ucitajSukob();
       return;
     }
-    // Signed in since before the app remembered whose the workouts are.
-    if (!vlasnikPodataka() && !stanje.radi) {
-      if (r.revizija > 0) zapisiVlasnika(sesija.user.id);
+    // Here after all: an earlier start without a connection may have taken the sign-in for gone.
+    if (r.prekinuto && r.email === sesija.user.email) zapisiRacun({ prekinuto: false, promjena: true });
+    const vlasnik = vlasnikPodataka();
+    if (vlasnik !== sesija.user.id && !stanje.radi) {
+      // Signed in since before the app remembered whose the workouts are; otherwise a sign-in that was cut short.
+      if (!vlasnik && r.revizija > 0) zapisiVlasnika(sesija.user.id);
       else return void uz('prijava', prijavaGotova).catch(() => undefined);
     }
     if (Date.now() - zadnjaProvjera > PROVJERA_MS) void uskladiSad();
     return;
   }
   postavi({ spreman: true, korisnik: null });
-  // Signed in here, but the sign-in is gone without signing out (expired, revoked, storage cleared).
-  if (r.email && !r.prekinuto && (dogadaj === 'INITIAL_SESSION' || dogadaj === 'SIGNED_OUT')) zapisiRacun({ prekinuto: true });
+  // Signed in here, but the sign-in is gone without signing out (expired, revoked, storage cleared). Without a connection
+  // it can't be renewed and reads as none too; it's still kept then, and comes back with the connection.
+  if (r.email && !r.prekinuto && (dogadaj === 'SIGNED_OUT' || (dogadaj === 'INITIAL_SESSION' && !prijavaSpremljena()))) zapisiRacun({ prekinuto: true });
 }
 
 /** Coming back to the app looks for news from another phone, but not at every glance. */

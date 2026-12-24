@@ -25,10 +25,10 @@ export const minutaTreninga = (t: Pick<Trening, 'datum' | 'zavrseno'>): number =
 /**
  * Whether a finished workout counts as one: for the week, the streak, the plan's next day and the league. The same rule
  * as for XP, so a set and Finish a few seconds later is a test, not training. Its sets still count for ranks and PRs.
- * A workout brought from another app (no exercise list of its own) counts whatever length that app gave it.
+ * A workout brought from another app counts whatever length that app gave it.
  */
-export const vrijedi = (t: Pick<Trening, 'datum' | 'zavrseno' | 'xp' | 'vjezbe'>, radnihSerija: number): boolean =>
-  radnihSerija > 0 && ((t.xp ?? 0) > 0 || t.vjezbe.length === 0 || minutaTreninga(t) >= XP.minMinuta);
+export const vrijedi = (t: Pick<Trening, 'datum' | 'zavrseno' | 'xp'>, radnihSerija: number, uvezen = false): boolean =>
+  radnihSerija > 0 && ((t.xp ?? 0) > 0 || uvezen || minutaTreninga(t) >= XP.minMinuta);
 
 /** A forgotten workout earns XP when it's written down within this many days. */
 export const DANA_ZA_NAKNADNO = 7;

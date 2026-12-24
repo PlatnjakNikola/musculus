@@ -10,6 +10,7 @@ import { RANG_NAZIVI, RANGOVI, STUPNJEVI } from '../lib/rang';
 import {
   izbaciIzMaleLige, objaviRang, linkPozivnice, malaLiga, napustiMaluLigu, obrisiMaluLigu, podijeliPozivnicu, preimenujMaluLigu, type ClanMale, type MalaLiga as Liga
 } from '../lib/liga';
+import { uskladiZaLigu } from '../lib/oblak';
 import { useRacun } from '../lib/racun';
 
 /** One friend league: places or strength, the invite link, and renaming, leaving, removing or deleting. */
@@ -30,7 +31,7 @@ export default function MalaLiga() {
     if (!id) return;
     let ziv = true;
     // Your own XP is counted fresh first, so your row matches what the phone shows.
-    objaviRang().catch(() => undefined).then(() => malaLiga(id)).then(
+    uskladiZaLigu().then(objaviRang).catch(() => undefined).then(() => malaLiga(id)).then(
       (l) => { if (ziv) { setLiga(l); setGreska(null); } },
       (e: Error) => { if (ziv) setGreska(e.message); }
     );

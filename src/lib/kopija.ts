@@ -1,3 +1,5 @@
+import { danasKljuc } from './vrijeme';
+
 /** A backup is every table as it is, in one JSON file. Ids are kept, so sets still point at their workouts. */
 export const VERZIJA_KOPIJE = 1;
 export const TABLICE = ['profil', 'plan', 'vlastiteVjezbe', 'treninzi', 'serije', 'mjerenja', 'testovi', 'xp', 'znacke'] as const;
@@ -35,4 +37,4 @@ export function provjeriKopiju(k: Partial<Kopija> | null): Kopija {
   return k as Kopija;
 }
 
-export const imeKopije = (datum = new Date()) => `musculus-backup-${datum.toISOString().slice(0, 10)}.json`;
+export const imeKopije = (datum = new Date()) => `musculus-backup-${danasKljuc(datum)}.json`;

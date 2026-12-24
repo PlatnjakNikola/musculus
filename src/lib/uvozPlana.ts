@@ -1,7 +1,7 @@
 import { KATEGORIJA_MISICA } from '../data/vjezbe';
 import { DODATNE } from '../data/vjezbe-dodatne';
 import type { Misic, OpremaVjezbe, Plan, PlanDan, PlanVjezba, TipUnosa, Vjezba } from '../types';
-import { idVlastite, parseCsv, prepoznajVjezbu, uveziCsv, type RezultatUvoza } from './csv';
+import { idVlastite, parseCsv, prepoznajVjezbu, tipIzSerija, uveziCsv, type RezultatUvoza, type UvezenaSerija } from './csv';
 import { UVEZENO } from './plan';
 
 /** One exercise as read from someone's own plan, before it is matched to the library. */
@@ -695,14 +695,17 @@ const MISICI: [RegExp, Misic][] = [
   [/\b(bench|chest|press|fly|push up|pec)\b/, 'prsa']
 ];
 
-/** An exercise the library doesn't know becomes the user's own, with a guess at its muscle and equipment. */
-export function novaVjezba(stavka: StavkaPlana): Vjezba {
+/**
+ * An exercise the library doesn't know becomes the user's own, with a guess at its muscle and equipment. How it is counted
+ * is a guess too, unless there are sets of it (`odradene`, a history brought along): then they say.
+ */
+export function novaVjezba(stavka: StavkaPlana, odradene: UvezenaSerija[] = []): Vjezba {
   const r = rijeci(stavka.naziv);
   const tekst = ' ' + r.join(' ') + ' ';
   const misic = MISICI.find(([re]) => re.test(tekst))?.[1];
   const oprema: OpremaVjezbe = r.includes('dumbbell') ? 'bucice' : r.includes('barbell') || r.includes('ez') ? 'sipka' : r.includes('cable') ? 'kabel'
     : r.includes('machine') || r.includes('smith') ? 'sprava' : r.includes('kettlebell') ? 'kettlebell' : 'bez';
-  const tip: TipUnosa = stavka.sekunde ? 'vrijeme' : oprema === 'bez' && /jack|burpee|crawl|climber|jump|skip|sprint|hop|bodyweight/.test(tekst) ? 'ponavljanja' : 'kg';
+  const tip: TipUnosa = odradene.length ? tipIzSerija(odradene) : stavka.sekunde ? 'vrijeme' : oprema === 'bez' && /jack|burpee|crawl|climber|jump|skip|sprint|hop|bodyweight/.test(tekst) ? 'ponavljanja' : 'kg';
   const naziv = stavka.naziv.trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 40);
   return {
     id: idVlastite(naziv), naziv, kategorija: misic ? KATEGORIJA_MISICA[misic] : 'ostalo', ...(misic ? { misic } : {}),

@@ -1,6 +1,7 @@
-import { porukaGreske } from './oblak';
-import { procitajJavno, procitajLjestvicu, procitajTjedne, type Javno, type Ljestvica } from './racun';
+import { porukaGreske, racunSlozen } from './oblak';
+import { procitajJavno, procitajLjestvicu, procitajTjedne, type Javno } from './racun';
 import { supabase } from './supabase';
+import { pripremiIzBaze } from './zaLigu';
 
 /**
  * The league's calls (supabase/migrations/0002_liga.sql). Loaded only for someone signed in. The server works out
@@ -51,8 +52,11 @@ export const azurirajLigu = (javno: Javno | null = procitajJavno()) => poziv<nul
  * After each backup: your rank and DOTS, and your place on the ladder (the server checks it against the backup's XP). Then the
  * week for the duels; trouble with that never touches the league.
  */
-export async function objaviRang(stanje: Ljestvica | null = procitajLjestvicu(), javno: Javno | null = procitajJavno()): Promise<void> {
-  await poziv<null>('objavi_rang', { p_stanje: stanje, p_javno: javno });
+export async function objaviRang(): Promise<void> {
+  // Never for workouts that may not be this account's: until that question is answered, nothing of them gets out.
+  if (!racunSlozen()) return;
+  await pripremiIzBaze();
+  await poziv<null>('objavi_rang', { p_stanje: procitajLjestvicu(), p_javno: procitajJavno() });
   await objaviTjedne().catch(() => undefined);
 }
 

@@ -168,3 +168,24 @@ export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe:
   }
   return r.sort((a, b) => b.novo / (b.staro || 1) - a.novo / (a.staro || 1));
 }
+
+/** The workouts that set a personal record, by the same rule as `rekordiUTreningu`, in one pass over the whole history. */
+export function treninziSRekordom(sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Set<number> {
+  const poTreningu = new Map<number, Serija[]>();
+  for (const s of sveSerije) {
+    const ove = poTreningu.get(s.treningId);
+    if (ove) ove.push(s); else poTreningu.set(s.treningId, [s]);
+  }
+  const redom = [...poTreningu].map(([id, serije]) => ({ id, serije, od: serije.reduce((a, s) => (s.datum < a ? s.datum : a), serije[0].datum) }))
+    .sort((a, b) => (a.od < b.od ? -1 : a.od > b.od ? 1 : 0));
+  const najbolje = new Map<string, number>();
+  const r = new Set<number>();
+  for (const t of redom) {
+    for (const [vjezbaId, n] of najboljePoVjezbi(t.serije, vjezbe, undefined, undefined, kilaza)) {
+      const staro = najbolje.get(vjezbaId);
+      if (staro !== undefined && n.vrijednost > staro + 1e-9) r.add(t.id);
+      if (staro === undefined || n.vrijednost > staro) najbolje.set(vjezbaId, n.vrijednost);
+    }
+  }
+  return r;
+}

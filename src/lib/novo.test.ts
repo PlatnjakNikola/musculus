@@ -14,7 +14,7 @@ import { kljucTjedna, nizTjedana } from './vrijeme';
 import { rekordiPoPonavljanjima } from './rekordi';
 import { ocjenaIzRir, ocjenaIzRpe } from './rpe';
 import { brojeniSporedni, sporedniMisici, serijePoMisicu, stanjeVolumena } from './volumen';
-import { zagrijavajuce } from './zagrijavanje';
+import { preostalaRampa, zagrijavajuce } from './zagrijavanje';
 import { tjedniIzvjestaj } from './izvjestaj';
 
 const mapa = new Map<string, Vjezba>(VJEZBE.map((v) => [v.id, v]));
@@ -109,6 +109,20 @@ describe('weekly report', () => {
   });
 });
 
+describe('warm-up sets ticked off', () => {
+  const rampa = zagrijavajuce(100, 2.5, 20);
+  const kile = (r: { kg: number }[]) => r.map((x) => x.kg);
+  it('each done set takes away its own row, whichever was ticked first', () => {
+    expect(kile(preostalaRampa(rampa, []))).toEqual([40, 60, 80]);
+    expect(kile(preostalaRampa(rampa, [{ kg: 60, ponavljanja: 5 }]))).toEqual([40, 80]);
+    expect(kile(preostalaRampa(rampa, [{ kg: 60, ponavljanja: 5 }, { kg: 40, ponavljanja: 10 }]))).toEqual([80]);
+  });
+  it('a set with a weight of its own stands for the first row left', () => {
+    expect(kile(preostalaRampa(rampa, [{ kg: 45, ponavljanja: 10 }]))).toEqual([60, 80]);
+    expect(kile(preostalaRampa(rampa, [{ kg: 45, ponavljanja: 10 }, { kg: 40, ponavljanja: 10 }, { kg: 60, ponavljanja: 5 }, { kg: 80, ponavljanja: 3 }]))).toEqual([]);
+  });
+});
+
 describe('phases, waves and percentages', () => {
   const blokovi = PREDLOSCI_FAZA.find((p) => p.id === '3plus1')!.faze;
   it('finds the week and the phase, and phases repeat', () => {
@@ -118,6 +132,14 @@ describe('phases, waves and percentages', () => {
     expect([deload.tjedan, deload.faza?.naziv]).toEqual([4, 'Deload']);
     expect(mjestoUPlanu({ faze: blokovi, pocetak }, new Date('2027-01-05')).faza?.naziv).toBe('Build');
     expect(mjestoUPlanu({ pocetak }, new Date('2027-01-05')).faza).toBeNull();
+  });
+  it('a week starts in the morning, whatever time of day the plan was started, also over a clock change', () => {
+    const pocetak = new Date(2026, 9, 12, 21, 15).toISOString(); // Monday evening
+    const tjedan = (d: Date) => mjestoUPlanu({ pocetak }, d).tjedan;
+    expect([new Date(2026, 9, 12, 21, 20), new Date(2026, 9, 18, 23), new Date(2026, 9, 19, 7), new Date(2026, 9, 26, 0, 5), new Date(2026, 10, 1, 23, 55), new Date(2026, 10, 2, 0, 5)].map(tjedan)).toEqual([1, 1, 2, 3, 3, 4]);
+  });
+  it('a phase with 0% of the sets is not a full one', () => {
+    expect(vjezbaUTjednu({ vjezbaId: 'bench', serije: 4, repMin: 6, repMax: 8 }, 1, { naziv: 'Rest', tjedana: 1, serije: 0 }).serije).toBe(1);
   });
   it('"this week is week 12" lines the phases up from a Monday, rest weeks not counted', () => {
     // Nikola's own plan: foundation 4, build 6, strength and size 6, deload 1, cut 6. Friday 11 Dec 2026 is week 12.

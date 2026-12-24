@@ -346,22 +346,33 @@ describe('CSV import', () => {
     expect(prepoznajVjezbu('Seated Cable Row - V Grip (Cable)')).toBe('veslanje_kabel');
     expect(prepoznajVjezbu('Bulgarian Split Squat')).toBe('bulgarian_split_squat_dumbbell');
     expect(prepoznajVjezbu('Bulgarian Split Squat (Barbell)')).toBe('bulgarian_split_squat_barbell');
-    expect(prepoznajVjezbu('Split Squat')).toBe('iskorak_bucice');
+    expect(prepoznajVjezbu('Split Squat')).toBe('split_squat_dumbbell');
     expect(prepoznajVjezbu('Something Weird')).toBeNull();
-    expect(prepoznajVjezbu('Incline Dumbbell Curl')).toBe('biceps');
-    expect(prepoznajVjezbu('Lunge (Barbell)')).toBeNull();
+    expect(prepoznajVjezbu('Incline Dumbbell Curl')).toBe('biceps_kosa');
+    expect(prepoznajVjezbu('Lunge (Barbell)')).toBe('lunge_barbell');
     expect(prepoznajVjezbu('Lunge (Dumbbell)')).toBe('iskorak_bucice');
     expect(prepoznajVjezbu('Pull Up (Assisted)')).toBeNull();
-    expect(prepoznajVjezbu('Bench Press (Smith Machine)')).toBeNull();
+    expect(prepoznajVjezbu('Bench Press (Smith Machine)')).toBe('bench_press_smith');
     expect(prepoznajVjezbu('Squat (Machine)')).toBeNull();
     expect(prepoznajVjezbu('Shoulder Press (Machine Plates)')).toBeNull();
     expect(prepoznajVjezbu('Leg Press (Machine)')).toBe('leg_press');
     expect(prepoznajVjezbu('Chest Press (Machine)')).toBe('sprava_prsa');
-    expect(prepoznajVjezbu('Decline Bench Press (Barbell)')).toBeNull();
+    expect(prepoznajVjezbu('Decline Bench Press (Barbell)')).toBe('decline_bench_press');
     expect(prepoznajVjezbu('Overhead Press (Barbell)')).toBe('vojnicki');
     expect(prepoznajVjezbu('Hip Thrust (Barbell)')).toBe('hip_thrust');
     expect(prepoznajVjezbu('Deadlift (Trap bar)')).toBe('trap_bar');
     expect(prepoznajVjezbu('Hammer Curl (Dumbbell)')).toBe('cekic');
+  });
+  it('a version of a lift lands on that version, or stays its own exercise, never on another one', () => {
+    const parovi: [string, string | null][] = [
+      ['Skullcrusher (Barbell)', 'skull_crusher_barbell'], ['Bicep Curl (Barbell)', 'barbell_curl'], ['EZ Bar Biceps Curl', 'ez_bar_curl'],
+      ['Nordic Hamstrings Curls', 'nordic_curl'], ['Seated Palms Up Wrist Curl', 'wrist_curl_dumbbell'], ['Behind the Back Bicep Wrist Curl (Barbell)', 'behind_the_back_wrist_curl_barbell'],
+      ['Rear Delt Reverse Fly (Machine)', 'reverse_pec_deck'], ['Reverse Fly (Dumbbell)', 'reverse_fly_dumbbell'], ['Bent Over Lateral Raise', 'reverse_fly_dumbbell'],
+      ['Squat (Bodyweight)', 'cucanj_tt'], ['Pistol Squat', 'pistol_squat'], ['Straight Arm Lat Pulldown (Cable)', 'straight_arm_pulldown'],
+      ['Pull Up (Weighted)', 'weighted_pull_up'], ['Incline Bench Press (Smith Machine)', 'smith_kosi'], ['Pull Up', 'zgibovi'], ['Squat', 'cucanj'],
+      ['Bicep Curl (Machine)', null], ['Bicep Curl (Suspension)', null], ['Iso-Lateral Chest Press (Machine)', null], ['Landmine 180', null], ['Squat Row', null], ['Triceps Dip (Weighted)', null]
+    ];
+    expect(parovi.filter(([n, id]) => prepoznajVjezbu(n) !== id).map(([n]) => [n, prepoznajVjezbu(n)])).toEqual([]);
   });
 
   it('reads a Hevy export', () => {
@@ -431,10 +442,11 @@ describe('format', () => {
 });
 
 describe('output', () => {
-  it('duration never says 60 minutes', () => {
-    expect(trajanje(45.4)).toBe('45 min');
-    expect(trajanje(59.6)).toBe('1 h 0 min');
-    expect(trajanje(119.6)).toBe('2 h 0 min');
+  it('duration says whole minutes that have passed, never 60', () => {
+    expect(trajanje(14.7)).toBe('14 min');
+    expect(trajanje(59.6)).toBe('59 min');
+    expect(trajanje(119.6)).toBe('1 h 59 min');
+    expect(trajanje(120)).toBe('2 h 0 min');
   });
   it('a set with and without units', () => {
     expect(opisSerije({ kg: 62.5, ponavljanja: 8 }, v('bench'))).toBe('62.5 kg × 8');

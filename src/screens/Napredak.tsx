@@ -23,7 +23,7 @@ import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { godinaTrofeja, OPIS_ZVJEZDICA, TROFEJ_NAZIVI, TROFEJ_VJEZBE, trofej } from '../lib/trofej';
-import { dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
+import { danasKljuc, dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
 
 /** The muscles tab: a rank for every muscle, or the sets each one got. */
@@ -96,12 +96,15 @@ function SerijeMisica() {
   const [razdoblje, setRazdoblje] = useState<Razdoblje>('ovaj');
   const [odabran, setOdabran] = useState<Misic | null>(null);
   // A week starts again on Monday; 30 days stays a rolling window, shown as a weekly average.
+  const danas = danasKljuc();
   const { od, doo, dana } = useMemo(() => {
     const ponedjeljak = pocetakTjedna(new Date());
     if (razdoblje === 'ovaj') return { od: ponedjeljak, doo: undefined, dana: 7 };
     if (razdoblje === 'prosli') return { od: dodajDane(ponedjeljak, -7), doo: ponedjeljak, dana: 7 };
     return { od: new Date(Date.now() - 30 * 864e5), doo: undefined, dana: 30 };
-  }, [razdoblje]);
+    // The day too: left open over Sunday night, Monday starts a new week.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [razdoblje, danas]);
   const vrijednosti = useMemo(() => serijePoMisicu(serijeGotovih(p), p.vjezbe, od, doo), [p, od, doo]);
   const doprinosi = useMemo(() => (odabran ? doprinosiMisicu(serijeGotovih(p), p.vjezbe, od, odabran, doo) : []), [p, od, doo, odabran]);
   const ukupno = Object.values(vrijednosti).reduce((a, b) => a + (b ?? 0), 0);
@@ -371,6 +374,7 @@ function Kondicija() {
   const [otvoreno, setOtvoreno] = useState(false);
   const [tip, setTip] = useState<TipTesta>('5km');
   const [vrijednost, setVrijednost] = useState('');
+  const [sprema, setSprema] = useState(false);
   const k = pr.kondicija;
   const broj = tip === 'sklekovi' ? parseBroj(vrijednost) : parseVrijeme(vrijednost);
   const greska = provjeriTest(tip, broj);
@@ -427,7 +431,13 @@ function Kondicija() {
             <input autoComplete="off" inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
           </label>
           {vrijednost && greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
-          <button type="button" className="gumb glavni" disabled={!!greska} onClick={async () => { await dodajTest({ datum: new Date().toISOString(), tip, vrijednost: broj! }); setOtvoreno(false); setVrijednost(''); }}>Save test</button>
+          <button type="button" className="gumb glavni" disabled={!!greska || sprema} onClick={async () => {
+            setSprema(true);
+            await dodajTest({ datum: new Date().toISOString(), tip, vrijednost: broj! });
+            setSprema(false);
+            setOtvoreno(false);
+            setVrijednost('');
+          }}>Save test</button>
         </Sheet>
       )}
     </>
@@ -448,6 +458,7 @@ function Tijelo() {
   const { p, pr } = useStanje();
   const [otvoreno, setOtvoreno] = useState(false);
   const [f, setF] = useState(PRAZNA_POLJA);
+  const [sprema, setSprema] = useState(false);
   const sakrij = p.profil.sakrijKilazu;
   // One point per day: the average of that day's weigh-ins.
   const poDanu = new Map<string, number[]>();
@@ -520,8 +531,10 @@ function Tijelo() {
             ))}
           </div>
           {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}
-          <button type="button" className="gumb glavni" disabled={!!krivo || polja.every(([k]) => !f[k])} onClick={async () => {
+          <button type="button" className="gumb glavni" disabled={!!krivo || sprema || polja.every(([k]) => !f[k])} onClick={async () => {
+            setSprema(true);
             await dodajMjerenje({ datum: new Date().toISOString(), kg: procitajTezinu(parseBroj(f.kg), jed), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });
+            setSprema(false);
             setF(PRAZNA_POLJA);
             setOtvoreno(false);
           }}>Save</button>

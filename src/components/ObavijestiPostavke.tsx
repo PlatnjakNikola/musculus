@@ -13,15 +13,14 @@ const NIJE_USPJELO = 'That didn\'t work. Check your connection and try again.';
 
 /** Turns messages about friends on or off on this phone; returns what to tell the person, null when it simply worked. */
 export async function prijateljiObavijesti(da: boolean): Promise<string | null> {
-  const server = await import('../lib/podsjetniciServer');
   if (!da) {
+    // The app tells the server itself, and again on the next start if it couldn't now (App).
     zapisiObavijesti({ prijatelji: false });
-    await server.javiPrijatelje(false).catch(() => undefined);
     return null;
   }
   const ishod = await dopusti();
   if (ishod !== 'da') return ishod === 'odbijeno' ? ODBIJENO : NIJE_USPJELO;
-  const s = await server.javiPrijatelje(true);
+  const s = await (await import('../lib/podsjetniciServer')).javiPrijatelje(true);
   if (s !== 'da') return s === 'nije-postavljeno' ? 'Messages about friends aren\'t set up on the server yet.' : NIJE_USPJELO;
   zapisiObavijesti({ prijatelji: true });
   return null;
@@ -77,7 +76,7 @@ export function ObavijestiPostavke() {
         <p className="sporedno" style={{ fontSize: 14 }}>This browser doesn't support notifications.</p>
       ) : (
         <>
-          <Prekidac naziv="End of a rest" opis="When your phone is locked or you're in another app" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
+          <Prekidac naziv="End of a rest" opis="When your phone is locked or you're in another app, for rests up to 4:45" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
           <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days, or after a longer break if you train on any day' : <>Needs an account: <Link to="/postavke/racun" style={{ color: 'var(--primary)', fontWeight: 600 }}>sign in</Link> first</>}
             vrijednost={o.trening && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('trening', da)} />
           {o.trening && prijavljen && (

@@ -23,10 +23,15 @@ const KLJUC_PRIJATELJA = 'musculus-javi-prijatelje';
  */
 export async function javiPrijatelje(da: boolean, pretplata = procitajObavijesti().pretplata): Promise<'da' | 'nije-postavljeno' | 'greska'> {
   if (!pretplata) return 'da';
-  const potpis = JSON.stringify([pretplata.endpoint, da, new Date().toISOString().slice(0, 7)]);
+  const potpis = JSON.stringify([pretplata.endpoint, da, da && new Date().toISOString().slice(0, 7)]);
   try { if (localStorage.getItem(KLJUC_PRIJATELJA) === potpis) return 'da'; } catch { /* send it again, harmless */ }
   const { error } = await supabase.rpc('javi_prijatelje', { p_pretplata: pretplata, p_da: da });
   if (error) return error.code === 'PGRST202' ? 'nije-postavljeno' : 'greska';
   try { localStorage.setItem(KLJUC_PRIJATELJA, potpis); } catch { /* sent again next time */ }
   return 'da';
+}
+
+/** Another account, or none, on this phone from now on: what the server was told before no longer counts as told. */
+export function zaboraviJavljeno(): void {
+  try { localStorage.removeItem(KLJUC); localStorage.removeItem(KLJUC_PRIJATELJA); } catch { /* nothing was kept either */ }
 }

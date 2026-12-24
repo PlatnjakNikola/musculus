@@ -15,7 +15,7 @@ import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { misicVjezbe } from '../data/vjezbe';
 import { useNatrag } from '../lib/android';
 import { pomakniEkran } from '../lib/naVrh';
-import { napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
+import { bezVeze, napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import type { Jedinica, Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
 
@@ -61,7 +61,8 @@ export function UrediPlan() {
     if (promijenjen) return;
     setPlan(p.plan);
     setZamjene(p.profil.zamjene ?? {});
-    setDaniTreninga(zaPlan(p.plan));
+    // Days picked here and not yet saved stay picked: entering a 1RM is saved at once and comes back through here.
+    if (!daniDirani) setDaniTreninga(zaPlan(p.plan));
   }, [p.plan]);
 
   // Leaving with changes that were not saved asks first, from the arrow and from Android's back alike.
@@ -119,7 +120,8 @@ export function UrediPlan() {
   async function promijeniSplit(id: string) {
     if (promijenjen && !(await pitaj({ naslov: 'Rebuild the plan?', tekst: 'A new schedule rebuilds every day from scratch. Your changes on this screen are lost, but exercise swaps stay.', da: 'Rebuild', opasno: true }))) return;
     const split = SPLITOVI.find((s) => s.id === id)!;
-    setPlan(napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id));
+    // The days are new; the phases and the week the plan is on are the person's own, so they stay.
+    setPlan((stari) => ({ ...napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id), ...(stari?.pocetak ? { pocetak: stari.pocetak } : {}), ...(stari?.faze ? { faze: stari.faze } : {}) }));
     if (daniTreninga.length && daniTreninga.length !== split.dani.length) setDaniTreninga(predlozeniDani(split.dani.length));
     setPromijenjen(true);
   }
@@ -316,14 +318,6 @@ export function UrediPlan() {
   );
 }
 
-/**
- * Taking exercise i out of its place: the one after it, if it was linked to i as the head of a superset,
- * would otherwise join the superset before. It stands alone instead.
- */
-function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
-  return vs.map((x, j) => (j === i + 1 && x.uz && !vs[i].uz ? { ...x, uz: false } : x));
-}
-
 /** Sets, reps, superset and drop set for one exercise in the plan, plus swap and remove. */
 function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, jedanRM, jed, onJedanRM, onPromijeni, onZamijeni, onMakni, onZatvori }: {
   naziv: string; pv: PlanVjezba; naVrijeme: boolean; naKilazu: boolean; prethodna?: string; istiMisic?: boolean;
@@ -346,11 +340,15 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
   const o = parseBroj(odmor);
   const pct = parseBroj(posto);
   const r = parseBroj(rpe);
-  const naprednoValjano = (!odmor || (!!o && o >= 15 && o <= 600)) && (!posto || (!!pct && pct >= 20 && pct <= 105)) && (!rpe || (!!r && r >= 5 && r <= 10));
-  const valjano = !!s && s >= 1 && s <= 10 && (naVrijeme || (!!a && !!b && a >= 1 && b <= 50 && a <= b)) && naprednoValjano;
+  // What keeps Done grey, so the message names the box that needs it.
+  const krivo = !s || s < 1 || s > 10 || (!naVrijeme && (!a || !b || a < 1 || b > 50 || a > b)) ? (naVrijeme ? 'Sets go from 1 to 10.' : 'Sets from 1 to 10, reps up to 50, and "from" no higher than "to".')
+    : odmor && (!o || o < 15 || o > 600) ? 'Rest is 15 to 600 seconds, or empty.'
+      : rpe && (!r || r < 5 || r > 10) ? 'Target RPE is 5 to 10, or empty.'
+        : posto && (!pct || pct < 20 || pct > 105) ? '% of 1RM is 20 to 105, or empty.'
+          : null;
 
   function gotovo() {
-    if (!valjano) return;
+    if (krivo) return;
     const promijenjeno = s !== pv.serije || uz !== !!pv.uz || dropset !== !!pv.dropset || (!naVrijeme && (a !== pv.repMin || b !== pv.repMax))
       || o !== pv.odmor || pct !== pv.posto || r !== pv.rpe || amrap !== !!pv.amrap;
     if (promijenjeno) onPromijeni({ serije: s!, uz, dropset, odmor: o, posto: naKilazu ? pct : undefined, rpe: r, amrap, ...(naVrijeme ? {} : { repMin: a!, repMax: b! }) });
@@ -370,7 +368,6 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           </>
         )}
       </div>
-      {!valjano && <span className="sporedno mali">Sets from 1 to 10, reps up to 50, and "from" no higher than "to".</span>}
       {prethodna && (
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
           <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
@@ -413,7 +410,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           <span className="sporedno mali">Empty rest uses 2.5 min for main lifts, 2 min for other compounds and 75 s for isolation work. With a % of 1RM every set gets its weight worked out.</span>
         </div>
       </details>
-      <button type="button" className="gumb glavni" disabled={!valjano} onClick={gotovo}>Done</button>
+      {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{krivo}</p>}
+      <button type="button" className="gumb glavni" disabled={!!krivo} onClick={gotovo}>Done</button>
       <button type="button" className="gumb" onClick={onZamijeni}>Change this exercise</button>
       <button type="button" className="gumb opasan" onClick={onMakni}>Remove from plan</button>
     </Sheet>

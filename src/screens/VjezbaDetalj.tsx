@@ -1,7 +1,7 @@
 import { KakoSeRadi } from '../components/KakoSeRadi';
 import { useMemo } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
-import { azurirajProfil } from '../akcije';
+import { iskljuciVjezbu, vratiVjezbu } from '../akcije';
 import { Graf } from '../components/Graf';
 import { MisiciVjezbe } from '../components/MisiciVjezbe';
 import { Natrag } from '../components/Natrag';
@@ -139,7 +139,7 @@ export function VjezbaDetalj() {
       {treninzi.length > 0 && kako}
 
       {!v.vlastita && (
-        <button type="button" className="gumb" onClick={() => azurirajProfil({ iskljuceneVjezbe: iskljucena ? p.profil.iskljuceneVjezbe.filter((x) => x !== v.id) : [...p.profil.iskljuceneVjezbe, v.id] }, true)}>
+        <button type="button" className="gumb" onClick={() => void (iskljucena ? vratiVjezbu : iskljuciVjezbu)(v.id)}>
           {iskljucena ? 'Bring back to my plans' : 'I don\'t want this exercise'}
         </button>
       )}

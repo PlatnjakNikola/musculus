@@ -16,7 +16,8 @@ export function parseBroj(t: string): number | undefined {
 }
 
 export function trajanje(min: number): string {
-  const m = Math.round(min);
+  // Whole minutes that have passed, like a clock: 14 and a half is not yet 15, which is where a workout starts to count.
+  const m = Math.floor(min);
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
 }
 

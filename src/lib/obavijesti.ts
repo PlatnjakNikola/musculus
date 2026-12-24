@@ -90,6 +90,21 @@ export async function osvjeziPretplatu(): Promise<void> {
   }
 }
 
+/**
+ * A new address for this phone, so whoever still has the old one can't reach it: signing out without a connection can't
+ * tell the server. Only the end of a rest needs an address without an account.
+ */
+export async function promijeniAdresu(): Promise<void> {
+  try {
+    const s = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
+    await s?.unsubscribe();
+    zapisiObavijesti({ pretplata: null });
+    if (procitajObavijesti().odmor) zapisiObavijesti({ pretplata: await pretplati() });
+  } catch {
+    // Offline: the next start asks for the new address (osvjeziPretplatu).
+  }
+}
+
 // ---- The end of a rest ----------------------------------------------------------------------------------------------
 
 /** The server waits at most this long (api/odmor.ts). */
@@ -106,12 +121,17 @@ export function zapamtiOdmor(kraj: number | null): void {
 // keepalive: the request has to survive the app going away a moment later.
 const trazi = (tijelo: object) => fetch('/api/odmor', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo) });
 
-/** The app is being left with a rest running: the server is asked to say when it's over. */
-export function najaviKrajOdmora(kraj: number, sada = Date.now()): void {
+/**
+ * The app is being left with a rest running: the server is asked to say when it's over. False when it wasn't asked: too
+ * long a rest can still be asked for the next time the app is left, and until then this phone tries on its own.
+ */
+export function najaviKrajOdmora(kraj: number, sada = Date.now()): boolean {
   const o = procitajObavijesti();
   const za = Math.round((kraj - sada) / 1000);
-  if (!o.odmor || !o.pretplata || za < 3 || za > NAJDULJE_S) return;
+  if (!o.odmor || !o.pretplata || za < 3) return false;
+  if (za > NAJDULJE_S) { bezServera = true; return false; }
   void trazi({ pretplata: o.pretplata, za, kraj }).then((r) => { bezServera = !r.ok; }, () => { bezServera = true; });
+  return true;
 }
 
 /** The rest ran out while the app is in the background and still awake (Android), and no server will say so. */

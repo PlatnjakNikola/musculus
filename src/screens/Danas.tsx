@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
-import { planIzPrograma, PROGRAMI } from '../lib/programi';
+import { danZaMjesto, planIzPrograma, PROGRAMI } from '../lib/programi';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
@@ -15,7 +15,7 @@ import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu, vjezbaUTjednu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
-import { planZaMjesto, splitZaDane } from '../lib/plan';
+import { splitZaDane } from '../lib/plan';
 import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
@@ -95,8 +95,7 @@ export function Danas() {
   const [mjesto, setMjesto] = useState<Oprema>(prof.oprema);
   const drugdje = !!prof.drugoMjesto && mjesto === prof.drugoMjesto;
   // The same day with the second place's equipment, so the list below shows what will really be done.
-  const planDrugdje = useMemo(() => (drugdje && p.plan ? planZaMjesto(prof, p.vlastite, p.plan.splitId, mjesto) : null), [drugdje, p.plan, prof, p.vlastite, mjesto]);
-  const planDan = (planDrugdje ?? p.plan)?.dani[dan];
+  const planDan = useMemo(() => (drugdje && p.plan ? danZaMjesto(p.plan, dan, prof, p.vlastite, mjesto) : p.plan?.dani[dan]), [drugdje, p.plan, dan, prof, p.vlastite, mjesto]);
   const danasIdx = (new Date().getDay() + 6) % 7;
   // Coffee days: every tap on a rest day's cup is a coffee. The week shows a cup on those days, with how many.
   const kave = new Map<string, number>();
@@ -132,7 +131,7 @@ export function Danas() {
 
   async function kreni(idx: number | 'trup' | Oporavak | null) {
     setKrece(true);
-    await zapocniTrening(idx, typeof idx === 'number' && drugdje ? mjesto : undefined);
+    await zapocniTrening(idx, drugdje && (typeof idx === 'number' || idx === null) ? mjesto : undefined);
     navigate('/trening');
   }
 
@@ -312,7 +311,7 @@ export function Danas() {
 
       {slobodni && (
         <SlobodniTrening mjesto={mjesto} krece={krece} onPrazan={() => { setSlobodni(false); void kreni(null); }}
-          onGotov={async (naziv, vjezbe) => { setKrece(true); await zapocniGotovTrening(naziv, vjezbe); navigate('/trening'); }}
+          onGotov={async (naziv, vjezbe) => { setKrece(true); await zapocniGotovTrening(naziv, vjezbe, drugdje ? mjesto : undefined); navigate('/trening'); }}
           onZatvori={() => setSlobodni(false)} />
       )}
 

@@ -45,3 +45,17 @@ export function zagrijavajuce(radnaKg: number, korak: number, najmanje = korak):
   }
   return serije;
 }
+
+/**
+ * What is left of the ramp after the warm-up sets already done. Each one takes away the row it was, whichever was ticked
+ * first; one with a weight or reps of its own stands for the first row left.
+ */
+export function preostalaRampa(rampa: ZagrijavajucaSerija[], odradene: { kg?: number; ponavljanja?: number }[]): ZagrijavajucaSerija[] {
+  const ostaje = [...rampa];
+  const svoje = odradene.filter((s) => {
+    const i = ostaje.findIndex((z) => z.kg === s.kg && z.ponavljanja === s.ponavljanja);
+    if (i >= 0) ostaje.splice(i, 1);
+    return i < 0;
+  });
+  return ostaje.slice(svoje.length);
+}

@@ -340,3 +340,49 @@ export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bo
   return (isti.length ? isti : moguce.filter((v) => v.kategorija === izvorna.kategorija))
     .sort((a, b) => Number(b.standard !== null) - Number(a.standard !== null));
 }
+
+/**
+ * Taking exercise i out of its place: the one after it, if it was linked to i as the head of a superset,
+ * would otherwise join the superset before. It stands alone instead.
+ */
+export function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
+  return vs.map((x, j) => (j === i + 1 && x.uz && !vs[i].uz ? { ...x, uz: false } : x));
+}
+
+/**
+ * One exercise of a day replaced by the first stand-in that isn't in the day already, or taken out when there is none.
+ * Its sets stay; the reps too, unless the new one is counted differently or has a range of its own.
+ */
+function zamijeniUDanu(d: PlanDan, i: number, izbor: Vjezba[], p: Pick<Profil, 'cilj' | 'ciljevi'>, stara: Vjezba | undefined, trup: boolean): PlanDan {
+  const nova = izbor.find((v) => !d.vjezbe.some((x) => x.vjezbaId === v.id));
+  if (!nova) return { ...d, vjezbe: bezVeze(d.vjezbe, i).filter((_, j) => j !== i) };
+  const svojRaspon = nova.raspon || nova.tip !== stara?.tip;
+  const [repMin, repMax] = rasponPonavljanja(p.cilj, trup || nova.kategorija === 'trup' ? 'trup' : i === 0 ? 'glavna' : 'pomocna', nova, p.ciljevi);
+  return { ...d, vjezbe: d.vjezbe.map((x, j) => (j === i ? { ...x, vjezbaId: nova.id, ...(svojRaspon ? { repMin, repMax } : {}) } : x)) };
+}
+
+/** The plan with one exercise swapped everywhere (or, without `novaId`, for the best stand-in), and nothing else touched. */
+export function zamijeniUDanima(plan: Plan, p: Profil, vlastite: Vjezba[], staraId: string, novaId?: string): Plan {
+  const sve = sveVjezbe(vlastite);
+  const stara = sve.find((v) => v.id === staraId);
+  const uDanu = (d: PlanDan, trup: boolean): PlanDan => {
+    const i = d.vjezbe.findIndex((x) => x.vjezbaId === staraId);
+    if (i < 0) return d;
+    const izbor = novaId ? sve.filter((v) => v.id === novaId) : zamjene(staraId, kontekstIz(p, vlastite, trup ? p.drugoMjesto ?? p.oprema : p.oprema), []);
+    return zamijeniUDanu(d, i, izbor, p, stara, trup);
+  };
+  return { ...plan, dani: plan.dani.map((d) => uDanu(d, false)), ...(plan.trup ? { trup: uDanu(plan.trup, true) } : {}) };
+}
+
+/** A day of the plan with another place's equipment: what can't be done there gets a stand-in for the same muscle. */
+export function prilagodiDan(dan: PlanDan, p: Profil, vlastite: Vjezba[], mjesto: Oprema): PlanDan {
+  const sve = sveVjezbe(vlastite);
+  const k = kontekstIz(p, vlastite, mjesto);
+  let d = dan;
+  for (const { vjezbaId } of dan.vjezbe) {
+    const v = sve.find((x) => x.id === vjezbaId);
+    if (v && dostupna(v, mjesto)) continue;
+    d = zamijeniUDanu(d, d.vjezbe.findIndex((x) => x.vjezbaId === vjezbaId), zamjene(vjezbaId, k, []), p, v, false);
+  }
+  return d;
+}

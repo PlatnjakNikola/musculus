@@ -1,4 +1,5 @@
-import type { Serija, Trening, Vjezba, XpDogadaj } from '../types';
+import type { Serija, Trening, Vjezba } from '../types';
+import { treninziSRekordom } from './analiza';
 import { danasKljuc } from './vrijeme';
 
 /** "2026-12", the month a date belongs to on this phone's clock. */
@@ -34,7 +35,7 @@ export interface Zapis {
 
 const obican = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/g, 'd');
 
-export function zapisi(treninzi: Trening[], serije: Serija[], xp: XpDogadaj[], vjezbe: Map<string, Vjezba>): Zapis[] {
+export function zapisi(treninzi: Trening[], serije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Zapis[] {
   const poTreningu = new Map<number, Map<string, Serija[]>>();
   for (const s of serije) {
     if (s.zagrijavanje) continue;
@@ -42,7 +43,8 @@ export function zapisi(treninzi: Trening[], serije: Serija[], xp: XpDogadaj[], v
     m.set(s.vjezbaId, [...(m.get(s.vjezbaId) ?? []), s]);
     poTreningu.set(s.treningId, m);
   }
-  const rekordi = new Set(xp.filter((x) => x.tip === 'rekord').map((x) => x.treningId));
+  // From the sets, not from the points: past the week's cap, or written down late, a record is still a record.
+  const rekordi = treninziSRekordom(serije, vjezbe, kilaza);
   return treninzi.map((t) => {
     const d = new Date(t.datum);
     const v = poTreningu.get(t.id!) ?? new Map<string, Serija[]>();
@@ -50,7 +52,7 @@ export function zapisi(treninzi: Trening[], serije: Serija[], xp: XpDogadaj[], v
       t, dan: danasKljuc(d), vjezbe: v,
       serija: [...v.values()].reduce((a, s) => a + s.length, 0),
       minuta: t.zavrseno ? Math.max(0, (new Date(t.zavrseno).getTime() - d.getTime()) / 60_000) : 0,
-      rekord: rekordi.has(t.id),
+      rekord: rekordi.has(t.id!),
       tekst: obican([t.danNaziv, ...[...v.keys()].map((id) => vjezbe.get(id)?.naziv ?? ''), t.biljeska ?? '',
         d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })].join(' | '))
     };

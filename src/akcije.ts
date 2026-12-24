@@ -9,11 +9,12 @@ import { dodajOznake, OZNACENE, uidSerije, uidTreninga, type OznacenaTablica } f
 import { oznaciPromjenu, zapisiVlasnika } from './lib/racun';
 import { isto, istiXp, procitajStranu, spoji } from './lib/spajanje';
 import { odmorZa } from './lib/odmor';
-import { napraviPlan, planZaMjesto } from './lib/plan';
+import { napraviPlan, zamijeniUDanima } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { krajTreninga } from './lib/tijek';
-import { planIzPrograma, PROGRAMI } from './lib/programi';
+import { napravljeno } from './lib/tok';
+import { danZaMjesto, planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { danasKljuc, kljucTjedna } from './lib/vrijeme';
 import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
@@ -213,26 +214,49 @@ export async function zamijeniUPlanu(trenutna: string, nova: string): Promise<vo
   const izvorna = Object.keys(zamjene).find((k) => zamjene[k] === trenutna) ?? trenutna;
   if (nova === izvorna) delete zamjene[izvorna];
   else zamjene[izvorna] = nova;
-  await azurirajProfil({ zamjene }, true);
+  await promijeniVjezbeUPlanu({ zamjene }, trenutna, () => nova);
+}
+
+/** Leaves an exercise out for good: gone from the plan, with a swap from the same group in its place where there is one. */
+export async function iskljuciVjezbu(id: string): Promise<void> {
+  const iskljuceneVjezbe = [...new Set([...((await db.profil.get('ja'))?.iskljuceneVjezbe ?? []), id])];
+  await promijeniVjezbeUPlanu({ iskljuceneVjezbe }, id, null);
+}
+
+/** Allows an excluded exercise again. A plan made or edited by hand stays as it is; the exercise can be picked for it. */
+export async function vratiVjezbu(id: string): Promise<void> {
+  const uredjen = !!(await db.plan.get('aktivni'))?.uredjen;
+  await azurirajProfil({ iskljuceneVjezbe: ((await db.profil.get('ja'))?.iskljuceneVjezbe ?? []).filter((x) => x !== id) }, !uredjen);
 }
 
 /**
- * Opens a workout, or returns the one already open, so a double tap never makes two.
- * A plan day can be done at the second place (same day, that place's equipment); 'trup' is the core session at home.
+ * A profile change that takes one exercise out of the plan. The app's own plan is simply built again; one made, imported
+ * or edited by hand changes in that one exercise only, never from scratch.
  */
+async function promijeniVjezbeUPlanu(promjene: Partial<Profil>, stara: string, nova: (() => string) | null): Promise<void> {
+  if (!(await db.plan.get('aktivni'))?.uredjen) return azurirajProfil(promjene, true);
+  await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
+    await azurirajProfil(promjene);
+    const [plan, profil, vlastite] = await Promise.all([db.plan.get('aktivni'), db.profil.get('ja'), db.vlastiteVjezbe.toArray()]);
+    if (plan && profil) await db.plan.put(zamijeniUDanima(plan, profil, vlastite, stara, nova?.()));
+  });
+}
+
+/** A free workout from a ready day (a program's day), without touching the plan: its exercises, warm-up first. */
+export async function zapocniGotovTrening(naziv: string, vjezbe: PlanVjezba[], mjesto?: Oprema): Promise<number> {
+  return db.transaction('rw', db.treninzi, async () => {
+    const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
+    if (otvoren) return otvoren.id!;
+    return (await db.treninzi.add({
+      datum: sad(), danNaziv: naziv, izPlana: false, ...(mjesto ? { mjesto } : {}), vjezbe, zagrijavanje: false, zglobovi: false, istezanje: false
+    })) as number;
+  });
+}
+
 /**
  * A rest day with an activity of your own: a walk on the treadmill, a run, a bike ride or anything from the library.
  * Timed activities ask for 20 to 60 minutes, holds 30 to 60 seconds, anything else 3 sets of 8 to 12.
  */
-/** A free workout from a ready day (a program's day), without touching the plan: its exercises, warm-up first. */
-export async function zapocniGotovTrening(naziv: string, vjezbe: PlanVjezba[]): Promise<number> {
-  return db.transaction('rw', db.treninzi, async () => {
-    const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
-    if (otvoren) return otvoren.id!;
-    return (await db.treninzi.add({ datum: sad(), danNaziv: naziv, izPlana: false, vjezbe, zagrijavanje: false, zglobovi: false, istezanje: false })) as number;
-  });
-}
-
 export async function zapocniOporavak(vjezbaId: string): Promise<number> {
   return db.transaction('rw', [db.treninzi, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
@@ -247,6 +271,10 @@ export async function zapocniOporavak(vjezbaId: string): Promise<number> {
   });
 }
 
+/**
+ * Opens a workout, or returns the one already open, so a double tap never makes two.
+ * A plan day can be done at the second place (same day, that place's equipment); 'trup' is the core session at home.
+ */
 export async function zapocniTrening(danIndex: number | 'trup' | Oporavak | null, mjesto?: Oprema): Promise<number> {
   return db.transaction('rw', [db.treninzi, db.plan, db.profil, db.vlastiteVjezbe], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
@@ -263,7 +291,7 @@ export async function zapocniTrening(danIndex: number | 'trup' | Oporavak | null
     }
     const dan = danIndex === 'trup' ? plan?.trup
       : danIndex === null ? undefined
-        : drugdje ? planZaMjesto(profil!, await db.vlastiteVjezbe.toArray(), plan?.splitId, drugdje).dani[danIndex]
+        : drugdje && plan ? danZaMjesto(plan, danIndex, profil!, await db.vlastiteVjezbe.toArray(), drugdje)
           : plan?.dani[danIndex];
     const trup = danIndex === 'trup' && !!dan;
     // This week's version of each exercise: the wave's sets and the phase's deload.
@@ -309,10 +337,32 @@ export async function obrisiSeriju(id: number): Promise<void> {
   });
 }
 
-/** Swap an exercise in the running workout, keeping its sets and reps. */
-export async function zamijeniVjezbu(t: Trening, staraId: string, novaId: string): Promise<void> {
-  const vjezbe = t.vjezbe.map((v) => (v.vjezbaId === staraId ? { ...v, vjezbaId: novaId } : v));
-  await db.treninzi.update(t.id!, { vjezbe });
+/**
+ * Swap exercise i in the running workout, keeping its sets and reps. Sets already done stay with the exercise they were
+ * done on: it keeps its place with just those, and the new one takes the rest right after it. Returns where the new one is.
+ */
+export async function zamijeniVjezbu(treningId: number, i: number, novaId: string): Promise<number> {
+  return db.transaction('rw', db.treninzi, db.serije, async () => {
+    const vjezbe = (await db.treninzi.get(treningId))?.vjezbe ?? [];
+    const stara = vjezbe[i];
+    if (!stara) return i;
+    const { radne, drop } = napravljeno(await db.serije.where('treningId').equals(treningId).toArray(), stara.vjezbaId);
+    const nova = { ...stara, vjezbaId: novaId };
+    if (radne === 0 && drop === 0) {
+      await db.treninzi.update(treningId, { vjezbe: vjezbe.map((v, j) => (j === i ? nova : v)) });
+      return i;
+    }
+    const { dropset: _drop, amrap: _amrap, ...bezZadnje } = stara;
+    await db.treninzi.update(treningId, {
+      vjezbe: [
+        ...vjezbe.slice(0, i),
+        { ...bezZadnje, serije: Math.max(1, radne), ...(drop ? { dropset: true } : {}), ...(stara.setovi ? { setovi: stara.setovi.slice(0, radne) } : {}) },
+        { ...nova, serije: Math.max(1, stara.serije - radne), ...(stara.setovi ? { setovi: stara.setovi.slice(radne) } : {}) },
+        ...vjezbe.slice(i + 1)
+      ]
+    });
+    return i + 1;
+  });
 }
 
 /**
@@ -569,22 +619,28 @@ export async function spremiVlastituVjezbu(v: Vjezba): Promise<void> {
   await db.vlastiteVjezbe.put({ ...v, vlastita: true });
 }
 
-/** Only exercises that no set or open workout uses can go, so nothing ever points at a missing exercise. */
-export async function obrisiVlastituVjezbu(id: string): Promise<boolean> {
-  const obrisana = await db.transaction('rw', db.serije, db.treninzi, db.vlastiteVjezbe, db.obrisano, async () => {
+/**
+ * Only exercises that nothing uses can go, so nothing ever points at a missing exercise. Returns what still uses it:
+ * sets or the open workout, or the plan. A plan the app built from a swap isn't in the way, it gets the original back.
+ */
+export async function obrisiVlastituVjezbu(id: string): Promise<'treninzi' | 'plan' | null> {
+  const koristi = await db.transaction('rw', [db.serije, db.treninzi, db.vlastiteVjezbe, db.obrisano, db.plan], async () => {
     const uSerijama = await db.serije.where('vjezbaId').equals(id).count();
     const uTreningu = await db.treninzi.filter((t) => !t.zavrseno && t.vjezbe.some((v) => v.vjezbaId === id)).count();
-    if (uSerijama || uTreningu) return false;
+    if (uSerijama || uTreningu) return 'treninzi';
+    const plan = await db.plan.get('aktivni');
+    if (plan?.uredjen && [...plan.dani, ...(plan.trup ? [plan.trup] : [])].some((d) => d.vjezbe.some((v) => v.vjezbaId === id))) return 'plan';
     await zabiljeziBrisanje('vlastiteVjezbe', [{ id }]);
     await db.vlastiteVjezbe.delete(id);
-    return true;
+    return null;
   });
   // A plan swap to this exercise goes back to the original.
   const zamjene = (await db.profil.get('ja'))?.zamjene ?? {};
-  if (obrisana && Object.values(zamjene).includes(id)) {
-    await azurirajProfil({ zamjene: Object.fromEntries(Object.entries(zamjene).filter(([, v]) => v !== id)) }, true);
+  if (!koristi && Object.values(zamjene).includes(id)) {
+    const uredjen = !!(await db.plan.get('aktivni'))?.uredjen;
+    await azurirajProfil({ zamjene: Object.fromEntries(Object.entries(zamjene).filter(([, v]) => v !== id)) }, !uredjen);
   }
-  return obrisana;
+  return koristi;
 }
 
 /** Everything on this device as one backup. Read in one transaction, so a set saved meanwhile is in or out whole. */

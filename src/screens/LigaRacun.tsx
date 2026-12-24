@@ -12,9 +12,9 @@ import {
   dotsLjestvica, malaLiga, mojeMaleLige, objaviRang, podijeliPozivnicu, postaviIgraca, pozivnica as dohvatiPozivnicu, pridruziSe, rangLigeServer, stvoriMaluLigu, ucitajPrijatelje,
   type DotsLjestvica, type MalaLiga, type MalaLigaKratko, type Pozivnica, type Prijatelji as PrijateljiServer, type RangServer
 } from '../lib/liga';
-import { spremiSad } from '../lib/oblak';
+import { uskladiZaLigu } from '../lib/oblak';
 import { usePozivnica, zaboraviPozivnicu } from '../lib/pozivnica';
-import { procitajRacun, useRacun } from '../lib/racun';
+import { useRacun } from '../lib/racun';
 
 /** Loads something from the league, with a way to load it again. */
 function useUcitaj<T>(f: () => Promise<T>, kljuc: unknown[] = []) {
@@ -35,7 +35,7 @@ function useUcitaj<T>(f: () => Promise<T>, kljuc: unknown[] = []) {
 
 /** Before anything is shown: the latest workouts go up, your place with them, then the standings. */
 async function svjeziRang(): Promise<RangServer> {
-  if (procitajRacun().promjena) await spremiSad().catch(() => undefined);
+  await uskladiZaLigu();
   await objaviRang();
   return rangLigeServer();
 }
@@ -339,7 +339,7 @@ function NovaLiga({ onZatvori }: { onZatvori: () => void }) {
     <Sheet naslov="New league" onZatvori={onZatvori}>
       <label className="polje">
         <span>Name</span>
-        <input autoComplete="off" value={ime} maxLength={40} placeholder="Gym crew" onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim()) void stvori(); }} />
+        <input autoComplete="off" value={ime} maxLength={40} placeholder="Gym crew" onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim() && !radi) void stvori(); }} />
       </label>
       <span className="sporedno mali">You'll get a link to send to your friends. Up to 50 people.</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}

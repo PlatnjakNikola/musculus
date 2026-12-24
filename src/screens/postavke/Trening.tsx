@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { azurirajProfil, obrisiVlastituVjezbu, postaviJedinicuVjezbe, zamijeniUPlanu } from '../../akcije';
+import { azurirajProfil, obrisiVlastituVjezbu, postaviJedinicuVjezbe, vratiVjezbu, zamijeniUPlanu } from '../../akcije';
 import { pitaj } from '../../components/Potvrda';
 import { NovaVjezba } from '../../components/BiracVjezbe';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { PostavkeDana } from '../../components/DaniTreninga';
 import { Ikona } from '../../components/Ikona';
+import { PoljeKojePamti } from '../../components/PoljeKojePamti';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../../data/vjezbe';
 import { useStanje } from '../../kontekst';
 import { parseBroj } from '../../lib/format';
@@ -85,7 +86,6 @@ export function PostavkePlana() {
 export function PostavkeVjezbi() {
   const { p } = useStanje();
   const prof = p.profil;
-  const plan = usePlanPromjena();
   const [nova, setNova] = useState(false);
   const [poruka, setPoruka] = useState<string | null>(null);
   const zamijenjene = Object.entries(prof.zamjene ?? {});
@@ -99,7 +99,9 @@ export function PostavkeVjezbi() {
               <li key={v.id} className="popis-red">
                 <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
                 <button type="button" className="ikona-gumb tihi" aria-label={`Delete ${v.naziv}`} onClick={async () => {
-                  setPoruka(await obrisiVlastituVjezbu(v.id) ? `${v.naziv} deleted.` : `${v.naziv} is already used in workouts, so it stays and your history keeps its data.`);
+                  const koristi = await obrisiVlastituVjezbu(v.id);
+                  setPoruka(koristi === 'plan' ? `${v.naziv} is in your plan. Take it out of the plan first.`
+                    : koristi ? `${v.naziv} is already used in workouts, so it stays and your history keeps its data.` : `${v.naziv} deleted.`);
                 }}><Ikona ime="kanta" velicina={18} /></button>
               </li>
             ))}
@@ -119,7 +121,7 @@ export function PostavkeVjezbi() {
             {prof.iskljuceneVjezbe.map((id) => (
               <li key={id} className="popis-red">
                 <span>{p.vjezbe.get(id)?.naziv ?? id}</span>
-                <button type="button" className="tekst-gumb" onClick={() => plan({ iskljuceneVjezbe: prof.iskljuceneVjezbe.filter((x) => x !== id) })}>Restore</button>
+                <button type="button" className="tekst-gumb" onClick={() => void vratiVjezbu(id)}>Restore</button>
               </li>
             ))}
           </ul>
@@ -150,7 +152,6 @@ function SmithSipka({ kg }: { kg?: number }) {
   const jed = jedinicaZa();
   const OBICNE = jed === 'lbs' ? [15, 20, 25, 30, 45] : [8, 10, 13, 15, 20];
   const sada = kg === undefined ? undefined : izKg(kg, jed);
-  const [unos, setUnos] = useState(sada !== undefined && !OBICNE.includes(sada) ? String(sada) : '');
   const spremi = (s: string) => {
     const n = parseBroj(s);
     if (n != null && n > 0 && uKg(n, jed) <= 40) void azurirajProfil({ smithSipka: uKg(n, jed) });
@@ -159,9 +160,9 @@ function SmithSipka({ kg }: { kg?: number }) {
     <section className="kartica">
       <h3>Smith machine bar</h3>
       <Cipovi oznaka="Smith machine bar" opcije={OBICNE.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={sada ?? -1}
-        onChange={(n) => { setUnos(''); void azurirajProfil({ smithSipka: uKg(n, jed) }); }} />
+        onChange={(n) => void azurirajProfil({ smithSipka: uKg(n, jed) })} />
       <label className="polje"><span>Other weight ({jed})</span>
-        <input autoComplete="off" inputMode="decimal" value={unos} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onChange={(e) => setUnos(e.target.value)} onBlur={(e) => spremi(e.target.value)} />
+        <PoljeKojePamti key={kg ?? 'nema'} inputMode="decimal" pocetno={sada !== undefined && !OBICNE.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onSpremi={spremi} />
       </label>
       <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${tezina(kg)}.`} Changing it leaves finished workouts as they are.</span>
     </section>
@@ -225,14 +226,14 @@ export function PostavkeZagrijavanja() {
         <h3>Before the first set</h3>
         <label className="polje">
           <span>General warm-up</span>
-          <input autoComplete="off" key={`z-${prof.zagrijavanje ?? ''}`} defaultValue={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
-            onBlur={(e) => { const t = e.target.value.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
+          <PoljeKojePamti key={`z-${prof.zagrijavanje ?? ''}`} pocetno={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
+            onSpremi={(s) => { const t = s.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
         </label>
         <label className="polje">
           <span>Joint mobility, one step per line</span>
-          <textarea style={{ padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} defaultValue={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
-            onBlur={(e) => {
-              const koraci = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
+          <PoljeKojePamti kao="textarea" style={{ padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} pocetno={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
+            onSpremi={(s) => {
+              const koraci = s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
               void azurirajProfil({ razgibavanje: koraci.length && koraci.join('|') !== PREDLOZENO_RAZGIBAVANJE.join('|') ? koraci : undefined });
             }} />
         </label>

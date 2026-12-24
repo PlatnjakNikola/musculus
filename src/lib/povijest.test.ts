@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { mapaVjezbi } from '../stanje';
 import type { Serija, Trening } from '../types';
+import { rekordiUTreningu, treninziSRekordom } from './analiza';
 import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi } from './povijest';
 
 const vjezbe = mapaVjezbi([]);
-const serija = (treningId: number, vjezbaId: string, zagrijavanje = false) => ({ treningId, vjezbaId, redni: 1, kg: 60, ponavljanja: 8, zagrijavanje, datum: '' }) as Serija;
+const serija = (treningId: number, vjezbaId: string, zagrijavanje = false, kg = 60) => ({ treningId, vjezbaId, redni: 1, kg, ponavljanja: 8, zagrijavanje, datum: `2026-1${treningId}-03T17:10:00` }) as Serija;
 const trening = (id: number, datum: string, danNaziv: string, biljeska?: string) => ({ id, datum, zavrseno: new Date(new Date(datum).getTime() + 3_600_000).toISOString(), danNaziv, biljeska }) as Trening;
 
 describe('history', () => {
+  it('marks the workouts with a record straight from the sets, the same ones their summary names', () => {
+    let x = 7;
+    const slucajno = (n: number) => { x = (x * 48271) % 2147483647; return x % n; };
+    const serije = Array.from({ length: 240 }, (_, i) => {
+      const treningId = 1 + Math.floor(i / 6);
+      return { ...serija(treningId, ['bench', 'cucanj', 'sklekovi'][slucajno(3)], slucajno(5) === 0, 60 + slucajno(8) * 2.5), ponavljanja: 5 + slucajno(5), datum: new Date(Date.UTC(2026, 0, treningId * 2, 17, i % 6)).toISOString() };
+    });
+    const ids = [...new Set(serije.map((s) => s.treningId))];
+    const rekordni = treninziSRekordom(serije, vjezbe);
+    expect(rekordni.size).toBeGreaterThan(3);
+    expect(ids.filter((id) => rekordni.has(id))).toEqual(ids.filter((id) => rekordiUTreningu(id, serije, vjezbe).length > 0));
+  });
+
   it('lays a month out in whole weeks from Monday', () => {
     const p = daniMjeseca('2026-12');
     expect([p.length % 7, p.findIndex((d) => d), p.filter(Boolean).length]).toEqual([0, 1, 31]);
@@ -18,8 +32,8 @@ describe('history', () => {
 
   it('newest first, without counting warm-ups, and knows what a search is about', () => {
     const z = zapisi([trening(1, '2026-11-03T17:00:00', 'Push', 'Desno rame, žuta traka'), trening(2, '2026-12-08T17:00:00', 'Legs')],
-      [serija(1, 'bench', true), serija(1, 'bench'), serija(2, 'cucanj'), serija(2, 'cucanj')], [{ datum: '', tip: 'rekord', xp: 80, treningId: 2 }], vjezbe);
-    expect(z.map((x) => [x.t.id, x.serija, x.minuta, x.rekord])).toEqual([[2, 2, 60, true], [1, 1, 60, false]]);
+      [serija(1, 'bench', true), serija(1, 'bench'), serija(1, 'cucanj'), serija(2, 'cucanj'), serija(2, 'cucanj', false, 65)], vjezbe);
+    expect(z.map((x) => [x.t.id, x.serija, x.minuta, x.rekord])).toEqual([[2, 2, 60, true], [1, 2, 60, false]]);
     const nadji = (upit: string) => z.filter((x) => odgovara(x.tekst, upit)).map((x) => x.t.id);
     expect([nadji('bench'), nadji('zuta rame'), nadji('december 2026'), nadji('tuesday'), nadji('  '), nadji('zumba')]).toEqual([[1], [1], [2], [2, 1], [2, 1], []]);
     expect(trazenaVjezba(z[1], 'bench', vjezbe)).toBe('bench');

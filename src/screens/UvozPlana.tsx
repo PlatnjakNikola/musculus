@@ -4,7 +4,7 @@ import { uvezi, uveziPlan } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
-import type { RezultatUvoza } from '../lib/csv';
+import { idVlastite, type RezultatUvoza } from '../lib/csv';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
@@ -169,7 +169,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
       naziv: d.naziv,
       vjezbe: d.redovi.map((r) => {
         if (r.vjezbaId) return { stavka: r.stavka, vjezbaId: r.vjezbaId };
-        const v = novaVjezba(r.stavka);
+        const v = novaVjezba(r.stavka, procitan?.povijest?.treninzi.flatMap((t) => t.serije).filter((s) => idVlastite(s.vjezba) === idVlastite(r.stavka.naziv)));
         if (!vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
         return { stavka: r.stavka, vjezbaId: v.id };
       })

@@ -10,7 +10,7 @@ beforeEach(() => {
 const v = (n: number) => Array.from({ length: n }, (_, i) => ({ vjezbaId: `v${i}`, serije: 3, repMin: 8, repMax: 12 }));
 const t = { id: 7, datum: '2026-12-22T18:00:00.000Z', vjezbe: v(5) };
 const sada = Date.parse('2026-12-22T18:30:00.000Z');
-const tijek = { idx: 3, odmorDo: sada + 40_000, odmorUkupno: 150, stoperica: null, bezRampe: ['3-v3'] };
+const tijek = { idx: 3, odmorDo: sada + 40_000, odmorUkupno: 150, stoperica: null, bezRampe: ['v3'], preskocene: ['v1'] };
 
 describe('where an open workout stands', () => {
   it('comes back as it was left', () => {

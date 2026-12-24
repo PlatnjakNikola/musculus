@@ -93,7 +93,7 @@ export function Povijest() {
   };
   const [koliko, setKoliko] = useState(PO_STRANICI);
 
-  const sve = useMemo(() => zapisi(p.treninzi, p.serije, p.xp, p.vjezbe), [p]);
+  const sve = useMemo(() => zapisi(p.treninzi, p.serije, p.vjezbe, pr.kilaza), [p, pr.kilaza]);
   const poDanu = useMemo(() => {
     const m = new Map<string, Zapis[]>();
     for (const z of sve) m.set(z.dan, [z, ...(m.get(z.dan) ?? [])]);

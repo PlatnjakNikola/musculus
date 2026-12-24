@@ -2,6 +2,7 @@ import { RangNakonTreninga } from '../components/RangLige';
 import { rangLige } from '../lib/rangLiga';
 import { ulazRanga } from '../stanje';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { kljucTjedna } from '../lib/vrijeme';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
@@ -207,6 +208,8 @@ export function Kraj() {
   }
 
   const ciljTjedna = p.profil.daniTjedno * 140 + 150;
+  // The week's points count up together with this workout's, when it belongs to this week: a forgotten one can end in the last.
+  const xpTjedna = pr.xpOvajTjedan + (kljucTjedna(new Date(t.zavrseno!)) === kljucTjedna(new Date()) ? brojXp - ukupnoXp : 0);
   return (
     <main className="ekran bez-nav" style={{ gap: 12 }}>
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
@@ -246,9 +249,9 @@ export function Kraj() {
         <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
           <span className="red" style={{ gap: 6 }}>
             <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>
-            This week {pr.xpOvajTjedan - ukupnoXp + brojXp} XP · {pr.ovajTjedan} of {p.profil.daniTjedno} workouts
+            This week {xpTjedna} XP · {pr.ovajTjedan} of {p.profil.daniTjedno} workouts
           </span>
-          <div className="traka xp-traka"><span style={{ width: `${Math.min(100, ((pr.xpOvajTjedan - ukupnoXp + brojXp) / ciljTjedna) * 100)}%` }} /></div>
+          <div className="traka xp-traka"><span style={{ width: `${Math.min(100, (xpTjedna / ciljTjedna) * 100)}%` }} /></div>
         </Link>
       </section>
 
