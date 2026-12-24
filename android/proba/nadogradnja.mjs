@@ -8,7 +8,7 @@ import { cekaj, dodirni, dodirniUStranici, naEkranu, naVrhu, PAKET, pisi, sh, sl
  */
 const API = process.argv[2];
 const STARI = process.argv[3];
-const slika = slikaj(`${API}-n`);
+const slika = slikaj(`${API}-${process.argv[4] ?? 'n'}`);
 const STANJE = `({ url: location.href, app: document.referrer, samostalno: matchMedia('(display-mode: standalone)').matches,
   prozor: document.querySelector('.nova-verzija h1')?.textContent ?? null, naslov: document.querySelector('h1')?.textContent ?? null })`;
 
