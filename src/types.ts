@@ -169,6 +169,8 @@ export interface PlanVjezba {
   odmor?: number;
   /** A weekly wave that repeats: week 1 uses the first entry, week 2 the second, and so on. */
   tjedni?: TjedanVjezbe[];
+  /** In a running workout: how many sets were planned before some were added, dropped or handed to a swap. */
+  planirano?: number;
   /** Per-set targets for this workout, filled in from the week's wave when the workout starts. */
   setovi?: CiljSerije[];
 }

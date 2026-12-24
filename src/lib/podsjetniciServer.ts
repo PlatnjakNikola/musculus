@@ -31,6 +31,13 @@ export async function javiPrijatelje(da: boolean, pretplata = procitajObavijesti
   return 'da';
 }
 
+/** What the server still believes about this phone: also a switch turned off here that it hasn't heard of yet. */
+export function serverZna(): { trening: boolean; prijatelji: boolean } {
+  const drugo = (kljuc: string): unknown => { try { return JSON.parse(localStorage.getItem(kljuc) ?? '[]')[1]; } catch { return undefined; } };
+  const podsjetnici = drugo(KLJUC);
+  return { trening: Array.isArray(podsjetnici) && podsjetnici.length > 0, prijatelji: drugo(KLJUC_PRIJATELJA) === true };
+}
+
 /** Another account, or none, on this phone from now on: what the server was told before no longer counts as told. */
 export function zaboraviJavljeno(): void {
   try { localStorage.removeItem(KLJUC); localStorage.removeItem(KLJUC_PRIJATELJA); } catch { /* nothing was kept either */ }

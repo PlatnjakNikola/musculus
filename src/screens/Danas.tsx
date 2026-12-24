@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
-import { danZaMjesto, planIzPrograma, PROGRAMI } from '../lib/programi';
+import { planIzPrograma, PROGRAMI } from '../lib/programi';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
@@ -15,7 +15,7 @@ import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu, vjezbaUTjednu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedniIzvjestaj } from '../lib/izvjestaj';
-import { splitZaDane } from '../lib/plan';
+import { danZaMjesto, splitZaDane } from '../lib/plan';
 import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';

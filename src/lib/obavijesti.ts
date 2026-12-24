@@ -13,6 +13,8 @@ export interface Obavijesti {
   sat: string;
   /** This phone's push address, as the servers need it. */
   pretplata: PushSubscriptionJSON | null;
+  /** The old address must go, but couldn't yet (no connection): the next start tries again. */
+  novaAdresa?: boolean;
   /** The offer on Today was turned down. */
   odbijeno?: boolean;
 }
@@ -80,7 +82,9 @@ export async function dopusti(): Promise<'da' | 'odbijeno' | 'greska'> {
 /** On every start: the phone's maker may change the address, and permission can be taken back in the phone's settings. */
 export async function osvjeziPretplatu(): Promise<void> {
   const o = procitajObavijesti();
-  if (!(o.odmor || o.trening || o.prijatelji) || podrska() !== 'moze') return;
+  if (podrska() !== 'moze') return;
+  if (o.novaAdresa) return promijeniAdresu();
+  if (!(o.odmor || o.trening || o.prijatelji)) return;
   if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, prijatelji: false, pretplata: null }); return; }
   try {
     const nova = await pretplati();
@@ -95,13 +99,14 @@ export async function osvjeziPretplatu(): Promise<void> {
  * tell the server. Only the end of a rest needs an address without an account.
  */
 export async function promijeniAdresu(): Promise<void> {
+  zapisiObavijesti({ novaAdresa: true });
   try {
     const s = await (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription();
     await s?.unsubscribe();
-    zapisiObavijesti({ pretplata: null });
+    zapisiObavijesti({ pretplata: null, novaAdresa: undefined });
     if (procitajObavijesti().odmor) zapisiObavijesti({ pretplata: await pretplati() });
   } catch {
-    // Offline: the next start asks for the new address (osvjeziPretplatu).
+    // Offline: the next start tries again (osvjeziPretplatu).
   }
 }
 

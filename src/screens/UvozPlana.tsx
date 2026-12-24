@@ -4,7 +4,7 @@ import { uvezi, uveziPlan } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
-import { idVlastite, type RezultatUvoza } from '../lib/csv';
+import { idVlastite, type RezultatUvoza, type UvezenaSerija } from '../lib/csv';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
@@ -49,6 +49,10 @@ export interface UvezenPlan {
   nove: Vjezba[];
   povijest?: RezultatUvoza;
 }
+
+/** The sets of this exercise in a history that came with the plan. */
+const odradene = (r: ProcitaniPlan | null, s: StavkaPlana): UvezenaSerija[] =>
+  (r?.povijest?.treninzi ?? []).flatMap((t) => t.serije).filter((x) => idVlastite(x.vjezba) === idVlastite(s.naziv));
 
 const shema = (s: StavkaPlana, naVrijeme: boolean) =>
   `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
@@ -131,7 +135,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
       kljuc: k++,
       naziv: d.naziv,
       redovi: d.vjezbe.map((s) => {
-        const pg = izAplikacije ? vjezbaIzAplikacije(s.naziv, sve) : pronadiVjezbu(s.naziv, sve);
+        const pg = izAplikacije ? vjezbaIzAplikacije(s.naziv, sve, odradene(r, s)) : pronadiVjezbu(s.naziv, sve);
         return { kljuc: k++, stavka: s, vjezbaId: pg.vjezba?.id ?? null, sigurnost: pg.sigurnost };
       })
     })));
@@ -169,7 +173,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
       naziv: d.naziv,
       vjezbe: d.redovi.map((r) => {
         if (r.vjezbaId) return { stavka: r.stavka, vjezbaId: r.vjezbaId };
-        const v = novaVjezba(r.stavka, procitan?.povijest?.treninzi.flatMap((t) => t.serije).filter((s) => idVlastite(s.vjezba) === idVlastite(r.stavka.naziv)));
+        const v = novaVjezba(r.stavka, odradene(procitan, r.stavka));
         if (!vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
         return { stavka: r.stavka, vjezbaId: v.id };
       })

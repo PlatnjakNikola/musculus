@@ -4,7 +4,7 @@ import { pohraniOvajMobitel, sadrzajKopije, spojiKopiju, vratiKopiju } from '../
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
 import { procitajObavijesti, promijeniAdresu, zapisiObavijesti } from './obavijesti';
-import { javiPrijatelje, objaviPodsjetnike, zaboraviJavljeno } from './podsjetniciServer';
+import { javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavljeno } from './podsjetniciServer';
 import { procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
 import { supabase } from './supabase';
 
@@ -173,11 +173,11 @@ export function uskladiSad(): Promise<void> {
 }
 
 /**
- * For the League: waits for the saved sign-in to be checked, then brings in what another phone saved. What goes out
- * after it is everything the account has, never only what this phone knew.
+ * For the League: waits for the saved sign-in to be checked, or a new one to finish, then brings in what another phone
+ * saved. What goes out after it is everything the account has, never only what this phone knew.
  */
 export async function uskladiZaLigu(): Promise<void> {
-  for (let i = 0; i < 50 && !stanje.spreman; i++) await new Promise((r) => setTimeout(r, 100));
+  for (let i = 0; i < 150 && (!stanje.spreman || stanje.radi); i++) await new Promise((r) => setTimeout(r, 100));
   await uskladiSad();
 }
 
@@ -411,10 +411,10 @@ export async function odjavi(): Promise<void> {
     const r = procitajRacun();
     if (r.promjena && !r.sukob && !r.prekinuto) await spremiSad();
     // Reminders belong to the account: this phone gets none after signing out.
-    const o = procitajObavijesti();
+    const [o, zna] = [procitajObavijesti(), serverZna()];
     const javljeno = [
-      !o.trening || await objaviPodsjetnike([]).then((x) => x !== 'greska', () => false),
-      !o.prijatelji || await javiPrijatelje(false).then((x) => x !== 'greska', () => false)
+      !(o.trening || zna.trening) || await objaviPodsjetnike([]).then((x) => x !== 'greska', () => false),
+      !(o.prijatelji || zna.prijatelji) || await javiPrijatelje(false).then((x) => x !== 'greska', () => false)
     ];
     zapisiObavijesti({ trening: false, prijatelji: false });
     zaboraviJavljeno();

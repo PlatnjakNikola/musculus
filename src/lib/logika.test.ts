@@ -372,7 +372,10 @@ describe('CSV import', () => {
       ['Pull Up (Weighted)', 'weighted_pull_up'], ['Incline Bench Press (Smith Machine)', 'smith_kosi'], ['Pull Up', 'zgibovi'], ['Squat', 'cucanj'],
       ['Bicep Curl (Machine)', null], ['Bicep Curl (Suspension)', null], ['Iso-Lateral Chest Press (Machine)', null], ['Landmine 180', null], ['Squat Row', null], ['Triceps Dip (Weighted)', null]
     ];
+    parovi.push(['Calf Press on Seated Leg Press', 'leg_press_calf_raise'], ['Knee Raise Parallel Bars', 'captains_chair_knee_raise'], ['Leg Raise Parallel Bars', 'captains_chair_leg_raise']);
     expect(parovi.filter(([n, id]) => prepoznajVjezbu(n) !== id).map(([n]) => [n, prepoznajVjezbu(n)])).toEqual([]);
+    // Every name of the library's own reads back as itself, also the mirrored ones ("High-to-Low", "Low-to-High").
+    expect(VJEZBE.filter((v) => prepoznajVjezbu(v.naziv) !== v.id).map((v) => [v.naziv, prepoznajVjezbu(v.naziv)])).toEqual([]);
   });
 
   it('reads a Hevy export', () => {

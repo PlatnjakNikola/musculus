@@ -2,19 +2,19 @@ import { bezBiljezenja, db, zadrziOznake, type Pohrana } from './db';
 import { rekordiUTreningu } from './lib/analiza';
 import { misicVjezbe, VJEZBE } from './data/vjezbe';
 import { prosjekKilaze } from './lib/tijelo';
-import { idVlastite, prepoznajVjezbu, tipIzSerija, type RezultatUvoza } from './lib/csv';
+import { idVlastite, prepoznajPoSerijama, tipIzSerija, type RezultatUvoza, type UvezenaSerija } from './lib/csv';
 import { TABLICE, VERZIJA_KOPIJE, type Kopija } from './lib/kopija';
 import { mjestoUPlanu, vjezbaUTjednu } from './lib/faze';
 import { dodajOznake, OZNACENE, uidSerije, uidTreninga, type OznacenaTablica } from './lib/oznake';
 import { oznaciPromjenu, zapisiVlasnika } from './lib/racun';
 import { isto, istiXp, procitajStranu, spoji } from './lib/spajanje';
 import { odmorZa } from './lib/odmor';
-import { napraviPlan, zamijeniUDanima } from './lib/plan';
+import { danZaMjesto, napraviPlan, zamijeniUDanima } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { krajTreninga } from './lib/tijek';
 import { napravljeno } from './lib/tok';
-import { danZaMjesto, planIzPrograma, PROGRAMI } from './lib/programi';
+import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
 import { danasKljuc, kljucTjedna } from './lib/vrijeme';
 import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
@@ -341,23 +341,27 @@ export async function obrisiSeriju(id: number): Promise<void> {
  * Swap exercise i in the running workout, keeping its sets and reps. Sets already done stay with the exercise they were
  * done on: it keeps its place with just those, and the new one takes the rest right after it. Returns where the new one is.
  */
-export async function zamijeniVjezbu(treningId: number, i: number, novaId: string): Promise<number> {
+export async function zamijeniVjezbu(treningId: number, i: number, staraId: string, novaId: string): Promise<number> {
   return db.transaction('rw', db.treninzi, db.serije, async () => {
     const vjezbe = (await db.treninzi.get(treningId))?.vjezbe ?? [];
     const stara = vjezbe[i];
-    if (!stara) return i;
+    // A second tap on the same swap: it's already there.
+    const vec = vjezbe.findIndex((v) => v.vjezbaId === novaId);
+    if (vec >= 0) return vec;
+    if (stara?.vjezbaId !== staraId) return i;
     const { radne, drop } = napravljeno(await db.serije.where('treningId').equals(treningId).toArray(), stara.vjezbaId);
     const nova = { ...stara, vjezbaId: novaId };
     if (radne === 0 && drop === 0) {
       await db.treninzi.update(treningId, { vjezbe: vjezbe.map((v, j) => (j === i ? nova : v)) });
       return i;
     }
+    const planirano = stara.planirano ?? stara.serije;
     const { dropset: _drop, amrap: _amrap, ...bezZadnje } = stara;
     await db.treninzi.update(treningId, {
       vjezbe: [
         ...vjezbe.slice(0, i),
-        { ...bezZadnje, serije: Math.max(1, radne), ...(drop ? { dropset: true } : {}), ...(stara.setovi ? { setovi: stara.setovi.slice(0, radne) } : {}) },
-        { ...nova, serije: Math.max(1, stara.serije - radne), ...(stara.setovi ? { setovi: stara.setovi.slice(radne) } : {}) },
+        { ...bezZadnje, serije: Math.max(1, radne), planirano, ...(drop ? { dropset: true } : {}), ...(stara.setovi ? { setovi: stara.setovi.slice(0, radne) } : {}) },
+        { ...nova, serije: Math.max(1, stara.serije - radne), planirano, ...(stara.setovi ? { setovi: stara.setovi.slice(radne) } : {}) },
         ...vjezbe.slice(i + 1)
       ]
     });
@@ -375,7 +379,7 @@ export async function promijeniSerije(treningId: number, i: number, promjena: nu
     const v = t?.vjezbe[i];
     if (!t || !v) return;
     const serije = Math.min(12, Math.max(najmanje, 1, v.serije + promjena));
-    if (serije !== v.serije) await db.treninzi.update(treningId, { vjezbe: t.vjezbe.map((x, j) => (j === i ? { ...x, serije } : x)) });
+    if (serije !== v.serije) await db.treninzi.update(treningId, { vjezbe: t.vjezbe.map((x, j) => (j === i ? { ...x, serije, planirano: x.planirano ?? x.serije } : x)) });
   });
 }
 
@@ -819,6 +823,10 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
     zadrziOznake();
     // Checked inside the transaction, so the same file imported twice (or a double tap) never doubles the history.
     const vecPostoji = new Set((await db.treninzi.toArray()).map((t) => t.datum));
+    // Every set of each name in the file: they say whether the library's exercise is counted the same way.
+    const poImenu = new Map<string, UvezenaSerija[]>();
+    for (const s of r.treninzi.flatMap((t) => t.serije)) poImenu.set(s.vjezba, [...(poImenu.get(s.vjezba) ?? []), s]);
+    const poznate = new Map([...poImenu].map(([ime, serije]) => [ime, prepoznajPoSerijama(ime, serije)]));
     for (const t of r.treninzi) {
       const datum = t.datum.toISOString();
       if (vecPostoji.has(datum)) continue;
@@ -830,23 +838,24 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
         vjezbe: [], zagrijavanje: false, zglobovi: false, istezanje: false, xp: 0
       })) as number;
       const redni = new Map<string, number>();
+      const radnih = new Map<string, number>();
       const serije: Serija[] = [];
       for (const s of t.serije) {
-        let vjezbaId = prepoznajVjezbu(s.vjezba);
+        let vjezbaId = poznate.get(s.vjezba);
         if (!vjezbaId) {
           vjezbaId = idVlastite(s.vjezba);
           if (!nepoznate.has(vjezbaId)) {
-            const sveSerije = r.treninzi.flatMap((x) => x.serije).filter((x) => x.vjezba === s.vjezba);
-            nepoznate.set(vjezbaId, { id: vjezbaId, naziv: s.vjezba, kategorija: 'ostalo', tip: tipIzSerija(sveSerije), oprema: 'bez', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+            nepoznate.set(vjezbaId, { id: vjezbaId, naziv: s.vjezba, kategorija: 'ostalo', tip: tipIzSerija(poImenu.get(s.vjezba) ?? []), oprema: 'bez', opterecuje: [], standard: null, faktor: 1, vlastita: true });
           }
         }
         const n = (redni.get(vjezbaId) ?? 0) + 1;
         redni.set(vjezbaId, n);
+        if (!s.zagrijavanje) radnih.set(vjezbaId, (radnih.get(vjezbaId) ?? 0) + 1);
         serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
       }
       await db.serije.bulkAdd(serije);
       serija += serije.length;
-      await db.treninzi.update(id, { vjezbe: [...redni].map(([vjezbaId, n]) => ({ vjezbaId, serije: n, repMin: 8, repMax: 12 })) });
+      await db.treninzi.update(id, { vjezbe: [...redni.keys()].map((vjezbaId) => ({ vjezbaId, serije: radnih.get(vjezbaId) ?? 1, repMin: 8, repMax: 12 })) });
     }
     const postojece = new Set((await db.vlastiteVjezbe.toArray()).map((v) => v.id));
     await db.vlastiteVjezbe.bulkPut([...nepoznate.values()].filter((v) => !postojece.has(v.id)));

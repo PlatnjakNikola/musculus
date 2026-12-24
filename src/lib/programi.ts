@@ -1,5 +1,5 @@
 import type { CiljSerije, Faza, Oprema, Plan, PlanDan, PlanVjezba, Profil, TjedanVjezbe, Vjezba } from '../types';
-import { kontekstIz, odaberi, planZaMjesto, prilagodiDan } from './plan';
+import { kontekstIz, odaberi } from './plan';
 
 /** One exercise in a program: the first choice that fits the equipment and joints is used. */
 export interface StavkaPrograma {
@@ -213,25 +213,12 @@ export function planIzPrograma(pr: Program, profil: Pick<Profil, 'oprema' | 'pro
       iskoristene.add(v.id);
       vjezbe.push({
         vjezbaId: v.id, serije: st.serije, repMin: st.repMin, repMax: st.repMax ?? st.repMin,
-        ...(st.amrap ? { amrap: true } : {}), ...(st.posto ? { posto: st.posto } : {}), ...(st.rpe ? { rpe: st.rpe } : {}),
-        ...(spoji ? { uz: true } : {}), ...(st.tjedni ? { tjedni: st.tjedni } : {})
+        // Percentages of a maximum are for weights; a bodyweight stand-in keeps the plain sets and reps.
+        ...(st.amrap ? { amrap: true } : {}), ...(st.posto && v.tip === 'kg' ? { posto: st.posto } : {}), ...(st.rpe ? { rpe: st.rpe } : {}),
+        ...(spoji ? { uz: true } : {}), ...(st.tjedni && v.tip === 'kg' ? { tjedni: st.tjedni } : {})
       });
     }
     return { naziv: d.naziv, vjezbe };
   });
   return { id: 'aktivni', splitId: `program:${pr.id}`, splitNaziv: pr.naziv, dani, programId: pr.id, pocetak: sada.toISOString(), ...(pr.faze ? { faze: pr.faze } : {}) };
-}
-
-/**
- * A plan's day at the second place, under its own name, so the days still go in order. The app's own split and a program
- * have a version for that equipment; a plan made or edited by hand has its exercises swapped one by one.
- */
-export function danZaMjesto(plan: Plan, i: number, p: Profil, vlastite: Vjezba[], mjesto: Oprema): PlanDan | undefined {
-  const dan = plan.dani[i];
-  if (!dan) return undefined;
-  const program = PROGRAMI.find((x) => x.id === plan.programId);
-  const tamo = plan.uredjen ? undefined
-    : program ? planIzPrograma(program, { ...p, oprema: mjesto }, vlastite).dani[i]
-      : planZaMjesto(p, vlastite, plan.splitId, mjesto).dani[i];
-  return tamo ? { ...tamo, naziv: dan.naziv } : prilagodiDan(dan, p, vlastite, mjesto);
 }

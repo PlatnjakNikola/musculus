@@ -154,6 +154,8 @@ const MAPA: [RegExp, string][] = [
   [/(overhead|shoulder|military) press.*smith/, 'shoulder_press_smith'],
   [/calf raise.*smith/, 'standing_calf_raise_smith'],
   [/assisted|smith|decline|band|weighted|iso lateral|suspension|trx|squat row/, ''],
+  [/calf press/, 'leg_press_calf_raise'],
+  [/knee raise.*(captain|parallel)|(captain|parallel).*knee raise/, 'captains_chair_knee_raise'],
   // Particular versions before the general rows below, which would take them for something else.
   [/reverse nordic/, 'reverse_nordic'],
   [/nordic/, 'nordic_curl'],
@@ -213,7 +215,6 @@ const MAPA: [RegExp, string][] = [
   [/reverse curl.*cable/, 'reverse_curl_cable'],
   [/reverse curl/, 'reverse_curl_dumbbell'],
   [/seated calf/, 'list_sjedeci'],
-  [/calf press/, 'leg_press_calf_raise'],
   [/calf raise.*bodyweight/, 'list_tt'],
   [/calf raise.*dumbbell/, 'standing_calf_raise_dumbbell'],
   [/calf raise.*barbell/, 'standing_calf_raise_barbell'],
@@ -329,8 +330,15 @@ const ISTO: [RegExp, string][] = [
 ];
 const obican = (naziv: string) => ISTO.reduce((s, [re, u]) => s.replace(re, u), naziv.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim());
 /** The same words in any order: "EZ Bar Biceps Curl" is "Biceps Curl (EZ Bar)". */
-const kljucNaziva = (naziv: string) => [...new Set(obican(naziv).split(' '))].sort().join(' ');
+const rijeciNaziva = (naziv: string) => [...new Set(obican(naziv).split(' '))].sort().join(' ');
 let poNazivu: Map<string, string> | null = null;
+
+/** The library by name, and by its words where only one exercise has them: a fly from high to low isn't one from low to high. */
+function nazivi(): Map<string, string> {
+  const poRijecima = new Map<string, string | null>();
+  for (const v of VJEZBE) { const k = rijeciNaziva(v.naziv); poRijecima.set(k, poRijecima.has(k) ? null : v.id); }
+  return new Map([...[...poRijecima].flatMap(([k, id]) => (id ? [[k, id] as const] : [])), ...VJEZBE.map((v) => [obican(v.naziv), v.id] as const)]);
+}
 
 /** What a name says it is done with, against what the exercise is done with. */
 const SPRAVE: [RegExp, OpremaVjezbe[]][] = [
@@ -343,8 +351,8 @@ const SPRAVE: [RegExp, OpremaVjezbe[]][] = [
  * (most are the same), then the table, and there only when the equipment in the name is the one the exercise is done with.
  */
 export function prepoznajVjezbu(naziv: string): string | null {
-  poNazivu ??= new Map([...VJEZBE].reverse().map((v) => [kljucNaziva(v.naziv), v.id]));
-  const isti = poNazivu.get(kljucNaziva(naziv));
+  poNazivu ??= nazivi();
+  const isti = poNazivu.get(obican(naziv)) ?? poNazivu.get(rijeciNaziva(naziv));
   if (isti) return isti;
   const n = obican(naziv);
   const id = MAPA.find(([re]) => re.test(n))?.[1];
@@ -352,6 +360,14 @@ export function prepoznajVjezbu(naziv: string): string | null {
   if (!v) return null;
   const receno = SPRAVE.filter(([re]) => re.test(n));
   return receno.length === 0 || receno.some(([, o]) => o.includes(v.oprema)) ? v.id : null;
+}
+
+/** The same, when it's also counted like the sets that were logged: 30 reps of an exercise the app times would read as 0 s. */
+export function prepoznajPoSerijama(naziv: string, serije: UvezenaSerija[]): string | null {
+  const id = prepoznajVjezbu(naziv);
+  const naVrijeme = VJEZBE.find((v) => v.id === id)?.tip === 'vrijeme';
+  const [sek, pon] = [serije.some((s) => s.sekunde), serije.some((s) => s.ponavljanja)];
+  return (naVrijeme ? sek || !pon : pon || !sek) ? id : null;
 }
 
 export function tipIzSerija(serije: UvezenaSerija[]): TipUnosa {

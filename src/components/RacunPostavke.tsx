@@ -46,6 +46,15 @@ export function RacunPostavke() {
 
   if (!o.spreman && r.email) return <span className="sporedno mali">Checking your account…</span>;
 
+  if (!o.korisnik && r.email && !r.prekinuto) {
+    return (
+      <>
+        <strong>{r.ime ?? r.email}</strong>
+        <span className="sporedno" role="status" style={{ fontSize: 14 }}>Offline. You're still signed in: your workouts are saved to your account when you're back online.</span>
+      </>
+    );
+  }
+
   if (!o.korisnik) {
     return (
       <>

@@ -225,9 +225,8 @@ export function Trening() {
 
   // First time with this workout: none of its exercises was ever done before.
   // Drop sets are lighter on purpose, so they never move the progression.
-  // Whether last time was all done is judged by what was planned then: one more set today changes neither advice nor weight.
-  const prosliPlan = prosli.length ? p.treninzi.find((x) => x.id === prosli[0].treningId)?.vjezbe.find((x) => x.vjezbaId === pv?.vjezbaId)?.serije : undefined;
-  const savjet = v && pv ? prijedlog(v, { ...pv, serije: prosliPlan ?? pv.serije }, prosliNormalne, kontekstProgresije) : null;
+  // By the sets the plan asks for: one more or fewer today changes neither the advice nor the weight.
+  const savjet = v && pv ? prijedlog(v, { ...pv, serije: pv.planirano ?? pv.serije }, prosliNormalne, kontekstProgresije) : null;
   /** The suggestion for a new set: today's last working set, or the progression from last time. */
   const pocetniUnos = () => {
     const c = ciljReda(normalne.length);
@@ -1005,7 +1004,7 @@ export function Trening() {
               <ul className="popis kartica" style={{ padding: '4px 16px' }}>
                 {opcije.map((o) => (
                   <li key={o.id}>
-                    <button type="button" className="popis-red" onClick={async () => { setIdx(await zamijeniVjezbu(t.id!, idx, o.id)); setSheet(null); }}>
+                    <button type="button" className="popis-red" onClick={async () => { setIdx(await zamijeniVjezbu(t.id!, idx, v.id, o.id)); setSheet(null); }}>
                       <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.standard ? 'Counts for rank' : 'Doesn\'t count for rank'}</span></span>
                       <Ikona ime="strelica" velicina={18} />
                     </button>
@@ -1045,7 +1044,7 @@ export function Trening() {
 
       {sheet === 'zamijeni' && v && (
         <BiracVjezbe naslov={`Instead of: ${v.naziv}`} trenutna={v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
-          onOdaberi={async (x) => { setIdx(await zamijeniVjezbu(t.id!, idx, x.id)); setSheet(null); }} />
+          onOdaberi={async (x) => { setIdx(await zamijeniVjezbu(t.id!, idx, v.id, x.id)); setSheet(null); }} />
       )}
 
 

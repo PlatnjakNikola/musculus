@@ -322,19 +322,34 @@ function sloziDane(p: ProfilPlana, k: Kontekst, splitId: string | undefined, sTr
   return { id: 'aktivni', splitId: split.id, splitNaziv: split.naziv, dani };
 }
 
+/** Everything else that fits the equipment and the joints and isn't excluded. */
+const moguceUmjesto = (vjezbaId: string, k: Kontekst, bolniZglob?: Zglob) => sveVjezbe(k.vlastite).filter((v) => v.id !== vjezbaId
+  && !v.rucno && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !opterecuje(v, bolniZglob ? [bolniZglob, ...k.problemi] : k.problemi));
+
+/**
+ * The same, best first, for when nobody is there to choose: the same exercise with other equipment, then a big lift for
+ * a big lift (a pull-up by a row, not by a pullover for the same muscle) and an isolation exercise by another one for its
+ * muscle, or by one where that muscle helps.
+ */
+export function najblize(vjezbaId: string, k: Kontekst): Vjezba[] {
+  const izvorna = sveVjezbe(k.vlastite).find((v) => v.id === vjezbaId);
+  if (!izvorna) return [];
+  const isti = (v: Vjezba) => misicVjezbe(v) === misicVjezbe(izvorna);
+  const pomaze = (v: Vjezba) => !!v.sporedni?.includes(misicVjezbe(izvorna));
+  const pokret = (v: Vjezba) => v.kategorija === izvorna.kategorija;
+  const ime = (v: Vjezba) => v.naziv.split(' (')[0];
+  const slicnost = (v: Vjezba) => (ime(v) === ime(izvorna) ? 2 : 0) + (isti(v) ? 2 : pomaze(v) ? 1 : 0) + (pokret(v) ? 1 : 0) + (izvorna.standard && v.standard ? 2 : 0) + (!v.raspon === !izvorna.raspon ? 1 : 0);
+  return moguceUmjesto(vjezbaId, k).filter((v) => isti(v) || pomaze(v) || (pokret(v) && izvorna.kategorija !== 'ostalo')).sort((a, b) => slicnost(b) - slicnost(a));
+}
+
 /**
  * Exercises that can stand in for another: same muscle (or movement group), fit the equipment, not excluded, not already in use,
  * and easy on the joints in the profile (plus the one that hurts right now, if any). Rank-carrying ones first.
  */
 export function zamjene(vjezbaId: string, k: Kontekst, iskoristene: string[], bolniZglob?: Zglob): Vjezba[] {
-  const sve = sveVjezbe(k.vlastite);
-  const izvorna = sve.find((v) => v.id === vjezbaId);
+  const izvorna = sveVjezbe(k.vlastite).find((v) => v.id === vjezbaId);
   if (!izvorna) return [];
-  const izbjegni = bolniZglob ? [bolniZglob, ...k.problemi] : k.problemi;
-  const moguce = sve
-    .filter((v) => v.id !== vjezbaId)
-    .filter((v) => !v.rucno && dostupna(v, k.oprema) && !k.iskljucene.includes(v.id) && !iskoristene.includes(v.id))
-    .filter((v) => !opterecuje(v, izbjegni));
+  const moguce = moguceUmjesto(vjezbaId, k, bolniZglob).filter((v) => !iskoristene.includes(v.id));
   // The same muscle is the real stand-in; the same movement group only when no exercise for that muscle fits.
   const isti = moguce.filter((v) => misicVjezbe(v) === misicVjezbe(izvorna));
   return (isti.length ? isti : moguce.filter((v) => v.kategorija === izvorna.kategorija))
@@ -351,24 +366,32 @@ export function bezVeze(vs: PlanVjezba[], i: number): PlanVjezba[] {
 
 /**
  * One exercise of a day replaced by the first stand-in that isn't in the day already, or taken out when there is none.
- * Its sets stay; the reps too, unless the new one is counted differently or has a range of its own.
+ * Its sets stay; the reps too, unless the new one is counted differently or has a range of its own. A percentage of a
+ * maximum means nothing without a weight, so those go with it.
  */
 function zamijeniUDanu(d: PlanDan, i: number, izbor: Vjezba[], p: Pick<Profil, 'cilj' | 'ciljevi'>, stara: Vjezba | undefined, trup: boolean): PlanDan {
   const nova = izbor.find((v) => !d.vjezbe.some((x) => x.vjezbaId === v.id));
   if (!nova) return { ...d, vjezbe: bezVeze(d.vjezbe, i).filter((_, j) => j !== i) };
   const svojRaspon = nova.raspon || nova.tip !== stara?.tip;
   const [repMin, repMax] = rasponPonavljanja(p.cilj, trup || nova.kategorija === 'trup' ? 'trup' : i === 0 ? 'glavna' : 'pomocna', nova, p.ciljevi);
-  return { ...d, vjezbe: d.vjezbe.map((x, j) => (j === i ? { ...x, vjezbaId: nova.id, ...(svojRaspon ? { repMin, repMax } : {}) } : x)) };
+  const nove = (x: PlanVjezba): PlanVjezba => {
+    const { posto, tjedni, amrap, dropset, ...ostalo } = x;
+    return { ...(nova.tip === 'kg' ? x : ostalo), vjezbaId: nova.id, ...(svojRaspon ? { repMin, repMax } : {}) };
+  };
+  return { ...d, vjezbe: d.vjezbe.map((x, j) => (j === i ? nove(x) : x)) };
 }
 
-/** The plan with one exercise swapped everywhere (or, without `novaId`, for the best stand-in), and nothing else touched. */
+/**
+ * The plan with one exercise swapped everywhere (or, without `novaId`, for the best stand-in), and nothing else touched.
+ * A day that already has the chosen one stays as it is: nothing of it is lost.
+ */
 export function zamijeniUDanima(plan: Plan, p: Profil, vlastite: Vjezba[], staraId: string, novaId?: string): Plan {
   const sve = sveVjezbe(vlastite);
   const stara = sve.find((v) => v.id === staraId);
   const uDanu = (d: PlanDan, trup: boolean): PlanDan => {
     const i = d.vjezbe.findIndex((x) => x.vjezbaId === staraId);
-    if (i < 0) return d;
-    const izbor = novaId ? sve.filter((v) => v.id === novaId) : zamjene(staraId, kontekstIz(p, vlastite, trup ? p.drugoMjesto ?? p.oprema : p.oprema), []);
+    if (i < 0 || d.vjezbe.some((x) => x.vjezbaId === novaId)) return d;
+    const izbor = novaId ? sve.filter((v) => v.id === novaId) : najblize(staraId, kontekstIz(p, vlastite, trup ? p.drugoMjesto ?? p.oprema : p.oprema));
     return zamijeniUDanu(d, i, izbor, p, stara, trup);
   };
   return { ...plan, dani: plan.dani.map((d) => uDanu(d, false)), ...(plan.trup ? { trup: uDanu(plan.trup, true) } : {}) };
@@ -382,7 +405,18 @@ export function prilagodiDan(dan: PlanDan, p: Profil, vlastite: Vjezba[], mjesto
   for (const { vjezbaId } of dan.vjezbe) {
     const v = sve.find((x) => x.id === vjezbaId);
     if (v && dostupna(v, mjesto)) continue;
-    d = zamijeniUDanu(d, d.vjezbe.findIndex((x) => x.vjezbaId === vjezbaId), zamjene(vjezbaId, k, []), p, v, false);
+    d = zamijeniUDanu(d, d.vjezbe.findIndex((x) => x.vjezbaId === vjezbaId), najblize(vjezbaId, k), p, v, false);
   }
   return d;
+}
+
+/**
+ * A plan's day at the second place, under its own name, so the days still go in order. The app's own split has a version
+ * for that equipment; a program, or a plan made or edited by hand, has its exercises swapped one by one.
+ */
+export function danZaMjesto(plan: Plan, i: number, p: Profil, vlastite: Vjezba[], mjesto: Oprema): PlanDan | undefined {
+  const dan = plan.dani[i];
+  if (!dan) return undefined;
+  const tamo = plan.uredjen || plan.programId ? undefined : planZaMjesto(p, vlastite, plan.splitId, mjesto).dani[i];
+  return tamo ? { ...tamo, naziv: dan.naziv } : prilagodiDan(dan, p, vlastite, mjesto);
 }

@@ -1,11 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ispraviTrening, iskljuciVjezbu, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
+import { ispraviTrening, iskljuciVjezbu, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { VJEZBE } from './data/vjezbe';
+import { danZaMjesto } from './lib/plan';
+import { planIzPrograma, PROGRAMI } from './lib/programi';
 import { rangoviMisica } from './lib/misicniRang';
 import { godinaZaZnacku } from './lib/trofej';
 import { nadjiZnacku, razinaZnacke } from './lib/znacke';
@@ -163,6 +165,19 @@ describe('a short workout from another app', () => {
     await uvezi({ izvor: 'Strong', treninzi: [{ naziv: 'Abs', datum: new Date('2026-12-08T18:00:00'), trajanjeMin: 9, serije: [{ vjezba: 'Crunch', ponavljanja: 20, zagrijavanje: false }] }] });
     const pr = izracunajPregled((await ucitajPodatke())!);
     expect([pr.ovajTjedan, pr.niz, pr.kontekstZnacki.brojTreninga]).toEqual([1, 1, 1]);
+  });
+});
+
+describe('what an import is counted by', () => {
+  it('sets logged by reps stay reps, and warm-ups are not planned sets', async () => {
+    const s = (vjezba: string, x: object) => ({ vjezba, zagrijavanje: false, ...x });
+    await uvezi({ izvor: 'Hevy', treninzi: [{ naziv: 'Full', datum: new Date('2026-12-08T18:00:00'), trajanjeMin: 50, serije: [
+      s('Bench Press (Barbell)', { kg: 40, ponavljanja: 10, zagrijavanje: true }), s('Bench Press (Barbell)', { kg: 80, ponavljanja: 12 }), s('Bench Press (Barbell)', { kg: 80, ponavljanja: 12 }),
+      s('Mountain Climber', { ponavljanja: 30 }), s('Plank', { sekunde: 60 })
+    ] }] });
+    const t = (await db.treninzi.toArray())[0];
+    expect(t.vjezbe.map((x) => [x.vjezbaId, x.serije])).toEqual([['bench', 2], ['v_mountain_climber', 1], ['plank', 1]]);
+    expect(await db.vlastiteVjezbe.toArray()).toMatchObject([{ naziv: 'Mountain Climber', tip: 'ponavljanja' }]);
   });
 });
 
@@ -327,6 +342,26 @@ describe('the second place', () => {
     expect(izracunajPregled((await ucitajPodatke())!).sljedeciDan).toBe(2);
   });
 
+  it('every day of every program is still a whole workout at home and without equipment', () => {
+    const prazni: string[] = [];
+    for (const program of PROGRAMI) {
+      const plan = planIzPrograma(program, profil, []);
+      for (const mjesto of ['doma', 'bez'] as const) for (const [i, d] of plan.dani.entries()) {
+        const tamo = danZaMjesto(plan, i, profil, [], mjesto)!;
+        if (tamo.naziv !== d.naziv || tamo.vjezbe.length < d.vjezbe.length - 1) prazni.push(`${program.id} ${mjesto} ${d.naziv}: ${d.vjezbe.length} -> ${tamo.vjezbe.length}`);
+        // Percentages of a maximum only where there is a weight to work them out for.
+        if (tamo.vjezbe.some((x) => (x.posto || x.tjedni) && VJEZBE.find((v) => v.id === x.vjezbaId)!.tip !== 'kg')) prazni.push(`${program.id} ${mjesto} ${d.naziv}: % without a weight`);
+      }
+    }
+    expect(prazni).toEqual([]);
+  });
+
+  it('a big lift is replaced by a big lift: a pull-up at home by a row, not by a pullover', () => {
+    const dan = { naziv: 'Pull', vjezbe: ['zgibovi', 'bench', 'lateralno_sprava', 'cable_curl', 'cucanj'].map((vjezbaId) => ({ vjezbaId, serije: 3, repMin: 6, repMax: 10 })) };
+    const tamo = danZaMjesto({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Mine', uredjen: true, dani: [dan] }, 0, profil, [], 'doma')!;
+    expect(tamo.vjezbe.map((x) => x.vjezbaId)).toEqual(['veslanje_bucica', 'bucice_ravna', 'lateralno', 'biceps', 'squat_dumbbell']);
+  });
+
   it('a plan of your own is done exercise by exercise: what home can do stays, the rest gets a stand-in for the same muscle', async () => {
     const pv = (vjezbaId: string, serije: number, uz = false) => ({ vjezbaId, serije, repMin: 6, repMax: 9, ...(uz ? { uz } : {}) });
     await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Coach', dani: [
@@ -352,14 +387,18 @@ describe('swapping an exercise in the middle of it', () => {
 
   it('nothing done yet: the new one simply takes its place', async () => {
     const id = await pocni([{ vjezbaId: 'bench', serije: 4 }, { vjezbaId: 'biceps', serije: 3 }], 0);
-    expect(await zamijeniVjezbu(id, 0, 'sprava_prsa')).toBe(0);
+    expect(await zamijeniVjezbu(id, 0, 'bench', 'sprava_prsa')).toBe(0);
     expect(await sto(id)).toEqual([['sprava_prsa', 4, false, false], ['biceps', 3, false, false]]);
   });
 
   it('two sets done: they stay with the old one, the new one takes the other two, and the score still counts four', async () => {
     const id = await pocni([{ vjezbaId: 'bench', serije: 4, dropset: true }, { vjezbaId: 'biceps', serije: 3, uz: true }], 2);
-    expect(await zamijeniVjezbu(id, 0, 'sprava_prsa')).toBe(1);
+    // Tapped twice, it's still one swap.
+    expect(await Promise.all([zamijeniVjezbu(id, 0, 'bench', 'sprava_prsa'), zamijeniVjezbu(id, 0, 'bench', 'sprava_prsa')])).toEqual([1, 1]);
     expect(await sto(id)).toEqual([['bench', 2, false, false], ['sprava_prsa', 2, false, true], ['biceps', 3, true, false]]);
+    // What was planned is remembered, so next time two sets of four don't read as everything done.
+    await promijeniSerije(id, 0, 1, 2);
+    expect((await db.treninzi.get(id))!.vjezbe.map((x) => x.planirano)).toEqual([4, 4, undefined]);
   });
 });
 
@@ -387,6 +426,13 @@ describe('an exercise I don\'t want', () => {
     expect((await vjezbe(1))[1]).toMatchObject({ vjezbaId: 'bucice_ravna', serije: 2, repMin: 6 });
     await zamijeniUPlanu('bucice_ravna', 'bench');
     expect(await vjezbe(0)).toEqual([pv('bench', 5), pv('biceps', 4)]);
+  });
+
+  it('undoing a swap never takes an exercise out of a day that has both', async () => {
+    const plan = (await db.plan.get('aktivni'))!;
+    await spremiPlan({ ...plan, dani: [{ naziv: 'A', vjezbe: [pv('bucice_ravna'), pv('biceps')] }, { naziv: 'B', vjezbe: [pv('bench'), pv('bucice_ravna')] }] }, { bench: 'bucice_ravna' });
+    await zamijeniUPlanu('bucice_ravna', 'bench');
+    expect([(await vjezbe(0)).map((x) => x.vjezbaId), (await vjezbe(1)).map((x) => x.vjezbaId)]).toEqual([['bench', 'biceps'], ['bench', 'bucice_ravna']]);
   });
 
   it('one of my own that the plan uses can\'t be deleted from under it', async () => {

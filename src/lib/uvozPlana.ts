@@ -1,7 +1,7 @@
 import { KATEGORIJA_MISICA } from '../data/vjezbe';
 import { DODATNE } from '../data/vjezbe-dodatne';
 import type { Misic, OpremaVjezbe, Plan, PlanDan, PlanVjezba, TipUnosa, Vjezba } from '../types';
-import { idVlastite, parseCsv, prepoznajVjezbu, tipIzSerija, uveziCsv, type RezultatUvoza, type UvezenaSerija } from './csv';
+import { idVlastite, parseCsv, prepoznajPoSerijama, prepoznajVjezbu, tipIzSerija, uveziCsv, type RezultatUvoza, type UvezenaSerija } from './csv';
 import { UVEZENO } from './plan';
 
 /** One exercise as read from someone's own plan, before it is matched to the library. */
@@ -644,8 +644,8 @@ function izPovijesti(r: RezultatUvoza): Omit<ProcitaniPlan, 'izvor'> {
 }
 
 /** Hevy and Strong exports name exercises their own way; this is how the history import reads them. */
-export function vjezbaIzAplikacije(naziv: string, vjezbe: Vjezba[]): Pogodak {
-  const id = prepoznajVjezbu(naziv);
+export function vjezbaIzAplikacije(naziv: string, vjezbe: Vjezba[], odradene: UvezenaSerija[] = []): Pogodak {
+  const id = prepoznajPoSerijama(naziv, odradene);
   const v = id ? vjezbe.find((x) => x.id === id) ?? null : null;
   return { vjezba: v, sigurnost: v ? 1 : 0 };
 }
