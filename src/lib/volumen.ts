@@ -21,7 +21,7 @@ export function sporedniMisici(v: Vjezba): Misic[] {
 
 /** Weekly working sets that grow most muscles; small or heavily used-elsewhere muscles need fewer. */
 export function preporukaSerija(m: Misic): [number, number] {
-  if (m === 'vrat' || m === 'rotatori' || m === 'tibijalis') return [0, 8];
+  if (m === 'rotatori' || m === 'tibijalis') return [0, 8];
   if (m === 'donja_ledja' || m === 'podlaktice' || m === 'aduktori' || m === 'abduktori' || m === 'kosi' || m === 'trapez') return [4, 12];
   if (m === 'prednje_rame') return [6, 16];
   return [10, 20];
@@ -34,7 +34,7 @@ export function serijePoMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, od
   for (const s of serije) {
     if (s.zagrijavanje || !uRazdoblju(s.datum, od, doo)) continue;
     const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.istezanje) continue;
+    if (!v || v.istezanje || v.ukinuta) continue;
     const glavni = misicVjezbe(v);
     if (glavni !== 'kardio') dodaj(glavni, 1);
     for (const m of brojeniSporedni(v)) if (m !== 'kardio') dodaj(m, 0.5);
@@ -54,7 +54,7 @@ export function doprinosiMisicu(serije: Serija[], vjezbe: Map<string, Vjezba>, o
   for (const s of serije) {
     if (s.zagrijavanje || !uRazdoblju(s.datum, od, doo)) continue;
     const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.istezanje) continue;
+    if (!v || v.istezanje || v.ukinuta) continue;
     const glavni = misicVjezbe(v) === m;
     if (!glavni && !brojeniSporedni(v).includes(m)) continue;
     const z = r.get(v.id) ?? { vjezba: v, serije: 0, glavni };

@@ -9,8 +9,8 @@ import { DODATNE } from './vjezbe-dodatne';
  * equivalent of its `standard` lift, so a dumbbell press can move the bench rank.
  * The factors are rough training-floor ratios meant to be calibrated with real data.
  *
- * Ids are stored in users' data (sets, plans, swaps), so an id is never renamed or removed.
- * Only `naziv` may change.
+ * Ids are stored in users' data (sets, plans, swaps), so an id is never renamed. An exercise that leaves the library
+ * moves to UKINUTE, so old workouts keep its name.
  */
 export const VJEZBE: Vjezba[] = [
   // Chest: barbell and dumbbell presses
@@ -477,6 +477,15 @@ export const razvijeniProblemi = (problemi: Problem[]): Problem[] =>
 /** Where the user trains, from most to least equipment. */
 export const MJESTA: [Oprema, string][] = [['teretana', 'Gym'], ['doma', 'Home with dumbbells'], ['bez', 'No equipment']];
 
+/** Exercises that left the library: no neck work since December 2026. They count for no muscle and can't be picked. */
+export const UKINUTE: Vjezba[] = Object.entries({
+  neck_flexion_plate: 'Neck Flexion (Plate)', neck_extension_plate: 'Neck Extension (Plate)', lateral_neck_flexion_plate: 'Lateral Neck Flexion (Plate)',
+  neck_extension_harness: 'Neck Extension (Harness)', neck_flexion_machine: 'Neck Flexion (Machine)', neck_extension_machine: 'Neck Extension (Machine)'
+}).map(([id, naziv]) => ({
+  id, naziv, kategorija: 'ostalo', misic: 'trapez', tip: 'kg', oprema: id.endsWith('machine') ? 'sprava' : 'bucice', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1,
+  ...(id.startsWith('lateral') ? { jednostrano: true } : {}), vlastita: true, ukinuta: true
+}));
+
 /** The best-equipped place picked is the main one; the next one is where a day can be moved. */
 export function glavnoIDrugo(mjesta: Oprema[]): { oprema: Oprema; drugoMjesto?: Oprema } {
   const redom = MJESTA.map(([m]) => m).filter((m) => mjesta.includes(m));
@@ -490,7 +499,7 @@ export const SKUPINE_MISICA: { naziv: string; misici: [Misic, string][] }[] = [
   { naziv: 'Shoulders', misici: [['prednje_rame', 'Front delts'], ['bocno_rame', 'Side delts'], ['straznje_rame', 'Rear delts'], ['rotatori', 'Rotator cuff']] },
   { naziv: 'Arms', misici: [['biceps', 'Biceps'], ['triceps', 'Triceps'], ['podlaktice', 'Forearms and grip']] },
   { naziv: 'Legs', misici: [['kvadriceps', 'Quads'], ['loza', 'Hamstrings'], ['gluteus', 'Glutes'], ['listovi', 'Calves'], ['tibijalis', 'Shins'], ['aduktori', 'Adductors'], ['abduktori', 'Abductors']] },
-  { naziv: 'Core', misici: [['trbuh', 'Abs'], ['kosi', 'Obliques'], ['vrat', 'Neck']] }
+  { naziv: 'Core', misici: [['trbuh', 'Abs'], ['kosi', 'Obliques']] }
 ];
 
 export const NAZIV_MISICA = { ...Object.fromEntries(SKUPINE_MISICA.flatMap((g) => g.misici)), kardio: 'Cardio' } as Record<Misic, string>;
@@ -506,5 +515,5 @@ export const misicVjezbe = (v: Vjezba): Misic => v.misic ?? MISIC_KATEGORIJE[v.k
 export const KATEGORIJA_MISICA: Record<Misic, Kategorija> = {
   prsa: 'potisak', lats: 'vuca', gornja_ledja: 'vuca', donja_ledja: 'kuk', prednje_rame: 'iznad', bocno_rame: 'iznad', straznje_rame: 'vuca',
   biceps: 'ostalo', triceps: 'ostalo', podlaktice: 'ostalo', kvadriceps: 'noge', loza: 'kuk', gluteus: 'kuk', listovi: 'noge', aduktori: 'noge', abduktori: 'noge',
-  trbuh: 'trup', kosi: 'trup', trapez: 'vuca', vrat: 'ostalo', rotatori: 'ostalo', tibijalis: 'noge', kardio: 'ostalo'
+  trbuh: 'trup', kosi: 'trup', trapez: 'vuca', rotatori: 'ostalo', tibijalis: 'noge', kardio: 'ostalo'
 };

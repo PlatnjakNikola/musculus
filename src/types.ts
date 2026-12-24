@@ -15,7 +15,7 @@ export type Misic =
   | 'biceps' | 'triceps' | 'podlaktice'
   | 'kvadriceps' | 'loza' | 'gluteus' | 'listovi' | 'aduktori' | 'abduktori'
   | 'trbuh' | 'kosi'
-  | 'trapez' | 'vrat' | 'rotatori' | 'tibijalis'
+  | 'trapez' | 'rotatori' | 'tibijalis'
   /** Not a muscle: running, rowing machine, sports. Kept off the muscle map and the sets per muscle. */
   | 'kardio';
 
@@ -66,6 +66,8 @@ export interface Vjezba {
   /** Only when the user picks it: plans, programs and swap suggestions never choose it on their own. */
   rucno?: boolean;
   vlastita?: boolean;
+  /** Taken out of the library: only the workouts and plans that already have it still show it. */
+  ukinuta?: boolean;
   /** When it was last changed, in ms (own exercises only). */
   izmjena?: number;
 }

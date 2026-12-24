@@ -24,7 +24,7 @@ export const ISTEZANJA: Istezanje[] = [
   { id: 'rame_preko', naziv: 'Cross-body shoulder stretch', kako: 'Pull the straight arm across your chest, just above the elbow.', sekunde: 30, straneObje: true, misici: ['straznje_rame', 'bocno_rame', 'gornja_ledja'] },
   { id: 'lats_stalak', naziv: 'Lat stretch on a rack', kako: 'Hold a rack or bench at hip height, sit the hips back, let the arms and back lengthen.', sekunde: 30, misici: ['lats', 'gornja_ledja'] },
   { id: 'gornja_ledja', naziv: 'Upper back hug', kako: 'Hug your shoulders, round the upper back and breathe into it.', sekunde: 30, misici: ['gornja_ledja', 'straznje_rame', 'trapez'] },
-  { id: 'trapez_vrat', naziv: 'Neck and trap stretch', kako: 'Ear toward the shoulder, the other arm reaching down to the floor.', sekunde: 20, straneObje: true, misici: ['trapez', 'vrat'] },
+  { id: 'trapez_vrat', naziv: 'Neck and trap stretch', kako: 'Ear toward the shoulder, the other arm reaching down to the floor.', sekunde: 20, straneObje: true, misici: ['trapez'] },
   { id: 'podlaktica', naziv: 'Forearm stretch', kako: 'Arm straight, palm up, gently pull the fingers back.', sekunde: 20, straneObje: true, misici: ['podlaktice'] },
   { id: 'kvadriceps', naziv: 'Standing quad stretch', kako: 'Hold the ankle behind you, knees together, hips pushed forward.', sekunde: 30, straneObje: true, misici: ['kvadriceps'], koljena: true },
   { id: 'pregibaci', naziv: 'Standing hip flexor stretch', kako: 'Long split stance, back heel up, tuck the hips and lean forward a little.', sekunde: 30, straneObje: true, misici: ['donja_ledja', 'kvadriceps'] },

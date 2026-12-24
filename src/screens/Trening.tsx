@@ -137,6 +137,7 @@ export function Trening() {
   const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'popis' | 'biljeska' | 'kako' | 'vise' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
+  const [zavrsava, setZavrsava] = useState(false);
   /** The typed set looks like a typo: asked about before it is saved. */
   const [sumnja, setSumnja] = useState<(Sumnja & { vrijednosti: Vrijednosti }) | null>(null);
   /** Sets added beyond the plan for the exercise on screen. */
@@ -329,7 +330,8 @@ export function Trening() {
     return () => document.removeEventListener('visibilitychange', odlazi);
   }, [odmorDo]);
 
-  if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/" replace />;
+  // A workout just finished is no longer in progress while its summary opens: going home here would skip the summary.
+  if (!t) return josUcitava || zavrsava ? <Ucitavanje /> : <Navigate to="/" replace />;
   const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
   // A day moved to the second place swaps and adds with that place's equipment.
   const mjesto = t.mjesto ?? p.profil.oprema;
@@ -510,6 +512,7 @@ export function Trening() {
     // The rewards that follow play a chime, and sound needs this tap to be allowed.
     pripremiZvuk();
     setSpremam(true);
+    setZavrsava(true);
     zapamtiOdmor(null);
     await zavrsiTrening(t!.id!);
     navigate(`/kraj/${t!.id}`, { replace: true });

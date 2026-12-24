@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { VJEZBE } from './data/vjezbe';
+import { UKINUTE, VJEZBE } from './data/vjezbe';
 import { db } from './db';
 import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, rekordiUTreningu, ukupniRang, type RangKategorije } from './lib/analiza';
 import { daniKardija } from './lib/rad';
@@ -30,7 +30,7 @@ export interface Podaci {
 }
 
 export function mapaVjezbi(vlastite: Vjezba[]): Map<string, Vjezba> {
-  return new Map([...VJEZBE, ...vlastite].map((v) => [v.id, v]));
+  return new Map([...VJEZBE, ...UKINUTE, ...vlastite].map((v) => [v.id, v]));
 }
 
 /** Reads every table. Null when there is no profile yet. */

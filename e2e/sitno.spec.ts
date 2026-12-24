@@ -54,3 +54,32 @@ test('a mistyped bodyweight gives its badges back when it is deleted', async ({ 
   // What the workout earned stays.
   expect(await znacke()).toContain('prvi_trening');
 });
+
+test('finishing a workout always ends on its summary, on a slow phone too', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  });
+  await prvaPitanja(page);
+  // The live data says "no workout in progress" just as the summary opens: the workout screen must not send the user home.
+  const spor = await page.context().newCDPSession(page);
+  for (const [n, usporeno] of [4, 8, 12, 16, 20, 12].entries()) {
+    await spor.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+    await page.evaluate(async (n) => {
+      const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+      const tx = db.transaction(['treninzi', 'serije'], 'readwrite');
+      const id = 100 + n, u = (min: number) => new Date(Date.now() - min * 6e4).toISOString();
+      tx.objectStore('treninzi').add({ id, datum: u(30), danNaziv: 'Bench day', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 1, repMin: 5, repMax: 8 }], zagrijavanje: true, zglobovi: true, istezanje: true });
+      tx.objectStore('serije').add({ treningId: id, vjezbaId: 'bench', redni: 1, kg: 60 + 5 * n, ponavljanja: 5, zagrijavanje: false, datum: u(10) });
+      await new Promise((r) => { tx.oncomplete = r; });
+      db.close();
+    }, n);
+    await page.goto('/trening');
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await spor.send('Emulation.setCPUThrottlingRate', { rate: usporeno });
+    await page.getByRole('button', { name: 'Finish and see points' }).click();
+    await page.waitForURL('**/kraj/*');
+    await expect(page.getByRole('heading', { name: 'Workout done' }).or(page.getByRole('button', { name: 'Continue' })).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/kraj\//);
+  }
+});

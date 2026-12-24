@@ -590,60 +590,6 @@ export const DIO_7: Record<string, OpisVjezbe> = {
     ],
     savjet: 'Use very light dumbbells, the rotation in the middle is the point and it only works when it is smooth.'
   },
-  neck_flexion_plate: {
-    koraci: [
-      'Lie on your back on a flat bench with your head and neck past the end.',
-      'Place a light plate on a folded towel on your forehead and hold it with both hands.',
-      'Let your head go back slowly, then bring your chin toward your chest.',
-      'Lower your head back slowly and repeat.'
-    ],
-    savjet: 'Start very light, 2.5 to 5 kg is plenty, and move slowly with no jerking.'
-  },
-  neck_extension_plate: {
-    koraci: [
-      'Lie face down on a flat bench with your head and neck past the end.',
-      'Place a light plate on a folded towel on the back of your head and hold it with both hands.',
-      'Lower your chin toward your chest, then lift your head until you look straight ahead.',
-      'Lower slowly and repeat.'
-    ],
-    savjet: 'Stop when your head is in line with your body, there is no need to crank your neck back.'
-  },
-  lateral_neck_flexion_plate: {
-    koraci: [
-      'Lie on your side on a flat bench with your head and neck past the end.',
-      'Place a light plate on a folded towel on the side of your head and hold it with your top hand.',
-      'Lower your ear toward the floor, then lift it toward your top shoulder.',
-      'Lower slowly, finish your reps, then switch sides.'
-    ],
-    savjet: 'Keep the range small and smooth, and use less weight than for front or back neck work.'
-  },
-  neck_extension_harness: {
-    koraci: [
-      'Put on a neck harness with a light plate hanging from the chain.',
-      'Sit or stand with your hands on your knees and your upper body leaning forward, back flat.',
-      'Let your chin drop toward your chest, then lift your head until you look straight ahead.',
-      'Lower slowly and repeat.'
-    ],
-    savjet: 'Start light and keep the reps slow, the neck responds well to high reps and punishes heavy jerks.'
-  },
-  neck_flexion_machine: {
-    koraci: [
-      'Sit in the neck machine facing the pad and set the seat so the pad rests on your forehead.',
-      'Hold the handles and keep your upper body still against the seat.',
-      'Push the pad forward by bringing your chin toward your chest.',
-      'Return slowly until your head is upright.'
-    ],
-    savjet: 'Move only your head and neck, if your upper body rocks forward the weight is too heavy.'
-  },
-  neck_extension_machine: {
-    koraci: [
-      'Sit in the neck machine facing away from the pad and set the seat so the pad rests on the back of your head.',
-      'Hold the handles and keep your upper body still against the seat.',
-      'Push the pad back until your head is in line with your body.',
-      'Return slowly until your chin is near your chest.'
-    ],
-    savjet: 'Keep the movement slow and stop at a neutral head position, do not throw your head back.'
-  },
   single_arm_hammer_curl_cable: {
     koraci: [
       'Attach a single rope end or handle to a low cable and stand facing the machine, palm facing in.',

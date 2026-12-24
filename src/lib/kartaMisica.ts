@@ -3,7 +3,7 @@ import type { Misic } from '../types';
 export type SpolCrteza = 'muski' | 'zenski';
 export type PogledCrteza = 'prednji' | 'straznji';
 
-/** Which of our muscles a part of the drawing is (by its index on the left side); null for head, hands, feet, knees. */
+/** Which of our muscles a part of the drawing is (by its index on the left side); null for head, neck, hands, feet, knees. */
 export function misicDijela(spol: SpolCrteza, pogled: PogledCrteza, dio: string, i: number): Misic | null {
   switch (dio) {
     case 'chest': return 'prsa';
@@ -11,7 +11,6 @@ export function misicDijela(spol: SpolCrteza, pogled: PogledCrteza, dio: string,
     case 'abs': return 'trbuh';
     case 'biceps': return 'biceps';
     case 'triceps': return 'triceps';
-    case 'neck': return 'vrat';
     case 'trapezius': return 'trapez';
     case 'deltoids': return pogled === 'straznji' ? 'straznje_rame' : spol === 'zenski' && i === 0 ? 'bocno_rame' : 'prednje_rame';
     case 'upper-back': return i === 1 ? 'lats' : 'gornja_ledja';
@@ -39,6 +38,6 @@ export const SIRINA_ROTATORA = 0.45;
 
 /** Every muscle the body map can colour: the parts above plus the side delts and the rotator cuff cut out of a part. */
 export const NA_KARTI: ReadonlySet<Misic> = new Set<Misic>([
-  'prsa', 'kosi', 'trbuh', 'biceps', 'triceps', 'vrat', 'trapez', 'prednje_rame', 'bocno_rame', 'straznje_rame', 'lats', 'gornja_ledja',
+  'prsa', 'kosi', 'trbuh', 'biceps', 'triceps', 'trapez', 'prednje_rame', 'bocno_rame', 'straznje_rame', 'lats', 'gornja_ledja',
   'rotatori', 'donja_ledja', 'podlaktice', 'abduktori', 'gluteus', 'aduktori', 'kvadriceps', 'loza', 'listovi', 'tibijalis'
 ]);

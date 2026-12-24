@@ -98,8 +98,6 @@ export const SL_80: Record<string, { sl: [number, number, number, number]; preko
   lying_leg_curl: { sl: [46, 66, 90, 116], preko: 'lying_leg_curl' },
   meadows_row: { sl: [35, 55, 80, 109], preko: 'veslanje_sipka' },
   mrtvo: { sl: [119, 155, 196, 239], preko: 'mrtvo' },
-  neck_extension_plate: { sl: [12, 31, 57, 90], preko: null },
-  neck_flexion_plate: { sl: [12, 29, 55, 87], preko: null },
   obrnuto_razvlacenje: { sl: [10, 22, 39, 60], preko: 'face_pull' },
   overhead_cable_curl: { sl: [18, 34, 56, 82], preko: 'barbell_curl' },
   overhead_pin_press: { sl: [53, 73, 96, 122], preko: 'vojnicki' },

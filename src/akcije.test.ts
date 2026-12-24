@@ -5,9 +5,12 @@ import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
+import { VJEZBE } from './data/vjezbe';
+import { rangoviMisica } from './lib/misicniRang';
 import { godinaZaZnacku } from './lib/trofej';
 import { nadjiZnacku, razinaZnacke } from './lib/znacke';
 import { procitajKopiju } from './lib/kopija';
+import { serijePoMisicu } from './lib/volumen';
 import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
 
@@ -333,6 +336,24 @@ describe('merged exercises', () => {
     const profil = (await db.profil.get('ja'))!;
     expect(profil.zamjene).toEqual({ lat_pull: 'zgibovi' });
     expect(profil.skriveniSavjeti).toEqual(['zgibovi']);
+  });
+});
+
+describe('neck work left the app', () => {
+  it('an old workout keeps the name and its sets, but they count for no muscle and no rank', async () => {
+    const id = await zapocniTrening(null);
+    await spremiSeriju({ treningId: id, vjezbaId: 'neck_extension_plate', redni: 1, kg: 20, ponavljanja: 15, zagrijavanje: false });
+    const p = (await ucitajPodatke())!;
+    expect(p.vjezbe.get('neck_extension_plate')).toMatchObject({ naziv: 'Neck Extension (Plate)', ukinuta: true });
+    expect(VJEZBE.some((v) => v.id.startsWith('neck_'))).toBe(false);
+    expect(serijePoMisicu(p.serije, p.vjezbe, new Date(0))).toEqual({});
+    expect(rangoviMisica(p.serije, p.vjezbe, p.profil, 80)).toEqual({});
+  });
+
+  it('an own neck exercise moves to the traps', async () => {
+    await db.vlastiteVjezbe.put({ id: 'v_vrat', naziv: 'My neck curl', kategorija: 'ostalo', misic: 'vrat' as 'trapez', tip: 'kg', oprema: 'bucice', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+    await popraviSpojeneVjezbe();
+    expect((await db.vlastiteVjezbe.get('v_vrat'))?.misic).toBe('trapez');
   });
 });
 

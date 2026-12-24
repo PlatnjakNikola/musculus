@@ -56,7 +56,7 @@ export async function popraviSpojeneVjezbe(): Promise<void> {
   const stara = (id: string) => id in SPOJENE;
   // A day may already have the new exercise; keep its first place only.
   const dan = (d: PlanDan): PlanDan => ({ ...d, vjezbe: d.vjezbe.map((x) => ({ ...x, vjezbaId: novi(x.vjezbaId) })).filter((x, i, sve) => sve.findIndex((y) => y.vjezbaId === x.vjezbaId) === i) });
-  await db.transaction('rw', [db.serije, db.treninzi, db.plan, db.profil], async () => {
+  await db.transaction('rw', [db.serije, db.treninzi, db.plan, db.profil, db.vlastiteVjezbe], async () => {
     // Every phone does this by itself, so it is not a change to win over what the user did elsewhere.
     bezBiljezenja();
     for (const [staro, novo] of Object.entries(SPOJENE)) await db.serije.where('vjezbaId').equals(staro).modify({ vjezbaId: novo });
@@ -71,6 +71,8 @@ export async function popraviSpojeneVjezbe(): Promise<void> {
       const zamjene = Object.fromEntries(Object.entries(p.zamjene ?? {}).map(([k, v]) => [novi(k), novi(v)]).filter(([k, v]) => k !== v));
       await db.profil.put({ ...p, zamjene, iskljuceneVjezbe: popis(p.iskljuceneVjezbe)!, skriveniSavjeti: popis(p.skriveniSavjeti) });
     }
+    // Neck is no longer a muscle in the app: an own exercise for it belongs to the traps.
+    await db.vlastiteVjezbe.filter((v) => (v.misic as string) === 'vrat').modify({ misic: 'trapez' });
   });
 }
 

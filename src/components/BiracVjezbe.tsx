@@ -106,7 +106,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   const bolni = new Set((problemi ?? stanje?.p.profil.problemi ?? []).map(zglobProblema));
   const upit = rijeciUpita(trazi);
   const sve = [...sveVjezbe.values()]
-    .filter((x) => dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !iskljucene.includes(x.id))
+    .filter((x) => !x.ukinuta && dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !iskljucene.includes(x.id))
     .filter((x) => !opremaFilter || x.oprema === opremaFilter)
     .filter((x) => odgovara(x, upit, drugaImena));
   const moj = trenutna ? misicVjezbe(trenutna) : undefined;

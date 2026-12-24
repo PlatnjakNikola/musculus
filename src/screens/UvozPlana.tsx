@@ -102,7 +102,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
   const [sPovijesti, setSPovijesti] = useState(true);
   const [bira, setBira] = useState<{ dan: number; red: number } | null>(null);
   const [spremam, setSpremam] = useState(false);
-  const sve = useMemo(() => [...vjezbe.values()], [vjezbe]);
+  const sve = useMemo(() => [...vjezbe.values()].filter((v) => !v.ukinuta), [vjezbe]);
   // Android's back from the check goes to the pasted text, like the arrow, and never throws the plan away.
   useNatrag(aktivan && !!procitan && !bira, () => setProcitan(null));
 

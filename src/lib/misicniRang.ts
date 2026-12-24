@@ -97,8 +97,7 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
     vjezbe: { cable_crunch: 1, standing_cable_crunch: 1.02, trbusnjaci_sprava: 0.89, weighted_crunch: 2.4, decline_sit_up_weighted: 2.4 }
   }],
   kosi: [{ mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.24, 0.46, 0.75, 1.1]) }, vjezbe: { rotacija_kabel: 1, side_bend_dumbbell: 1.06 } }],
-  rotatori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.09, 0.21, 0.4, 0.64]) }, vjezbe: { external_rotation_dumbbell: 1, external_rotation_cable: 0.78 } }],
-  vrat: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.15, 0.36, 0.69, 1.09]) }, vjezbe: { neck_flexion_plate: 1, neck_extension_plate: 0.95 } }]
+  rotatori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.09, 0.21, 0.4, 0.64]) }, vjezbe: { external_rotation_dumbbell: 1, external_rotation_cable: 0.78 } }]
 };
 
 /**
@@ -190,7 +189,7 @@ export function rangoviMisica(
   for (const s of serije) {
     if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
     const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.istezanje) continue;
+    if (!v || v.istezanje || v.ukinuta) continue;
     const m = misicVjezbe(v);
     if (m === 'kardio' || pokrivena(v, m)) continue;
     if (v.tip === 'kg') {
