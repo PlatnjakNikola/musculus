@@ -116,11 +116,12 @@ test('warm-up sets: a quick double tap logs one, and a circle ticks its own row'
   const drugi = (await krugovi.nth(1).getAttribute('aria-label'))!;
   await krugovi.nth(1).click();
   await expect(krugovi).toHaveCount(2);
+  await page.waitForTimeout(400);
   await expect(page.getByRole('button', { name: drugi })).toHaveCount(0);
-  // Two taps in the same breath, before the first one is even on screen.
-  await page.getByRole('button', { name: /^Finish warm-up set/ }).evaluate((g: HTMLElement) => { g.click(); setTimeout(() => g.click(), 0); setTimeout(() => g.click(), 30); });
+  // Taps in the same breath: before the first one is even on screen, and just after.
+  await page.getByRole('button', { name: /^Finish warm-up set/ }).evaluate((g: HTMLElement) => { g.click(); for (const ms of [0, 30, 250]) setTimeout(() => g.click(), ms); });
   await expect(krugovi).toHaveCount(1);
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(600);
   expect((await zapisano(page)).map((s) => [s.ponavljanja, s.zagrijavanje])).toEqual([[5, true], [10, true]]);
 });
 
@@ -162,7 +163,8 @@ test('impossible numbers say why, also in a warm-up set, and a rating can be tak
 });
 
 test('a warm-up written in Settings is kept when the screen closes with the cursor still in it', async ({ page }) => {
-  await page.goto('/postavke/zagrijavanje');
+  await page.goto('/postavke');
+  await page.locator('a[href="/postavke/zagrijavanje"]').click();
   await page.getByLabel('General warm-up').fill('10 min rowing');
   // Android's back button and gesture: no tap anywhere else first.
   await page.evaluate(() => history.back());

@@ -20,8 +20,13 @@ export function PoljeKojePamti({ pocetno, onSpremi, kao = 'input', ...ostalo }: 
     spremljeno.current = tekst.current;
     void zadnji.current(tekst.current);
   };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => spremi, []);
+  useEffect(() => {
+    // Swiped away from the phone's list of apps, there is no closing at all, only this.
+    const odlazi = () => { if (document.visibilityState === 'hidden') spremi(); };
+    document.addEventListener('visibilitychange', odlazi);
+    return () => { document.removeEventListener('visibilitychange', odlazi); spremi(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const zajednicko = { ...ostalo, autoComplete: 'off', defaultValue: pocetno, onBlur: spremi, onChange: (e: { target: { value: string } }) => { tekst.current = e.target.value; } };
   return kao === 'textarea' ? <textarea {...zajednicko} /> : <input {...zajednicko} />;
 }
