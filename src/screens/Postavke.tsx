@@ -82,7 +82,7 @@ function Redak({ put, ikona, naziv, sada, opasno }: { put: string; ikona: ImeIko
 /** Links from before each part had its own screen (/postavke#racun). */
 const STARO: Record<string, string> = { oprema: 'plan', podaci: 'kopija' };
 
-/** The list of settings, each with what it's set to now. The plan and the list of all exercises are on Profile, one step before this. */
+/** The list of settings, each with what it's set to now. The plan opens from Today, the list of all exercises from Profile. */
 export function Postavke() {
   const { p } = useStanje();
   const { hash } = useLocation();

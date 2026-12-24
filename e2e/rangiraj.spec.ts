@@ -432,7 +432,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('an exercise swap in the plan stays and can be undone', async () => {
-    await page.goto('/profil');
+    await page.goto('/');
     await page.getByRole('link', { name: 'Your plan' }).click();
     await page.locator('li .popis-red', { hasText: 'Bench Press (Barbell)' }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
@@ -1072,8 +1072,8 @@ Sandbag carry 3x40m`);
     await page.getByRole('button', { name: "Let's go" }).click();
   });
 
-  await test.step('later, from Profile: a Hevy export becomes the plan and brings its history', async () => {
-    await page.goto('/profil');
+  await test.step('later: a Hevy export becomes the plan and brings its history', async () => {
+    await page.goto('/');
     await page.getByRole('link', { name: 'Your plan' }).click();
     await page.getByRole('link', { name: 'Import your own' }).click();
     await page.waitForURL('**/uvoz');

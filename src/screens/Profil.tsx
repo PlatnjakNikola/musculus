@@ -59,13 +59,6 @@ export function Profil() {
 
       <ul className="popis kartica postavke-popis">
         <li>
-          <Link to="/plan" className="popis-red postavka">
-            <span className="postavka-ikona"><Ikona ime="kalendar" velicina={19} /></span>
-            <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}><strong>Your plan</strong><span className="sporedno">{p.plan?.splitNaziv ?? 'None yet'}</span></span>
-            <Ikona ime="strelica" velicina={18} />
-          </Link>
-        </li>
-        <li>
           <Link to="/vjezbe" className="popis-red postavka">
             <span className="postavka-ikona"><Ikona ime="sipka" velicina={19} /></span>
             <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}><strong>All exercises</strong><span className="sporedno">See how each one is done</span></span>
