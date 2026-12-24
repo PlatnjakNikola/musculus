@@ -1,10 +1,10 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bodoviZa } from './rangLiga';
+import { bodoviZa, ligaNakonReseta } from './rangLiga';
 
 /**
- * The league ladder on the server (0004_rang_liga.sql) on a real Postgres (PGlite), through the same roles the API
+ * The league ladder on the server (0004_rang_liga.sql, 0008_pocetak_sezone.sql) on a real Postgres (PGlite), through the same roles the API
  * uses, as in ligaPravila.test.ts: what's kept, what's checked against the backup, and what others get to see.
  */
 const datoteka = (ime: string) => readFileSync(new URL(`../../supabase/migrations/${ime}`, import.meta.url), 'utf8');
@@ -72,6 +72,8 @@ beforeEach(async () => {
   await db.exec(datoteka('0002_liga.sql'));
   await db.exec(datoteka('0004_rang_liga.sql'));
   await db.exec(datoteka('0004_rang_liga.sql'));
+  await db.exec(datoteka('0008_pocetak_sezone.sql'));
+  await db.exec(datoteka('0008_pocetak_sezone.sql'));
   await db.exec(POMICNI_SAT);
   await sada('2027-01-10 12:00');
 });
@@ -126,6 +128,31 @@ describe('the league ladder on the server', () => {
     // Eagle → Snake (league 1). With 200 XP since 1 July, Snake III with 200 is fine; Wolf isn't.
     await objavi(a, [{ datum: '2027-07-02T10:00:00.000Z', xp: 200 }], { sezona: 2, liga: 2, divizija: 0, xp: 0 });
     expect(await red(a, 2)).toMatchObject({ liga: 1, divizija: 0, xp: 200, bodovi: bodoviZa(1, 0, 200) });
+  });
+
+  it('the first sign-in after a season starts from the league its XP reached, not from the bottom', async () => {
+    // 40 days of 300 XP in the first season.
+    const uSezoni = Array.from({ length: 40 }, (_, k) => ({ datum: new Date(Date.UTC(2027, 0, 5 + k, 17)).toISOString(), xp: 300 }));
+    const dosegnuto = (await db.query<{ liga: number }>('select liga from liga.mjesto_iz_bodova(12000)')).rows[0].liga;
+    const pocetna = ligaNakonReseta(dosegnuto);
+    expect(pocetna).toBeGreaterThan(0);
+    await sada('2027-07-03 12:00');
+    const a = await korisnik(1);
+    const nova = { datum: '2027-07-02T10:00:00.000Z', xp: 200 };
+    await objavi(a, [...uSezoni, nova], { sezona: 2, liga: pocetna, divizija: 0, xp: 200 });
+    expect(await red(a, 2)).toMatchObject({ liga: pocetna, divizija: 0, xp: 200 });
+    // Not one league more than that, and nothing for someone with no XP from before.
+    const b = await korisnik(2);
+    await objavi(b, [...uSezoni, nova], { sezona: 2, liga: pocetna + 1, divizija: 0, xp: 0 });
+    expect(await red(b, 2)).toMatchObject({ liga: pocetna, divizija: 0, xp: 200 });
+    const c = await korisnik(3);
+    await objavi(c, [nova], { sezona: 2, liga: pocetna, divizija: 0, xp: 200 });
+    expect(await red(c, 2)).toMatchObject({ liga: 0, divizija: 0, xp: 200 });
+    // Two seasons on it halves twice.
+    await sada('2028-01-03 12:00');
+    const d = await korisnik(4);
+    await objavi(d, uSezoni, { sezona: 3, liga: 7, divizija: 0, xp: 0 });
+    expect(await red(d, 3)).toMatchObject({ liga: ligaNakonReseta(pocetna), divizija: 0, xp: 0 });
   });
 
   it('the standings: your place, three around you, the top five, and the ten best Dragons as Legends', async () => {

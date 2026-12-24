@@ -99,6 +99,7 @@ beforeEach(async () => {
   // Twice: running it again must be harmless.
   await db.exec(datoteka('0007_prijatelji.sql'));
   await db.exec(datoteka('0007_prijatelji.sql'));
+  await db.exec(datoteka('0008_pocetak_sezone.sql'));
   await db.exec(POMICNI_SAT);
   await sada('2027-01-10 12:00');
   n = await osoba(1, 'Nikola Platnjak'); s = await osoba(2, 'Sogi Horvat'); a = await osoba(3, 'Ana Kovac');
