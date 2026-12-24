@@ -132,7 +132,7 @@ export function crtajBok(p: Platno, z: Tijelo, oprema: readonly Oprema[], boje: 
   krajSipki(p, z, oprema, boje);
 }
 
-/** Every point of the drawing in this pose (for measuring how much room a movement takes, and for tests). */
+/** Every point of the drawing in this pose (for measuring how much room the picture takes, and for tests). */
 export function tockeBok(z: Tijelo): Tocka[] {
   const o: Tocka[] = [];
   const t = trup(z), g = glava(z);

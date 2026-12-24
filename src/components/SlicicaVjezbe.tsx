@@ -20,7 +20,7 @@ function crtajRedom() {
   requestAnimationFrame(crtajRedom);
 }
 
-/** An exercise in one small picture: the body at the far end of the movement, with the working muscles lit. */
+/** An exercise in one small picture: the body at the end position, with the working muscles lit. */
 export function SlicicaVjezbe({ v }: { v: Vjezba }) {
   const platno = useRef<HTMLCanvasElement>(null);
   const [bez, setBez] = useState(!mozdaPokret(v));

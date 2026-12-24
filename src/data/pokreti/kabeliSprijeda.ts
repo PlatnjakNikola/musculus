@@ -20,11 +20,11 @@ function sjekira(od: Tocka, kraj: Tocka, y: number, ravne = false): PokretPrednj
     const { a, e } = zajedno(x, h, 0.03), blize = ravne && kr === 1 ? 0.34 : kr;
     return { kuk: [x * 0.12, h < 1 ? 0.83 : 0.88], t: x * 6, b: x * 14, n: { c: [0.27, 0.128] }, a: { ...a, kr: x < 0 ? [blize, blize] : [kr, kr] }, e: { ...e!, kr: x > 0 ? [blize, blize] : [kr, kr] } };
   };
-  return { pogled: 'prednji', poze: [poza(od, 1), poza([(od[0] + kraj[0]) / 2, (od[1] + kraj[1]) / 2], 0.62), poza(kraj, 1)], oprema: [ST(-0.95, y, 'obje')], s: 3.6 };
+  return { pogled: 'prednji', poze: [poza(od, 1), poza([(od[0] + kraj[0]) / 2, (od[1] + kraj[1]) / 2], 0.62), poza(kraj, 1)], oprema: [ST(-0.95, y, 'obje')]};
 }
 /** Pressing straight at you while the cable pulls to the side: the elbows go in and the arms get short. */
 const pallof = (tijelo: BezRuku, y: number): PokretPrednji =>
-  P({ ...tijelo, a: { c: [0.03, y] } }, { ...tijelo, a: { c: [0.03, y], kr: [0.44, 0.44] } }, { oprema: [ST(-0.95, y, 'obje')], s: 3.2 });
+  P({ ...tijelo, a: { c: [0.03, y] } }, { ...tijelo, a: { c: [0.03, y], kr: [0.44, 0.44] } }, { oprema: [ST(-0.95, y, 'obje')]});
 const KLECI: BezRuku = { kuk: [0, 0.46], n: { k: [6, 0], kr: [1, 0.04] } };
 
 export const KABELI_SPRIJEDA: Record<string, PokretPrednji> = {
@@ -44,9 +44,9 @@ export const KABELI_SPRIJEDA: Record<string, PokretPrednji> = {
   obrnuto_razvlacenje: P({ ...STOJI, a: { k: [86, 90], kr: [0.2, -0.72] } }, { ...STOJI, a: { k: [86, 90], kr: [1, 0.98] } }, { pogled: 'straznji', rukeIza: true, oprema: krizno(RAME) }),
   single_arm_reverse_fly_cable: P({ ...STOJI, a: { k: [88, 92], kr: [-0.2, -0.76] }, e: NA_KUKU }, { ...STOJI, a: { k: [86, 90], kr: [1, 0.98] }, e: NA_KUKU }, { pogled: 'straznji', rukeIza: true, oprema: [ST(0.95, RAME, 'l')] }),
   shoulder_press_cable: P({ ...SJEDI, a: { k: [52, 172] } }, { ...SJEDI, a: { k: [166, 181] } }, { oprema: [STOLICA, ...obje(DOLJE, 0.72)] }),
-  external_rotation_cable: P({ ...STOJI, a: { k: [6, 90], kr: [1, -0.7] }, e: MIRNA }, { ...STOJI, a: { k: [6, 90], kr: [1, 0.86] }, e: MIRNA }, { pogled: 'straznji', rukeIza: true, oprema: [ST(0.85, 1.17, 'l')], s: 2.8 }),
-  internal_rotation_cable: P({ ...STOJI, a: { k: [6, 90], kr: [1, 0.86] }, e: MIRNA }, { ...STOJI, a: { k: [6, 90], kr: [1, -0.7] }, e: MIRNA }, { oprema: [ST(-0.95, 1.17, 'l')], s: 2.8 }),
-  single_arm_shrug_cable: P({ ...STOJI, a: { k: [15, 13] }, e: MIRNA, r: 0, r2: 0 }, { ...STOJI, a: { k: [15, 13] }, e: MIRNA, r: 0.055, r2: 0 }, { oprema: [ST(-0.72, DOLJE, 'l')], s: 2.4 }),
+  external_rotation_cable: P({ ...STOJI, a: { k: [6, 90], kr: [1, -0.7] }, e: MIRNA }, { ...STOJI, a: { k: [6, 90], kr: [1, 0.86] }, e: MIRNA }, { pogled: 'straznji', rukeIza: true, oprema: [ST(0.85, 1.17, 'l')]}),
+  internal_rotation_cable: P({ ...STOJI, a: { k: [6, 90], kr: [1, 0.86] }, e: MIRNA }, { ...STOJI, a: { k: [6, 90], kr: [1, -0.7] }, e: MIRNA }, { oprema: [ST(-0.95, 1.17, 'l')]}),
+  single_arm_shrug_cable: P({ ...STOJI, a: { k: [15, 13] }, e: MIRNA, r: 0, r2: 0 }, { ...STOJI, a: { k: [15, 13] }, e: MIRNA, r: 0.08, r2: 0 }, { oprema: [ST(-0.72, DOLJE, 'l')]}),
   // Arms
   overhead_cable_curl: P({ ...STOJI, a: { k: [97, 99] } }, { ...STOJI, a: { k: [97, 250] } }, { oprema: obje(1.9, 1.02) }),
   single_arm_overhead_cable_curl: P({ ...STOJI, a: { k: [97, 99] }, e: NA_KUKU }, { ...STOJI, a: { k: [97, 250] }, e: NA_KUKU }, { oprema: [ST(-1.02, 1.75, 'l')] }),
@@ -54,20 +54,20 @@ export const KABELI_SPRIJEDA: Record<string, PokretPrednji> = {
   single_arm_cross_body_triceps_extension_cable: P({ ...STOJI, a: { k: [78, 82], kr: [0.6, -1.1] }, e: NA_KUKU }, { ...STOJI, a: { k: [80, 82], kr: [1, 1] }, e: NA_KUKU }, { pogled: 'straznji', rukeIza: true, oprema: [ST(0.95, RAME, 'l')] }),
   // Back
   cross_body_lat_pull_around: {
-    pogled: 'prednji', oprema: [ST(0.9, 1.9, 'l')], s: 3.8,
+    pogled: 'prednji', oprema: [ST(0.9, 1.9, 'l')],
     poze: [{ ...KLECI, b: 6, a: { k: [216, 224] }, e: NA_KUKU }, { ...KLECI, b: 2, a: { k: [120, 190], kr: [0.72, 0.85] }, e: NA_KUKU }, { ...KLECI, b: 0, a: { k: [26, 2], kr: [0.95, 0.85] }, e: NA_KUKU }]
   },
   // Hips
-  cable_hip_abduction: P({ ...STOJI, n: { k: [2, 2] }, m: { c: [0.11, 0.128] }, a: NA_KUKU, e: { c: [0.58, 1.2] } }, { ...STOJI, kuk: [0.02, 0.905], t: 3, n: { k: [38, 38] }, m: { c: [0.11, 0.128] }, a: NA_KUKU, e: { c: [0.58, 1.2] } }, { pogled: 'straznji', oprema: [ST(0.58, DOLJE, 'l', { rucka: 'manzeta', noga: true })], s: 2.8 }),
-  cable_hip_adduction: P({ ...STOJI, n: { c: [0.11, 0.128] }, m: { k: [24, 24] }, a: NA_KUKU, e: { c: [0.62, 1.2] } }, { ...STOJI, n: { c: [0.11, 0.128] }, m: { k: [-19, -21], kr: [0.97, 0.97] }, a: NA_KUKU, e: { c: [0.62, 1.2] } }, { oprema: [ST(0.72, DOLJE, 'd', { rucka: 'manzeta', noga: true })], s: 2.8 }),
+  cable_hip_abduction: P({ ...STOJI, n: { k: [2, 2] }, m: { c: [0.11, 0.128] }, a: NA_KUKU, e: { c: [0.58, 1.2] } }, { ...STOJI, kuk: [0.02, 0.905], t: 3, n: { k: [38, 38] }, m: { c: [0.11, 0.128] }, a: NA_KUKU, e: { c: [0.58, 1.2] } }, { pogled: 'straznji', oprema: [ST(0.58, DOLJE, 'l', { rucka: 'manzeta', noga: true })]}),
+  cable_hip_adduction: P({ ...STOJI, n: { c: [0.11, 0.128] }, m: { k: [24, 24] }, a: NA_KUKU, e: { c: [0.62, 1.2] } }, { ...STOJI, n: { c: [0.11, 0.128] }, m: { k: [-19, -21], kr: [0.97, 0.97] }, a: NA_KUKU, e: { c: [0.62, 1.2] } }, { oprema: [ST(0.72, DOLJE, 'd', { rucka: 'manzeta', noga: true })]}),
   // Core
   pallof: pallof({ ...STOJI, kuk: [0, 0.9] }, 1.29),
   half_kneeling_pallof_press_cable: pallof({ kuk: [0, 0.46], n: KLECI.n, m: { k: [14, 0], kr: [0.1, 0.76] } }, 0.85),
   rotacija_kabel: sjekira([-0.31, 1.3], [0.31, 1.3], 1.3, true),
   high_to_low_woodchop: sjekira([-0.27, 1.72], [0.3, 0.93], VISOKO),
   low_to_high_woodchop: sjekira([-0.3, 0.88], [0.27, 1.76], DOLJE),
-  single_arm_side_bend_cable: P({ ...STOJI, b: -16, a: { k: [16, 13] }, e: { k: [30, -60] } }, { ...STOJI, b: 20, a: { k: [6, 4] }, e: { k: [48, -44] } }, { oprema: [ST(-0.72, DOLJE, 'l')], s: 2.8 }),
+  single_arm_side_bend_cable: P({ ...STOJI, b: -16, a: { k: [16, 13] }, e: { k: [30, -60] } }, { ...STOJI, b: 20, a: { k: [6, 4] }, e: { k: [48, -44] } }, { oprema: [ST(-0.72, DOLJE, 'l')]}),
   // Straps
   trx_side_lunge: uStranu((x) => ({ c: [0.1 - x * 0.55, x ? 1.12 : 1.25], kr: x ? [0.8, 0.8] : [0.3, 0.3] }), { pogled: 'straznji', rukeIza: true, oprema: [{ v: 'trx', od: [0, 2.3], na: 'ruke' }] }),
-  trx_side_plank: (() => { const p = { ...bocniUpor(84.6), a: GORE, e: PODLAKTICA_POD }; return P(p, { ...p, b: 1.5 }, { dlan: true, s: 4, oprema: [{ v: 'trx', od: [-0.78, 2.3], na: 'stopala' }] }); })()
+  trx_side_plank: (() => { const p = { ...bocniUpor(84.6), a: GORE, e: PODLAKTICA_POD }; return P(p, { ...p, b: 1.5 }, { dlan: true, oprema: [{ v: 'trx', od: [-0.78, 2.3], na: 'stopala' }] }); })()
 };

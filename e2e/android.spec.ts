@@ -362,5 +362,5 @@ test('figures are drawn on a phone whose graphics card draws nothing', async ({ 
   await page.goto('/vjezbe');
   await expect.poll(() => nacrtano('.slicica canvas')).toBe(true);
   await page.goto('/vjezba/lat_pull');
-  await expect.poll(() => nacrtano('.pokret-figura canvas')).toBe(true);
+  await expect.poll(() => nacrtano('.polozaji canvas')).toBe(true);
 });

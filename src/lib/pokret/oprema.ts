@@ -203,7 +203,10 @@ export function opremaIspred(p: Platno, z: Tijelo, oprema: readonly Oprema[], b:
     if ('jedna' in o && o.jedna === 'dalja') continue;
     if (o.v === 'bucica') bucica(p, z.ruka, o.na ? uzStopalo(z) : m, !!o.uz, o.r ?? 0.082, b, o.kut);
     else if (o.v === 'girja') girja(p, z.ruka, m, o.r ?? 0.095, b, o.kut);
-    else if (o.v === 'ploca' && o.bok) kutija(p, o.trup ? naTrupu(z, o.trup) : m, 0.045, (o.r ?? 0.16) * 2, 0.012, b.tamno, o.trup ? z.t + z.b + (o.lezi ? 90 : 0) : -z.ruka.k3 + 90);
+    else if (o.v === 'ploca' && o.lezi) {
+      const { kuk: [x, y], koljeno: [x1, y1], k1 } = z.noga, a = ((180 - k1) * Math.PI) / 180;
+      kutija(p, [x + (x1 - x) * 0.55 - Math.cos(a) * 0.095, y + (y1 - y) * 0.55 + Math.sin(a) * 0.095], 0.045, (o.r ?? 0.16) * 2, 0.012, b.tamno, 180 - k1);
+    } else if (o.v === 'ploca' && o.bok) kutija(p, o.trup ? naTrupu(z, o.trup) : m, 0.045, (o.r ?? 0.16) * 2, 0.012, b.tamno, o.trup ? z.t + z.b : -z.ruka.k3 + 90);
     else if (o.v === 'kabel' && !o.iza) doRuke(p, o.od, o.na ? z.noga.glezanj : m, o.rucka, b);
     else if (o.v === 'trx' && o.na !== 'dalje') doRuke(p, o.od, o.na === 'ruka' ? m : uTraci(z.noga), o.na === 'ruka' ? 'rucka' : 'manzeta', b, 0.016);
     else if (o.v === 'traka' && o.na !== 'kuk' && !o.iza) crta(p, o.stopala ? plus(z.noga.glezanj, okreni([0.03, -0.12], -z.noga.k3)) : o.od, naTraci(z, o), o.tanka ? 0.011 : 0.016, b.metal);
@@ -228,7 +231,7 @@ export function krajSipki(p: Platno, z: Tijelo, oprema: readonly Oprema[], b: Bo
   }
 }
 
-/** How far a movement's equipment reaches, for the size of the picture. */
+/** How far the equipment reaches, for the size of the picture. */
 export function opsegOpreme(z: Tijelo, oprema: readonly Oprema[]): Tocka[] {
   const o: Tocka[] = [];
   const oko = ([x, y]: Tocka, r: number) => o.push([x - r, y - r], [x + r, y + r]);
@@ -236,7 +239,7 @@ export function opsegOpreme(z: Tijelo, oprema: readonly Oprema[]): Tocka[] {
     if (q.v === 'sipka') oko(mjestoSipke(z, q), q.r ?? 0.225);
     else if (q.v === 'sipkaUz') { const x = (z.ruka.hvat[0] + z.daljaRuka.hvat[0]) / 2, y = z.ruka.hvat[1]; o.push([x - 0.64, y - 0.2], [x + 0.64, y + 0.2]); }
     else if (q.v === 'stup') o.push([q.x - 0.1, 0], [q.x + 0.1, 1.74]);
-    else if (q.v === 'ploca') oko(q.trup ? naTrupu(z, q.trup) : z.ruka.hvat, q.r ?? 0.16);
+    else if (q.v === 'ploca') oko(q.trup ? naTrupu(z, q.trup) : q.lezi ? z.noga.koljeno : z.ruka.hvat, q.r ?? 0.16);
     else if (q.v === 'bucica') oko(q.na ? uzStopalo(z) : z.ruka.hvat, q.uz ? 0.15 : 0.07);
     else if (q.v === 'girja') oko(z.ruka.hvat, 0.17);
     else if (q.v === 'medicinka') oko(z.ruka.hvat, q.r ?? 0.13);

@@ -12,9 +12,10 @@ export const P = (a: PozaPrednja, b: PozaPrednja, o: Partial<PokretPrednji> = {}
 export function uStranu(a: (x: number, y: number) => UdP, o: Partial<PokretPrednji> = {}): PokretPrednji {
   const m = { c: [0.17, 0.128] as const };
   return {
-    pogled: 'prednji', s: 3.8, ...o,
+    pogled: 'prednji', ...o,
     poze: [
-      { kuk: [0, 0.9], n: { c: [0.13, 0.128] }, m, a: a(0, 0.9) },
+      // Feet together on the side of the leg that stays.
+      { kuk: [0.08, 0.9], n: { c: [0.02, 0.128] }, m, a: a(0.08, 0.9), e: a(-0.08, 0.9) },
       { kuk: [-0.31, 0.808], t: 2, kt: 0.97, n: { c: [0.5, 0.19], kr: [0.84, 0.97] }, m, a: a(-0.31, 0.808), e: a(0.31, 0.808) },
       { kuk: [-0.55, 0.6], t: 4, kt: 0.9, n: { c: [0.76, 0.128], kr: [0.5, 0.92] }, m, a: a(-0.55, 0.6), e: a(0.55, 0.6) }
     ]

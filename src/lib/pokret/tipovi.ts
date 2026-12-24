@@ -1,5 +1,5 @@
 /**
- * How an exercise moves: a few poses the body passes through, and what it holds or lies on.
+ * What an exercise looks like: the poses the body passes through, and what it holds or lies on.
  *
  * Seen from the side, facing right. Metres; the floor is y = 0. Limb angles say where the limb points from the upper joint:
  * 0 straight down, 90 to the front, 180 up, -90 to the back. The trunk leans to the front: 0 upright, 90 face down, -90 on the back.
@@ -75,7 +75,7 @@ export type Oprema =
    * up and rests on its back: at the shoulder, overhead, and on the way there.
    */
   | { v: 'girja'; jedna?: boolean | 'dalja'; kut?: number | 'ruka' | 'polica'; r?: number }
-  /** A plate from its face, from its edge (`bok`), or lying on the lap. */
+  /** A plate from its face, from its edge (`bok`), or lying on the thighs. */
   | { v: 'ploca'; r?: number; trup?: Tocka; bok?: boolean; lezi?: boolean }
   /** Medicine ball in the hands. */
   | { v: 'medicinka'; r?: number }
@@ -106,10 +106,7 @@ export type Oprema =
   | { v: 'valjak'; x: number; y: number; r: number };
 
 export interface Pokret {
-  /** The poses in order; the body goes there and back, or round and round when `krug`. */
+  /** The poses in order. Two of them are shown, the first and the last, or the ones `slike.ts` names. */
   poze: readonly Poza[];
-  krug?: boolean;
-  /** Seconds for one repetition. */
-  s?: number;
   oprema?: readonly Oprema[];
 }

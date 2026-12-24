@@ -2,7 +2,7 @@ import type { Boje, Platno } from './bok';
 import type { Strana, TijeloPrednje, UdoviPrednji } from './prednji';
 import type { Rucka, Tocka } from './tipovi';
 
-/** What is used in a movement seen from the front. */
+/** What is used in an exercise seen from the front. */
 export type OpremaPrednja =
   /** A bar across both hands, or at a height on the body (`na` from the base of the neck). */
   | { v: 'sipka'; na?: number; r?: number; iza?: boolean }

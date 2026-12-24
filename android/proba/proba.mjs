@@ -129,14 +129,12 @@ if (radi) {
     if (tipkovnica()) await natrag();
     return { ...r, ostao: await p.evaluate(() => location.pathname + location.search) };
   });
-  await korak('figura se mice, stane na dodir i okrece se', async () => {
-    await p.goto(ADRESA + '/vjezba/cucanj'); const c = p.locator('.pokret-figura canvas'), prviCrtez = await dokNije(async () => (await c.count()) > 0 && imaCrteza(c)); await cekaj(800);
-    const otisak = () => c.evaluate((e) => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
-    const a = await otisak(); await cekaj(500); const b = await otisak();
-    const slicicaUSekundi = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < 2000) requestAnimationFrame(f); else r(Math.round(n / 2)); }; requestAnimationFrame(f); }));
-    await prstom(c); await cekaj(400); const x = await otisak(); await cekaj(600); const y = await otisak(); await slika('figura-pauza');
-    await prstom(p.getByRole('button', { name: 'Front view' })); await cekaj(600); await slika('figura-front');
-    return { prviCrtez, mice: a !== b, stala: x === y, slicicaUSekundi };
+  await korak('slike vjezbe: pocetak i kraj, sa svih strana, iste i nakon povratka iz pozadine', async () => {
+    await p.goto(ADRESA + '/vjezba/cucanj'); const c = p.locator('.polozaji canvas'), prviCrtez = await dokNije(async () => (await c.count()) === 2 && (await imaCrteza(c.nth(0))) && (await imaCrteza(c.nth(1)))); await cekaj(500); await slika('slike-bok');
+    const otisak = () => c.evaluateAll((l) => l.map((e) => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; }).join());
+    const a = await otisak(); sh('input keyevent 3'); await cekaj(2500); sh('monkey -p com.android.chrome -c android.intent.category.LAUNCHER 1'); await cekaj(3000); const b = await otisak(); await slika('slike-povratak');
+    await prstom(p.getByRole('button', { name: 'Front view' })); await cekaj(500); await slika('slike-sprijeda');
+    return { prviCrtez, isteNakonPozadine: a === b, druge: a !== (await otisak()) };
   });
   await korak('dugi pritisak na karticu dolje', async () => {
     await p.goto(ADRESA); await cekaj(1200);
@@ -211,7 +209,7 @@ if (radi) {
   await korak('kako se radi, usred treninga', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(600);
     await p.getByRole('button', { name: /How to do it/ }).first().click(); await cekaj(1800); await slika('trening-kako');
-    const r = { figura: await p.locator('[role=dialog] .pokret-figura canvas').count(), stranica: await uStranu() };
+    const r = { figura: await p.locator('[role=dialog] .polozaji canvas').count(), stranica: await uStranu() };
     await p.keyboard.press('Escape'); await cekaj(600); return r;
   });
   await korak('app ubijen usred treninga pa otvoren', async () => {

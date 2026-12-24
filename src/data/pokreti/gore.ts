@@ -1,6 +1,6 @@
 import type { Oprema, Pokret, Poza, RukaPoza, Tocka } from '../../lib/pokret/tipovi';
 import { HVAT, NADLAKTICA, okreni, PODLAKTICA } from '../../lib/pokret/zglobovi';
-import { KLEK, KLEK_Y, naTijelu, plus, prsti, ravno, RUKA, RUKA_DLAN, stanka, tijelo, visi, type Pokreti } from './pomoc';
+import { KLEK, KLEK_Y, naTijelu, plus, prsti, ravno, RUKA, RUKA_DLAN, tijelo, visi, type Pokreti } from './pomoc';
 
 const STOJ = { n: { k: [2, -2] as const } };
 const B: Oprema[] = [{ v: 'bucica' }];
@@ -22,7 +22,7 @@ export function klupa(kuk: Tocka, t: number, visina = 0.74): Oprema[] {
 }
 
 type Hvat = 'ravno' | 'uz';
-interface PotisakLezeci { t?: number; oprema?: Oprema[]; hvat?: Hvat; dolje?: Tocka; z?: number; van?: number; pod?: boolean; jedna?: boolean; ravneNoge?: boolean; s?: number; gore?: number; most?: boolean }
+interface PotisakLezeci { t?: number; oprema?: Oprema[]; hvat?: Hvat; dolje?: Tocka; z?: number; van?: number; pod?: boolean; jedna?: boolean; ravneNoge?: boolean; gore?: number; most?: boolean }
 /** Pressing on the back: from the chest to over the shoulders. */
 export function lezeciPotisak(o: PotisakLezeci = {}): Pokret {
   const t = o.t ?? -90;
@@ -40,7 +40,7 @@ export function lezeciPotisak(o: PotisakLezeci = {}): Pokret {
   const mir = o.jedna ? { e: o.pod ? { c: naTijelu(p, [0.115, 0.2]), z: 0.1, l: [0.1, -0.3, 1] as const, dlan: true, s: 96 } : { c: naTijelu(p, [-0.08, 0.06]), z: 0.26, l: [-0.2, -0.3, 1] as const } } : {};
   return {
     poze: [{ ...p, a: a(gore), ...mir }, { ...p, a: a(dolje), ...mir }],
-    oprema: [...(o.pod ? [] : klupa(kuk, t)), ...(t < -94 ? [{ v: 'valjak', x: 0.56, y: 0.4, r: 0.045 } as Oprema] : []), ...(o.oprema ?? S)], s: o.s
+    oprema: [...(o.pod ? [] : klupa(kuk, t)), ...(t < -94 ? [{ v: 'valjak', x: 0.56, y: 0.4, r: 0.045 } as Oprema] : []), ...(o.oprema ?? S)]
   };
 }
 /** A fly on a sloped bench: the arms, a little bent, open to the sides until the hands are level with the chest. */
@@ -76,7 +76,7 @@ interface PotisakIznad {
   oko?: readonly Tocka[];
   /** The trunk leans back (the head forward) while the bar passes the head. */
   nagni?: number; glava?: number;
-  naslon?: number; s?: number;
+  naslon?: number;
 }
 /** A bar goes up close in front of the face, and back over the shoulders once it is past the forehead. */
 const ISPRED_LICA: readonly Tocka[] = [[0.165, 0.73], [0.14, 0.92]];
@@ -101,7 +101,7 @@ export function potisakIznad(o: PotisakIznad = {}): Pokret {
   }
   if (o.glava) poze[0].g = o.glava;
   poze.push({ ...p, ...(o.glava ? { g: 0 } : {}), a: { c: gore, z, l }, ...mir });
-  return { poze, oprema: [...(o.sjedi && !o.pod ? klupa(kuk, o.t ?? -6, o.naslon) : []), ...oprema], s: o.s ?? (o.koljena ? 4.4 : poze.length > 2 ? 3.6 : undefined) };
+  return { poze, oprema: [...(o.sjedi && !o.pod ? klupa(kuk, o.t ?? -6, o.naslon) : []), ...oprema]};
 }
 
 /** Dips between bars or on rings. */
@@ -143,7 +143,7 @@ function zgib(o: { do?: number; noge?: Poza['n']; z?: number; pretplecje?: boole
   const L = Math.sqrt((RUKA - 0.004) ** 2 - ((o.z ?? 0.3) - 0.19) ** 2);
   return {
     poze: [{ rame: [-0.01, PRECKA_Y - L], t: 0, n, a }, { rame: [-(o.naprijed ?? 0.1), PRECKA_Y - (o.do ?? 0.16)], t: o.nagib ?? -10, n, a }],
-    oprema: [{ v: 'precka', x: 0, y: PRECKA_Y }, ...(o.teret ? [{ v: 'ploca', trup: [0.1, -0.3], r: 0.12 } as Oprema] : []), ...(o.oprema ?? [])], s: o.negativni ? 4.4 : undefined
+    oprema: [{ v: 'precka', x: 0, y: PRECKA_Y }, ...(o.teret ? [{ v: 'ploca', trup: [0.1, -0.3], r: 0.12 } as Oprema] : []), ...(o.oprema ?? [])]
   };
 }
 /** Hanging still, the legs come up. */
@@ -168,11 +168,11 @@ function podSipkom(o: { pretplecje?: boolean; stopala?: number; y?: number; prst
 }
 
 /** Curls: the upper arm still, the forearm comes up. */
-export function pregib(o: { oprema?: Oprema[]; nad?: readonly [number, number]; pod?: readonly [number, number]; t?: number; tijelo?: Omit<Poza, 'a'>; jedna?: boolean; dodatno?: Oprema[]; tijelo2?: Omit<Poza, 'a'>; s?: number } = {}): Pokret {
+export function pregib(o: { oprema?: Oprema[]; nad?: readonly [number, number]; pod?: readonly [number, number]; t?: number; tijelo?: Omit<Poza, 'a'>; jedna?: boolean; dodatno?: Oprema[]; tijelo2?: Omit<Poza, 'a'> } = {}): Pokret {
   const p: Omit<Poza, 'a'> = o.tijelo ?? { t: o.t ?? 0, ...STOJ };
   const [n0, n1] = o.nad ?? [2, 12], [p0, p1] = o.pod ?? [8, 142];
   const mir = o.jedna ? { e: { k: [2, 8] as const } } : {};
-  return { poze: [{ ...p, a: { k: [n0, p0] }, ...mir }, { ...(o.tijelo2 ?? p), a: { k: [n1, p1] }, ...mir }], oprema: [...(o.dodatno ?? []), ...(o.oprema ?? B)], s: o.s };
+  return { poze: [{ ...p, a: { k: [n0, p0] }, ...mir }, { ...(o.tijelo2 ?? p), a: { k: [n1, p1] }, ...mir }], oprema: [...(o.dodatno ?? []), ...(o.oprema ?? B)]};
 }
 export const SJEDI: Omit<Poza, 'a'> = { kuk: [0, 0.555], t: 0, n: { ...ravno(0.42), s: 0 } };
 export const SJEDALO: Oprema = { v: 'klupa', od: [-0.3, 0.41], do: [0.16, 0.41] };
@@ -202,7 +202,7 @@ export function celo(oprema: Oprema[], o: { t?: number; jedna?: boolean } = {}):
 export function zapesce(oprema: Oprema[], gore: number, dolje: number): Pokret {
   const p: Omit<Poza, 'a'> = { kuk: [0, 0.555], t: 44, g: -26, n: { ...ravno(0.4), s: 0 } };
   const a = (s: number): RukaPoza => ({ k: [-34, 84], s });
-  return { poze: [{ ...p, a: a(dolje) }, { ...p, a: a(gore) }], oprema: [SJEDALO, ...oprema], s: 2.4 };
+  return { poze: [{ ...p, a: a(dolje) }, { ...p, a: a(gore) }], oprema: [SJEDALO, ...oprema]};
 }
 /** Arms up in front, nearly straight. */
 export const predrucenje = (oprema: Oprema[], j = false): Pokret => pregib({ nad: [6, 90], pod: [10, 94], oprema, jedna: j });
@@ -210,7 +210,7 @@ export const predrucenje = (oprema: Oprema[], j = false): Pokret => pregib({ nad
 export function slijeganje(oprema: Oprema[], o: { iza?: boolean; j?: boolean; uz?: boolean } = {}): Pokret {
   const p: Omit<Poza, 'a'> = { t: o.iza ? 0 : 3, ...STOJ }, k = o.iza ? ([-12, -10] as const) : o.uz ? ([0, 3] as const) : ([6, 8] as const);
   const mir = o.j ? { e: { k } } : {};
-  return { poze: [{ ...p, r: 0, a: { k }, ...mir }, { ...p, r: 0.055, a: { k }, ...mir }], oprema, s: 2.4 };
+  return { poze: [{ ...p, r: 0, a: { k }, ...mir }, { ...p, r: 0.08, a: { k }, ...mir }], oprema};
 }
 /** Elbows up along the body, to the height of the shoulders and no higher. */
 export const uspravnoVeslanje = (oprema: Oprema[], visina: Tocka = [0.13, 0.335], z = 0.16): Pokret => {
@@ -252,15 +252,15 @@ export const GORE: Pokreti = {
   incline_chest_fly_dumbbell: letenjeBok(-58),
   // Bench and floor presses
   bench: lezeciPotisak(),
-  paused_bench_press: stanka(lezeciPotisak(), 5),
-  spoto_press: { ...lezeciPotisak({ dolje: [0.21, 0.37] }), s: 3.8 },
+  paused_bench_press: lezeciPotisak(),
+  spoto_press: { ...lezeciPotisak({ dolje: [0.21, 0.37] })},
   wide_grip_bench_press: lezeciPotisak({ z: 0.42 }),
   reverse_grip_bench_press: lezeciPotisak({ dolje: [0.175, 0.3], van: 0.35 }),
   close_grip_bench: lezeciPotisak({ z: 0.2, van: 0.35, dolje: [0.175, 0.32] }),
   bench_pin_press: { ...lezeciPotisak({ dolje: [0.24, 0.42] }), oprema: [...klupa([0, 0.555], -90), { v: 'precka', x: -0.42, y: 0.755, uz: 0.5 }, ...S] },
   larsen_press: lezeciPotisak({ ravneNoge: true }),
   bench_kosi: lezeciPotisak({ t: -58, dolje: [0.175, 0.43] }),
-  paused_incline_bench_press: stanka(lezeciPotisak({ t: -58, dolje: [0.175, 0.43] }), 5),
+  paused_incline_bench_press: lezeciPotisak({ t: -58, dolje: [0.175, 0.43] }),
   close_grip_incline_bench_press: lezeciPotisak({ t: -58, z: 0.2, van: 0.35, dolje: [0.175, 0.4] }),
   decline_bench_press: lezeciPotisak({ t: -108, dolje: [0.175, 0.32] }),
   floor_press: lezeciPotisak({ pod: true }),
@@ -283,7 +283,7 @@ export const GORE: Pokreti = {
   // Push-ups
   sklekovi: sklek(),
   x_push_up: sklek({ z: 0.38, van: 1.6 }),
-  spiderman_push_up: (() => { const p = sklek(), [g, d] = p.poze, k = d.n.k as readonly [number, number]; return { poze: [{ ...g, n: { ...g.n, van: 0 }, d: g.n }, { ...g, kuk: plus(g.kuk as Tocka, [0.01, -0.06]), t: g.t + 7, n: { k: [6, -90], s: -140, van: 0.55 }, d: { k: [-79, -79], s: -74 } }, { ...d, kuk: plus(d.kuk as Tocka, [0, 0.03]), n: { k: [84, -92], s: -110, van: 0.2 }, d: { k, s: -74 } }] }; })(),
+  spiderman_push_up: (() => { const p = sklek(), [g, d] = p.poze, k = d.n.k as readonly [number, number]; return { poze: [{ ...g, n: { ...g.n, van: 0 }, d: g.n }, { ...g, kuk: plus(g.kuk as Tocka, [0.01, -0.06]), t: g.t + 7, n: { k: [6, -90], s: -140, van: 0.55 }, d: { k: [-79, -79], s: -74 } }, { ...d, kuk: plus(d.kuk as Tocka, [0.01, 0.085]), t: d.t - 6, n: { k: [80, -84], s: -104, van: 0.1 }, d: { k: [k[0] + 6, k[1] + 6], s: -74 } }] }; })(),
   wide_push_up: sklek({ z: 0.38, van: 1.6 }),
   close_grip_push_up: sklek({ z: 0.15, van: 0.15 }),
   dijamant_sklek: sklek({ z: 0.05, van: 0.5, naprijed: 0.1 }),
@@ -297,19 +297,19 @@ export const GORE: Pokreti = {
   decline_push_up: sklek({ noge: 0.42, oprema: [{ v: 'kutija', x: -0.06, w: 0.4, h: 0.42 }] }),
   weighted_push_up: sklek({ oprema: [{ v: 'ploca', trup: [-0.145, 0.36], r: 0.15, bok: true }] }),
   wall_push_up: { poze: [12, 27].map((t) => ({ glezanj: [0, 0.128] as Tocka, t, n: { k: [-t, -t] as const }, a: { c: [0.8, 1.36] as Tocka, dlan: true, s: 176, z: 0.26, l: [-0.4, -1, 0.7] as const } })), oprema: [{ v: 'zid', x: 0.84 }] },
-  clap_push_up: (() => { const p = sklek(); const g = p.poze[0]; return { poze: [p.poze[1], g, { ...g, kuk: plus(g.kuk as Tocka, [-0.02, 0.1]), t: g.t - 7, n: { k: [-(g.t - 7), -(g.t - 7)], s: -74 }, a: { ...g.a, c: plus(g.a.c as Tocka, [0, 0.2]) } }], s: 2.6 }; })(),
+  clap_push_up: (() => { const p = sklek(); const g = p.poze[0]; return { poze: [p.poze[1], g, { ...g, kuk: plus(g.kuk as Tocka, [-0.02, 0.1]), t: g.t - 7, n: { k: [-(g.t - 7), -(g.t - 7)], s: -74 }, a: { ...g.a, c: plus(g.a.c as Tocka, [0, 0.2]) } }] }; })(),
   one_arm_push_up: (() => { const p = sklek({ z: 0.1 }); return { poze: p.poze.map((q) => ({ ...q, e: { c: naTijelu(q, [-0.13, 0.04]), dlan: true, z: 0.1, l: [0, 1, 1] as const } })) }; })(),
 
-  planche: (() => { const p: Poza = { rame: [0.37, 0.41], t: 88, g: -14, n: { k: [-90, -90], s: -156 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.3] } }; return { poze: [p, { ...p, b: 1.6 }], s: 4 }; })(),
+  planche: (() => { const p: Poza = { rame: [0.37, 0.41], t: 88, g: -14, n: { k: [-90, -90], s: -156 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.3] } }; return { poze: [p, { ...p, b: 1.6 }] }; })(),
   planche_push_up: (() => { const p: Poza = { rame: [0.37, 0.41], t: 88, g: -14, n: { k: [-90, -90], s: -156 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0.3, 0.3] } }; return { poze: [p, { ...p, rame: [0.33, 0.21] }] }; })(),
 
   // Overhead
   vojnicki: potisakIznad(),
   bucice_iznad: potisakIznad({ oprema: B, sjedi: true, z: 0.32, od: [0.03, 0.62], l: [0.1, -1, 0.8] }),
-  behind_the_neck_press: potisakIznad({ sjedi: true, t: 4, od: [-0.115, 0.6], l: [-0.2, -1, 0.7], z: 0.38, oko: [[-0.17, 0.77], [-0.12, 0.95]], nagni: 0, glava: 16, naslon: 0.36, s: 3.8 }),
+  behind_the_neck_press: potisakIznad({ sjedi: true, t: 4, od: [-0.115, 0.6], l: [-0.2, -1, 0.7], z: 0.38, oko: [[-0.17, 0.77], [-0.12, 0.95]], nagni: 0, glava: 16, naslon: 0.36}),
   seated_overhead_press: potisakIznad({ sjedi: true }),
   overhead_pin_press: (() => { const p = potisakIznad({ od: [0.175, 0.77], oko: [[0.15, 0.92]] }); return { ...p, oprema: [{ v: 'precka', x: 0.14, y: 1.655, uz: 0.56 }, ...S] }; })(),
-  log_press: potisakIznad({ oprema: [{ v: 'sipka', r: 0.16 }], od: [0.21, 0.5], oko: [[0.3, 0.74], [0.24, 0.97]], nagni: 9, s: 4 }),
+  log_press: potisakIznad({ oprema: [{ v: 'sipka', r: 0.16 }], od: [0.21, 0.5], oko: [[0.3, 0.74], [0.24, 0.97]], nagni: 9 }),
   push_press: potisakIznad({ koljena: true }),
   push_press_dumbbell: potisakIznad({ koljena: true, oprema: B_UZ, od: [0.1, 0.58] }),
   kb_single_arm_push_press: potisakIznad({ koljena: true, jedna: true, oprema: [{ v: 'girja', jedna: true, kut: 'polica', r: 0.085 }] }),
@@ -340,15 +340,15 @@ export const GORE: Pokreti = {
     const a: RukaPoza = { c: [0.88, 0.035], dlan: true, s: 90, z: 0.26, l: [-1, 0.3, 0.6] };
     return { poze: [{ kuk: [0.0, KLEK_Y], t: 102, g: 0, n: { c: [-0.385, 0.06], s: -166 }, a }, { kuk: [0.17, KLEK_Y - 0.04], t: 114, g: -6, n: { c: [-0.385, 0.06], s: -166 }, a }] };
   })(),
-  handstand: (() => { const p: Poza = { rame: [0, 0.565], t: 180, g: -10, n: { k: [180, 180], s: 110 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.5] } }; return { poze: [p, { ...p, b: 1.6 }], s: 4 }; })(),
-  wall_handstand_hold: (() => { const p: Poza = { rame: [0, 0.565], t: 178, g: -10, n: { k: [172, 170], s: 110 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.5] } }; return { poze: [p, { ...p, b: 1.6 }], s: 4, oprema: [{ v: 'zid', x: 0.21 }] }; })(),
+  handstand: (() => { const p: Poza = { rame: [0, 0.565], t: 180, g: -10, n: { k: [180, 180], s: 110 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.5] } }; return { poze: [p, { ...p, b: 1.6 }] }; })(),
+  wall_handstand_hold: (() => { const p: Poza = { rame: [0, 0.565], t: 178, g: -10, n: { k: [172, 170], s: 110 }, a: { c: [0, 0.035], dlan: true, s: 90, z: 0.22, l: [-1, 0, 0.5] } }; return { poze: [p, { ...p, b: 1.6 }], oprema: [{ v: 'zid', x: 0.21 }] }; })(),
 
   // Dips
-  russian_dip: { poze: ([[0.02, 1.655, 4], [0.13, 1.35, 14], [-0.2, 1.36, 4]] as const).map(([x, y, t]) => ({ rame: [x, y] as Tocka, t, n: { k: [14, -78] as const, s: -70 }, a: { c: [0, 1.08] as Tocka, z: 0.26, l: [-1, x < 0 ? -0.6 : 0.2, 0.3] as const } })), oprema: [{ v: 'precka', x: -0.1, y: 1.08, uz: 0.9 }], s: 5.4 },
+  russian_dip: { poze: ([[0.02, 1.655, 4], [0.13, 1.35, 14], [-0.2, 1.36, 4]] as const).map(([x, y, t]) => ({ rame: [x, y] as Tocka, t, n: { k: [14, -78] as const, s: -70 }, a: { c: [0, 1.08] as Tocka, z: 0.26, l: [-1, x < 0 ? -0.6 : 0.2, 0.3] as const } })), oprema: [{ v: 'precka', x: -0.1, y: 1.08, uz: 0.9 }]},
   triceps_dip: propadanje({ nagib: 10 }),
   weighted_chest_dip: propadanje({ nagib: 28, teret: true }),
   bench_dip: { poze: [{ kuk: [0.0, 0.46], t: 0, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }, { kuk: [0.08, 0.24], t: 2, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }], oprema: [{ v: 'klupa', od: [-0.5, 0.39], do: [-0.06, 0.39] }] },
-  bench_dip_weighted: { poze: [{ kuk: [0.0, 0.46], t: 0, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }, { kuk: [0.08, 0.24], t: 2, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }], oprema: [{ v: 'ploca', trup: [0.24, 0.105], bok: true, lezi: true }, { v: 'klupa', od: [-0.5, 0.39], do: [-0.06, 0.39] }] },
+  bench_dip_weighted: { poze: [{ kuk: [0.0, 0.46], t: 0, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }, { kuk: [0.08, 0.24], t: 2, n: { ...ravno(0.62), s: 14 }, a: { c: [-0.12, 0.46], dlan: true, s: 60, z: 0.22, l: [-1, 0.2, 0.2] } }], oprema: [{ v: 'ploca', bok: true, lezi: true }, { v: 'klupa', od: [-0.5, 0.39], do: [-0.06, 0.39] }] },
 
   // Raises, shrugs, upright rows
   front_raise_dumbbell: predrucenje(B),
@@ -358,7 +358,7 @@ export const GORE: Pokreti = {
   shrug_barbell: slijeganje(S),
   power_shrug_barbell: (() => {
     const a = { k: [6, 8] as const }, p = prsti(0.12, -30);
-    return { poze: [{ t: 20, r: 0, n: { k: [30, -16], s: 0 }, glezanj: [0, 0.128], a }, { t: 1, r: 0.06, n: { k: [1, -1], s: -30 }, glezanj: p.c, a }], oprema: S, s: 2.4 };
+    return { poze: [{ t: 20, r: 0, n: { k: [30, -16], s: 0 }, glezanj: [0, 0.128], a }, { t: 1, r: 0.06, n: { k: [1, -1], s: -30 }, glezanj: p.c, a }], oprema: S };
   })(),
   shrug_dumbbell: slijeganje([{ v: 'bucica', uz: true, kut: 0 }]),
   single_arm_shrug_dumbbell: slijeganje([{ v: 'bucica', uz: true, kut: 0, jedna: true }], { j: true }),
@@ -399,7 +399,7 @@ export const GORE: Pokreti = {
   chest_supported_row_dumbbell: naKlupiLicem({ t: 56, oprema: B_UZ, van: 0.15 }),
   single_arm_chest_supported_row_dumbbell: naKlupiLicem({ t: 56, oprema: jedna(B_UZ), van: 0.15, jedna: true }),
   chest_supported_rear_delt_row_dumbbell: naKlupiLicem({ t: 56, oprema: B, van: 1.4, do: [0.1, 0.44] }),
-  chest_supported_shrug_dumbbell: (() => { const p = naKlupiLicem({ t: 56, oprema: B_UZ }), a: RukaPoza = { k: [2, 4] }; return { poze: [{ ...p.poze[0], r: 0, a }, { ...p.poze[0], r: 0.05, a }], oprema: p.oprema, s: 2.4 }; })(),
+  chest_supported_shrug_dumbbell: (() => { const p = naKlupiLicem({ t: 56, oprema: B_UZ }), a: RukaPoza = { k: [2, 4] }; return { poze: [{ ...p.poze[0], r: 0, a }, { ...p.poze[0], r: 0.08, a }], oprema: p.oprema }; })(),
   seal_row: naKlupiLicem({ t: 90, oprema: S, do: [0.245, 0.24] }),
   seal_row_dumbbell: naKlupiLicem({ t: 90, oprema: B_UZ, van: 0.15 }),
   band_row: { poze: [{ kuk: [0, 0.12], t: 2, n: { k: [98, 80], s: 70 }, a: { c: [0.55, 0.52], l: [-1, -0.4, 0.2] } }, { kuk: [0, 0.12], t: -4, n: { k: [98, 80], s: 70 }, a: { c: [0.16, 0.38], l: [-1, -0.4, 0.2] } }], oprema: [{ v: 'traka', od: [0.9, 0.17], na: 'ruka' }] },
@@ -412,7 +412,7 @@ export const GORE: Pokreti = {
   band_face_pull: { poze: [{ t: 0, ...STOJ, a: { c: [0.56, 1.46], z: 0.1, l: [-0.4, 0.1, 1] } }, { t: -3, ...STOJ, a: { c: [0.13, 1.58], z: 0.26, l: [-0.4, 0.1, 1] } }], oprema: [{ v: 'traka', od: [1.05, 1.6], na: 'ruka' }] },
   face_pull_dumbbell: (() => {
     const p = naKlupiLicem({ t: 56, oprema: B }), q = p.poze[0], a = (c: Tocka): RukaPoza => ({ c: naTijelu(q, c), z: 0.475, l: [0, 0, 1] });
-    return { ...p, poze: [q, { ...q, a: a([0.3, 0.52]) }, { ...q, a: a([0.02, 0.8]) }], s: 4.2 };
+    return { ...p, poze: [q, { ...q, a: a([0.3, 0.52]) }, { ...q, a: a([0.02, 0.8]) }] };
   })(),
   band_lat_pulldown: { poze: [{ kuk: [0, KLEK_Y], t: 6, n: KLEK, a: { c: [0.18, 1.5], z: 0.3, l: [0.3, -1, 0.8] } }, { kuk: [0, KLEK_Y], t: -6, n: KLEK, a: { c: [0.14, 0.94], z: 0.3, l: [0.1, -1, 0.8] } }], oprema: [{ v: 'traka', od: [0.42, 1.9], na: 'ruka' }] },
   band_straight_arm_pulldown: { poze: [{ t: 22, n: { k: [12, -8] }, a: { k: [118, 114] } }, { t: 16, n: { k: [12, -8] }, a: { k: [10, 12] } }], oprema: [{ v: 'traka', od: [1.0, 1.85], na: 'ruka' }] },
@@ -427,6 +427,8 @@ export const GORE: Pokreti = {
 
   // Pull-ups and hanging
   zgibovi: zgib(),
+  negative_pull_up: zgib(),
+  negative_chin_up: zgib({ pretplecje: true, z: 0.2, naprijed: 0.13 }),
   wide_grip_pull_up: zgib({ z: 0.44 }),
   neutral_grip_pull_up: zgib({ z: 0.2 }),
   close_grip_pull_up: zgib({ z: 0.12 }),
@@ -437,16 +439,16 @@ export const GORE: Pokreti = {
   high_pull_up: zgib({ do: 0.0, nagib: -14, naprijed: 0.18 }),
   one_arm_pull_up: (() => { const p = zgib({ z: 0.16, pretplecje: true }); return { ...p, poze: p.poze.map((q) => ({ ...q, e: { k: [4, 14] as const } })) }; })(),
   l_sit_pull_up: zgib({ noge: { k: [90, 88], s: 60 } }),
-  kipping_pull_up: (() => { const p = zgib(); return { poze: [{ ...p.poze[0], t: 14, rame: [0.06, 2.2 - 0.57] as Tocka, n: { k: [-30, -50], s: -70 } as const }, { ...p.poze[0], t: -14, rame: [-0.08, 2.2 - 0.56] as Tocka, n: { k: [34, 14], s: -30 } as const }, { ...p.poze[1], n: { k: [16, -10], s: -40 } as const }], oprema: p.oprema, s: 3 }; })(),
-  scapular_pull_up: (() => { const p = zgib().poze[0]; return { poze: [{ ...p, r: 0.05, rame: [-0.01, 2.2 - 0.55] as Tocka }, { ...p, r: 0, rame: [-0.03, 2.2 - 0.565] as Tocka, t: -6 }].map((q) => ({ ...q, rame: q.rame })), oprema: zgib().oprema, s: 2.4 }; })(),
+  kipping_pull_up: (() => { const p = zgib(); return { poze: [{ ...p.poze[0], t: 14, rame: [0.06, 2.2 - 0.57] as Tocka, n: { k: [-30, -50], s: -70 } as const }, { ...p.poze[0], t: -14, rame: [-0.08, 2.2 - 0.56] as Tocka, n: { k: [34, 14], s: -30 } as const }, { ...p.poze[1], n: { k: [16, -10], s: -40 } as const }], oprema: p.oprema }; })(),
+  scapular_pull_up: (() => { const p = zgib().poze[0]; return { poze: [{ ...p, r: 0.08, rame: [-0.01, 2.2 - 0.535] as Tocka }, { ...p, r: 0, rame: [-0.03, 2.2 - 0.565] as Tocka, t: -6 }].map((q) => ({ ...q, rame: q.rame })), oprema: zgib().oprema }; })(),
   dead_hang: visNoge({ k: [0, -4], s: -50 }, { k: [2, -4], s: -50 }, { t: -1 }),
   podizanje_koljena: visNoge({ k: [0, -6], s: -50 }, { k: [108, 6], s: -10 }, { t: -16, b: 12 }),
   podizanje_nogu: visNoge({ k: [0, -4], s: -50 }, { k: [92, 90], s: 40 }, { t: -16, b: 6 }),
   toes_to_bar: visNoge({ k: [0, -4], s: -50 }, { k: [206, 212], s: 176 }, { t: -62, b: 8, natrag: 0.13 }),
   l_sit: visNoge({ k: [88, 86], s: 40 }, { k: [91, 89], s: 40 }, { t: 1, oslonac: true }),
-  muscle_up: { poze: [zgib().poze[0], { ...zgib().poze[1], rame: [-0.16, 2.18] as Tocka, t: 6 }, { rame: [0.13, 2.4] as Tocka, t: 24, n: { k: [-4, -22], s: -60 } as const, a: { c: [0, PRECKA_Y] as Tocka, z: 0.3, l: [-0.6, 0.6, 1] as const } }, { rame: [0.06, 2.2 + 0.57] as Tocka, t: 6, n: { k: [-2, -10], s: -60 } as const, a: { c: [0, PRECKA_Y] as Tocka, z: 0.3, l: [-1, 0, 0.5] as const } }], oprema: [{ v: 'precka', x: 0, y: PRECKA_Y }], s: 7 },
+  muscle_up: { poze: [zgib().poze[0], { ...zgib().poze[1], rame: [-0.16, 2.18] as Tocka, t: 6 }, { rame: [0.13, 2.4] as Tocka, t: 24, n: { k: [-4, -22], s: -60 } as const, a: { c: [0, PRECKA_Y] as Tocka, z: 0.3, l: [-0.6, 0.6, 1] as const } }, { rame: [0.06, 2.2 + 0.57] as Tocka, t: 6, n: { k: [-2, -10], s: -60 } as const, a: { c: [0, PRECKA_Y] as Tocka, z: 0.3, l: [-1, 0, 0.5] as const } }], oprema: [{ v: 'precka', x: 0, y: PRECKA_Y }]},
   front_lever: { poze: [-88, -91].map((t) => ({ rame: [-0.41, NISKA - 0.416] as Tocka, t, n: { k: [3 - t, 3 - t] as const, s: 80 }, a: { c: [0, NISKA] as Tocka, l: [1, 0, 0.2] as const } })), oprema: [{ v: 'precka', x: 0, y: NISKA }] },
-  tuck_front_lever_row: { poze: [{ rame: [-0.38, 0.91], t: -86, n: { k: [214, 84], s: 40 }, a: { c: [0, NISKA], l: [0.3, -1, 0.4] } }, { rame: [-0.31, 1.215], t: -86, n: { k: [214, 84], s: 40 }, a: { c: [0, NISKA], l: [0.3, -1, 0.4] } }], oprema: [{ v: 'precka', x: 0, y: NISKA }] },
+  tuck_front_lever_row: { poze: [{ rame: [-0.38, 0.91], t: -86, n: { k: [214, 84], s: 40 }, a: { c: [0, NISKA], l: [0.3, -1, 0.4] } }, { rame: [-0.36, 1.1], t: -86, n: { k: [214, 84], s: 40 }, a: { c: [0, NISKA], l: [0.3, -1, 0.4] } }], oprema: [{ v: 'precka', x: 0, y: NISKA }] },
   back_lever: { poze: [88, 91].map((t) => ({ rame: [0.41, NISKA - 0.416] as Tocka, t, g: -16, n: { k: [-t - 3, -t - 3] as const, s: -160 }, a: { c: [0, NISKA] as Tocka, l: [0, 1, 0.4] as const } })), oprema: [{ v: 'precka', x: 0, y: NISKA }] },
   ring_dip: propadanje({ prstenovi: true }),
 
@@ -461,7 +463,7 @@ export const GORE: Pokreti = {
   drag_curl: { poze: [{ t: 2, ...STOJ, a: { c: [0.105, 0.86], l: [-1, -0.2, 0.2] } }, { t: 0, ...STOJ, a: { c: [0.14, 1.22], l: [-1, -0.2, 0.2] } }], oprema: S },
   cekic: pregib({ oprema: B_UZ }),
   single_arm_hammer_curl_dumbbell: pregib({ oprema: jedna(B_UZ), jedna: true }),
-  zottman_curl: pregib({ s: 3.8 }),
+  zottman_curl: pregib({ }),
   band_curl: pregib({ oprema: [{ v: 'traka', od: [0.05, 0.03], na: 'ruka' }] }),
   single_arm_curl_kettlebell: pregib({ oprema: [{ v: 'girja', jedna: true }], jedna: true }),
   reverse_curl_barbell: pregib({ oprema: EZ, pod: [8, 128] }),
@@ -497,13 +499,13 @@ export const GORE: Pokreti = {
   })(),
   band_pushdown: { poze: [{ t: 8, n: { k: [6, -4] }, a: { k: [2, 112] } }, { t: 8, n: { k: [6, -4] }, a: { k: [-2, 6] } }], oprema: [{ v: 'traka', od: [0.42, 1.95], na: 'ruka' }] },
   bodyweight_triceps_extension: naSipci(84, 112, 206),
-  bodyweight_kneeling_triceps_extension: naSipci(80, 98, 166, { koljena: true, oprema: (y) => ({ v: 'klupa', od: [-0.05, y - 0.035], do: [0.7, y - 0.035] }) }),
-  bodyweight_overhead_triceps_extension: naSipci(106, 105, 187),
+  bodyweight_kneeling_triceps_extension: naSipci(76, 70, 162, { koljena: true, oprema: (y) => ({ v: 'klupa', od: [-0.05, y - 0.035], do: [0.7, y - 0.035] }) }),
+  bodyweight_overhead_triceps_extension: naSipci(122, 122, 196),
 
   // Forearms
   wrist_curl_dumbbell: zapesce(B, 140, 44),
   wrist_curl_barbell: zapesce(EZ, 140, 44),
-  behind_the_back_wrist_curl_barbell: { poze: [6, -70].map((s) => ({ t: 1, ...STOJ, a: { k: [-14, -12] as const, s } })), oprema: EZ, s: 2.4 },
+  behind_the_back_wrist_curl_barbell: { poze: [6, -70].map((s) => ({ t: 1, ...STOJ, a: { k: [-14, -12] as const, s } })), oprema: EZ},
   finger_curl_barbell: zapesce(EZ, 118, 52),
   reverse_wrist_curl_dumbbell: zapesce(B, 126, 34),
   reverse_wrist_curl_barbell: zapesce(EZ, 126, 34)

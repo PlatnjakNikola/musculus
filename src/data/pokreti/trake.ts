@@ -34,7 +34,7 @@ function letenje(hvat: Tocka, l0: number): Pokret {
     const z = 0.19 + Math.sqrt(Math.max(0, (DOSEG - 0.004) ** 2 - (H[0] - rame[0]) ** 2 - (H[1] - rame[1]) ** 2));
     return { rame, t, n: { k: [-t, -t], s: -t * 0.75 }, g: 4, a: { c: H, z, l: [l0, -1, 0.3] } };
   });
-  return { ...p, poze, s: 3.4 };
+  return { ...p, poze};
 }
 /** Leaning forward on the toes. */
 function naprijed(k: number): Omit<Poza, 'a'> & { rame: Tocka } {
@@ -95,12 +95,12 @@ export const TRAKE: Pokreti = {
     return { poze: [{ kuk: [-0.04, 0.86], t: 6, n, d: d(-0.5), a: NA_KUKOVIMA.a }, { kuk: [-0.3, 0.53], t: 14, n, d: d(-0.98), a: NA_KUKOVIMA.a }], oprema: [trx(A, 'dalje')] };
   })(),
   trx_glute_bridge: { poze: [0.12, 0.44].map((y) => ({ ...mostTrup(y), n: { c: [0.92, 0.42], s: 66 }, a: { c: [0.46, 0.04], dlan: true, s: 90, z: 0.3, l: [0, 0, 1] } })), oprema: [trx(0.95, 'stopalo')] },
-  trx_plank: (() => { const p: Poza = { ...ravnoTijelo(0.33), a: podlaktice }; return { poze: [p, { ...p, b: 1.6 }], s: 4, oprema: NOGE_U_TRAKAMA }; })(),
+  trx_plank: (() => { const p: Poza = { ...ravnoTijelo(0.33), a: podlaktice }; return { poze: [p, { ...p, b: 1.6 }], oprema: NOGE_U_TRAKAMA }; })(),
   trx_knee_tuck: { poze: [{ ...visoka, a: RUKE }, skupljen], oprema: NOGE_U_TRAKAMA },
-  trx_atomic_push_up: { poze: [{ ...ravnoTijelo(0.18), a: RUKE }, { ...visoka, a: RUKE }, skupljen], s: 5.2, oprema: NOGE_U_TRAKAMA },
+  trx_atomic_push_up: { poze: [{ ...ravnoTijelo(0.18), a: RUKE }, { ...visoka, a: RUKE }, skupljen], oprema: NOGE_U_TRAKAMA },
   trx_mountain_climber: (() => {
     const p = { ...nadRukama([0.77, 0.53], 0), n: noga(0.02) }, skupi = noga(0.64);
-    return { poze: [{ ...p, n: skupi, d: noga(0.02) }, { ...p, d: skupi }], s: 1.8, oprema: NOGE_U_TRAKAMA };
+    return { poze: [{ ...p, n: skupi, d: noga(0.02) }, { ...p, d: skupi }], oprema: NOGE_U_TRAKAMA };
   })(),
   trx_saw_pike: (() => {
     // The legs stay straight: the hips are where a straight leg from the straps meets the trunk over the hands.
@@ -108,6 +108,6 @@ export const TRAKE: Pokreti = {
       const s = uTrakama(x), L = 0.777, T = 0.522, dx = r[0] - s[0], dy = r[1] - s[1], D = Math.hypot(dx, dy), q = (L * L - T * T + D * D) / (2 * D), h = Math.sqrt(L * L - q * q);
       return nadRukama([s[0] + (dx * q - dy * h) / D, s[1] + (dy * q + dx * h) / D], x, r);
     };
-    return { poze: [nadRukama([0.64, 0.455], -0.14, [RAME_X - 0.15, VISOKA - 0.02]), { ...visoka, a: RUKE }, vrh(0.14, [RAME_X - 0.01, VISOKA + 0.01]), vrh(0.34, [RAME_X - 0.03, VISOKA + 0.015]), { ...vrh(0.54, [RAME_X - 0.05, VISOKA + 0.02]), g: 0 }], s: 5.4, oprema: NOGE_U_TRAKAMA };
+    return { poze: [nadRukama([0.56, 0.44], -0.24, [RAME_X - 0.25, VISOKA - 0.05]), { ...visoka, a: RUKE }, vrh(0.14, [RAME_X - 0.01, VISOKA + 0.01]), vrh(0.34, [RAME_X - 0.03, VISOKA + 0.015]), { ...vrh(0.54, [RAME_X - 0.05, VISOKA + 0.02]), g: 0 }], oprema: NOGE_U_TRAKAMA };
   })()
 };

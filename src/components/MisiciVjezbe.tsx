@@ -4,18 +4,18 @@ import { mozdaPokret } from '../lib/pokret/ima';
 import type { Prikaz } from '../lib/pokret/prikaz';
 import { sporedniMisici } from '../lib/volumen';
 import type { Misic, Vjezba } from '../types';
-import { PokretKartica } from './PokretKartica';
+import { PolozajiVjezbe } from './PolozajiVjezbe';
 import { Legenda, TijeloKarta } from './TijeloKarta';
 
 const POMOCNI = 'var(--primary-mid)';
-/** The muscles an exercise works, on a body that does the exercise; on the still map when its movement isn't drawn. */
+/** The muscles an exercise works, on a body at the start and the end of it; on the muscle map when it isn't drawn. */
 export function MisiciVjezbe({ v }: { v: Vjezba }) {
   const [ucitano, setUcitano] = useState<{ id: string; prikaz: Prikaz | null } | null>(null);
   const trazi = mozdaPokret(v);
   useEffect(() => {
     if (!trazi) return;
     let vazi = true;
-    // The figure and the movements load the first time one is shown, not with the app; without them the still map stays.
+    // The figure and the positions load the first time one is shown, not with the app; without them the muscle map stays.
     import('../lib/pokret/prikaz').then(({ prikaz }) => prikaz(v.id), () => null).then((p) => vazi && setUcitano({ id: v.id, prikaz: p }));
     return () => {
       vazi = false;
@@ -41,8 +41,8 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   if (trazi && !stiglo) return <section className="kartica" aria-busy="true" style={{ gap: 10 }}><span className="oznaka">{naslov}</span><div style={{ height: 380 }} /></section>;
   if (trazi && ucitano?.prikaz) {
     return (
-      <PokretKartica key={v.id} prikaz={ucitano.prikaz} glavni={glavni} pomocni={pomocni} naziv={v.naziv} naslov={v.istezanje ? 'Stretch' : 'Muscles'}
-        mapa={(strana) => <TijeloKarta {...karta} strana={strana} legenda={[]} />} legenda={<Legenda boje={legenda} />} />
+      <PolozajiVjezbe key={v.id} prikaz={ucitano.prikaz} glavni={glavni} pomocni={pomocni} naziv={v.naziv} naslov={v.istezanje ? 'Stretch' : 'Exercise'}
+        mapa={<TijeloKarta {...karta} legenda={[]} />} legenda={<Legenda boje={legenda} />} />
     );
   }
   return (

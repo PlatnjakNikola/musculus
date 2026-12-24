@@ -1,7 +1,7 @@
 import type { Oprema, Pokret, Poza, RukaPoza, Tocka } from '../../lib/pokret/tipovi';
 import { BEDRO, GLEZANJ, GOLJENICA, HVAT, NADLAKTICA, naTrupu, okreni, PODLAKTICA, slozi, smjer } from '../../lib/pokret/zglobovi';
 
-/** Which muscles to light up is the exercise's own data; a movement only says how the body goes. */
+/** Which muscles to light up is the exercise's own data; this only says how the body is placed. */
 export type Pokreti = Record<string, Pokret>;
 
 export const RUKA = NADLAKTICA + PODLAKTICA + HVAT;
@@ -88,6 +88,3 @@ export function mostTrup(hy: number, y = 0.125): Pick<Poza, 'kuk' | 't' | 'g'> {
   const k = Math.asin(Math.max(-1, Math.min(1, (y - hy) / TRUP)));
   return { kuk: [TRUP * Math.cos(k), hy], t: -90 + k / RAD, g: Math.max(0, -k / RAD) };
 }
-
-/** Stops for a moment in one of the poses: the last one, unless said otherwise. */
-export const stanka = (p: Pokret, s: number, i = p.poze.length - 1): Pokret => ({ ...p, poze: [...p.poze.slice(0, i + 1), ...p.poze.slice(i)], s });

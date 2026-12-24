@@ -31,8 +31,6 @@ export interface PozaPrednja {
 export interface PokretPrednji {
   pogled: Strana;
   poze: readonly PozaPrednja[];
-  krug?: boolean;
-  s?: number;
   oprema?: readonly OpremaPrednja[];
   dlan?: boolean;
   /** Arms (legs) behind the trunk instead of in front of it. */
@@ -74,10 +72,3 @@ export function sloziPrednji(p: PozaPrednja): TijeloPrednje {
   };
   return { l: strana(-1), d: strana(1), zdjelica: p.kuk, struk, vrat, glava: plus(vrat, okreni([0, 0.29 * (p.kg ?? 1)], t + b + (p.g ?? 0))) };
 }
-
-const puniUd = (u: UdP): UdP => ({ ...u, kr: u.kr ?? [1, 1] });
-/** Every pose with everything written out, so two poses can be mixed: what isn't said is upright, whole and symmetrical. */
-export const popuniPrednji = (p: PokretPrednji): PokretPrednji => ({
-  ...p,
-  poze: p.poze.map((q) => ({ t: 0, b: 0, g: 0, kt: 1, kg: 1, r: 0, r2: q.r ?? 0, ...q, n: puniUd(q.n), m: puniUd(q.m ?? q.n), a: puniUd(q.a), e: puniUd(q.e ?? q.a) }))
-});

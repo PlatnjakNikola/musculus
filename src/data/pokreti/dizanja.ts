@@ -31,7 +31,7 @@ const odPoda = (z: number) => [vuci(pod, [0.085, 0.225], z), vuci(koljena, [0.08
 const trzaj = (z: number) => vuci(naPrstima, [0.11, z > 0.3 ? 1.06 : 0.98], z);
 /** The body drops under the bar while it is still in front of the face. */
 const podSipku: Poza = { ...polu(12), a: { c: naTijelu(polu(12), [0.2, 0.86]), z: 0.42, l: [0.5, 0.1, 1] } };
-const niz = (poze: Poza[], s?: number, oprema = S): Pokret => ({ poze, s: s ?? 2.8 + poze.length * 0.95, oprema });
+const niz = (poze: Poza[], oprema = S): Pokret => ({ poze, oprema });
 
 /** With a split: the far leg goes back while the bar goes up. */
 const uRaskorak = (poze: Poza[]): Poza[] => poze.map((p) => ({ ...p, d: p.d ?? p.n }));
@@ -50,44 +50,44 @@ export const DIZANJA: Pokreti = {
   power_clean: niz([...odPoda(0.24), trzaj(0.24), polica(polu(10)), polica(stoji)]),
   hang_clean: niz([vuci(koljena, [0.085, 0.56], 0.24), trzaj(0.24), polica(cucanj(18)), polica(stoji)]),
   hang_power_clean: niz([vuci(bedra, [0.12, 0.72], 0.24), trzaj(0.24), polica(polu(10)), polica(stoji)]),
-  hang_clean_dumbbell: niz([vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), polica(polu(10), true), polica(stoji, true)], undefined, [{ v: 'bucica' }]),
+  hang_clean_dumbbell: niz([vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), polica(polu(10), true), polica(stoji, true)], [{ v: 'bucica' }]),
   clean_pull: niz([...odPoda(0.24), trzaj(0.24)]),
   snatch_pull: niz([...odPoda(0.42), trzaj(0.42)]),
   clean_high_pull: niz([...odPoda(0.24), trzaj(0.24), { ...naPrstima, a: { c: [0.13, 1.3], z: 0.24, l: [0.2, 1, 1] } }]),
-  high_pull_dumbbell: niz([vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), { ...naPrstima, a: { c: [0.15, 1.3], z: 0.22, l: [0.2, 1, 1] } }], undefined, [{ v: 'bucica' }]),
+  high_pull_dumbbell: niz([vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), { ...naPrstima, a: { c: [0.15, 1.3], z: 0.22, l: [0.2, 1, 1] } }], [{ v: 'bucica' }]),
   clean_and_jerk: niz(uRaskorak([...odPoda(0.24), trzaj(0.24), polica(cucanj(18)), polica(stoji), polica(plitko), ispredLica(naPrstima), splitIznad])),
   clean_and_press_barbell: niz([...odPoda(0.24), trzaj(0.24), polica(polu(10)), polica(stoji), ispredLica(nagnut), iznad(stoji, 0.26)]),
-  clean_and_press_dumbbell: niz([vuci(pod, [0.1, 0.27], 0.22), vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), polica(polu(10), true), polica(stoji, true), iznad(stoji, 0.24)], undefined, [{ v: 'bucica' }]),
-  snatch_barbell: niz([...odPoda(0.42), trzaj(0.42), podSipku, iznad(cucanj(22), 0.42), iznad(stoji, 0.42)], 8.8),
+  clean_and_press_dumbbell: niz([vuci(pod, [0.1, 0.27], 0.22), vuci(koljena, [0.1, 0.56], 0.22), trzaj(0.22), polica(polu(10), true), polica(stoji, true), iznad(stoji, 0.24)], [{ v: 'bucica' }]),
+  snatch_barbell: niz([...odPoda(0.42), trzaj(0.42), podSipku, iznad(cucanj(22), 0.42), iznad(stoji, 0.42)]),
   power_snatch: niz([...odPoda(0.42), trzaj(0.42), podSipku, iznad(polu(10), 0.42), iznad(stoji, 0.42)]),
   hang_snatch: niz([vuci(koljena, [0.085, 0.56], 0.42), trzaj(0.42), podSipku, iznad(cucanj(22), 0.42), iznad(stoji, 0.42)]),
-  snatch_dumbbell: niz(jednom([vuci(pod, [0.1, 0.27], 0.1), vuci(koljena, [0.1, 0.56], 0.14), { ...naPrstima, a: { c: [0.14, 1.2], z: 0.2, l: [0, 1, 0.8] } }, iznad(polu(10), 0.2), iznad(stoji, 0.2)]), undefined, [{ v: 'bucica', jedna: true }]),
+  snatch_dumbbell: niz(jednom([vuci(pod, [0.1, 0.27], 0.1), vuci(koljena, [0.1, 0.56], 0.14), { ...naPrstima, a: { c: [0.14, 1.2], z: 0.2, l: [0, 1, 0.8] } }, iznad(polu(10), 0.2), iznad(stoji, 0.2)]), [{ v: 'bucica', jedna: true }]),
   push_jerk: niz([polica(stoji), polica(plitko), ispredLica(naPrstima), iznad(plitko, 0.26), iznad(stoji, 0.26)]),
   split_jerk: niz(uRaskorak([polica(stoji), polica(plitko), ispredLica(naPrstima), splitIznad])),
-  double_kettlebell_split_jerk: niz(uRaskorak([policaGirja(stoji), policaGirja(plitko), splitIznad]), undefined, girja(false)),
-  thruster_barbell: niz([iznad(stoji, 0.26), ispredLica(nagnut), polica(stoji), polica(cucanj(18))], 4.6),
-  thruster_dumbbell: niz([iznad(stoji, 0.24), polica(stoji, true), polica(cucanj(18), true)], 4, [{ v: 'bucica' }]),
-  wall_ball: { ...niz([{ ...stoji, a: { c: [0.2, 1.93], z: 0.1, l: [0.3, -1, 0.4] } }, { ...stoji, a: { c: naTijelu(stoji, [0.2, 0.48]), z: 0.1, l: [0.1, -1, 0.4] } }, { ...cucanj(22), a: { c: naTijelu(cucanj(22), [0.2, 0.48]), z: 0.1, l: [0.1, -1, 0.4] } }], 4, [{ v: 'medicinka' }, { v: 'zid', x: 0.62 }]) },
-  kb_clean: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji)]), 3.4, girja(true)),
-  double_kettlebell_dead_clean: niz([vuci(pod, [0.1, 0.235], 0.16), vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji)], 3.6, girja(false)),
-  kb_snatch: niz(jednom([zamahNatrag, vuci(naPrstima, [0.26, 1.1], 0.18), iznad(stoji, 0.2)]), 3.6, girja(true)),
-  double_kettlebell_swing_snatch: niz([zamahNatrag, vuci(naPrstima, [0.26, 1.1], 0.18), iznad(stoji, 0.2)], 3.6, girja(false)),
-  double_kettlebell_dead_split_snatch: niz(uRaskorak([vuci(pod, [0.1, 0.235], 0.16), vuci(naPrstima, [0.26, 1.1], 0.18), { ...iznad(raskorak, 0.2), d: prsti(-0.42, -48) }]), 3.8, girja(false)),
-  kb_clean_and_press: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji), iznad(stoji, 0.2)]), 4.4, girja(true)),
-  kb_clean_and_jerk: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji), policaGirja(plitko), iznad(plitko, 0.2), iznad(stoji, 0.2)]), 5.6, girja(true)),
+  double_kettlebell_split_jerk: niz(uRaskorak([policaGirja(stoji), policaGirja(plitko), splitIznad]), girja(false)),
+  thruster_barbell: niz([iznad(stoji, 0.26), ispredLica(nagnut), polica(stoji), polica(cucanj(18))]),
+  thruster_dumbbell: niz([iznad(stoji, 0.24), polica(stoji, true), polica(cucanj(18), true)], [{ v: 'bucica' }]),
+  wall_ball: niz([{ ...stoji, a: { c: [0.2, 1.93], z: 0.1, l: [0.3, -1, 0.4] } }, { ...stoji, a: { c: naTijelu(stoji, [0.2, 0.48]), z: 0.1, l: [0.1, -1, 0.4] } }, { ...cucanj(22), a: { c: naTijelu(cucanj(22), [0.2, 0.48]), z: 0.1, l: [0.1, -1, 0.4] } }], [{ v: 'medicinka' }, { v: 'zid', x: 0.62 }]),
+  kb_clean: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji)]), girja(true)),
+  double_kettlebell_dead_clean: niz([vuci(pod, [0.1, 0.235], 0.16), vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji)], girja(false)),
+  kb_snatch: niz(jednom([zamahNatrag, vuci(naPrstima, [0.17, 1.16], 0.2), iznad(stoji, 0.2)]), girja(true)),
+  double_kettlebell_swing_snatch: niz([zamahNatrag, vuci(naPrstima, [0.17, 1.16], 0.2), iznad(stoji, 0.2)], girja(false)),
+  double_kettlebell_dead_split_snatch: niz(uRaskorak([vuci(pod, [0.1, 0.235], 0.16), vuci(naPrstima, [0.17, 1.16], 0.2), { ...iznad(raskorak, 0.2), d: prsti(-0.42, -48) }]), girja(false)),
+  kb_clean_and_press: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji), iznad(stoji, 0.2)]), girja(true)),
+  kb_clean_and_jerk: niz(jednom([zamahNatrag, vuci(naPrstima, [0.16, 0.98], 0.18), policaGirja(stoji), policaGirja(plitko), iznad(plitko, 0.2), iznad(stoji, 0.2)]), girja(true)),
   kb_lunge_press: {
     poze: [
       { ...policaGirja(stoji), d: stoji.n },
       { ...policaGirja({ kuk: [0.02, 0.56], t: 5, b: 0, n: { ...ravno(0.34), s: 0 } }), d: prsti(-0.36, -56) },
       { ...iznad({ kuk: [0.02, 0.56], t: 5, b: 0, n: { ...ravno(0.34), s: 0 } }, 0.2), d: prsti(-0.36, -56) }
-    ].map((p) => ({ ...p, e: mirna })), oprema: girja(true), s: 4.6
+    ].map((p) => ({ ...p, e: mirna })), oprema: girja(true)
   },
   kb_offset_reverse_lunge_press: (() => {
     // The leg on the kettlebell's side steps back; the press comes when both feet are together again.
-    const s = { ...stoji, b: 0 }, polozi = (p: Poza, d: Poza['n']): Poza => ({ ...p, d, a: mirna, e: p.a });
+    const s = { ...stoji, b: 0 }, polozi = (p: Poza, d: Poza['n']): Poza => ({ ...p, d, e: mirna });
     return {
-      poze: [polozi(policaGirja(s), s.n), polozi(policaGirja({ kuk: [-0.32, 0.56], t: 5, b: 0, n: { ...ravno(0), s: 0 } }), prsti(-0.7, -56)), polozi(policaGirja(s), s.n), polozi(iznad(s, 0.2), s.n)],
-      oprema: [{ v: 'girja', jedna: 'dalja', r: R, kut: 'polica' }], s: 5.4
+      poze: [polozi(policaGirja(s), s.n), polozi(policaGirja({ kuk: [-0.32, 0.56], t: 5, b: 0, n: prsti(-0.7, -56) }), { ...ravno(0), s: 0 }), polozi(policaGirja(s), s.n), polozi(iznad(s, 0.2), s.n)],
+      oprema: [{ v: 'girja', jedna: true, r: R, kut: 'polica' }]
     };
   })(),
 };

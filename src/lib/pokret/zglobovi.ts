@@ -1,4 +1,4 @@
-import type { NogaPoza, Pokret, Poza, RukaPoza, Tocka } from './tipovi';
+import type { NogaPoza, Poza, RukaPoza, Tocka } from './tipovi';
 
 /** Lengths of the drawing (scripts/lik-bok.py), in metres. */
 export const BEDRO = 0.396;
@@ -128,78 +128,4 @@ export function slozi(p: Poza): Tijelo {
     dalja: p.d ? sloziNogu(p.d, kuk) : noga,
     daljaRuka: p.e ? sloziRuku(p.e, rame, kuk, t, b) : ruka
   };
-}
-
-/** The slope between two steps: none where the direction turns, so a curve never goes past the values it passes through. */
-const nagibIzmedu = (d: number, e: number) => (d * e <= 0 ? 0 : (2 * d * e) / (d + e));
-/** A smooth curve through four values, from the second (k = 0) to the third (k = 1). */
-const kroz = (a: number, b: number, c: number, d: number, k: number) => {
-  const m0 = nagibIzmedu(b - a, c - b), m1 = nagibIzmedu(c - b, d - c), k2 = k * k, k3 = k2 * k;
-  return (2 * k3 - 3 * k2 + 1) * b + (k3 - 2 * k2 + k) * m0 + (3 * k2 - 2 * k3) * c + (k3 - k2) * m1;
-};
-
-/**
- * A pose on the way through four poses that place the body the same way: numbers follow a smooth curve, the rest comes
- * from the second. What only some of the poses have (a bend, a shrug) is none in the others.
- */
-function sredina(q: readonly [unknown, unknown, unknown, unknown], k: number): unknown {
-  const uzor = q.find((x) => x !== undefined);
-  if (typeof uzor === 'number') return kroz(...(q.map((x) => (x as number | undefined) ?? 0) as [number, number, number, number]), k);
-  if (Array.isArray(uzor)) return uzor.map((_, i) => sredina(q.map((x) => (x as unknown[] | undefined)?.[i]) as [unknown, unknown, unknown, unknown], k));
-  if (uzor && typeof uzor === 'object') {
-    const o: Record<string, unknown> = {};
-    for (const kljuc of new Set(q.flatMap((x) => (x ? Object.keys(x) : [])))) {
-      o[kljuc] = sredina(q.map((x) => (x as Record<string, unknown> | undefined)?.[kljuc]) as [unknown, unknown, unknown, unknown], k);
-    }
-    return o;
-  }
-  return q[1] ?? uzor;
-}
-
-/** The pose as far beyond a as b is on this side of it. */
-function dalje(a: unknown, b: unknown): unknown {
-  const uzor = a ?? b;
-  if (typeof uzor === 'number') return 2 * ((a as number | undefined) ?? 0) - ((b as number | undefined) ?? 0);
-  if (Array.isArray(uzor)) return uzor.map((_, i) => dalje((a as unknown[] | undefined)?.[i], (b as unknown[] | undefined)?.[i]));
-  if (uzor && typeof uzor === 'object') {
-    const x = (a ?? {}) as Record<string, unknown>, y = (b ?? {}) as Record<string, unknown>;
-    return Object.fromEntries([...new Set([...Object.keys(x), ...Object.keys(y)])].map((k) => [k, dalje(x[k], y[k])]));
-  }
-  return uzor;
-}
-
-const MEKO = 0.34;
-/** From 0 to 1 at an even speed, soft at both ends. */
-export const jednako = (x: number) => {
-  const v = 1 / (1 - MEKO);
-  return x < MEKO ? (v * x * x) / (2 * MEKO) : x > 1 - MEKO ? 1 - (v * (1 - x) ** 2) / (2 * MEKO) : v * (x - MEKO / 2);
-};
-
-/** What the way through the poses needs to know: the same for movements seen from the side and from the front. */
-interface Niz<T> { poze: readonly T[]; krug?: boolean; s?: number }
-
-/** Seconds of one repetition: as long as it takes to follow it by eye. */
-export const trajanje = (p: Niz<unknown>) => p.s ?? (p.krug ? p.poze.length * 0.8 : 3.2 + Math.max(0, p.poze.length - 2) * 1.1);
-
-/** The pose at a part x (0 to 1) of a repetition. */
-export function pozaU<T>(p: Niz<T>, x: number): T {
-  const n = p.poze.length;
-  if (n === 1) return p.poze[0];
-  const f = ((x % 1) + 1) % 1;
-  const y = p.krug ? f * n : jednako(1 - Math.abs(2 * f - 1)) * (n - 1);
-  const i = p.krug ? Math.floor(y) : Math.min(n - 2, Math.floor(y));
-  // Past either end the last two poses go on in the same direction, so two poses make a straight line.
-  const uzmi = (j: number): T => (p.krug ? p.poze[(j + n) % n] : p.poze[j]);
-  const kraj = (a: T, b: T) => dalje(a, b) as T;
-  const [b, c] = [uzmi(i), uzmi(i + 1)];
-  const a = p.krug || i > 0 ? uzmi(i - 1) : kraj(b, c);
-  const d = p.krug || i < n - 2 ? uzmi(i + 2) : kraj(c, b);
-  return sredina([a, b, c, d], y - i) as T;
-}
-
-/** A movement whose far leg (or arm) goes its own way in some poses has it written out in all of them. */
-export function popuni(p: Pokret): Pokret {
-  const d = p.poze.some((q) => q.d), e = p.poze.some((q) => q.e), g = p.poze.some((q) => q.g !== undefined);
-  if (!d && !e && !g) return p;
-  return { ...p, poze: p.poze.map((q) => ({ ...q, ...(d ? { d: q.d ?? q.n } : {}), ...(e ? { e: q.e ?? q.a } : {}), ...(g ? { g: q.g ?? glavaRavno(q.t + (q.b ?? 0)) } : {}) })) };
 }

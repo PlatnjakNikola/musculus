@@ -20,12 +20,10 @@ interface Svojstva {
   /** Tapping a muscle; without it the map is a picture. */
   onMisic?: (m: Misic) => void;
   odabran?: Misic | null;
-  /** Only the front or only the back. */
-  strana?: Pogled;
 }
 
 /** Front and back of a detailed body, each muscle coloured by the caller (rank, sets, or main and helping muscles). */
-export function TijeloKarta({ boja, opis, legenda, onMisic, odabran, strana }: Svojstva) {
+export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva) {
   const { p } = useStanje();
   const spol: Spol = p.profil.spol === 'z' ? 'zenski' : 'muski';
   const [, osvjezi] = useState(0);
@@ -35,12 +33,12 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran, strana }: S
   return (
     <div className="stup" style={{ gap: 10 }}>
       <div className="red" style={{ gap: 0, alignItems: 'flex-start', justifyContent: 'center', margin: '0 -12px' }}>
-        {(strana ? [strana] : (['prednji', 'straznji'] as Pogled[])).map((pogled) => (
+        {(['prednji', 'straznji'] as const).map((pogled) => (
           <figure key={pogled} className="stup" style={{ flex: 1, gap: 4, margin: 0, alignItems: 'center', maxWidth: 240 }}>
             {tijela
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 16, background: 'var(--chip)' }} />}
-            {!strana && <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>}
+            <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
           </figure>
         ))}
       </div>
@@ -61,7 +59,7 @@ export function Legenda({ boje }: { boje: [string, string][] }) {
   );
 }
 
-function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda' | 'strana'>) {
+function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda'>) {
   const t = tijela!.TIJELA[spol];
   const okvir = tijela!.OKVIRI[spol][pogled];
   const id = `tk-${spol}-${pogled}`;

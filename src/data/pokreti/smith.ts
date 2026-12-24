@@ -9,7 +9,7 @@ const NA_LEDJIMA_TOCKA: Tocka = [-0.1, 0.535];
 const DOSEG = RUKA - 0.012;
 /** How far up (or down) a straight arm gets when the hand has to stay above x. */
 const visina = (rame: Tocka, x: number, z: number) => Math.sqrt(DOSEG ** 2 - (x - rame[0]) ** 2 - (z - 0.19) ** 2);
-const naRavnalu = (poze: Poza[], x: number, ostalo: Oprema[] = [S], s?: number): Pokret => ({ poze, oprema: [{ v: 'smith', x }, ...ostalo], s });
+const naRavnalu = (poze: Poza[], x: number, ostalo: Oprema[] = [S]): Pokret => ({ poze, oprema: [{ v: 'smith', x }, ...ostalo]});
 
 /** On a bench, the bar straight up from where it touches the chest. */
 function potisak(t: number, dolje: Tocka, z = 0.33, van = 1): Pokret {
@@ -22,15 +22,15 @@ function veslanje(cilj: Tocka, z: number, van: number): Pokret {
   return naRavnalu([{ ...p, a: { c: [x, r[1] - visina(r, x, z)], z, l } }, { ...p, a: { c: [x, y], z, l } }], x);
 }
 /** The bar on the back stays above one line; the legs do what they do and the trunk leans to match. */
-const podSipkom = (n: readonly (readonly [number, number])[], x: number, s?: number): Pokret =>
-  naRavnalu(n.map((k) => ({ t: ravnoteza(k, NA_LEDJIMA_TOCKA, x), n: { k }, a: NA_LEDJIMA.a })), x, [...NA_LEDJIMA.o], s);
+const podSipkom = (n: readonly (readonly [number, number])[], x: number): Pokret =>
+  naRavnalu(n.map((k) => ({ t: ravnoteza(k, NA_LEDJIMA_TOCKA, x), n: { k }, a: NA_LEDJIMA.a })), x, [...NA_LEDJIMA.o]);
 /** One foot in front, one behind; the hips go straight down between them. */
 function raskorak(naKlupi: boolean): Pokret {
   const t = 4, x = okreni(NA_LEDJIMA_TOCKA, t)[0], d = naKlupi ? { c: [-0.66, 0.467] as Tocka, s: -172 } : prsti(-0.36, -52);
   return naRavnalu([0.79, 0.5].map((y) => ({ kuk: [0, y], t, n: { ...ravno(0.32), s: 0 }, d, a: NA_LEDJIMA.a })), x,
     [...(naKlupi ? [{ v: 'klupa', od: [-1.0, 0.39], do: [-0.62, 0.39] } as Oprema] : []), ...NA_LEDJIMA.o]);
 }
-const slijezi = (iza: boolean): Pokret => { const p = slijeganje([S], { iza }); return naRavnalu([...p.poze], slozi(p.poze[0]).ruka.hvat[0], [S], p.s); };
+const slijezi = (iza: boolean): Pokret => { const p = slijeganje([S], { iza }); return naRavnalu([...p.poze], slozi(p.poze[0]).ruka.hvat[0], [S]); };
 
 export const SMITH: Pokreti = {
   smith_kosi: potisak(-54, [0.175, 0.43]),
@@ -50,13 +50,13 @@ export const SMITH: Pokreti = {
     return naRavnalu([{ ...p, a: { c: [x, r[1] - visina(r, x, 0.24)], z: 0.24, l } }, { ...p, a: { c: [x, naTijelu(p, [0, 0.335])[1]], z: 0.24, l } }], x);
   })(),
   // The feet a little in front of the bar.
-  squat_smith: podSipkom([[3, -1], [32, -11], [61, -21], [88, -30]], -0.07, 3.4),
+  squat_smith: podSipkom([[3, -1], [32, -11], [61, -21], [88, -30]], -0.07),
   good_morning_smith: podSipkom([[2, 0], [45, 17]], -0.07),
   lunge_smith: raskorak(false),
   bulgarian_split_squat_smith: raskorak(true),
   standing_calf_raise_smith: (() => {
     const h = 0.12, stopala = [prsti(0.12, 18, h), prsti(0.12, -38, h)], x = stopala[0].c[0] - 0.06;
-    return naRavnalu(stopala.map((q) => ({ glezanj: q.c, t: ravnoteza([1, -1], NA_LEDJIMA_TOCKA, x - q.c[0]), n: { k: [1, -1], s: q.s }, a: NA_LEDJIMA.a })), x, [{ v: 'kutija', x: 0.2, w: 0.3, h }, ...NA_LEDJIMA.o], 2.6);
+    return naRavnalu(stopala.map((q) => ({ glezanj: q.c, t: ravnoteza([1, -1], NA_LEDJIMA_TOCKA, x - q.c[0]), n: { k: [1, -1], s: q.s }, a: NA_LEDJIMA.a })), x, [{ v: 'kutija', x: 0.2, w: 0.3, h }, ...NA_LEDJIMA.o]);
   })(),
   rdl_smith: (() => {
     const x = 0.1, l = [-0.4, 0, 0.2] as const;

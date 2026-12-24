@@ -244,7 +244,7 @@ export const DIO_6: Record<string, OpisVjezbe> = {
     koraci: [
       'Sit on the floor with your legs straight and loop a towel around the soles of your feet, holding one end in each hand.',
       'Sit tall and press your feet into the towel so it stays tight and resists you.',
-      'Pull the ends towards your lower ribs, squeezing your shoulder blades together, then let your arms go forward slowly.'
+      'Pull the ends towards your lower ribs, letting your knees bend while your feet keep pushing, then straighten your legs and arms slowly.'
     ],
     savjet: 'The harder your feet push against the towel the harder the row gets, so keep the pressure steady and do not round your back.'
   },
