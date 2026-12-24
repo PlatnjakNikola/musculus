@@ -63,8 +63,9 @@ export async function objaviRang(): Promise<void> {
 // -- Friends: duels, news and fist bumps (supabase/migrations/0007_prijatelji.sql) ---------------------------------------
 
 export interface Suparnik { ime: string; ja: boolean; plan: number | null; gotovo: number; odmor: boolean; postotak: number; pobjeda: number }
-export interface Dvoboj { liga: string; ljudi: Suparnik[] }
-export interface ProsliDvoboj { liga: string; pobjeda: boolean; ljudi: { ime: string; ja: boolean; postotak: number; pobjeda: boolean | null }[] }
+/** `par` is the same for the same people in two leagues (from 0009 on). */
+export interface Dvoboj { liga: string; par?: string; ljudi: Suparnik[] }
+export interface ProsliDvoboj { liga: string; par?: string; pobjeda: boolean; ljudi: { ime: string; ja: boolean; postotak: number; pobjeda: boolean | null }[] }
 export interface Vijest { id: number; ime: string; ja: boolean; vrsta: 'liga' | 'rang' | 'tjedan'; sto: string; nastalo: string; saka: number; moja: boolean }
 export interface Prijatelji { tjedan: string; dijeli: boolean; ceka: boolean; dvoboji: Dvoboj[]; prosli: ProsliDvoboj[]; vijesti: Vijest[] }
 

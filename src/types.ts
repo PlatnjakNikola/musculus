@@ -97,6 +97,8 @@ export interface Profil {
   tema: Tema;
   sakrijKilazu: boolean;
   kreirano: string;
+  /** Accepted terms: which version and when, and when they agreed to health data in the cloud (lib/pristanak.ts). */
+  pristanak?: { uvjeti: string; prihvaceno: string; zdravlje?: string };
   /** The how-to before the first workout was read, so it never shows again. */
   uputaPrvogTreninga?: boolean;
   /** The window on warm-up sets (tap the set number for W) was read and ticked; it shows once, to old users too. */

@@ -22,6 +22,10 @@ describe('reading one line', () => {
     expect(procitajRed('Plank 3x45s')).toMatchObject({ naziv: 'Plank', serije: 3, sekunde: 45 });
     expect(procitajRed('Leg extension 12, 10, 8')).toMatchObject({ naziv: 'Leg extension', serije: 3, repMin: 8, repMax: 12 });
     expect(procitajRed('Seated leg curl 3x10-12 RIR 2')).toMatchObject({ serije: 3, rpe: 8 });
+    // Reps in reserve after the reps never become the reps.
+    for (const [red, od, doo, rpe] of [['Bench press 4x6-8 RIR 2', 6, 8, 8], ['Squat 3 x 8 RIR 2', 8, 8, 8], ['Squat 3 x 5 rir 1-2', 5, 5, 9], ['Bench press 4x6-8 2 RIR', 6, 8, 8]] as const) {
+      expect(procitajRed(red), red).toMatchObject({ repMin: od, repMax: doo, rpe });
+    }
     expect(procitajRed('Back squat 4x5 @75%')).toMatchObject({ naziv: 'Back squat', posto: 75 });
     expect(procitajRed('Dips 3 x AMRAP')).toMatchObject({ naziv: 'Dips', serije: 3, amrap: true });
     expect(procitajRed('Zgibovi 3x max')).toMatchObject({ naziv: 'Zgibovi', serije: 3, amrap: true });
@@ -215,6 +219,25 @@ Hamstring stretch 2x30s`);
     expect(r.samoPrviTjedan).toBe(true);
   });
 
+  it('keeps every day of a split that uses a name twice, each under a name of its own', () => {
+    expect(ukratko('Upper\nBench 4x8\nRow 4x8\n\nLower\nSquat 4x6\n\nUpper\nOverhead press 4x8\nLat pulldown 4x10\n\nLower\nDeadlift 3x5')).toEqual([
+      'Upper: Bench 4x8, Row 4x8', 'Lower: Squat 4x6', 'Upper 2: Overhead press 4x8, Lat pulldown 4x10', 'Lower 2: Deadlift 3x5'
+    ]);
+    // Names that only differ past the length a day's name can have.
+    const dugi = procitaj('Upper Body Hypertrophy Workout A\nBench 4x8\nUpper Body Hypertrophy Workout B\nOverhead press 4x8\nLower\nSquat 5x5').dani.map((d) => d.naziv);
+    expect(dugi).toEqual(['Upper Body Hypertrophy Workout', 'Upper Body Hypertrophy 2', 'Lower']);
+    // Another week with one exercise changed is still another week, and its notes aren't listed as left out.
+    const r = procitaj('Push\nBench 3x8\nOHP 3x8\nDips 3x8\nLateral raise 3x15\nPull\nRows 3x10\nPush\nFocus on slow negatives and keep your core tight.\nBench 3x9\nOHP 3x9\nDips 3x9\nCable fly 3x15\nPull\nRows 3x10');
+    expect([r.dani.map((d) => d.naziv), r.samoPrviTjedan, r.preskoceno]).toEqual([['Push', 'Pull'], true, []]);
+  });
+
+  it('reads a table with the day in every row, with a header it knows, one it doesn\'t, or none', () => {
+    const redovi = ['Monday\tBench press\t4\t8-10', 'Monday\tBarbell row\t4\t8', 'Monday\tLateral raise\t3\t15', 'Wednesday\tSquat\t5\t5', 'Wednesday\tLeg curl\t3\t12'];
+    for (const zaglavlje of [[], ['Dan\tNaziv vježbe\tSerije\tPonavljanja'], ['Dan\tVježbica\tSerije\tPonavljanja']]) {
+      expect(ukratko([...zaglavlje, ...redovi].join('\n')), zaglavlje[0]).toEqual(['Monday: Bench press 4x8-10, Barbell row 4x8, Lateral raise 3x15', 'Wednesday: Squat 5x5, Leg curl 3x12']);
+    }
+  });
+
   it('turns a Hevy export into the routine of its latest workouts, with the history alongside', () => {
     const red = (title: string, start: string, ex: string, i: number, type: string, kg: string, reps: string) =>
       `"${title}","${start}","${start}","","${ex}","","","${i}","${type}","${kg}","${reps}","","",""`;
@@ -252,6 +275,11 @@ describe('into the app', () => {
       { naziv: 'Heavy', vjezbe: [{ vjezbaId: 'bench', serije: 4, repMin: 3, repMax: 8 }, { vjezbaId: 'veslanje_sipka', serije: 3, repMin: 10, repMax: 10, uz: true }] },
       { naziv: 'Day 2', vjezbe: [{ vjezbaId: 'cucanj', serije: 3, repMin: 5, repMax: 5 }] }
     ]);
+  });
+
+  it('never saves two days under one name', () => {
+    const vjezbe = [{ stavka: { izvorno: '', naziv: '', serije: 3, repMin: 5, repMax: 5 }, vjezbaId: 'bench' }];
+    expect(uPlan('x', [{ naziv: 'Upper', vjezbe }, { naziv: 'upper ', vjezbe }, { naziv: 'Lower', vjezbe }]).dani.map((d) => d.naziv)).toEqual(['Upper', 'upper 2', 'Lower']);
   });
 
   it('makes an unknown exercise the user\'s own, guessing its muscle, equipment and what is logged', () => {

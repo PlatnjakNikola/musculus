@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, zapocniTrening } from '../akcije';
 import { planIzPrograma, PROGRAMI } from '../lib/programi';
@@ -14,7 +14,7 @@ import { SveSpremno } from '../components/SveSpremno';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import { mjestoUPlanu, vjezbaUTjednu } from '../lib/faze';
 import { TJEDANA_DO_ODMORA } from '../lib/odmor';
-import { tjedniIzvjestaj } from '../lib/izvjestaj';
+import { tjedanIzvjestaja as tjedanZa, tjedniIzvjestaj } from '../lib/izvjestaj';
 import { danZaMjesto, splitZaDane } from '../lib/plan';
 import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
@@ -24,7 +24,7 @@ import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
 import { brojKave, IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
 import { RangKratko } from '../components/RangLige';
-import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
+import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, manjeDana, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { PonudaObavijesti } from '../components/ObavijestiPostavke';
 import { mn, opisSerije, trajanje } from '../lib/format';
@@ -35,6 +35,7 @@ import { usePozivnica } from '../lib/pozivnica';
 import { useApk } from '../lib/apk';
 import { useRacun } from '../lib/racun';
 import { odbijPad, padZaDanas } from '../lib/padRanga';
+import { PristanakProzor } from '../components/Pristanak';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 
 /** "Hack Squat (Machine)" as "Hack Squat": in a one-glance list the equipment only takes room. */
@@ -50,8 +51,9 @@ export function Danas() {
   // With fixed training days each weekday has its workout; otherwise the next one in order.
   const brojDana = p.plan?.dani.length ?? 0;
   const danasPlan = danPlanaZa(p.profil, brojDana, new Date());
-  const [dan, setDan] = useState(danasPlan ?? pr.sljedeciDan);
-  useEffect(() => { if (danasPlan !== null) setDan(danasPlan); }, [danasPlan]);
+  // Until another day is picked, Today follows the plan: a workout from the other phone can arrive after the screen opened.
+  const [odabranDan, setDan] = useState<number | null>(null);
+  const dan = odabranDan !== null && odabranDan < brojDana ? odabranDan : danasPlan ?? pr.sljedeciDan;
   const [biraDan, setBiraDan] = useState(false);
   const [, osvjeziPad] = useState(0);
   const pad = padZaDanas(p, pr);
@@ -64,10 +66,10 @@ export function Danas() {
   const [greskaDijeljenja, setGreskaDijeljenja] = useState(false);
   // The weekly report: this week from Sunday, last week on Monday.
   const danas = new Date();
-  const tjedanIzvjestaja = danas.getDay() === 0 ? pocetakTjedna(danas) : danas.getDay() === 1 ? pocetakTjedna(new Date(danas.getTime() - 7 * 864e5)) : null;
-  const rep = useMemo(() => (tjedanIzvjestaja ? tjedniIzvjestaj(tjedanIzvjestaja, p.treninzi, p.serije, p.vjezbe, p.xp, prosjekKilaze(p.mjerenja), pr.odmor.tjedniOdmora) : null),
-    [tjedanIzvjestaja?.getTime(), p, pr.odmor]);
-  const gdje = p.plan && (p.plan.faze?.length || p.plan.dani.some((d) => d.vjezbe.some((v) => v.tjedni))) ? mjestoUPlanu(p.plan, danas, pr.odmor.tjedniOdmora) : null;
+  const tjedanIzvjestaja = tjedanZa(danas);
+  const rep = useMemo(() => (tjedanIzvjestaja ? tjedniIzvjestaj(tjedanIzvjestaja, p.treninzi, p.serije, p.vjezbe, p.xp, prosjekKilaze(p.mjerenja), pr.pauze) : null),
+    [tjedanIzvjestaja?.getTime(), p, pr.pauze]);
+  const gdje = p.plan && (p.plan.faze?.length || p.plan.dani.some((d) => d.vjezbe.some((v) => v.tjedni))) ? mjestoUPlanu(p.plan, danas, pr.pauze) : null;
   // The week off after eight weeks of training: the workout stays one tap away for anyone who trains anyway.
   const [ipak, setIpak] = useState(false);
   const odmor = pr.odmor.uOdmoru && !p.aktivni && !ipak;
@@ -119,8 +121,10 @@ export function Danas() {
     if (!manji || !manjiSplit) return;
     if (p.plan?.uredjen && !(await pitaj({ naslov: `Switch to ${manjiSplit.naziv}?`, tekst: 'Your own changes to the plan are replaced. History and ranks stay.', da: 'Switch' }))) return;
     setMijenjaSplit(true);
-    await azurirajProfil({ daniTjedno: manji.dana }, true, manjiSplit.id);
-    setDan(0);
+    // Fixed days go down with it: the ones left over would be missed workouts in the league.
+    const triTjedna = pravi.map((t) => new Date(t.datum)).filter((d) => d >= dodajDane(pocetakTjedna(danas), -21));
+    await azurirajProfil({ daniTjedno: manji.dana, ...(imaRaspored(prof) ? { daniTreninga: manjeDana(prof.daniTreninga!, manji.dana, triTjedna) } : {}) }, true, manjiSplit.id);
+    setDan(null);
     setMijenjaSplit(false);
   }
 
@@ -154,14 +158,15 @@ export function Danas() {
   return (
     <main className="ekran">
       {planSpremljen && <span role="status" className="oznaka red" style={{ gap: 6, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Plan saved</span>}
+      {!dobrodoslica && !p.aktivni && <PristanakProzor />}
       {dobrodoslica && <SveSpremno onZatvori={() => navigate('/', { replace: true, state: null })} />}
       <header className="red razmak" style={{ alignItems: 'flex-end' }}>
-        <div className="stup" style={{ gap: 2 }}>
+        <div className="stup" style={{ gap: 2, minWidth: 0 }}>
           <span className="sporedno">{formatDatum(new Date(), true)}</span>
-          <h1>{p.profil.ime ? `Hi, ${p.profil.ime}` : 'Hi'}</h1>
+          <h1 style={{ overflowWrap: 'anywhere', fontSize: /\S{11}/.test(p.profil.ime) ? 22 : undefined }}>{p.profil.ime ? `Hi, ${p.profil.ime}` : 'Hi'}</h1>
         </div>
         <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Strength rank: ${pr.ukupno.naziv}` : 'Strength rank'}
-          style={{ minHeight: 44, padding: '6px 14px 6px 8px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 6 }}>
+          style={{ flex: 'none', minHeight: 44, padding: '6px 14px 6px 8px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 6 }}>
           {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="liga" />}
           <span style={{ fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap' }}>{pr.ukupno?.naziv ?? 'No rank'}</span>
         </Link>
@@ -181,7 +186,7 @@ export function Danas() {
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
           <span className="stup" style={{ gap: 2, flex: 1 }}>
             <strong>{racun.sukob ? 'Your account has a question' : 'Backups have stopped'}</strong>
-            <span className="sporedno mali">{racun.sukob ? 'This phone and your account both have workouts. Say what to do with them.' : 'You were signed out. Sign in again to keep backing up.'}</span>
+            <span className="sporedno mali">{racun.sukob ? 'There are workouts on this phone from before you signed in. Say what to do with them.' : 'You were signed out. Sign in again to keep backing up.'}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>

@@ -46,7 +46,7 @@ const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
   aplikacija: ['Android app', AplikacijaPostavke],
   kopija: ['Backup file', PostavkeKopije],
   uvoz: ['Import and export', PostavkeUvoza],
-  privatnost: ['Privacy and health', PostavkePrivatnosti],
+  privatnost: ['Privacy and terms', PostavkePrivatnosti],
   brisanje: ['Delete all data', PostavkeBrisanja]
 };
 
@@ -135,7 +135,7 @@ export function Postavke() {
         <ul className="popis kartica postavke-popis">
           <Redak put="/postavke/kopija" ikona="podijeli" naziv="Backup file" sada={prof.zadnjaKopija ? formatDatum(new Date(prof.zadnjaKopija)) : 'None yet'} />
           <Redak put="/postavke/uvoz" ikona="uvoz" naziv="Import and export" sada={mn(p.treninzi.length, 'workout')} />
-          <Redak put="/postavke/privatnost" ikona="stit" naziv="Privacy and health" />
+          <Redak put="/postavke/privatnost" ikona="stit" naziv="Privacy and terms" />
           <Redak put="/postavke/brisanje" ikona="kanta" naziv="Delete all data" opasno />
         </ul>
       </section>

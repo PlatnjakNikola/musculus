@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { prvaPitanja } from './pomoc';
+import { idi, medjuspremnik, prijaviSe, prvaPitanja } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -25,6 +25,9 @@ const tablica = (page: Page, ime: string): Promise<Red[]> =>
       }),
     ime
   );
+
+/** WebKit reports a request cut off by leaving the page as an error of the page. */
+const PREKINUTO = /due to access control checks/;
 
 /** Google's script, replaced: its button signs in at once, as if an account was picked. */
 const LAZNI_GOOGLE = `
@@ -94,9 +97,12 @@ function novaLiga(): LaznaLiga {
   };
 }
 
-/** Supabase for one user, with the database's rules for saving. Shared between phones (contexts) on purpose. */
-async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' | 'ne-ucitava') {
-  const korisnik = { id: '11111111-1111-4111-8111-111111111111', aud: 'authenticated', role: 'authenticated', email: 'nikola@example.com', user_metadata: { full_name: 'Nikola P' }, app_metadata: { provider: 'google' }, created_at: '2026-12-14T10:00:00Z' };
+/**
+ * Supabase for one user, with the database's rules for saving. Shared between phones (contexts) on purpose. Called again on
+ * the same phone with another user, whoever signs in next is that one.
+ */
+async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' | 'ne-ucitava', tko = { id: '11111111-1111-4111-8111-111111111111', email: 'nikola@example.com', ime: 'Nikola P' }) {
+  const korisnik = { id: tko.id, aud: 'authenticated', role: 'authenticated', email: tko.email, user_metadata: { full_name: tko.ime }, app_metadata: { provider: 'google' }, created_at: '2026-12-14T10:00:00Z' };
   const sesija = () => {
     const istek = Math.floor(Date.now() / 1000) + 3600;
     return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: korisnik.id, exp: istek, role: 'authenticated', email: korisnik.email })}.potpis`, token_type: 'bearer', expires_in: 3600, expires_at: istek, refresh_token: 'osvjezi', user: korisnik };
@@ -200,7 +206,7 @@ test.beforeEach(async ({ context }) => {
 
 test('the account: back up, a second phone in between, a new phone, sign out, delete', async ({ browser, context, page }) => {
   const greske: string[] = [];
-  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  page.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror: ${e.message}`); });
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   await prvaPitanja(page);
@@ -218,7 +224,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     // The sheet says what signing in does before Google's button.
     const sheet = page.getByRole('dialog', { name: 'Sign in' });
     await expect(sheet.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
-    await sheet.getByRole('button', { name: 'Google account picker' }).click();
+    await prijaviSe(sheet);
     const gotovo = page.getByRole('dialog', { name: 'You\'re signed in' });
     await expect(gotovo.getByText(/Your workouts are backed up/)).toBeVisible();
     await gotovo.getByRole('button', { name: 'Done' }).click();
@@ -243,7 +249,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     // The league got this phone's rank and DOTS, never weights or bodyweight.
     await expect.poll(() => (oblak.javno ?? []).length).toBeGreaterThan(0);
     expect(Object.keys(oblak.javno!.find((j) => j) ?? {}).sort()).toEqual(['dots', 'rang']);
-    await page.goto('/postavke/racun');
+    await idi(page, '/postavke/racun');
   });
 
   await test.step('another phone saved in between: both changes stay, without a question', async () => {
@@ -287,7 +293,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
     await novi.goto('/');
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-    await novi.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Google account picker' }).click();
+    await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
     // Straight to Today, nothing left in the way.
     await expect(novi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
     await expect(novi.getByRole('dialog')).toHaveCount(0);
@@ -302,6 +308,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await test.step('deleting the account removes the cloud copy; the phone keeps its data', async () => {
       await novi.goto('/postavke/racun');
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
+      await expect(racun(novi).getByText('Friend leagues you run are deleted too, for everyone in them.')).toBeVisible();
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
       await expect(racun(novi).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
       expect([oblak.obrisan, oblak.red]).toEqual([true, null]);
@@ -346,7 +353,7 @@ async function prosli(page: Page, danaPrije: number, kg: string) {
 const prijavi = async (page: Page) => {
   await page.goto('/postavke/racun');
   await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await prijaviSe(page.getByRole('dialog'));
 };
 /** What this phone has: the weight of each workout, oldest first, and the points. */
 const stanje = async (page: Page) => {
@@ -359,7 +366,7 @@ const stanje = async (page: Page) => {
 
 test('two phones on one account: workouts from both, each once, and deleted stays deleted', async ({ browser, context, page }) => {
   const greske: string[] = [];
-  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  page.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror: ${e.message}`); });
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   await prvaPitanja(page);
@@ -371,13 +378,13 @@ test('two phones on one account: workouts from both, each once, and deleted stay
   const drugi = await mobitel(browser, oblak, greske);
   await drugi.goto('/');
   await drugi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-  await drugi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await prijaviSe(drugi.getByRole('dialog'));
   await expect(drugi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
   expect((await stanje(drugi)).kg).toEqual(['40']);
 
   await test.step('each trains without the other knowing, then both have everything', async () => {
     // The second phone is offline, so it can't hear about the first one's workout.
-    await drugi.goto('/povijest/novi');
+    await idi(drugi, '/povijest/novi');
     await expect(drugi.getByLabel('When')).toBeVisible();
     await drugi.context().setOffline(true);
     const d = new Date(Date.now() - 3 * 864e5);
@@ -477,6 +484,54 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
       await tudi.context().close();
     });
   }
+
+  await test.step('an account with nothing in it yet asks too, and starting empty keeps the other person\'s workouts out of it', async () => {
+    const marko: Oblak = { red: null, spremanja: [], obrisan: false };
+    await page.goto('/postavke/racun');
+    await racun(page).getByRole('button', { name: 'Sign out' }).click();
+    await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+    await lazniOblak(context, marko, 'radi', { id: '22222222-2222-4222-8222-222222222222', email: 'marko@example.com', ime: 'Marko M' });
+    await prijavi(page);
+    const prozor = page.getByRole('dialog');
+    await expect(prozor.getByText('The workouts on this phone are from another account, and yours is still empty. Are they yours?')).toBeVisible();
+    await expect(prozor.getByText('2 workouts')).toHaveCount(1);
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/prazan-racun.png` });
+    // Closed without an answer: still nothing goes out, and the question waits in Settings.
+    await page.goto('/');
+    await page.waitForTimeout(1500);
+    await page.getByText('Your account has a question').click();
+    await expect(racun(page).getByRole('button', { name: 'They\'re mine, add them' })).toBeVisible();
+    expect([marko.red, marko.stanja ?? []]).toEqual([null, []]);
+    await racun(page).getByRole('button', { name: 'Start empty' }).click();
+    await expect(page.getByText('Signed in as marko@example.com. You\'re new here')).toBeVisible();
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/prazan-pocetak.png` });
+    await prvaPitanja(page);
+    await page.goto('/postavke/racun');
+    await expect.poll(() => marko.red?.podaci.podaci.profil.length).toBe(1);
+    expect([marko.red!.podaci.podaci.treninzi, (await stanje(page)).kg]).toEqual([[], []]);
+    await expect(racun(page).getByText(/Something missing\?/)).toBeVisible();
+  });
+
+  await test.step('deleting everything with changes the account doesn\'t have yet says so first, and leaves only the theme', async () => {
+    // Everything the app loads by itself has to be here before the connection goes: there is no service worker in tests.
+    await page.goto('/postavke', { waitUntil: 'networkidle' });
+    await context.setOffline(true);
+    await page.getByRole('link', { name: /Look and sound/ }).click();
+    await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('link', { name: 'Delete all data' }).click();
+    await page.getByRole('button', { name: 'Delete all data' }).click();
+    await page.getByRole('button', { name: 'Really delete everything' }).click();
+    await expect(page.getByRole('alert')).toContainText('Your latest changes aren\'t in your account yet.');
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/brisanje.png` });
+    expect(await tablica(page, 'profil')).toHaveLength(1);
+    await context.setOffline(false);
+    await page.getByRole('button', { name: 'Delete them too' }).click();
+    await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
+    // Whatever a first opening writes by itself is fine; nothing of the person is there.
+    const ostalo = await page.evaluate(() => Object.keys(localStorage));
+    expect(ostalo.filter((k) => !['tema-tamna', 'citat-dana'].includes(k))).toEqual([]);
+  });
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
@@ -520,7 +575,7 @@ test('an account opened without a connection picks up where it was, and nothing 
     const prije = (oblak.stanja ?? []).length;
     await tudi.goto('/liga');
     await tudi.getByRole('button', { name: 'Sign in with Google' }).click();
-    await tudi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    await prijaviSe(tudi.getByRole('dialog'));
     await expect(tudi.getByRole('dialog', { name: 'Workouts on both sides' })).toBeVisible();
     await tudi.goto('/liga');
     await expect(tudi.locator('.liga-hero')).toBeVisible();
@@ -532,11 +587,14 @@ test('an account opened without a connection picks up where it was, and nothing 
 });
 
 test('when Google\'s button does not load, the plain button signs in through Google\'s page', async ({ context, page }) => {
+  test.skip(test.info().project.name === 'iphone', 'Playwright can\'t answer with a redirect in WebKit');
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'ne-ucitava');
   await page.goto('/');
   await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-  await page.getByRole('dialog', { name: 'Welcome back' }).getByRole('button', { name: 'Continue with Google' }).click();
+  const prozor = page.getByRole('dialog', { name: 'Welcome back' });
+  for (const k of [/16 or older/, /health data/]) await prozor.getByRole('checkbox', { name: k }).check();
+  await prozor.getByRole('button', { name: 'Continue with Google' }).click();
   await page.waitForURL((u) => !u.search.includes('code='));
   await expect(page.getByText(/Signed in as nikola@example\.com\. You're new here/)).toBeVisible();
   // The first questions answered, the first copy goes up on its own.
@@ -552,7 +610,7 @@ test('"Already have an account?" with nothing saved in it greets a new member an
   await page.goto('/');
   await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
   const sheet = page.getByRole('dialog', { name: 'Welcome back' });
-  await sheet.getByRole('button', { name: 'Google account picker' }).click();
+  await prijaviSe(sheet);
   // Not "Welcome back" or "You're signed in": they're new here.
   const novi = page.getByRole('dialog', { name: 'Welcome to Musculus' });
   await expect(novi.getByText(/nothing saved in this Google account yet/)).toBeVisible();
@@ -566,14 +624,14 @@ test('"Already have an account?" with nothing saved in it greets a new member an
 
 test('the league: your group, your name, friend leagues by link, the DOTS ladder', async ({ browser, context, page }) => {
   const greske: string[] = [];
-  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  page.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror: ${e.message}`); });
+  await medjuspremnik(page);
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   await prvaPitanja(page);
   await page.goto('/liga');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await prijaviSe(page.getByRole('dialog'));
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
   await test.step('global: your place on the ladder, the season standings and the Legends', async () => {
@@ -721,7 +779,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByText(/You're invited to a league\. Set up first/)).toBeVisible();
     // The account already has a backup: signing in brings it back and the app opens on Today.
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-    await novi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    await prijaviSe(novi.getByRole('dialog'));
     // The link's address was the League tab, so that's where the app opens, with the invite on top.
     await expect(novi.getByRole('heading', { name: 'Join Gym bros?' })).toBeVisible();
     await expect(novi.getByText(/Run by Ivan H\. · 1 person/)).toBeVisible();
@@ -749,14 +807,14 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
 
 test('friends: the week\'s duel, last week\'s result, news with a fist bump, and turning it off', async ({ context, page }) => {
   const greske: string[] = [];
-  page.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  page.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror: ${e.message}`); });
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   const prije = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
   await prvaPitanja(page);
   await page.goto('/liga');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+  await prijaviSe(page.getByRole('dialog'));
   await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
   await expect(page.locator('.liga-hero')).toContainText('Mouse');
   oblak.liga!.male.set('33333333-3333-4333-8333-333333333333', { id: '33333333-3333-4333-8333-333333333333', ime: 'Gym bros', kod: 'FRND2345', vlasnik: false, clanovi: [
@@ -814,6 +872,17 @@ test('friends: the week\'s duel, last week\'s result, news with a fist bump, and
     await expect(page.locator('.vijest', { hasText: 'You finished the week, 4 of 4' }).getByLabel('2 fist bumps from friends')).toBeVisible();
   });
 
+  await test.step('last week\'s opponent has left since: the win stays, without them', async () => {
+    const svi = oblak.prijatelji!.prosli;
+    oblak.prijatelji!.prosli = [{ ...svi[0], ljudi: svi[0].ljudi.filter((c: Red) => c.ja) }];
+    await page.reload();
+    await expect(page.getByText('Last week: you won')).toBeVisible();
+    await expect(page.getByText('You 100%. Your opponent has left.')).toBeVisible();
+    oblak.prijatelji!.prosli = svi;
+    await page.reload();
+    await expect(page.getByText('You 100%, Šogi H. 75%')).toBeVisible();
+  });
+
   await test.step('turned off: no duel and no news, and back on again', async () => {
     const prekidac = page.getByRole('switch', { name: /^Duels and news/ });
     await prekidac.click();
@@ -832,6 +901,7 @@ test.describe('workout reminders', () => {
   test.use({ serviceWorkers: 'allow' });
 
   test('turned on with an account, they follow the plan and end with signing out', async ({ context, page }) => {
+    test.skip(test.info().project.name === 'iphone', 'This WebKit has no push messages; Safari on an iPhone does');
     const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
     await lazniOblak(context, oblak, 'radi');
     const redovi: { p_pretplata: Red; p_red: { k: string; n: string; t: string }[] }[] = [];
@@ -859,7 +929,7 @@ test.describe('workout reminders', () => {
     });
     await page.goto('/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    await prijaviSe(page.getByRole('dialog'));
     await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
 
     await page.goto('/postavke/obavijesti');
@@ -900,6 +970,19 @@ test.describe('workout reminders', () => {
     mreza = true;
     await page.reload();
     await expect.poll(javi).toEqual([{ p_pretplata: telefon, p_da: true }, { p_pretplata: telefon, p_da: false }]);
+    await prijatelji.click();
+    await expect.poll(() => javi().at(-1)!.p_da).toBe(true);
+
+    // Blocked in the phone's settings: the server hears that too, with the address it has to forget.
+    await context.clearPermissions();
+    await page.reload();
+    await expect.poll(() => javi().at(-1)).toEqual({ p_pretplata: telefon, p_da: false });
+    await expect.poll(() => redovi.at(-1)).toEqual({ p_pretplata: telefon, p_red: [] });
+    await context.grantPermissions(['notifications']);
+    await page.reload();
+    await expect(prekidac).not.toBeChecked();
+    await prekidac.click();
+    await expect(prekidac).toBeChecked();
     await prijatelji.click();
     await expect.poll(() => javi().at(-1)!.p_da).toBe(true);
 

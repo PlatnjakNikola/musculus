@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kolačići i pohrana · Musculus</title>
+  <meta name="description" content="Što Musculus sprema u preglednik i zašto nema obavijesti o kolačićima.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/pravila.css">
+</head>
+<body>
+<main>
+  <header><img src="/favicon.svg" alt=""><a href="/">MUSCULUS</a><a class="jezik" href="/cookies.html" hreflang="en" lang="en">English</a></header>
+  <h1>Kolačići i pohrana</h1>
+  <p class="sporedno">Zadnja izmjena: 24. prosinca 2026.</p>
+
+  <p>Musculus ne postavlja vlastite kolačiće. Ono što mu treba drži u pohrani preglednika, za koju vrijede ista pravila, pa je ovdje sve popisano. Ništa od toga te ne prati i ništa nije za oglase ni statistiku.</p>
+
+  <h2>Što se sprema na mobitel</h2>
+  <table class="siroko">
+    <tr><th>Naziv</th><th>Za što</th><th>Koliko dugo</th></tr>
+    <tr><td><code>rangiraj (IndexedDB)</code></td><td>Profil, plan, treninzi, mjere i značke</td><td>Dok ne obrišeš</td></tr>
+    <tr><td><code>sb-…-auth-token</code></td><td>Drži te prijavljenim</td><td>Do odjave</td></tr>
+    <tr><td><code>musculus-oblak, musculus-vlasnik</code></td><td>Kojem računu pripada kopija i kad je zadnji put spremljena</td><td>Do odjave ili brisanja podataka</td></tr>
+    <tr><td><code>musculus-obavijesti, musculus-podsjetnici, musculus-javi-prijatelje</code></td><td>Koje si obavijesti uključio i adresa mobitela za obavijesti</td><td>Dok ne obrišeš podatke</td></tr>
+    <tr><td><code>musculus-tijek, musculus-odmor-najavljen</code></td><td>Dokle si stigao u otvorenom treningu i koji je odmor najavljen</td><td>Do kraja treninga</td></tr>
+    <tr><td><code>musculus-pristanak</code></td><td>Da si prihvatio uvjete, koju verziju i kada</td><td>Kratko, dok se ne spremi u profil</td></tr>
+    <tr><td><code>musculus-pozivnica</code></td><td>Pozivnica u ligu koju si otvorio, a nisi iskoristio</td><td>Dok se ne iskoristi</td></tr>
+    <tr><td><code>musculus-greske</code></td><td>Zadnjih 5 grešaka u aplikaciji, da mi ih možeš poslati ako želiš</td><td>Dok ne obrišeš podatke</td></tr>
+    <tr><td><code>tema-tamna, citat-dana, rang-vidjen, musculus-pad-ranga, musculus-ponuda-prijave, musculus-apk…</code></td><td>Sitnice: svijetlo ili tamno, je li današnji citat prikazan, koju verziju aplikacije imaš</td><td>Dok ne obrišeš podatke</td></tr>
+    <tr><td><code>Service worker cache</code></td><td>Datoteke aplikacije, da radi i bez interneta</td><td>Do nove verzije</td></tr>
+  </table>
+  <p>Nekoliko sličnih bilješki traje samo dok ne zatvoriš aplikaciju.</p>
+
+  <h2>Prijava Googleom</h2>
+  <p>Kad otvoriš prozor za prijavu, i ne prije toga, aplikacija učita Googleov gumb s adrese accounts.google.com. Google tada može koristiti svoje kolačiće na svojoj adresi i ostaviti mali kolačić <code>g_state</code> na ovoj stranici, koji pamti jesi li zatvorio njegov prozor. Za to vrijede <a href="https://policies.google.com/privacy">Googleova pravila privatnosti</a>.</p>
+
+  <h2>Zašto nema obavijesti o kolačićima</h2>
+  <p>Privola treba za pohranu koja nije nužna za ono što si zatražio, kao što su oglasi i analitika. Musculus toga nema. Ako se to ikad promijeni, prvo će te pitati.</p>
+
+  <h2>Kako to maknuti</h2>
+  <p>U aplikaciji: Settings, Delete all data. U pregledniku: obriši podatke ove stranice. Oboje briše i treninge koji nisu spremljeni drugdje, pa prvo spremi kopiju (Backup file).</p>
+  <hr>
+  <p class="sporedno"><a href="/uvjeti.html">Uvjeti</a> · <a href="/privatnost.html">Privatnost</a> · <strong>Kolačići</strong> · <a href="/licences.html">Licence</a> · <a href="/delete-account.html">Brisanje računa</a></p>
+  <p class="sporedno"><a href="/">Natrag u Musculus</a></p>
+</main>
+</body>
+</html>

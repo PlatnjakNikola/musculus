@@ -39,6 +39,19 @@ export function stanjeOdmora(datumi: Date[], sada: Date, nakon = TJEDANA_DO_ODMO
   return { uOdmoru: false, tjedanBloka: zaredom + 1, tjedniOdmora: odmori };
 }
 
+/**
+ * The rest weeks the plan waited in; the streak goes on over them too. Turning rest weeks on or off never changes what is
+ * behind: a week nobody trained in was a rest, and one with a workout was one only if they were on at the time.
+ */
+export function pauze(profil: Pick<Profil, 'tjedanOdmora' | 'izmjene'>, treninzi: Pick<Trening, 'datum' | 'vrsta'>[], sada = new Date()): string[] {
+  const datumi = treninzi.filter((t) => !t.vrsta).map((t) => new Date(t.datum));
+  const trenirani = new Set(datumi.map(kljucTjedna));
+  const ukljuceni = profil.tjedanOdmora !== false;
+  const promjena = profil.izmjene?.tjedanOdmora;
+  const prijePromjene = (t: string) => promjena !== undefined && t < kljucTjedna(new Date(promjena));
+  return stanjeOdmora(datumi, sada).tjedniOdmora.filter((t) => !trenirani.has(t) || (prijePromjene(t) ? !ukljuceni : ukljuceni));
+}
+
 /** The rest week for this profile and history: the short home core session is extra and does not count as training. */
 export function odmorZa(profil: Pick<Profil, 'tjedanOdmora'>, treninzi: Pick<Trening, 'datum' | 'vrsta'>[], sada = new Date()): StanjeOdmora {
   if (profil.tjedanOdmora === false) return BEZ_ODMORA;

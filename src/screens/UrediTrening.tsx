@@ -10,7 +10,7 @@ import { useStanje } from '../kontekst';
 import { useNatrag } from '../lib/android';
 import { br, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
 import { poljaNapora } from '../lib/rpe';
-import { NAJVISE_KG, sumnjivaSerija, type Sumnja } from '../lib/sumnja';
+import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { DANA_ZA_NAKNADNO } from '../lib/xp';
@@ -19,21 +19,32 @@ import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
 interface Red {
   kljuc: number; id?: number; kg: string; rep: string; sek: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean;
-  /** The saved kilos behind the text, so an untouched weight stays exactly as it was. */
-  bilo?: { kg?: number; pomoc?: number };
+  /** The saved numbers behind the text, so an untouched one stays exactly as it was. */
+  bilo?: Vrijednosti;
 }
 interface Nacrt { vjezbaId: string; redovi: Red[] }
 
 let brojac = 0;
 const prazan = (): Red => ({ kljuc: ++brojac, kg: '', rep: '', sek: '', pomoc: '', napor: '', zagrijavanje: false });
+/** The saved numbers as they read in the boxes. */
+const uPolja = (s: Vrijednosti, v: Vjezba | undefined): Pick<Red, 'kg' | 'rep' | 'sek' | 'pomoc'> => ({
+  kg: broj(s.kg, jedinicaZa(v)), rep: s.ponavljanja ? String(s.ponavljanja) : '',
+  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: broj(s.pomoc, jedinicaZa(v))
+});
 const naporTekst = (s: Serija) => (s.rir !== undefined ? `rir${s.rir}` : s.rpe !== undefined ? `rpe${s.rpe}` : s.ocjena ?? '');
 const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
-  kljuc: ++brojac, id: novi ? undefined : s.id, kg: broj(s.kg, jedinicaZa(v)), rep: s.ponavljanja ? String(s.ponavljanja) : '',
-  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: broj(s.pomoc, jedinicaZa(v)), bilo: { kg: s.kg, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
+  kljuc: ++brojac, id: novi ? undefined : s.id, ...uPolja(s, v), bilo: { kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
 });
 
-/** What a row says as a set, null while something is missing or impossible, 'prazan' when nothing is typed. */
-function procitaj(r: Red, v: Vjezba): Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'> | null | 'prazan' {
+/**
+ * What a row says as a set, null while something is missing or impossible, 'prazan' when nothing is typed. A saved number
+ * nobody touched is never in the way: history from another app has lunges without a weight and sets of 150 reps.
+ * `ranije` are the exercise's sets so far, for weights that read the same in another unit.
+ */
+function procitaj(r: Red, v: Vjezba, ranije: Serija[] = []): Vrijednosti | null | 'prazan' {
+  const staro = r.id !== undefined && r.bilo ? uPolja(r.bilo, v) : null;
+  const isto = (polje: 'kg' | 'rep' | 'sek' | 'pomoc') => staro?.[polje] === r[polje];
+  if (isto('kg') && isto('rep') && isto('sek') && isto('pomoc')) return r.bilo!;
   if (v.tip === 'vrijeme') {
     if (!r.sek.trim()) return 'prazan';
     const n = parseBroj(r.sek);
@@ -41,13 +52,16 @@ function procitaj(r: Red, v: Vjezba): Pick<Serija, 'kg' | 'ponavljanja' | 'sekun
     return sek > 0 && sek <= (uMinutama(v) ? 6 * 3600 : 3600) ? { sekunde: sek } : null;
   }
   if (!r.rep.trim() && (v.tip !== 'kg' || !r.kg.trim())) return 'prazan';
-  const rep = parseBroj(r.rep);
-  if (!rep || !Number.isInteger(rep) || rep < 1 || rep > 100) return null;
+  const rep = isto('rep') ? r.bilo!.ponavljanja : parseBroj(r.rep);
+  if (!isto('rep') && (!rep || !Number.isInteger(rep) || rep < 1 || rep > 100)) return null;
   if (v.tip === 'ponavljanja') {
-    const pomoc = procitajTezinu(parseBroj(r.pomoc), jedinicaZa(v), r.bilo?.pomoc);
-    return { ponavljanja: rep, pomoc: v.pomoc && pomoc && pomoc > 0 && pomoc <= 200 ? pomoc : undefined };
+    if (!v.pomoc || !r.pomoc.trim()) return { ponavljanja: rep, pomoc: undefined };
+    // Help that can't be read is never no help: that would be a strict rep, and a rank.
+    const pomoc = procitajTezinu(parseBroj(r.pomoc), jedinicaZa(v), r.bilo?.pomoc, ranije.map((s) => s.pomoc));
+    return pomoc !== undefined && pomoc >= 0 && pomoc <= NAJVISE_POMOCI ? { ponavljanja: rep, pomoc: pomoc || undefined } : null;
   }
-  const kg = procitajTezinu(parseBroj(r.kg), jedinicaZa(v), r.bilo?.kg);
+  if (isto('kg')) return { kg: r.bilo!.kg, ponavljanja: rep };
+  const kg = procitajTezinu(parseBroj(r.kg), jedinicaZa(v), r.bilo?.kg, ranije.map((s) => s.kg));
   return kg && kg > 0 && kg <= NAJVISE_KG ? { kg, ponavljanja: rep } : null;
 }
 
@@ -136,15 +150,19 @@ export function UrediTrening() {
 
   const redovi = nacrt.flatMap((n) => {
     const v = p.vjezbe.get(n.vjezbaId);
-    return v ? n.redovi.map((r) => ({ v, r, s: procitaj(r, v) })) : [];
+    const ranije = p.serije.filter((s) => s.vjezbaId === n.vjezbaId);
+    return v ? n.redovi.map((r) => ({ v, r, s: procitaj(r, v, ranije) })) : [];
   });
   const krivi = redovi.filter((x) => x.s === null);
   // Rows left empty in a new workout are sets not done; an emptied old set has to be deleted on purpose.
   const prazniStari = redovi.filter((x) => x.s === 'prazan' && x.r.id);
   const puni = redovi.filter((x): x is typeof x & { s: Exclude<typeof x.s, null | 'prazan'> } => x.s !== null && x.s !== 'prazan');
   const radnih = puni.filter((x) => !x.r.zagrijavanje).length;
-  const uBuducnosti = novi && dan > danas;
-  const spremno = radnih > 0 && krivi.length === 0 && prazniStari.length === 0 && !uBuducnosti && !!dan;
+  // Just after midnight an hour-long workout can't have been today: it would land on yesterday, maybe in last week.
+  const prerano = dan === danas && Date.now() - new Date(`${dan}T00:00:00`).getTime() < minuta * 60_000;
+  const krivDan = !novi ? null : !dan ? 'Pick the day it was on.' : dan > danas ? 'That day hasn\'t come yet.'
+    : prerano ? `Today is less than ${minuta} minutes old: pick yesterday.` : null;
+  const spremno = radnih > 0 && krivi.length === 0 && prazniStari.length === 0 && !krivDan;
 
   async function spremi(provjereno = false) {
     if (!spremno || sprema) return;
@@ -192,7 +210,7 @@ export function UrediTrening() {
       {t ? <p className="sporedno">{t.danNaziv}, {formatDatum(new Date(t.datum), true)}. Fix a number, delete a set or add one you forgot. Points, ranks and PRs are worked out again.</p> : (
         <section className="kartica" style={{ gap: 14 }}>
           <label className="polje"><span>When</span>
-            <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={uBuducnosti || !dan} />
+            <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={!!krivDan} />
           </label>
           <div className="stup" style={{ gap: 6 }}>
             <span className="sporedno mali">How long</span>
@@ -206,9 +224,9 @@ export function UrediTrening() {
             </div>
           </div>
           <label className="red" style={{ gap: 10, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} style={{ width: 22, height: 22 }} />I warmed up, joints too</label>
-          <span className="sporedno mali">{starije
+          {!krivDan && <span className="sporedno mali">{starije
             ? `Older than ${DANA_ZA_NAKNADNO} days: it goes into your history, ranks and PRs, but earns no XP.`
-            : 'Counts for that day like any other: XP, week, streak and league.'}</span>
+            : 'Counts for that day like any other: XP, week, streak and league.'}</span>}
         </section>
       )}
 
@@ -266,6 +284,7 @@ export function UrediTrening() {
       <button type="button" className="gumb" onClick={() => setBira(true)}><Ikona ime="plus" velicina={18} />Add exercise</button>
 
       <div className="dno">
+        {krivDan && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{krivDan}</p>}
         {(krivi.length > 0 || prazniStari.length > 0) && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{mn(krivi.length + prazniStari.length, 'set')} with something missing or impossible: fix or delete {krivi.length + prazniStari.length === 1 ? 'it' : 'them'}.</p>}
         {!novi && radnih === 0 && krivi.length === 0 && <p className="sporedno mali">No working sets left. To remove the whole workout, use Delete on its page.</p>}
         <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{novi ? `Save workout${radnih ? ` · ${mn(radnih, 'set')}` : ''}` : 'Save changes'}</button>

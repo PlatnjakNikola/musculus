@@ -97,7 +97,7 @@ export function PostavkeVjezbi() {
           <ul className="popis">
             {p.vlastite.map((v) => (
               <li key={v.id} className="popis-red">
-                <span className="stup" style={{ gap: 0 }}><span>{v.naziv}</span><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
+                <span className="stup" style={{ gap: 0, minWidth: 0, overflowWrap: 'anywhere' }}><span>{v.naziv}</span><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]} · {TIPOVI.find((t) => t[0] === v.tip)?.[1]}</span></span>
                 <button type="button" className="ikona-gumb tihi" aria-label={`Delete ${v.naziv}`} onClick={async () => {
                   const koristi = await obrisiVlastituVjezbu(v.id);
                   setPoruka(koristi === 'plan' ? `${v.naziv} is in your plan. Take it out of the plan first.`

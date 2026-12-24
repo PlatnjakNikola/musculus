@@ -124,6 +124,77 @@ test('a finished workout can be corrected, and a forgotten one written down', as
   await expect(page.getByRole('heading', { name: 'Add a past workout' })).toBeVisible();
 });
 
+/** A finished workout five days ago with these sets, written straight into the database as an import writes it. */
+const uvezen = (page: Page, serije: object[]) => page.evaluate(async (serije) => {
+  const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+  const tx = db.transaction(['treninzi', 'serije'], 'readwrite');
+  const datum = new Date(Date.now() - 5 * 864e5).toISOString();
+  const t = tx.objectStore('treninzi').add({ datum, zavrseno: new Date(Date.parse(datum) + 36e5).toISOString(), danNaziv: 'Legs', izPlana: false, vjezbe: [], zagrijavanje: false, zglobovi: false, istezanje: false, xp: 0 });
+  t.onsuccess = () => serije.forEach((s) => tx.objectStore('serije').add({ ...s, treningId: t.result, redni: 1, zagrijavanje: false, datum }));
+  await new Promise<void>((r) => { tx.oncomplete = () => r(); });
+  db.close();
+  return t.result;
+}, serije);
+const sveSerije = (page: Page) => page.evaluate(async () => {
+  const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+  const sve = await new Promise<{ kg?: number; ponavljanja: number; pomoc?: number }[]>((r) => { const o = db.transaction('serije').objectStore('serije').getAll(); o.onsuccess = () => r(o.result); });
+  db.close();
+  return sve.map((s) => [s.kg ?? null, s.ponavljanja, s.pomoc ?? null]);
+});
+
+test('history from another app can be corrected without touching its lunges without a weight and its 150 crunches', async ({ page }) => {
+  await prvaPitanja(page);
+  const id = await uvezen(page, [{ vjezbaId: 'cucanj', kg: 100, ponavljanja: 5 }, { vjezbaId: 'walking_lunge_dumbbell', ponavljanja: 12 }, { vjezbaId: 'crunch', ponavljanja: 150 }]);
+  await page.goto(`/povijest/${id}/uredi`);
+  await page.getByLabel(/^Squat.*weight in kg/).fill('105');
+  // The reps of a set without a weight can be corrected too; one emptied by hand still has to be filled in or deleted.
+  await page.getByLabel(/^Walking Lunge.*reps/).fill('');
+  await expect(page.getByText(/1 set with something missing or impossible/)).toBeVisible();
+  await page.getByLabel(/^Walking Lunge.*reps/).fill('10');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.waitForURL((u) => !u.pathname.endsWith('/uredi'));
+  await expect.poll(() => sveSerije(page)).toEqual([[105, 5, null], [null, 10, null], [null, 150, null]]);
+});
+
+test('assistance that can\'t be read is never saved as a set without any', async ({ page }) => {
+  await prvaPitanja(page);
+  const id = await uvezen(page, [{ vjezbaId: 'zgibovi', ponavljanja: 8, pomoc: 25 }]);
+  await page.goto(`/povijest/${id}/uredi`);
+  const pomoc = page.getByLabel(/kg of help$/);
+  for (const krivo of ['-20', '250', '20 kg', '20.5.']) {
+    await pomoc.fill(krivo);
+    await expect(page.getByText(/1 set with something missing or impossible/), krivo).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+  }
+  await pomoc.fill('20');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await page.waitForURL((u) => !u.pathname.endsWith('/uredi'));
+  await expect.poll(() => sveSerije(page)).toEqual([[null, 8, 20]]);
+});
+
+test('a past workout on a day that can\'t be says why it isn\'t saved', async ({ page }) => {
+  await prvaPitanja(page);
+  await page.clock.setFixedTime(new Date('2027-01-11T00:20:00'));
+  await page.addInitScript(() => localStorage.setItem('citat-dana', '2027-01-11'));
+  await page.goto('/povijest/novi');
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
+  await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
+  await page.getByLabel(/set 1: weight/).fill('60');
+  await page.getByLabel(/set 1: reps/).fill('8');
+  const spremi = page.getByRole('button', { name: /^Save workout/ });
+  await expect(spremi).toBeEnabled();
+  await page.getByRole('button', { name: '60 min' }).click();
+  for (const [dan, razlog] of [['2027-01-12', 'That day hasn\'t come yet.'], ['', 'Pick the day it was on.'], ['2027-01-11', 'Today is less than 60 minutes old: pick yesterday.']]) {
+    await page.getByLabel('When').fill(dan);
+    await expect(page.getByRole('alert')).toHaveText(razlog);
+    await expect(spremi).toBeDisabled();
+  }
+  await page.getByLabel('When').fill('2027-01-10');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(spremi).toBeEnabled();
+});
+
 test('a screen that breaks says so, and the rest of the app still works', async ({ page }) => {
   await prvaPitanja(page);
   await odradjen(page, 1, 80);

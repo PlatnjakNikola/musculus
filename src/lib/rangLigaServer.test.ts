@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { bodoviZa, ligaNakonReseta } from './rangLiga';
 
 /**
- * The league ladder on the server (0004_rang_liga.sql, 0008_pocetak_sezone.sql) on a real Postgres (PGlite), through the same roles the API
+ * The league ladder on the server (0004_rang_liga.sql, 0008_pocetak_sezone.sql, 0009_popravci.sql) on a real Postgres (PGlite), through the same roles the API
  * uses, as in ligaPravila.test.ts: what's kept, what's checked against the backup, and what others get to see.
  */
-const datoteka = (ime: string) => readFileSync(new URL(`../../supabase/migrations/${ime}`, import.meta.url), 'utf8');
+const datoteka = (ime: string) => readFileSync(new URL(`../../supabase/migrations/${ime}`, import.meta.url), 'utf8').replace(/create extension if not exists \w+;/g, '');
 
 const SUPABASE = `
   create role anon nologin;
@@ -23,6 +23,8 @@ const SUPABASE = `
   grant usage on schema auth to anon, authenticated;
   grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
   grant usage on schema public to anon, authenticated;
+  create schema net; create function net.http_post(url text, body jsonb, headers jsonb, timeout_milliseconds integer) returns bigint language sql as $$ select 1::bigint $$;
+  create schema cron; create function cron.schedule(ime text, kada text, sto text) returns bigint language sql as $$ select 1::bigint $$;
 `;
 const POMICNI_SAT = `create or replace function liga.sada() returns timestamptz language sql stable set search_path = '' as $$
   select coalesce(nullif(current_setting('musculus.sada', true), '')::timestamptz, now()) $$;`;
@@ -72,8 +74,11 @@ beforeEach(async () => {
   await db.exec(datoteka('0002_liga.sql'));
   await db.exec(datoteka('0004_rang_liga.sql'));
   await db.exec(datoteka('0004_rang_liga.sql'));
+  await db.exec(datoteka('0006_podsjetnici.sql'));
+  await db.exec(datoteka('0007_prijatelji.sql'));
   await db.exec(datoteka('0008_pocetak_sezone.sql'));
   await db.exec(datoteka('0008_pocetak_sezone.sql'));
+  await db.exec(datoteka('0009_popravci.sql'));
   await db.exec(POMICNI_SAT);
   await sada('2027-01-10 12:00');
 });
@@ -97,13 +102,13 @@ describe('the league ladder on the server', () => {
     // Wolf I claimed, but the backup holds 500 XP this season: Mouse II with 200.
     await objavi(a, [{ datum: '2027-01-05T17:00:00.000Z', xp: 500 }], { sezona: 1, liga: 2, divizija: 2, xp: 100, najbolji_bodovi: 99999 });
     expect(await red(a)).toMatchObject({ liga: 0, divizija: 1, xp: 200, bodovi: 500, najbolji_bodovi: 500 });
-    // XP from before the season, from the future or over 600 a day doesn't count either.
+    // XP from before the season or from the future doesn't count either, nor more than two of the app's own days in one.
     await objavi(a, [
       { datum: '2026-12-10T10:00:00.000Z', xp: 400 },
-      { datum: '2027-01-05T10:00:00.000Z', xp: 450 }, { datum: '2027-01-05T11:00:00.000Z', xp: 450 },
+      ...[10, 11, 12, 13].map((h) => ({ datum: `2027-01-05T${h}:00:00.000Z`, xp: 450 })),
       { datum: '2027-01-11T10:00:00.000Z', xp: 300 }
     ], { sezona: 1, liga: 7, divizija: 2, xp: 50000 });
-    expect((await red(a)).bodovi).toBe(600);
+    expect((await red(a)).bodovi).toBe(1340);
   });
 
   it('the boss is kept only with a full bar in division I, and only as counts', async () => {

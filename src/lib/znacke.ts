@@ -82,6 +82,13 @@ export const ZNACKE: Znacka[] = [
   { id: 'hibrid', naziv: 'Hybrid', opis: 'Elite in both strength and conditioning', ikona: 'hibrid', osvojena: (k) => (k.bodoviSnage ?? 0) >= 9 && (k.bodoviKondicije ?? 0) >= 9 }
 ];
 
+/**
+ * Badges that stand on the best lifts and holds alone. A typo in one workout can hand them out in a later one (the total
+ * of three lifts), so they are checked again whenever a set is corrected or deleted. Those by bodyweight aren't here: it
+ * changes, and a badge earned at another weight stays.
+ */
+export const ZNACKE_DIZANJA = ['bench_100', 'cucanj_140', 'mrtvo_180', 'zbroj_300', 'zbroj_400', 'zbroj_500', 'plank_60', 'plank_120'];
+
 const REDNI = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
 
 /** A badge by its id: one from the list, or a finished year of training (trofej.ts), which is made from its id. */

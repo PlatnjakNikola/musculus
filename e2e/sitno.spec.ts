@@ -117,6 +117,7 @@ test('an exercise is shown in still pictures, its start and its end, from every 
 });
 
 test('finishing a workout always ends on its summary, on a slow phone too', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'Needs Chrome\'s own tools');
   await page.addInitScript(() => {
     const d = new Date();
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
@@ -196,6 +197,7 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
 });
 
 test('the search box keeps every letter typed quickly on a slow phone', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'Needs Chrome\'s own tools');
   await page.addInitScript(() => {
     const d = new Date();
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);

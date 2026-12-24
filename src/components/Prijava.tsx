@@ -1,6 +1,11 @@
+import { useEffect, useState } from 'react';
+import { db } from '../db';
 import type { RezultatPrijave } from '../lib/oblak';
+import { dokument, prihvaceniUvjeti, stoTraziti, zapisiPristanak } from '../lib/pristanak';
 import { GoogleGumb } from './GoogleGumb';
+import { GoogleIkona } from './GoogleIkona';
 import { Ikona } from './Ikona';
+import { PristanakKvacice } from './Pristanak';
 import { SpajanjeIzbor } from './SpajanjeIzbor';
 
 const ZAVRSETAK: Record<RezultatPrijave, string> = {
@@ -17,6 +22,26 @@ function Stavka({ children }: { children: string }) {
       <span style={{ color: 'var(--primary)', flex: 'none', marginTop: 1 }}><Ikona ime="kvacica" velicina={18} debljina={2.2} /></span>
       <span style={{ fontSize: 15 }}>{children}</span>
     </li>
+  );
+}
+
+/** Google's button, once the backup is agreed to. Until then Google isn't contacted either. */
+function UzPristanak({ onPrijava }: { onPrijava: (r: RezultatPrijave) => void }) {
+  // Asked once, when the sheet opens: ticking a box writes it down, and that must not take the box away.
+  const [traziti, setTraziti] = useState<{ uvjeti: boolean; zdravlje: boolean } | null>(null);
+  const [uvjeti, setUvjeti] = useState(false);
+  const [zdravlje, setZdravlje] = useState(false);
+  useEffect(() => { void db.profil.get('ja').then((p) => setTraziti(stoTraziti(p, true))); }, []);
+  const sve = !!traziti && (!traziti.uvjeti || uvjeti) && (!traziti.zdravlje || zdravlje);
+  useEffect(() => {
+    if (sve && traziti && (traziti.uvjeti || traziti.zdravlje)) void zapisiPristanak({ ...(traziti.uvjeti ? prihvaceniUvjeti() : {}), ...(traziti.zdravlje ? { zdravlje: new Date().toISOString() } : {}) });
+  }, [sve, traziti]);
+  if (!traziti) return null;
+  return (
+    <>
+      <PristanakKvacice traziti={traziti} uvjeti={uvjeti} zdravlje={zdravlje} onUvjeti={setUvjeti} onZdravlje={setZdravlje} />
+      {sve ? <GoogleGumb onPrijava={onPrijava} /> : <button type="button" className="gumb" disabled><GoogleIkona />Continue with Google</button>}
+    </>
   );
 }
 
@@ -56,8 +81,8 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
         <Stavka>Your workouts are backed up on their own and stay the same on every phone you sign in on.</Stavka>
         <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>
       </ul>
-      <GoogleGumb onPrijava={onRezultat} />
-      <a className="sporedno mali" href="/privacy.html" style={{ alignSelf: 'center' }}>How your data is kept</a>
+      <UzPristanak onPrijava={onRezultat} />
+      <a className="sporedno mali" href={dokument('privacy')} style={{ alignSelf: 'center' }}>How your data is kept</a>
     </div>
   );
 }

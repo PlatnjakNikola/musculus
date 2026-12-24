@@ -56,10 +56,15 @@ export function nizTjedana(datumiTreninga: Date[], sada: Date, tjedniOdmora: str
   return { tjedana: niz, jokeriIskoristeni: jokeri };
 }
 
-/** Training age in months: weeks with at least one workout, plus months trained before the app. */
-export function stazMjeseci(datumiTreninga: Date[], prijeMjeseci: number): number {
-  const aktivni = new Set(datumiTreninga.map(kljucTjedna)).size;
-  return prijeMjeseci + aktivni / 4.345;
+/**
+ * Training age in months: weeks with at least one workout, plus months trained before the app. Workouts from before the
+ * app was set up (`kreirano`), brought from another one, are those same months, so the longer of the two counts.
+ */
+export function stazMjeseci(datumiTreninga: Date[], prijeMjeseci: number, kreirano?: string): number {
+  const pocetak = kreirano ? kljucTjedna(new Date(kreirano)) : '';
+  const tjedni = [...new Set(datumiTreninga.map(kljucTjedna))];
+  const prije = tjedni.filter((t) => t < pocetak).length;
+  return Math.max(prijeMjeseci, prije / 4.345) + (tjedni.length - prije) / 4.345;
 }
 
 export function dob(godinaRodjenja: number, sada = new Date()): number {

@@ -3,6 +3,7 @@ import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { StanjeKontekst } from '../kontekst';
 import { idVlastite } from '../lib/csv';
+import { odrezi } from '../lib/tekst';
 import { ISTEZANJE, KARDIO, odgovara, OPREMA_FILTER, rijeciUpita, SKUPINE_FILTER, useDrugaImena } from '../lib/trazenjeVjezbi';
 import type { Misic, Oprema, OpremaVjezbe, Problem, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
@@ -18,11 +19,11 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
 }) {
   const stanje = useContext(StanjeKontekst);
   const sveVjezbe = vjezbe ?? stanje?.p.vjezbe ?? new Map<string, Vjezba>();
-  const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: naziv.slice(0, 40), misic, tip: 'kg', oprema });
+  const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: odrezi(naziv, 40), misic, tip: 'kg', oprema });
   const [greska, setGreska] = useState<string | null>(null);
   return (
     <div className="stup" style={{ gap: 10 }}>
-      <label className="polje"><span>Name</span><input autoComplete="off" value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: e.target.value.slice(0, 40) })} placeholder="e.g. Chest press machine" /></label>
+      <label className="polje"><span>Name</span><input autoComplete="off" value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: odrezi(e.target.value, 40) })} placeholder="e.g. Chest press machine" /></label>
       <label className="polje"><span>Muscle</span>
         <select value={nova.misic} onChange={(e) => setNova({ ...nova, misic: e.target.value as Misic })}>
           {SKUPINE_MISICA.map((g) => (
@@ -47,7 +48,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
       {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
       <div className="red">
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
-          const id = idVlastite(nova.naziv.trim());
+          const id = idVlastite(nova.naziv.trim(), sveVjezbe.values());
           if (sveVjezbe.has(id)) { setGreska('An exercise with that name already exists.'); return; }
           const v: Vjezba = { id, naziv: nova.naziv.trim(), kategorija: KATEGORIJA_MISICA[nova.misic], misic: nova.misic, tip: nova.tip, oprema: nova.oprema, opterecuje: [], standard: null, faktor: 1, vlastita: true };
           await spremiVlastituVjezbu(v);

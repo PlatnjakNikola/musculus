@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, ispraviTrening, napraviKopiju, obrisiMjerenje, obrisiSeriju, obrisiTrening, obrisiVlastituVjezbu,
-  pohranaPrijeSpajanja, postaviMaks, sadrzajKopije, spojiKopiju, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu,
+  ocistiPohranu, pohranaPrijeSpajanja, postaviMaks, sadrzajKopije, spojiKopiju, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu,
   upisiProsliTrening, uvezi, vratiKopiju, zapocniTrening, zavrsiTrening, azurirajTrening, zapocniProgram
 } from './akcije';
 import { db, bezBiljezenja } from './db';
@@ -518,6 +518,9 @@ describe('safety', () => {
     expect(() => procitajKopiju(JSON.stringify(p.ovdje))).not.toThrow();
     pomakni(31 * 24 * 60);
     expect(await pohranaPrijeSpajanja()).toBeNull();
+    // Not only hidden: the next start really removes them.
+    await ocistiPohranu();
+    expect(await db.pohrana.get('prije-spajanja')).toEqual({ id: 'prije-spajanja', kad: p.kad });
   });
 
   it('a workout brought back from a file is not deleted again by the other phone', async () => {

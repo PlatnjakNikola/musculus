@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The first questions, answered for a man of 180 cm and 85 kg: full body, 3 days, at the gym, sets rated by feel. */
 export async function prvaPitanja(page: Page) {
@@ -23,6 +23,41 @@ export async function prvaPitanja(page: Page) {
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
+}
+
+/** The quote of the day lies over everything on the first opening of a day: this page has seen today's. */
+export const bezCitata = (page: Page) => page.addInitScript(() => {
+  const d = new Date();
+  localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+});
+
+/** Opens an address, also while the app is just reloading itself (after signing in): WebKit gives up on one of the two. */
+export async function idi(page: Page, put: string) {
+  await expect(async () => { await page.goto(put); }).toPass();
+}
+
+/** Reading back what a Copy button copied. Safari's engine has no permission for it, so there the clipboard is a stand-in. */
+export async function medjuspremnik(page: Page) {
+  try {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  } catch {
+    // The refused permission is remembered, and every new page would fail with it.
+    await page.context().clearPermissions();
+    const zamjena = () => {
+      let tekst = '';
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { tekst = t; }, readText: async () => tekst } });
+    };
+    await page.addInitScript(zamjena);
+    await page.evaluate(zamjena).catch(() => undefined);
+  }
+}
+
+/** Google's button shows only once keeping health data in the cloud is agreed to. */
+export async function prijaviSe(prozor: Locator) {
+  // Someone who agreed before isn't asked again, and gets the button straight away.
+  await expect(prozor.getByRole('button', { name: /Continue with Google|Google account picker/ })).toBeVisible();
+  for (const k of await prozor.getByRole('checkbox').all()) await k.check();
+  await prozor.getByRole('button', { name: 'Google account picker' }).click();
 }
 
 /** Says yes to every question before something that can't be undone (components/Potvrda.tsx), as someone who means it would. */

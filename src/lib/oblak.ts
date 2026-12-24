@@ -1,11 +1,13 @@
 import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
 import { useSyncExternalStore } from 'react';
-import { pohraniOvajMobitel, sadrzajKopije, spojiKopiju, vratiKopiju } from '../akcije';
+import { isprazniMobitel, pohraniOvajMobitel, pohranaPrijeSpajanja, sadrzajKopije, spojiKopiju, vratiKopiju } from '../akcije';
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
 import { procitajObavijesti, promijeniAdresu, zapisiObavijesti } from './obavijesti';
-import { javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavljeno } from './podsjetniciServer';
-import { procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
+import { javiPonovno, javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavljeno } from './podsjetniciServer';
+import { zaboraviPozivnicu } from './pozivnica';
+import { povuciZdravlje } from './pristanak';
+import { cijiPodaci, procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
 import { supabase } from './supabase';
 
 /**
@@ -46,8 +48,8 @@ export interface StanjeOblaka {
   korisnik: Korisnik | null;
   sinkronizacija: Sinkronizacija;
   greska: string | null;
-  /** Workouts on both sides that may not be the same person's: the user says whether to put them together. */
-  sukob: { ovdje: Sazetak; oblak: OblakMeta } | null;
+  /** Workouts here that may not be this account's: the user says whether to put them in it. `oblak` null: the account is empty. */
+  sukob: { ovdje: Sazetak; oblak: OblakMeta | null } | null;
   /** A longer action in progress, so buttons can wait. */
   radi: 'prijava' | 'vracanje' | 'spajanje' | 'brisanje' | 'odjava' | null;
   /** How the last sign-in ended, for the screen that started it. */
@@ -79,14 +81,16 @@ export function sazmi(k: Kopija): Sazetak {
 /**
  * What to do right after signing in, from what is on this phone (null: nothing yet, the first questions are not
  * answered) and what is in the cloud (null: no copy yet). Two histories are put together on their own only when this
- * phone's is from the same account or has no training in it: someone signing in on a friend's phone is asked first.
+ * phone's is from the same account: someone signing in on a friend's phone is asked first, also into an empty account.
+ * A phone without training that nobody knows the owner of has only answers to the first questions: the account's stay.
  */
-export function odlukaNakonPrijave(ovdje: Sazetak | null, oblak: OblakMeta | null, poznataRevizija: number, istiRacun: boolean): 'posalji' | 'vrati' | 'spoji' | 'pitaj' | 'nista' {
-  if (!oblak) return ovdje ? 'posalji' : 'nista';
-  if (!ovdje) return 'vrati';
+export function odlukaNakonPrijave(ovdje: Sazetak | null, oblak: OblakMeta | null, poznataRevizija: number, ciji: ReturnType<typeof cijiPodaci>): 'posalji' | 'vrati' | 'spoji' | 'pitaj' | 'nista' {
+  if (!ovdje) return oblak ? 'vrati' : 'nista';
+  if (!oblak) return ciji === 'tudji' ? 'pitaj' : 'posalji';
   // This phone saved the copy that is there now, so its changes simply go on top.
   if (poznataRevizija > 0 && poznataRevizija === oblak.revizija) return 'posalji';
-  return istiRacun || (ovdje.treninga === 0 && ovdje.serija === 0) ? 'spoji' : 'pitaj';
+  if (ciji === 'moji') return 'spoji';
+  return ovdje.treninga === 0 && ovdje.serija === 0 ? 'vrati' : 'pitaj';
 }
 
 export function opisUredaja(ua = navigator.userAgent): string {
@@ -100,6 +104,10 @@ export function porukaGreske(e: unknown): string {
   const poruka = (e as { message?: string })?.message ?? String(e);
   if (/too large/i.test(poruka)) return 'Your backup is over 5 MB, which is more than the cloud copy holds.';
   if (/fetch|network|load failed|offline/i.test(poruka)) return 'No connection. Try again when you\'re online.';
+  // Only an account can be missing: deleted from another phone while this one was still signed in.
+  if (/violates foreign key/i.test(poruka)) return 'This account was deleted. Sign out, and sign in again if you want a new one.';
+  // The sign-in couldn't be renewed just then, so the database saw a stranger.
+  if (/permission denied/i.test(poruka)) return 'Your sign-in couldn\'t be checked. Try again in a moment.';
   if (/not signed in|jwt|token/i.test(poruka)) return 'The sign-in expired. Sign in again.';
   return poruka;
 }
@@ -165,6 +173,13 @@ function obavi(sto: Partial<typeof zelim>): Promise<void> {
 export function spremiSad(): Promise<void> {
   clearTimeout(tajmer);
   return obavi({ spremi: true });
+}
+
+/** Whether everything here is in the account too, after one more try to save it. */
+export async function sveSpremljeno(): Promise<boolean> {
+  if (procitajRacun().promjena) await spremiSad();
+  const { promjena, sukob } = procitajRacun();
+  return !promjena && !sukob;
 }
 
 /** Brings in what another phone saved since, then saves what this one has. */
@@ -276,8 +291,15 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
   const korisnik = korisnikIz(data.session);
   const r = procitajRacun();
   const drugi = r.email !== korisnik.email;
-  const isti = vlasnikPodataka() === korisnik.id || (!drugi && r.revizija > 0);
+  const ciji = !drugi && r.revizija > 0 ? 'moji' : cijiPodaci(korisnik);
+  // The switches for messages were turned on by whoever was signed in here before; someone else chooses for themselves.
+  // And the server is told again: what it knows may be about another account, or gone with a deleted one.
+  const o = procitajObavijesti();
+  if (drugi && (o.trening || o.prijatelji)) zapisiObavijesti({ trening: false, prijatelji: false });
+  javiPonovno();
   zapisiRacun({ email: korisnik.email, ime: korisnik.ime, prekinuto: false, sukob: false, ...(drugi ? { revizija: 0, zadnje: null } : {}) });
+  // With another email the app does this itself (App), as soon as the account changes.
+  if (!drugi && serverZna().prijatelji) void javiPrijatelje(o.prijatelji).catch(() => undefined);
   // Not "Backed up" yet: that is only true once this phone and the cloud copy have been compared.
   postavi({ korisnik, greska: null, sukob: null, sinkronizacija: 'sprema' });
   let meta: Awaited<ReturnType<typeof dohvatiMeta>>;
@@ -288,11 +310,12 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
     postavi({ sinkronizacija: mreznaGreska(e) ? 'ceka-mrezu' : 'greska', greska: porukaGreske(e) });
     throw e;
   }
-  const odluka = odlukaNakonPrijave(ovdje, meta, drugi ? 0 : r.revizija, isti);
-  if (odluka !== 'pitaj') zapisiVlasnika(korisnik.id);
+  const odluka = odlukaNakonPrijave(ovdje, meta, drugi ? 0 : r.revizija, ciji);
+  if (odluka !== 'pitaj') zapisiVlasnika(korisnik);
   let rezultat: RezultatPrijave = 'nova';
   if (odluka === 'nista') postavi({ sinkronizacija: 'mirno' });
   if (odluka === 'vrati') {
+    if (ovdje && !(await pohranaPrijeSpajanja())) await pohraniOvajMobitel();
     await vratiIzOblaka().catch((e: unknown) => {
       postavi({ sinkronizacija: 'greska', greska: porukaGreske(e) });
       throw e;
@@ -304,7 +327,7 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
     rezultat = 'spojeno';
   } else if (odluka === 'pitaj') {
     zapisiRacun({ sukob: true });
-    postavi({ sinkronizacija: 'sukob', sukob: { ovdje: ovdje!, oblak: meta! } });
+    postavi({ sinkronizacija: 'sukob', sukob: { ovdje: ovdje!, oblak: meta } });
     rezultat = 'sukob';
   } else if (odluka === 'posalji') {
     zapisiRacun({ promjena: true, ...(meta ? {} : { revizija: 0 }) });
@@ -374,7 +397,7 @@ export async function vratiIzOblaka(): Promise<void> {
 async function ucitajSukob(): Promise<void> {
   try {
     const [meta, ovdje] = await Promise.all([dohvatiMeta(), lokalniSazetak()]);
-    if (!meta || !ovdje) {
+    if (!ovdje || (!meta && !(stanje.korisnik && cijiPodaci(stanje.korisnik) === 'tudji'))) {
       // The other side is gone (account copy deleted, or this phone emptied): nothing left to choose between.
       zapisiRacun({ sukob: false, ...(meta ? {} : { revizija: 0, promjena: true }) });
       postavi({ sinkronizacija: 'mirno', sukob: null });
@@ -387,21 +410,30 @@ async function ucitajSukob(): Promise<void> {
   }
 }
 
-/** What to do with workouts that were on this phone before signing in: put them in the account, or use only the account's. */
-export async function rijesiSukob(izbor: 'zajedno' | 'racun'): Promise<void> {
-  const id = stanje.korisnik?.id ?? null;
-  await uz('spajanje', async () => {
+/**
+ * What to do with workouts that were on this phone before signing in: put them in the account, or use only the account's,
+ * which means starting empty when there is nothing in it yet.
+ */
+export async function rijesiSukob(izbor: 'zajedno' | 'racun'): Promise<RezultatPrijave> {
+  const { korisnik } = stanje;
+  const prazan = !stanje.sukob?.oblak;
+  return uz('spajanje', async () => {
     if (izbor === 'racun') {
       await pohraniOvajMobitel();
-      await vratiIzOblaka();
-      zapisiVlasnika(id);
-      return;
+      if (prazan) {
+        await isprazniMobitel();
+        zapisiRacun({ revizija: 0, zadnje: null, promjena: false, sukob: false });
+        postavi({ sinkronizacija: 'mirno', sukob: null });
+      } else await vratiIzOblaka();
+      zapisiVlasnika(korisnik);
+      return prazan ? 'nova' : 'vraceno';
     }
-    await povuci();
-    zapisiVlasnika(id);
+    if (!prazan) await povuci();
+    zapisiVlasnika(korisnik);
     zapisiRacun({ sukob: false, promjena: true });
     postavi({ sukob: null, sinkronizacija: 'mirno' });
     await spremiSad();
+    return prazan ? 'spremljeno' : 'spojeno';
   });
 }
 
@@ -430,9 +462,14 @@ export async function obrisiRacun(): Promise<void> {
   await uz('brisanje', async () => {
     const { error } = await supabase.rpc('obrisi_racun');
     if (error) throw error;
-    // The server forgot this phone with the account, so a new one starts with these off and tells it again.
-    zapisiObavijesti({ trening: false, prijatelji: false });
+    // The server forgot this phone with the account, so a new one starts with these off and tells it again. Only the end
+    // of a rest needs an address without an account.
+    zapisiObavijesti({ trening: false, prijatelji: false, ...(procitajObavijesti().odmor ? {} : { pretplata: null }) });
     zaboraviJavljeno();
+    zaboraviPozivnicu();
+    await povuciZdravlje();
+    // The workouts that stay here are still this person's, whoever signs in next.
+    if (stanje.korisnik && cijiPodaci(stanje.korisnik) === 'moji') zapisiVlasnika((await db.profil.get('ja')) ? { email: stanje.korisnik.email } : null);
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
     await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
@@ -475,9 +512,11 @@ function promjenaSesije(dogadaj: AuthChangeEvent, sesija: Session | null) {
     const vlasnik = vlasnikPodataka();
     if (vlasnik !== sesija.user.id && !stanje.radi) {
       // Signed in since before the app remembered whose the workouts are; otherwise a sign-in that was cut short.
-      if (!vlasnik && r.revizija > 0) zapisiVlasnika(sesija.user.id);
+      if (!vlasnik && r.revizija > 0) zapisiVlasnika(korisnikIz(sesija));
       else return void uz('prijava', prijavaGotova).catch(() => undefined);
     }
+    // Phones from before kept only the id.
+    if (vlasnik === sesija.user.id) zapisiVlasnika(korisnikIz(sesija));
     if (Date.now() - zadnjaProvjera > PROVJERA_MS) void uskladiSad();
     return;
   }

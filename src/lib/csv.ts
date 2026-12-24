@@ -1,6 +1,7 @@
 import { uKg } from './jedinice';
+import { uidIz } from './oznake';
 import { VJEZBE } from '../data/vjezbe';
-import type { OpremaVjezbe, TipUnosa } from '../types';
+import type { Jedinica, OpremaVjezbe, TipUnosa, Vjezba } from '../types';
 
 /** Minimal CSV parser: quoted fields, escaped quotes, comma or semicolon. */
 export function parseCsv(tekst: string): string[][] {
@@ -49,17 +50,44 @@ export interface UvezeniTrening {
 export interface RezultatUvoza {
   izvor: 'Hevy' | 'Strong';
   treninzi: UvezeniTrening[];
+  /** The unit the file itself names; without it, the one that was asked for was used. */
+  jedinica?: Jedinica;
+  /** Rows left out because their date couldn't be read. */
+  bezDatuma?: number;
 }
 
-const MJ: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+const bezZnakova = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+/** "29 Nov 2024, 18:05", also with dots or "de" around the month, as other languages write it. */
+const HEVY_DATUM = /^(\d{1,2})\.? (?:de )?(\p{L}+)\.? (?:de )?(\d{4})\.?,? (\d{1,2}):(\d{2})/u;
+/** Hevy writes months in the language of the phone. */
+const JEZICI = ['en', 'es', 'de', 'fr', 'it', 'pt', 'nl', 'pl', 'tr', 'ru', 'hr'];
+const mjeseci = new Map<string, string[]>();
+
+/** The month (0 to 11) a short name stands for in a language, or -1 when none or more than one fits. */
+function mjesecIz(rijec: string, jezik: string): number {
+  if (!mjeseci.has(jezik)) {
+    const f = new Intl.DateTimeFormat(jezik, { day: 'numeric', month: 'long' });
+    mjeseci.set(jezik, Array.from({ length: 12 }, (_, m) => bezZnakova(f.formatToParts(new Date(2026, m, 15)).find((d) => d.type === 'month')!.value)));
+  }
+  const r = bezZnakova(rijec);
+  const odgovaraju = mjeseci.get(jezik)!.flatMap((x, m) => (x.startsWith(r) ? [m] : []));
+  return odgovaraju.length === 1 ? odgovaraju[0] : -1;
+}
+
+/** The language that reads the most of a file's dates: "lis" is October in one and November in another. */
+function jezikDatuma(datumi: string[]): string {
+  const rijeci = [...new Set(datumi.map((d) => HEVY_DATUM.exec(d.trim())?.[2]).filter((r) => r !== undefined))];
+  const procitano = (j: string) => rijeci.filter((r) => mjesecIz(r, j) >= 0).length;
+  return JEZICI.reduce((a, j) => (procitano(j) > procitano(a) ? j : a));
+}
 
 /** Hevy writes "29 Nov 2024, 18:05"; Strong writes "2024-11-29 18:05:12". */
-export function parseDatum(t: string): Date | null {
+export function parseDatum(t: string, jezik = 'en'): Date | null {
   const s = t.trim();
-  const hevy = s.match(/^(\d{1,2}) (\w{3}) (\d{4}),? (\d{1,2}):(\d{2})/);
+  const hevy = HEVY_DATUM.exec(s);
   if (hevy) {
-    const m = MJ[hevy[2].toLowerCase()];
-    if (m === undefined) return null;
+    const m = mjesecIz(hevy[2], jezik);
+    if (m < 0) return null;
     return new Date(Number(hevy[3]), m, Number(hevy[1]), Number(hevy[4]), Number(hevy[5]));
   }
   const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/);
@@ -80,7 +108,9 @@ function indeksi(zaglavlje: string[]): Record<string, number> {
   return r;
 }
 
-export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): RezultatUvoza | null {
+const uJedinicu = (t: string | undefined): Jedinica | undefined => (/^lbs?$/i.test(t?.trim() ?? '') ? 'lbs' : /^kgs?$/i.test(t?.trim() ?? '') ? 'kg' : undefined);
+
+export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoza | null {
   const redovi = parseCsv(tekst);
   if (redovi.length < 2) return null;
   const h = indeksi(redovi[0]);
@@ -88,14 +118,16 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
 
   if ('exercise_title' in h && 'set_index' in h) {
     const mapa = new Map<string, UvezeniTrening>();
+    const jezik = jezikDatuma(redovi.slice(1).map((r) => r[h['start_time']] ?? ''));
+    let bezDatuma = 0;
     for (const r of redovi.slice(1)) {
       const start = r[h['start_time']] ?? '';
-      const datum = parseDatum(start);
-      if (!datum) continue;
+      const datum = parseDatum(start, jezik);
+      if (!datum) { bezDatuma++; continue; }
       const kljuc = `${r[h['title']] ?? ''}|${start}`;
       let t = mapa.get(kljuc);
       if (!t) {
-        const kraj = parseDatum(r[h['end_time']] ?? '');
+        const kraj = parseDatum(r[h['end_time']] ?? '', jezik);
         t = { datum, naziv: r[h['title']] || 'Imported workout', trajanjeMin: kraj ? Math.max(0, Math.round((kraj.getTime() - datum.getTime()) / 60000)) : 60, serije: [] };
         mapa.set(kljuc, t);
       }
@@ -108,11 +140,19 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
         zagrijavanje: (r[h['set_type']] ?? '').toLowerCase() === 'warmup'
       });
     }
-    return { izvor: 'Hevy', treninzi: [...mapa.values()].sort((a, b) => a.datum.getTime() - b.datum.getTime()) };
+    return {
+      izvor: 'Hevy', treninzi: [...mapa.values()].sort((a, b) => a.datum.getTime() - b.datum.getTime()),
+      ...('weight_kg' in h ? { jedinica: 'kg' as const } : 'weight_lbs' in h ? { jedinica: 'lbs' as const } : {}), ...(bezDatuma ? { bezDatuma } : {})
+    };
   }
 
   if ('exercise name' in h && 'set order' in h) {
+    // Newer exports name the unit in the header, "Weight (kg)", and give the length in seconds.
+    const tezine = ['weight', 'weight (kg)', 'weight (lbs)', 'weight (lb)'].find((k) => k in h) ?? 'weight';
+    const uZaglavlju = uJedinicu(/\((\w+)\)/.exec(tezine)?.[1]);
     const mapa = new Map<string, UvezeniTrening>();
+    let bezDatuma = 0;
+    let uRetku: Jedinica | undefined;
     for (const r of redovi.slice(1)) {
       const red = (r[h['set order']] ?? '').trim();
       // A number is a working set, F a failure set, D a drop set, W a warm-up; anything else is a rest timer or a note.
@@ -120,18 +160,19 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
       if (!zagrijavanje && !/^(\d+|F|D)$/i.test(red)) continue;
       const datumTekst = r[h['date']] ?? '';
       const datum = parseDatum(datumTekst);
-      if (!datum) continue;
+      if (!datum) { bezDatuma++; continue; }
       const kljuc = `${r[h['workout name']] ?? ''}|${datumTekst}`;
       let t = mapa.get(kljuc);
       if (!t) {
-        const trajanje = r[h['duration']] ?? '';
+        const trajanje = r[h['duration'] ?? h['workout duration']] ?? '';
         const sati = Number(trajanje.match(/(\d+)\s*h/)?.[1] ?? 0);
         const min = Number(trajanje.match(/(\d+)\s*m/)?.[1] ?? 0);
-        t = { datum, naziv: r[h['workout name']] || 'Imported workout', trajanjeMin: sati * 60 + min || 60, serije: [] };
+        t = { datum, naziv: r[h['workout name']] || 'Imported workout', trajanjeMin: sati * 60 + min || Math.round((broj(r[h['duration (sec)']]) ?? 0) / 60) || 60, serije: [] };
         mapa.set(kljuc, t);
       }
-      const tezina = broj(r[h['weight']]);
-      const kg = jedinica === 'lbs' ? lbs(tezina) : tezina;
+      const tezina = broj(r[h[tezine]]);
+      uRetku = uJedinicu(r[h['weight unit']]) ?? uRetku;
+      const kg = (uZaglavlju ?? uRetku ?? jedinica) === 'lbs' ? lbs(tezina) : tezina;
       t.serije.push({
         vjezba: r[h['exercise name']] ?? '',
         kg: kg && kg > 0 ? kg : undefined,
@@ -140,7 +181,11 @@ export function uveziCsv(tekst: string, jedinica: 'kg' | 'lbs' = 'kg'): Rezultat
         zagrijavanje
       });
     }
-    return { izvor: 'Strong', treninzi: [...mapa.values()].sort((a, b) => a.datum.getTime() - b.datum.getTime()) };
+    const uDatoteci = uZaglavlju ?? uRetku;
+    return {
+      izvor: 'Strong', treninzi: [...mapa.values()].sort((a, b) => a.datum.getTime() - b.datum.getTime()),
+      ...(uDatoteci ? { jedinica: uDatoteci } : {}), ...(bezDatuma ? { bezDatuma } : {})
+    };
   }
   return null;
 }
@@ -376,8 +421,21 @@ export function tipIzSerija(serije: UvezenaSerija[]): TipUnosa {
   return 'ponavljanja';
 }
 
-export function idVlastite(naziv: string): string {
-  return 'v_' + naziv.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40);
+/** One spelling of a name for comparing: case, accents, spaces and signs make no difference. */
+const isteRijeci = (naziv: string) => bezZnakova(naziv).replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim() || naziv.trim();
+
+/**
+ * The id of one's own exercise: the one it already has when `postojece` has that name, otherwise made from the name.
+ * A name that doesn't fit the id whole (other letters, or too long) gets a mark made from all of it, so two such names
+ * are never one exercise. Ids given before that rule stay as they are, that's why the name is looked up first.
+ */
+export function idVlastite(naziv: string, postojece: Iterable<Vjezba> = []): string {
+  const ime = isteRijeci(naziv);
+  for (const v of postojece) if (v.vlastita && isteRijeci(v.naziv) === ime) return v.id;
+  const cijeli = ime.replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+  const kratko = cijeli.slice(0, 40);
+  const izgubljeno = !kratko || kratko !== cijeli || /[\p{L}\p{N}]/u.test(ime.replace(/[a-z0-9]+/g, ''));
+  return ['v', kratko, izgubljeno ? uidIz(ime).slice(1, 9) : ''].filter(Boolean).join('_');
 }
 
 /**

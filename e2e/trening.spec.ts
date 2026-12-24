@@ -3,7 +3,7 @@ import { prvaPitanja } from './pomoc';
 
 /** The workout screen when things don't go by the book: skipping, swapping, quick taps, odd numbers. */
 
-interface S { vjezbaId: string; kg?: number; ponavljanja?: number; sekunde?: number; zagrijavanje?: boolean; ocjena?: string; sipka?: number }
+interface S { vjezbaId: string; kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number; zagrijavanje?: boolean; ocjena?: string; sipka?: number }
 const pv = (vjezbaId: string, serije = 3, x = {}) => ({ vjezbaId, serije, repMin: 8, repMax: 12, ...x });
 const serija = (vjezbaId: string, kg: number, ponavljanja: number, x: Partial<S> = {}): S => ({ vjezbaId, kg, ponavljanja, ocjena: 'taman', ...x });
 
@@ -160,6 +160,132 @@ test('impossible numbers say why, also in a warm-up set, and a rating can be tak
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
   await page.getByRole('button', { name: 'Save change' }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => s.ocjena ?? null)).toEqual([null]);
+});
+
+test('a workout opened days ago and trained today is today\'s, and as long as it took', async ({ page }) => {
+  await otvori(page, [pv('lateralno', 1)]);
+  await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const tx = db.transaction('treninzi', 'readwrite');
+    const sve = tx.objectStore('treninzi').getAll();
+    sve.onsuccess = () => tx.objectStore('treninzi').put({ ...sve.result.find((t) => !t.zavrseno), datum: new Date(Date.now() - 3 * 864e5).toISOString() });
+    await new Promise((r) => { tx.oncomplete = r; });
+    db.close();
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await expect(page.getByLabel('Workout time')).toHaveText(/^0:0\d$/);
+  await page.getByLabel(/^Weight/).fill('10');
+  await page.getByLabel('Reps', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: 'Skip stretching' }).click();
+  await expect(page.getByText(/^1 working set in \d+:\d\d\.$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/*');
+  await page.goto('/povijest');
+  // Not the 72 hours since it was opened.
+  await expect(page.locator('.pov-red')).toHaveCount(1);
+  await expect(page.locator('.pov-red .sporedno')).toHaveText(/· 1 set$/);
+  await expect(page.locator('.pov-red .sporedno')).not.toHaveText(/ h /);
+  await expect(page.locator('.kal-dan.danas.odraden')).toHaveCount(1);
+});
+
+test('last time\'s weight taken over after a change to pounds is the same weight, not a new PR', async ({ page }) => {
+  await otvori(page, [pv('bench', 1)], [], [serija('bench', 60, 8)]);
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
+  await page.getByRole('button', { name: 'This one is in lbs' }).click();
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await page.getByRole('button', { name: /^Use last time/ }).click();
+  await expect(page.getByLabel(/^Weight/)).toHaveValue('132.3');
+  await page.getByRole('button', { name: 'Hard', exact: true }).click();
+  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([60]);
+});
+
+test('a number that can\'t be read is never saved as another one, and the button says why it\'s grey', async ({ page }) => {
+  await otvori(page, [pv('bench'), pv('zgibovi'), pv('plank')], [], [serija('bench', 100, 8)]);
+  await page.getByLabel(/^Weight/).fill('52.5.');
+  await expect(page.getByRole('alert')).toHaveText('"52.5." isn\'t a number: check it.');
+  await expect(page.getByRole('button', { name: /^Finish warm-up set/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await page.getByLabel(/^Assistance/).fill('20.5.');
+  await page.getByLabel('Reps', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await expect(page.getByRole('alert')).toHaveText('"20.5." isn\'t a number: check it.');
+  await expect(page.locator('.dno .gumb.glavni')).toBeDisabled();
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  // A stopwatch forgotten over an hour ago.
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('musculus-tijek')!).idx)).toBe(2);
+  await page.evaluate(() => {
+    const stari = localStorage.getItem('musculus-tijek')!;
+    // Written as the page goes, after the screen's own last word.
+    window.addEventListener('pagehide', () => localStorage.setItem('musculus-tijek', JSON.stringify({ ...JSON.parse(stari), stoperica: Date.now() - 3700e3 })));
+  });
+  await page.reload();
+  await expect(page.getByRole('alert')).toHaveText('Up to 3600 seconds at a time. Stop the stopwatch and type in the seconds.');
+  expect(await zapisano(page)).toEqual([]);
+});
+
+test('after a deleted or corrected set the grey suggestion is for the set that comes now', async ({ page }) => {
+  const val = { setovi: [{ posto: 65, ponavljanja: 5 }, { posto: 75, ponavljanja: 5 }, { posto: 85, ponavljanja: 5 }] };
+  // A best of 120 kg for one rep: the percentages give 77.5, 90 and 100.
+  await otvori(page, [pv('bench', 3, val), pv('lateralno', 2, { dropset: true })], [], [serija('bench', 120, 1)]);
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  const kg = page.getByLabel(/^Weight/);
+  const odradi = async (tezina: string) => {
+    await kg.fill(tezina);
+    await page.getByLabel('Reps', { exact: true }).fill('5');
+    await page.getByRole('button', { name: 'Just right' }).click();
+    await page.getByRole('button', { name: /^Finish set/ }).click();
+  };
+  await expect(kg).toHaveAttribute('placeholder', '77.5');
+  await odradi('77.5');
+  await expect(kg).toHaveAttribute('placeholder', '90');
+  await page.getByRole('button', { name: 'Edit set 1' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(kg).toHaveAttribute('placeholder', '77.5');
+  // 14 typed instead of 10, seen only after both sets: the drop set follows the right one.
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  await odradi('10');
+  await odradi('14');
+  await expect(kg).toHaveAttribute('placeholder', '12');
+  await page.getByRole('button', { name: 'Edit set 2' }).click();
+  await kg.fill('10');
+  await page.getByRole('button', { name: 'Save change' }).click();
+  await expect(kg).toHaveAttribute('placeholder', '8');
+});
+
+test('a workout note takes 300 characters and keeps every one it shows', async ({ page }) => {
+  await otvori(page, [pv('treadmill_running', 1)], [{ vjezbaId: 'treadmill_running', sekunde: 1500 }]);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const biljeska = page.getByLabel(/^Workout note/);
+  await biljeska.focus();
+  await page.keyboard.insertText(`${'a'.repeat(298)}💪 and more`);
+  const vidi = `${'a'.repeat(298)}💪`;
+  await expect(biljeska).toHaveValue(vidi);
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/*');
+  await page.goto('/');
+  const spremljena = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const t = await new Promise<{ biljeska?: string }[]>((r) => { const o = db.transaction('treninzi').objectStore('treninzi').getAll(); o.onsuccess = () => r(o.result); });
+    db.close();
+    return t.at(-1)!.biljeska;
+  });
+  expect(spremljena).toBe(vidi);
+});
+
+test('a workout of stretching only doesn\'t claim the daily max was reached', async ({ page }) => {
+  // By the league's rules from 28 December 2026 on, stretching earns nothing.
+  await page.clock.setFixedTime(new Date('2027-01-06T18:00:00'));
+  await otvori(page, [pv('cat_cow', 1)], [{ vjezbaId: 'cat_cow', sekunde: 60 }, { vjezbaId: 'cat_cow', sekunde: 60 }]);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/*');
+  await expect(page.getByRole('heading', { name: 'Workout done' }).or(page.getByRole('button', { name: 'Continue' })).first()).toBeVisible();
+  while (!(await page.getByRole('heading', { name: 'Workout done' }).isVisible())) await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('No points: stretching and mobility don\'t earn any on their own.')).toBeVisible();
 });
 
 test('a warm-up written in Settings is kept when the screen closes with the cursor still in it', async ({ page }) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { azurirajProfil, postaviMaks, spremiPlan } from '../akcije';
 import { mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA } from '../lib/faze';
 import { pitaj } from '../components/Potvrda';
@@ -7,11 +7,13 @@ import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
 import { TjedanTreninga } from '../components/DaniTreninga';
+import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { mn, parseBroj, pocetneSerije } from '../lib/format';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
+import { odrezi } from '../lib/tekst';
 import { misicVjezbe } from '../data/vjezbe';
 import { useNatrag } from '../lib/android';
 import { pomakniEkran } from '../lib/naVrh';
@@ -33,15 +35,18 @@ export function UrediPlan() {
   const prvi = parametri.has('prvi');
   // Straight from the program library: which week of the program this is has to be filled in.
   const novi = parametri.has('novi');
+  // Or just brought in from elsewhere: then too its days are proposed.
+  const lokacija = useLocation();
+  const nov = prvi || novi || (lokacija.state as { uvezen?: boolean } | null)?.uvezen === true;
   const prof = p.profil;
   const [plan, setPlan] = useState<Plan | undefined>(p.plan);
-  // The training days go with the plan: by default as many as it has workouts, spread through the week.
+  // A new plan proposes its training days: as many as it asks for, spread through the week. Later they are the person's own.
   const zaPlan = (pl: Plan | undefined) => {
-    const n = pl?.dani.length ?? prof.daniTjedno;
+    if (!nov) return prof.daniTreninga ?? [];
+    const n = pl ? daniPlana(pl) : prof.daniTjedno;
     return prof.daniTreninga && (prof.daniTreninga.length === n || prof.daniTreninga.length === 0) ? prof.daniTreninga : predlozeniDani(n);
   };
   const [daniTreninga, setDaniTreninga] = useState<number[]>(() => zaPlan(p.plan));
-  const daniPromijenjeni = JSON.stringify(daniTreninga) !== JSON.stringify(prof.daniTreninga ?? null);
   // What is typed in "This week is week": empty from the library until filled in, otherwise the week the plan is on.
   const [tjedanTekst, setTjedanTekst] = useState<string | null>(novi ? '' : null);
   const tjedanValja = tjedanTekst === null || (Number(tjedanTekst) >= 1 && Number(tjedanTekst) <= 200);
@@ -49,6 +54,8 @@ export function UrediPlan() {
   const [promijenjen, setPromijenjen] = useState(false);
   /** The days were changed by hand here (the screen also proposes days on its own, and those aren't anyone's edits). */
   const [daniDirani, setDaniDirani] = useState(false);
+  // Never asked yet reads as no fixed days, which is nothing to save until it's picked or proposed here.
+  const daniPromijenjeni = JSON.stringify(daniTreninga) !== JSON.stringify(prof.daniTreninga ?? (nov || daniDirani ? null : []));
   const mijenjajDane = (d: number[]) => { setDaniTreninga(d); setDaniDirani(true); };
   const [otvoren, setOtvoren] = useState<{ dan: KljucDana; i: number } | null>(null);
   const [bira, setBira] = useState<{ dan: KljucDana; i?: number } | null>(null);
@@ -174,6 +181,7 @@ export function UrediPlan() {
 
   // Only looking at the plan needs no button.
   const imaZaSpremiti = prvi || novi || promijenjen || daniPromijenjeni || !tjedanValja;
+  const imaVjezbi = plan.dani.some((d) => d.vjezbe.length > 0);
 
   const dani: [KljucDana, PlanDan][] = [...plan.dani.map((d, i): [KljucDana, PlanDan] => [i, d]), ...(plan.trup ? [['trup', plan.trup] as [KljucDana, PlanDan]] : [])];
   const otvorenaVjezba = otvoren ? danIz(otvoren.dan)?.vjezbe[otvoren.i] : undefined;
@@ -184,7 +192,7 @@ export function UrediPlan() {
         <h2 style={{ fontSize: 18 }}>Your week</h2>
         <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
       </div>
-      <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} onChange={mijenjajDane} />
+      <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} tjedno={daniPlana(plan)} onChange={mijenjajDane} />
       {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
     </section>
   );
@@ -239,6 +247,7 @@ export function UrediPlan() {
               );
             })}
           </ul>
+          {k !== 'trup' && d.vjezbe.length === 0 && <span className="sporedno mali">No exercises: this day is left out when you save.</span>}
           <button type="button" className="tekst-gumb red" style={{ gap: 4, alignSelf: 'flex-start' }} onClick={() => setBira({ dan: k })}><Ikona ime="plus" velicina={16} />Add exercise</button>
         </section>
       ))}
@@ -272,7 +281,8 @@ export function UrediPlan() {
             Fill in which week of the plan this is (1 if you start now)
           </button>
         )}
-        <button type="button" className="gumb glavni" disabled={!tjedanValja} onClick={spremi}>
+        {!imaVjezbi && <p role="alert" className="mali" style={{ color: 'var(--danger)', textAlign: 'center' }}>Add an exercise to at least one day.</p>}
+        <button type="button" className="gumb glavni" disabled={!tjedanValja || !imaVjezbi} onClick={spremi}>
           {/* Either way the plan starts on Today next, so the button says so. */}
           {promijenjen || daniPromijenjeni || novi ? 'Save and start' : 'Accept plan'}
         </button>
@@ -425,7 +435,7 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
 }) {
   const { p, pr } = useStanje();
   const [otvoreno, setOtvoreno] = useState(obavezan || faze.length > 0);
-  const gdje = mjestoUPlanu(plan, new Date(), pr.odmor.tjedniOdmora);
+  const gdje = mjestoUPlanu(plan, new Date(), pr.pauze);
   const ukupno = faze.reduce((a, f) => a + f.tjedana, 0);
   const promijeni = (i: number, f: Partial<Faza>) => onPromijeni(faze.map((x, j) => (j === i ? { ...x, ...f } : x)));
   const imaDeload = faze.some((f) => f.tjedana > 0 && (f.serije ?? 1) < 1);
@@ -453,14 +463,14 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
           </span>
           {/* Name and delete, then the numbers side by side, then the effort: fits a narrow phone without anything cut off. */}
           <div className="red" style={{ gap: 8, alignItems: 'flex-end' }}>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input autoComplete="off" value={f.naziv} onChange={(e) => promijeni(i, { naziv: e.target.value.slice(0, 30) })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input autoComplete="off" value={f.naziv} onChange={(e) => promijeni(i, { naziv: odrezi(e.target.value, 30) })} /></label>
             <button type="button" className="ikona-gumb" aria-label={`Remove ${f.naziv}`} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
           </div>
           <div className="red" style={{ gap: 8 }}>
             <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Weeks</span><input autoComplete="off" inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
             <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Sets %</span><input autoComplete="off" inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
           </div>
-          <label className="polje"><span>Effort</span><input autoComplete="off" value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: e.target.value.slice(0, 40) || undefined })} /></label>
+          <label className="polje"><span>Effort</span><input autoComplete="off" value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: odrezi(e.target.value, 40) || undefined })} /></label>
         </div>
         );
       })}
@@ -476,7 +486,7 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
             const s = e.target.value.replace(/\D/g, '').slice(0, 3);
             onTjedanTekst(s);
             const n = Number(s);
-            if (n >= 1 && n <= 200) onTjedan(pocetakZaTjedan(n, new Date(), pr.odmor.tjedniOdmora));
+            if (n >= 1 && n <= 200) onTjedan(pocetakZaTjedan(n, new Date(), pr.pauze));
           }} />
       </label>
       {obavezan && <span className="sporedno mali">Already doing this program? Write which week you're in. Starting now: 1.</span>}

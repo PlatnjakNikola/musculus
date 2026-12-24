@@ -35,6 +35,7 @@ async function klupa(page: Page) {
 }
 
 test('turned on in Settings, a rest is announced when the app is left, once, and a skipped one is forgotten', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'This WebKit has no push messages; Safari on an iPhone does');
   const zahtjevi: Record<string, unknown>[] = [];
   let razlog: string | null = '400 BadJwtToken';
   await page.route('**/api/odmor', (r) => {
@@ -80,7 +81,51 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
   await expect.poll(spremljeno).toBe(0);
 });
 
+test('a rest is announced from any screen, once, and ends with the workout', async ({ page }) => {
+  test.skip(test.info().project.name === 'iphone', 'This WebKit has no push messages; Safari on an iPhone does');
+  const krajevi: number[] = [];
+  await page.route('**/api/odmor', (r) => { krajevi.push(r.request().postDataJSON().kraj); return r.fulfill({ status: 202 }); });
+  await prvaPitanja(page);
+  await page.goto('/postavke/obavijesti');
+  await page.locator('#obavijesti').getByRole('switch', { name: /End of a rest/ }).click();
+  await expect(page.locator('#obavijesti').getByRole('switch', { name: /End of a rest/ })).toBeChecked();
+  await klupa(page);
+  await page.getByLabel(/^Weight/).fill('60');
+  await page.getByLabel('Reps', { exact: true }).fill('8');
+  await page.locator('.napor-kutija .cip').nth(1).click();
+  await page.getByRole('button', { name: 'Finish set' }).click();
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
+  const zakljucaj = () => page.evaluate(() => {
+    for (const s of ['hidden', 'visible']) {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => s });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }
+  });
+  await page.getByRole('button', { name: /^Back to Today/ }).click();
+  await expect(page.getByRole('link', { name: 'Continue' })).toBeVisible();
+  await zakljucaj();
+  await expect.poll(() => krajevi.length).toBe(1);
+  // Back in the workout, and then with the app opened again on Today: still the same rest.
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
+  await zakljucaj();
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Continue' })).toBeVisible();
+  await zakljucaj();
+  const spremljeno = () => page.evaluate(async () => Number(await (await caches.match('/__odmor', { cacheName: 'musculus-odmor' }))?.text()));
+  await expect.poll(spremljeno).toBe(krajevi[0]);
+  await page.getByRole('link', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Skip stretching' }).click();
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/*');
+  await expect.poll(spremljeno).toBe(0);
+  await zakljucaj();
+  expect(krajevi).toHaveLength(1);
+});
+
 test('the service worker shows a reminder, a finished rest only when the app is away and still means it', async ({ page, baseURL }) => {
+  test.skip(test.info().project.name === 'iphone', 'Needs Chrome\'s own tools');
   await page.goto('/');
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   const cdp = await page.context().newCDPSession(page);

@@ -1,6 +1,13 @@
 import type { Serija, Trening, Vjezba } from '../types';
 import { rekordiUTreningu, vrijednostSerije } from './analiza';
 
+/**
+ * What a set is compared with last time by. Over 10 reps there is no 1RM estimate good enough for a rank or a PR, but
+ * for the same exercise a week later the formula still says which set was better.
+ */
+const zaUsporedbu = (v: Vjezba, s: Serija, kilaza?: number | null): number | null =>
+  vrijednostSerije(v, s, kilaza) ?? (v.tip === 'kg' && s.kg && s.ponavljanja ? s.kg * (1 + s.ponavljanja / 30) : null);
+
 export interface OcjenaTreninga {
   /** 0 to 100. */
   bodovi: number;
@@ -27,7 +34,7 @@ export function ocijeniTrening(t: Trening, sveSerije: Serija[], vjezbe: Map<stri
   const dovrseno = plan ? Math.min(1, ove.length / plan) : ove.length ? 1 : 0;
   const pocetak = new Date(t.datum).getTime();
 
-  const najbolja = (serije: Serija[], v: Vjezba) => Math.max(0, ...serije.map((s) => vrijednostSerije(v, s, kilaza) ?? 0));
+  const najbolja = (serije: Serija[], v: Vjezba) => serije.map((s) => zaUsporedbu(v, s, kilaza)).reduce((a, x) => (a === null || (x !== null && x > a) ? x : a), null);
   let zbroj = 0;
   let bolje = 0;
   const ids = [...new Set(ove.map((s) => s.vjezbaId))];
@@ -38,9 +45,11 @@ export function ocijeniTrening(t: Trening, sveSerije: Serija[], vjezbe: Map<stri
     // The last earlier workout with this exercise.
     const ranije = sveSerije.filter((s) => s.vjezbaId === id && s.treningId !== t.id && radne(s) && new Date(s.datum).getTime() < pocetak);
     const zadnjiId = ranije.reduce<Serija | null>((z, s) => (!z || s.datum > z.datum ? s : z), null)?.treningId;
-    const prije = zadnjiId === undefined ? 0 : najbolja(ranije.filter((s) => s.treningId === zadnjiId), v);
-    if (!prije) { zbroj += 0.8; continue; }
-    if (sad >= prije * 1.005) { zbroj += 1; bolje++; } else if (sad >= prije * 0.98) zbroj += 0.75; else zbroj += 0.4;
+    const prije = zadnjiId === undefined ? null : najbolja(ranije.filter((s) => s.treningId === zadnjiId), v);
+    if (prije === null || sad === null) { zbroj += 0.8; continue; }
+    // With assistance the value is below zero until the first strict rep, so there is no share of it to compare.
+    const omjer = prije > 0 ? sad / prije : sad > prije ? 2 : sad === prije ? 1 : 0;
+    if (omjer >= 1.005) { zbroj += 1; bolje++; } else if (omjer >= 0.98) zbroj += 0.75; else zbroj += 0.4;
   }
   const napredak = ids.length ? zbroj / ids.length : 0;
   const rekordi = t.id === undefined ? 0 : rekordiUTreningu(t.id, sveSerije, vjezbe, kilaza).length;

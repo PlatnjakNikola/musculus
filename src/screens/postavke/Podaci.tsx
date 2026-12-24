@@ -4,12 +4,14 @@ import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { Ikona } from '../../components/Ikona';
 import { useStanje } from '../../kontekst';
 import { vrsteDatoteka } from '../../lib/android';
-import { izveziCsv, uveziCsv } from '../../lib/csv';
-import { spremiDatoteku } from '../../lib/datoteka';
+import { izveziCsv, uveziCsv, type RezultatUvoza } from '../../lib/csv';
+import { procitajTekst, spremiDatoteku } from '../../lib/datoteka';
 import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../../lib/format';
 import { imeKopije, procitajKopiju, type Kopija } from '../../lib/kopija';
 import { ucitajOblak, useRacun } from '../../lib/racun';
+import { dokument, KONTAKT, NAJMANJE_GODINA } from '../../lib/pristanak';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
+import { odrezi } from '../../lib/tekst';
 import type { Jedinica, Tema, Trening } from '../../types';
 
 export const TEME: [Tema, string][] = [['auto', 'Same as phone'], ['svijetla', 'Light'], ['tamna', 'Dark']];
@@ -23,14 +25,14 @@ export function PostavkeOsobe() {
   async function spremi() {
     const g = Number(godina);
     const v = Number(visina);
-    const ok = g > new Date().getFullYear() - 100 && g < new Date().getFullYear() - 10 && v >= 120 && v <= 230;
-    if (!ok) { setPoruka('Check your year of birth and height.'); return; }
+    const ok = g > new Date().getFullYear() - 100 && new Date().getFullYear() - g >= NAJMANJE_GODINA && v >= 120 && v <= 230;
+    if (!ok) { setPoruka(`Check your year of birth and height. Musculus is for people aged ${NAJMANJE_GODINA} and over.`); return; }
     await azurirajProfil({ ime: ime.trim(), godinaRodjenja: g, visina: v });
     setPoruka('Saved.');
   }
   return (
     <section className="kartica">
-      <label className="polje"><span>Name</span><input autoComplete="off" value={ime} onChange={(e) => setIme(e.target.value.slice(0, 30))} /></label>
+      <label className="polje"><span>Name</span><input autoComplete="off" value={ime} onChange={(e) => setIme(odrezi(e.target.value, 30))} /></label>
       <div className="mreza2">
         <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
         <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
@@ -108,9 +110,11 @@ export function PostavkeKopije() {
   );
 }
 
+const bezDatuma = (r: RezultatUvoza) => (r.bezDatuma ? ` Left out: ${mn(r.bezDatuma, 'set')} with a date I can't read.` : '');
+
 export function PostavkeUvoza() {
   const { p } = useStanje();
-  const [jedinica, setJedinica] = useState<Jedinica>('kg');
+  const [jedinica, setJedinica] = useState<Jedinica>(p.profil.jedinica ?? 'kg');
   // The file's own text: the unit can be picked after the file, and then it's read again.
   const [tekst, setTekst] = useState<string | null>(null);
   const uvoz = useMemo(() => (tekst === null ? null : uveziCsv(tekst, jedinica)), [tekst, jedinica]);
@@ -120,10 +124,11 @@ export function PostavkeUvoza() {
 
   async function ucitaj(f: File) {
     setPoruka(null);
-    const t = await f.text();
-    const dobar = !!uveziCsv(t, jedinica)?.treninzi.length;
+    const t = await procitajTekst(f);
+    const r = uveziCsv(t, jedinica);
+    const dobar = !!r?.treninzi.length;
     setTekst(dobar ? t : null);
-    if (!dobar) setPoruka('This doesn\'t look like a Hevy or Strong export.');
+    if (!dobar) setPoruka(r?.bezDatuma ? `I can't read the dates in this ${r.izvor} file. Set ${r.izvor} to English and export again.` : 'This doesn\'t look like a Hevy or Strong export.');
   }
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({
@@ -142,14 +147,14 @@ export function PostavkeUvoza() {
         <input ref={datoteka} data-datoteka="csv" type="file" accept={vrsteDatoteka('.csv,text/csv')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
         {uvoz ? (
           <div className="stup" style={{ gap: 8 }}>
-            <span style={{ fontSize: 14 }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}.</span>
+            <span style={{ fontSize: 14 }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}{uvoz.jedinica && `, weights in ${uvoz.jedinica}`}.{bezDatuma(uvoz)}</span>
             <div className="red">
               <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={uvozim} onClick={async () => {
                 setUvozim(true);
                 const r = await uvezi(uvoz);
                 setUvozim(false);
                 setTekst(null);
-                setPoruka(`Imported: ${mn(r.treninga, 'workout')}, ${mn(r.serija, 'set')}.${r.preskoceno ? ` Skipped because they already exist: ${r.preskoceno}.` : ''}${r.nepoznate.length ? ` Added as custom exercises: ${r.nepoznate.slice(0, 6).join(', ')}${r.nepoznate.length > 6 ? '…' : ''}.` : ''}`);
+                setPoruka(`Imported: ${mn(r.treninga, 'workout')}, ${mn(r.serija, 'set')}.${r.preskoceno ? ` Skipped because they already exist: ${r.preskoceno}.` : ''}${bezDatuma(uvoz)}${r.nepoznate.length ? ` Added as custom exercises: ${r.nepoznate.slice(0, 6).join(', ')}${r.nepoznate.length > 6 ? '…' : ''}.` : ''}`);
               }}>Import</button>
               <button type="button" className="gumb" onClick={() => setTekst(null)}>Cancel</button>
             </div>
@@ -168,33 +173,50 @@ export function PostavkeUvoza() {
 }
 
 export function PostavkePrivatnosti() {
+  const stranice = [[dokument('terms'), 'Terms of use'], [dokument('privacy'), 'Privacy policy'], [dokument('cookies'), 'Cookies and storage'], ['/licences.html', 'Licences'], ['/delete-account.html', 'Deleting your account']];
   return (
-    <section className="kartica">
-      <ul className="stup" style={{ margin: 0, paddingLeft: 18, gap: 10, fontSize: 15 }}>
-        <li>Everything you enter stays on this phone. If you sign in with Google, a copy is also kept in the cloud (Supabase, in Frankfurt) so it comes back on any phone, and only your account can read it.</li>
-        <li>No tracking, no ads, no cookies. Google is contacted only when you choose to sign in. <a href="/privacy.html">Full privacy policy</a></li>
-        <li>A backup is a file you save yourself; whoever has that file can read it.</li>
-        <li>Plans, exercise steps, ranks and standards are general guidance, not medical advice. Stop an exercise that hurts, and see a doctor or physiotherapist about pain or an injury.</li>
-        <li>Videos open on YouTube and belong to their creators.</li>
-        <li>League animals: icons made by Delapouite, Lorc and others, available on <a href="https://game-icons.net" target="_blank" rel="noreferrer">game-icons.net</a> under <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>. Body map drawings: react-native-body-highlighter (MIT).</li>
+    <>
+      <section className="kartica">
+        <h3>Your data</h3>
+        <span className="sporedno">What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and no trackers. A backup file can be read by whoever has it.</span>
+      </section>
+      <section className="kartica">
+        <h3>Your health</h3>
+        <span className="sporedno">Plans, weights and ranks are general advice worked out from what you enter, not medical advice. Stop if something hurts, and see a doctor about pain, an injury or an illness.</span>
+      </section>
+      <ul className="popis kartica postavke-popis">
+        {stranice.map(([put, naziv]) => (
+          <li key={put}><a href={put} className="popis-red postavka"><span className="postavka-naziv">{naziv}</span><Ikona ime="strelica" velicina={16} /></a></li>
+        ))}
       </ul>
-    </section>
+      <p className="sporedno mali">Questions, or something wrong in the league? <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a></p>
+    </>
   );
 }
 
 export function PostavkeBrisanja() {
   const racun = useRacun();
   const [sigurno, setSigurno] = useState(false);
+  const [nespremljeno, setNespremljeno] = useState(false);
+  const [radi, setRadi] = useState(false);
+  async function obrisi() {
+    if (!sigurno) { setSigurno(true); return; }
+    setRadi(true);
+    if (racun.email) {
+      const oblak = await ucitajOblak();
+      // Without a connection the last workouts are only here.
+      if (!nespremljeno && !(await oblak.sveSpremljeno())) { setNespremljeno(true); setRadi(false); return; }
+      // Signed out first, so starting over here never replaces the cloud copy; signing in again brings it back.
+      await oblak.odjavi().catch(() => undefined);
+    }
+    await obrisiSve();
+    location.assign('/');
+  }
   return (
     <section className="kartica">
       <span>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.{racun.email ? ' You are signed out here first; the cloud copy stays.' : ''}</span>
-      <button type="button" className="gumb opasan" onClick={async () => {
-        if (!sigurno) { setSigurno(true); return; }
-        // Signed out first, so starting over here never replaces the cloud copy; signing in again brings it back.
-        if (racun.email) await (await ucitajOblak()).odjavi().catch(() => undefined);
-        await obrisiSve();
-        location.assign('/');
-      }}>{sigurno ? 'Really delete everything' : 'Delete all data'}</button>
+      {nespremljeno && <span role="alert" style={{ color: 'var(--danger)' }}>Your latest changes aren't in your account yet. Try again when you're online, or delete them for good.</span>}
+      <button type="button" className="gumb opasan" disabled={radi} onClick={() => void obrisi()}>{nespremljeno ? 'Delete them too' : sigurno ? 'Really delete everything' : 'Delete all data'}</button>
     </section>
   );
 }

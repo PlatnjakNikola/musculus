@@ -1,8 +1,9 @@
 import type { Misic, Serija, Trening, Vjezba } from '../types';
 import { rekordiUTreningu } from './analiza';
 import { serijePoMisicu } from './volumen';
-import { kljucTjedna, nizTjedana } from './vrijeme';
-export { pocetakTjedna } from './vrijeme';
+import { praviTreninzi } from '../stanje';
+import { dodajDane, kljucTjedna, nizTjedana, pocetakTjedna } from './vrijeme';
+export { pocetakTjedna };
 
 export interface TjedniIzvjestaj {
   /** Monday 00:00 of the week. */
@@ -18,7 +19,12 @@ export interface TjedniIzvjestaj {
   misici: [Misic, number][];
 }
 
-/** The week's summary: workouts (the short home core session doesn't count as one), time, tonnage, records, streak. */
+/** The week the report on Today is about: this one on Sunday, the last one on Monday, none on other days. */
+export function tjedanIzvjestaja(danas: Date): Date | null {
+  return danas.getDay() === 0 ? pocetakTjedna(danas) : danas.getDay() === 1 ? dodajDane(pocetakTjedna(danas), -7) : null;
+}
+
+/** The week's summary: workouts (counted as everywhere else, see `praviTreninzi`), time, tonnage, records, streak. */
 export function tjedniIzvjestaj(
   od: Date,
   treninzi: Trening[],
@@ -31,7 +37,7 @@ export function tjedniIzvjestaj(
   const kljuc = kljucTjedna(od);
   const doDatuma = new Date(od.getTime() + 7 * 864e5);
   const ovi = treninzi.filter((t) => t.zavrseno && kljucTjedna(new Date(t.datum)) === kljuc);
-  const glavni = ovi.filter((t) => !t.vrsta);
+  const pravi = praviTreninzi({ treninzi, serije });
   const id = new Set(ovi.map((t) => t.id));
   const ove = serije.filter((s) => id.has(s.treningId) && !s.zagrijavanje);
   const tonaza = ove.reduce((a, s) => {
@@ -40,12 +46,12 @@ export function tjedniIzvjestaj(
     return a + s.kg * s.ponavljanja * (v.poRuci ? 2 : 1);
   }, 0);
   const rekorda = ovi.reduce((a, t) => a + rekordiUTreningu(t.id!, serije, vjezbe, kilaza).length, 0);
-  const sviDo = treninzi.filter((t) => !t.vrsta && new Date(t.datum) < doDatuma).map((t) => new Date(t.datum));
+  const sviDo = pravi.filter((t) => new Date(t.datum) < doDatuma).map((t) => new Date(t.datum));
   const zadnjiDan = new Date(doDatuma.getTime() - 1);
   const misici = Object.entries(serijePoMisicu(ove, vjezbe, od)) as [Misic, number][];
   return {
     od,
-    treninga: glavni.length,
+    treninga: ovi.filter((t) => pravi.includes(t)).length,
     minuta: Math.round(ovi.reduce((a, t) => a + (new Date(t.zavrseno!).getTime() - new Date(t.datum).getTime()) / 60000, 0)),
     tonaza: Math.round(tonaza),
     rekorda,

@@ -30,6 +30,18 @@ describe('pounds', () => {
     expect(procitajTezinu(140, 'lbs', 62.5)).toBe(lbs(140));
   });
 
+  it('the same weight lifted again after a change of unit is the same weight, not a PR', () => {
+    for (const [kg, j] of [[60, 'lbs'], [80, 'lbs'], [100, 'lbs'], [lbs(135), 'kg']] as const) {
+      const opet = procitajTezinu(Number(broj(kg, j)), j, undefined, [undefined, 20, kg])!;
+      expect(opet).toBe(kg);
+    }
+    // Two old weights that read the same: the heavier one, so nothing is beaten by a rounding.
+    expect(procitajTezinu(132.3, 'lbs', undefined, [60, lbs(132.3), 60])).toBe(lbs(132.3));
+    // The set being corrected keeps its own.
+    expect(procitajTezinu(132.3, 'lbs', 60, [lbs(132.3)])).toBe(60);
+    expect(procitajTezinu(135, 'lbs', undefined, [60])).toBe(lbs(135));
+  });
+
   it('is chosen for the app, and apart from it for one exercise', () => {
     postaviJedinice({ jedinica: 'lbs', jedinicaVjezbi: { [bucice.id]: 'kg' } });
     expect([jedinicaZa(), jedinicaZa(bench), jedinicaZa(bucice)]).toEqual(['lbs', 'lbs', 'kg']);

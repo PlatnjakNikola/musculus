@@ -48,6 +48,8 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 input, textarea, .smije-odabir, .greska-tekst { -webkit-user-select: text; user-select: text; }
 a, img { -webkit-user-drag: none; }
 a { color: inherit; text-decoration: none; }
+/* A link inside a sentence has to look like one. */
+p a[href$='.html'], label a[href$='.html'], .dd-sitno a, a[href^='mailto:'] { text-decoration: underline; text-underline-offset: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 h1, h2, h3 { margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; }
@@ -612,7 +614,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dd-start:hover svg { transform: translateX(4px); }
 .dd-start:active { transform: scale(.975); }
 .dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 3px; }
-.dd-sitno { font-size: 12.5px; color: var(--c-tinta2); text-align: center; }
+.dd-sitno { font-size: 12.5px; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
 .dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }

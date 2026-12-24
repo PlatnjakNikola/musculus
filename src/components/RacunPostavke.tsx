@@ -98,7 +98,7 @@ export function RacunPostavke() {
       <span className="sporedno mali">Signing out keeps your workouts on this phone; the cloud copy stays for when you sign in again.</span>
       {brisanje ? (
         <div className="stup" style={{ gap: 8 }}>
-          <span style={{ fontSize: 14 }}>Delete your account and the copy in the cloud? This phone keeps its workouts.</span>
+          <span style={{ fontSize: 14 }}>Delete your account and the copy in the cloud? Friend leagues you run are deleted too, for everyone in them. This phone keeps its workouts.</span>
           <div className="red">
             <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => setBrisanje(false)}>Cancel</button>
             <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={!!o.radi}

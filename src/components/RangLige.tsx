@@ -13,6 +13,7 @@ import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
 import { KARDIO_UMJESTO_TRENINGA, POCETAK_POSTENIH_BODOVA, posteniBodovi } from '../lib/rad';
 import { RAD, XP } from '../lib/xp';
+import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
@@ -419,6 +420,7 @@ export function PutIPravila({ liga }: { liga: number }) {
               </>
             ) : <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less. From {formatDatum(POCETAK_POSTENIH_BODOVA)} only the work counts, however many days a week you train.</li>}
           </ul>
+          <a className="sporedno mali" href={`mailto:${KONTAKT}?subject=${encodeURIComponent('Musculus league report')}`}>Report a name or a result</a>
           <button type="button" className="gumb" onClick={() => setOtvoreno(false)}>Got it</button>
         </Sheet>
       )}

@@ -195,6 +195,12 @@ export const PROGRAMI: Program[] = [
   }
 ];
 
+/** Workouts a week the plan asks for: a program whose days take turns says it itself, otherwise each day is one of them. */
+export function daniPlana(plan: Pick<Plan, 'programId' | 'dani'>): number {
+  const pr = PROGRAMI.find((p) => p.id === plan.programId);
+  return pr && pr.dani.length < pr.daniTjedno ? pr.daniTjedno : plan.dani.length;
+}
+
 /**
  * A program turned into this user's plan: each exercise is the first choice that fits their equipment and joints
  * (and their own swaps), so a missing machine never blocks the program. The plan starts today.

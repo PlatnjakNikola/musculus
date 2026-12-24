@@ -32,13 +32,14 @@ import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, 
 import { jeSlozena, opisRampe, preostalaRampa, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { ZagDemo } from '../components/ZagDemo';
 import { napomenaZaVjezbu } from '../lib/savjeti';
-import { javiOvdje, najaviKrajOdmora, zapamtiOdmor } from '../lib/obavijesti';
-import { pripremiZvuk, zvukKrajaOdmora } from '../lib/zvuk';
+import { zapamtiOdmor } from '../lib/obavijesti';
+import { pripremiZvuk } from '../lib/zvuk';
 import { naVrh } from '../lib/naVrh';
-import { NAJVISE_KG, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
+import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
-import { krajTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
+import { krajTreninga, pocetakTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
+import { odrezi } from '../lib/tekst';
 import type { Jedinica, Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
 
 
@@ -88,13 +89,14 @@ const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc
  */
 const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
+/** Empty, or a number: "52.5." is neither. */
+const citljivo = (tekst: string) => !tekst || parseBroj(tekst) !== undefined;
+
 /** 45.1 + 90.2 without the binary crumbs. */
 const br2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The most reps one set can have; more is a typo. */
 const NAJVISE_PON = 100;
-/** The most help a band or an assisted machine gives, in kilos. */
-const NAJVISE_POMOCI = 200;
 
 /** What goes on each side of the bar (barbell or Smith machine), so nobody does plate maths between sets. */
 function opisPloca(ukupnoKg: number, sipkaKg: number, j: Jedinica): string {
@@ -214,6 +216,8 @@ export function Trening() {
   const prosliTreninzi = useMemo(() => (pv ? prosliTreninziVjezbe(p.treninzi, p.serije, pv.vjezbaId, t?.id) : []), [p.serije, p.treninzi, pv, t?.id]);
 
   const prosli = prosliTreninzi[0] ?? [];
+  /** Every set of this exercise so far, for weights that read the same in another unit. */
+  const ranije = useMemo(() => (pv ? p.serije.filter((s) => s.vjezbaId === pv.vjezbaId) : []), [p.serije, pv]);
 
   const prosliNormalne = prosli.filter((s) => !s.drop);
   // What the progression looks at besides last time: the two workouts before it (a plateau) and the gap since (a break).
@@ -227,12 +231,15 @@ export function Trening() {
   // Drop sets are lighter on purpose, so they never move the progression.
   // By the sets the plan asks for: one more or fewer today changes neither the advice nor the weight.
   const savjet = v && pv ? prijedlog(v, { ...pv, serije: pv.planirano ?? pv.serije }, prosliNormalne, kontekstProgresije) : null;
-  /** The suggestion for a new set: today's last working set, or the progression from last time. */
-  const pocetniUnos = () => {
-    const c = ciljReda(normalne.length);
+  /** The suggestion for the set after these: the drop, the plan's percentage, the last working set, or the progression from last time. */
+  const pocetniUnos = (serije = serijeVjezbe) => {
+    const radne = serije.filter((s) => !s.zagrijavanje && !s.drop);
+    const zadnja = radne.at(-1);
+    if (pv && v && zadnja?.kg && sljedecaSerija(pv, v, napravljeno(serije, v.id)) === 'drop') return unosZa({ kg: kilazaDropa(zadnja.kg, korak(v)) });
+    const c = ciljReda(radne.length);
     // A percentage gives the weight; an all-out set leaves the reps to be typed.
     if (c?.kg) return unosZa({ kg: c.kg, ponavljanja: c.amrap ? undefined : c.ponavljanja });
-    return unosZa(normalne.at(-1) ?? savjet);
+    return unosZa(zadnja ?? savjet);
   };
 
   // On a Smith machine the weight is typed as plates and bar in two boxes; everything else still works with the total.
@@ -240,7 +247,8 @@ export function Trening() {
   const sipkaBroj = smith ? parseBroj(sipkaTekst) ?? 0 : 0;
   const sipkaUnosa = procitajTezinu(sipkaBroj, jed, sipkaTreninga)!;
   const ploceUnosa = parseBroj(unos.kg);
-  const kgUnosa = ploceUnosa === undefined ? undefined : procitajTezinu(br2(ploceUnosa + sipkaBroj), jed, p.serije.find((s) => s.id === uredi)?.kg);
+  const uredjivana = uredi ? p.serije.find((s) => s.id === uredi) : undefined;
+  const kgUnosa = ploceUnosa === undefined ? undefined : procitajTezinu(br2(ploceUnosa + sipkaBroj), jed, uredjivana?.kg, ranije.map((s) => s.kg));
   const kgTekst = unos.kg && kgUnosa !== undefined ? broj(kgUnosa, jed) : unos.kg;
   const radnaKg = kgUnosa ?? uKile(naslov.kg) ?? ciljReda(0)?.kg ?? savjet?.kg;
   const sipkaVjezbe = v ? (smith ? (sipkaUnosa > 0 ? sipkaUnosa : null) : sipkaZa(v, p.profil)) : null;
@@ -333,26 +341,14 @@ export function Trening() {
 
   const odmorPreostalo = odmorDo ? Math.min(odmorUkupno, Math.max(0, Math.ceil((odmorDo - sada) / 1000))) : null;
   const zvuk = p.profil.zvukOdmora !== false;
-  useEffect(() => {
-    if (odmorPreostalo === 0 && zvuk) zvukKrajaOdmora();
-    if (odmorPreostalo === 0) javiOvdje();
-  }, [odmorPreostalo, zvuk]);
-  // Leaving the app with a rest running: the server says when it's over, once for each rest.
-  const najavljen = useRef<number | null>(null);
-  useEffect(() => {
-    zapamtiOdmor(odmorDo);
-    if (!odmorDo) return;
-    const odlazi = () => {
-      if (document.visibilityState !== 'hidden' || najavljen.current === odmorDo) return;
-      if (najaviKrajOdmora(odmorDo)) najavljen.current = odmorDo;
-    };
-    document.addEventListener('visibilitychange', odlazi);
-    return () => document.removeEventListener('visibilitychange', odlazi);
-  }, [odmorDo]);
+  // It rings and is announced from outside this screen, so it does on every other one too.
+  useEffect(() => zapamtiOdmor(odmorDo), [odmorDo]);
 
   // A workout just finished is no longer in progress while its summary opens: going home here would skip the summary.
   if (!t) return josUcitava || zavrsava ? <Ucitavanje /> : <Navigate to="/" replace />;
-  const proteklo = Math.max(0, Math.floor((sada - new Date(t.datum).getTime()) / 1000));
+  // A running stopwatch says when it began just like a set does.
+  const pocetak = pocetakTreninga(t.datum, ove.length || !stoperica ? ove : [{ datum: new Date(stoperica).toISOString() }], new Date(sada));
+  const proteklo = Math.max(0, Math.floor((sada - pocetak.getTime()) / 1000));
   // A day moved to the second place swaps and adds with that place's equipment.
   const mjesto = t.mjesto ?? p.profil.oprema;
   const kontekst = kontekstIz(p.profil, p.vlastite, mjesto);
@@ -373,9 +369,11 @@ export function Trening() {
     }
     const rep = parseBroj(unos.rep);
     if (!rep || rep < 1 || rep > NAJVISE_PON) return null;
+    // Never saved without them: a set without the bar, or with nobody's help.
+    if ((smith && !citljivo(sipkaTekst)) || (v.pomoc && !citljivo(unos.pomoc))) return null;
     if (v.tip === 'ponavljanja') {
       // Help is optional: empty or 0 is a strict set. Saving undefined also clears help from an edited set.
-      const pomoc = procitajTezinu(parseBroj(unos.pomoc), jed, p.serije.find((s) => s.id === uredi)?.pomoc) ?? 0;
+      const pomoc = procitajTezinu(parseBroj(unos.pomoc), jed, uredjivana?.pomoc, ranije.map((s) => s.pomoc)) ?? 0;
       if (!v.pomoc || pomoc === 0) return { ponavljanja: rep, pomoc: undefined };
       return pomoc > 0 && pomoc <= NAJVISE_POMOCI ? { ponavljanja: rep, pomoc } : null;
     }
@@ -385,9 +383,13 @@ export function Trening() {
   /** Why the typed numbers can't be saved, so the button is never grey without a word. Empty boxes need no word. */
   const greskaUnosa = (() => {
     if (!v) return null;
+    const polja = v.tip === 'vrijeme' ? [stoperica ? '' : unos.sek] : v.tip === 'kg' ? [unos.kg, smith ? sipkaTekst : ''] : [v.pomoc ? unos.pomoc : ''];
+    const nijeBroj = polja.find((x) => !citljivo(x));
+    if (nijeBroj) return `"${nijeBroj}" isn't a number: check it.`;
     if (v.tip === 'vrijeme') {
-      const upisano = stoperica ? undefined : parseBroj(unos.sek);
-      return upisano !== undefined && upisano * (minute ? 60 : 1) > (minute ? 6 * 3600 : 3600) ? `Up to ${minute ? '6 hours' : '3600 seconds'} at a time.` : null;
+      const sek = stoperica ? sekundeStoperice() : (parseBroj(unos.sek) ?? 0) * (minute ? 60 : 1);
+      if (sek <= (minute ? 6 * 3600 : 3600)) return null;
+      return `Up to ${minute ? '6 hours' : '3600 seconds'} at a time.${stoperica ? ` Stop the stopwatch and type in the ${minute ? 'minutes' : 'seconds'}.` : ''}`;
     }
     const rep = parseBroj(unos.rep);
     if (rep !== undefined && rep < 1) return 'At least 1 rep.';
@@ -458,8 +460,8 @@ export function Trening() {
       setNaslov(n);
       setUnos(prazanUnos(n));
     };
-    if (zag) sljedeciNaslov(pocetniUnos());
-    else if (uredjena) sljedeciNaslov(naslov);
+    if (uredjena) sljedeciNaslov(pocetniUnos(serijeVjezbe.map((s) => (s.id === uredjena.id ? { ...s, ...vrijednosti, zagrijavanje: zag } : s))));
+    else if (zag) sljedeciNaslov(pocetniUnos());
     else {
       sljedeciNaslov({ ...unosZa(vrijednosti), pomoc: unos.pomoc });
       setUpravoId(spremljena);
@@ -525,9 +527,11 @@ export function Trening() {
     setStoperica(null);
   }
 
-  function prekiniUredivanje() {
+  /** Back from an edit. After a deleted set the suggestion is for the set that comes now. */
+  function prekiniUredivanje(sivo = naslov) {
     setUredi(null);
-    setUnos(prazanUnos(naslov));
+    setNaslov(sivo);
+    setUnos(prazanUnos(sivo));
     setNapor(null);
     setZag(false);
   }
@@ -921,7 +925,7 @@ export function Trening() {
           {uredi && (
             <div className="red razmak zag-red">
               <span className="sporedno mali">Editing a set</span>
-              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(); }}>Delete</button>
+              <button type="button" className="tekst-gumb" style={{ color: 'var(--danger)' }} onClick={async () => { await obrisiSeriju(uredi); prekiniUredivanje(pocetniUnos(serijeVjezbe.filter((s) => s.id !== uredi))); }}>Delete</button>
             </div>
           )}
           {smith && !sipkaTekst && (
@@ -987,7 +991,7 @@ export function Trening() {
           </div>
           {/* Where the set leads is written small inside the main button; out of it only for screen readers. */}
           {daljeOpis && <span id="dalje-opis" className="sr">{daljeOpis}</span>}
-          {uredi && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center', minHeight: 32 }} onClick={prekiniUredivanje}>Cancel editing</button>}
+          {uredi && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center', minHeight: 32 }} onClick={() => prekiniUredivanje()}>Cancel editing</button>}
         </div>
       )}
 
@@ -1103,11 +1107,11 @@ export function Trening() {
             </>
           ) : (
             <>
-              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'working set')} in {formatVrijeme(Math.max(0, (krajTreninga(ove, new Date(sada)).getTime() - new Date(t.datum).getTime()) / 1000))}.</p>
+              <p>{mn(ove.filter((s) => !s.zagrijavanje).length, 'working set')} in {formatVrijeme(Math.max(0, (krajTreninga(ove, new Date(sada)).getTime() - pocetak.getTime()) / 1000))}.</p>
               <label className="polje"><span>Workout note (optional)</span>
-                <PoljeKojePamti kao="textarea" rows={2} pocetno={t.biljeska ?? ''} onSpremi={(s) => azurirajTrening(t.id!, { biljeska: s.trim().slice(0, 300) || undefined })} placeholder="How it went, what to change next time" />
+                <PoljeKojePamti kao="textarea" rows={2} maxLength={300} pocetno={t.biljeska ?? ''} onSpremi={(s) => azurirajTrening(t.id!, { biljeska: odrezi(s.trim(), 300) || undefined })} placeholder="How it went, what to change next time" />
               </label>
-              {!t.vrsta && ove.some((s) => !s.zagrijavanje) && minutaTreninga({ datum: t.datum, zavrseno: krajTreninga(ove, new Date(sada)).toISOString() }) < XP.minMinuta && (
+              {!t.vrsta && ove.some((s) => !s.zagrijavanje) && minutaTreninga({ datum: pocetak.toISOString(), zavrseno: krajTreninga(ove, new Date(sada)).toISOString() }) < XP.minMinuta && (
                 <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes it earns no XP and doesn't count for your week, streak or league. The sets still count for ranks and PRs.</p>
               )}
               <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Finish and see points</button>

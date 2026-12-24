@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { bezPomoci, kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from './analiza';
-import { izveziCsv, parseCsv, prepoznajVjezbu, uveziCsv } from './csv';
+import { idVlastite, izveziCsv, parseCsv, prepoznajVjezbu, uveziCsv } from './csv';
 import { bodoviTesta, parseVrijeme, provjeriTest } from './kondicija';
 import { idsPredlozaka, napraviPlan, planZaMjesto, SPLITOVI, zamjene } from './plan';
 import { napomenaZaVjezbu } from './savjeti';
@@ -168,6 +168,13 @@ describe('streak and training age', () => {
   it('training age counts active weeks and earlier months', () => {
     expect(stazMjeseci([new Date(2026, 10, 25), new Date(2026, 10, 26)], 6)).toBeCloseTo(6 + 1 / 4.345);
   });
+  it('a history from before the app is part of the months trained before it, not on top of them', () => {
+    const tjedana = (n: number) => Array.from({ length: n }, (_, k) => new Date(2026, 10, 25 - 7 * k));
+    const kreirano = new Date(2026, 11, 1).toISOString();
+    // Three years by the answer, and the same three years in the file, then one week in the app.
+    expect(stazMjeseci([...tjedana(156), new Date(2026, 11, 2)], 36, kreirano)).toBeCloseTo(36 + 1 / 4.345);
+    expect(stazMjeseci(tjedana(156), 0, kreirano)).toBeCloseTo(156 / 4.345);
+  });
 });
 
 describe('progression', () => {
@@ -232,6 +239,23 @@ describe('progression', () => {
     const top = [{ kg: 100, ponavljanja: 12 }, { kg: 100, ponavljanja: 12 }, { kg: 100, ponavljanja: 12 }];
     expect(prijedlog(v('cucanj'), { ...pv, vjezbaId: 'cucanj' }, top).kg).toBe(105);
     expect(prijedlog(v('bucice_ravna'), { ...pv, vjezbaId: 'bucice_ravna' }, top).kg).toBe(102);
+  });
+});
+
+describe('progression at the lightest weight', () => {
+  const jedna = (ponavljanja: number) => [{ kg: 2.5, ponavljanja }];
+  const l = { vjezbaId: 'cable_curl', serije: 1, repMin: 12, repMax: 20 };
+  it('never promises a lighter one', () => {
+    for (const p of [
+      prijedlog(v('cable_curl'), l, jedna(8)),
+      prijedlog(v('cable_curl'), l, jedna(14), { danaOdZadnjeg: 30 }),
+      prijedlog(v('cable_curl'), l, jedna(14), { ranije: [jedna(14), jedna(14)] })
+    ]) {
+      expect(p.kg).toBe(2.5);
+      expect(p.poruka).toMatch(/[Ss]ame weight/);
+      expect(p.poruka).not.toContain('2.5 kg');
+    }
+    expect(prijedlog(v('cable_curl'), l, jedna(8)).ponavljanja).toBe(9);
   });
 });
 
@@ -407,6 +431,50 @@ describe('CSV import', () => {
     expect(r.izvor).toBe('Strong');
     expect(r.treninzi[0].trajanjeMin).toBe(65);
     expect(r.treninzi[0].serije.map((x) => [x.kg, x.zagrijavanje])).toEqual([[60, true], [100, false], [105, false], [80, false]]);
+  });
+
+  it('reads the newer Strong exports: the unit in the header or in every row, the length in seconds', () => {
+    const novi = (jed: string, kg: string) => [
+      `"Workout #";"Date";"Workout Name";"Duration (sec)";"Exercise Name";"Set Order";"Weight (${jed})";"Reps";"RPE";"Distance (meters)";"Seconds";"Notes";"Workout Notes"`,
+      `"1";"2024-11-29 18:05:12";"Push";"2700";"Bench Press (Barbell)";"1";"${kg}";"5";"";"";"0";"";""`
+    ].join('\n');
+    // Whatever unit was picked in the app: the file says its own.
+    expect(uveziCsv(novi('kg', '82,5'), 'lbs')).toMatchObject({ jedinica: 'kg', treninzi: [{ trajanjeMin: 45, serije: [{ kg: 82.5, ponavljanja: 5 }] }] });
+    expect(uveziCsv(novi('lbs', '225'), 'kg')!.treninzi[0].serije[0].kg).toBeCloseTo(102.06, 1);
+    const poRetku = 'Date;Workout Name;Exercise Name;Set Order;Weight;Weight Unit;Reps;RPE;Distance;Distance Unit;Seconds;Notes;Workout Notes;Workout Duration\n2024-11-29 18:05:12;Push;Bench Press (Barbell);1;225;lbs;5;;;;0;;;1h 15m';
+    expect(uveziCsv(poRetku)).toMatchObject({ jedinica: 'lbs', treninzi: [{ trajanjeMin: 75 }] });
+    expect(uveziCsv(poRetku)!.treninzi[0].serije[0].kg).toBeCloseTo(102.06, 1);
+    // The older one doesn't say, so what was picked counts.
+    expect(uveziCsv('Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps\n2024-11-29 18:05:00,Push,45m,Bench Press (Barbell),1,80,5')!.jedinica).toBeUndefined();
+  });
+
+  it('reads Hevy dates in the language of the phone, and counts the rows it could not', () => {
+    const hevy = (mjeseci: string[]) => uveziCsv(['title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
+      ...mjeseci.map((m) => `A,"10 ${m} 2026, 18:05","10 ${m} 2026, 19:00",Bench Press (Barbell),0,normal,80,5`)].join('\n'))!;
+    const procitano = (m: string) => hevy(m.split(' ')).treninzi.map((t) => t.datum.getMonth() + 1);
+    const sve = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    expect(procitano('Jan Feb Mar Apr May Jun Jul Aug Sept Oct Nov Dec')).toEqual(sve);
+    expect(procitano('ene feb mar abr may jun jul ago sept oct nov dic')).toEqual(sve);
+    expect(procitano('Jan. Feb. März Apr. Mai Juni Juli Aug. Sept. Okt. Nov. Dez.')).toEqual(sve);
+    expect(procitano('janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc.')).toEqual(sve);
+    expect(procitano('янв. февр. мар. апр. мая июн. июл. авг. сент. окт. нояб. дек.')).toEqual(sve);
+    // The same three letters are October in Croatian and November in Polish.
+    expect([procitano('sij lis stu'), procitano('sty lis gru')]).toEqual([[1, 10, 11], [1, 11, 12]]);
+    expect(hevy(['Nov', 'Xyz', 'Xyz'])).toMatchObject({ bezDatuma: 2, treninzi: [{ trajanjeMin: 55 }] });
+    expect(hevy(['Nov']).bezDatuma).toBeUndefined();
+  });
+
+  it('two names are never one exercise of your own, and an id given before stays', () => {
+    const nove = ['Жим лёжа', 'Подъём на бицепс', '卧推', '🔥🔥', 'Seated Single Arm Cable Row Neutral Grip Left Side', 'Seated Single Arm Cable Row Neutral Grip Right Side', 'Istezanje leđa'].map((n) => idVlastite(n));
+    expect(new Set(nove).size).toBe(nove.length);
+    // The same name gives the same id on every phone, however it's typed; an ordinary one is what it always was.
+    expect(idVlastite(' жим  Лёжа')).toBe(nove[0]);
+    expect(['Cable wizardry', 'Tyre-Flip (Čelik)', 'Row (A)'].map((n) => idVlastite(n))).toEqual(['v_cable_wizardry', 'v_tyre_flip_celik', 'v_row_a']);
+    const moja = (id: string, naziv: string): Vjezba => ({ id, naziv, kategorija: 'ostalo', tip: 'kg', oprema: 'bez', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+    const postojece = [moja('v_', 'Жим лёжа'), moja('v_seated_single_arm_cable_row_neutral_grip', 'Seated Single Arm Cable Row Neutral Grip Left Side')];
+    expect([idVlastite('Жим лёжа', postojece), idVlastite('Seated single arm cable row neutral grip left side', postojece)]).toEqual(postojece.map((v) => v.id));
+    expect(idVlastite('Seated Single-Arm Cable Row (Neutral Grip), Left Side', postojece)).toBe(postojece[1].id);
+    expect(idVlastite('Подъём на бицепс', postojece)).toBe(nove[1]);
   });
 
   it('the export opens in Croatian Excel and runs no formulas', () => {

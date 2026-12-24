@@ -26,6 +26,8 @@ export function Profil() {
   const [znacka, setZnacka] = useState<Znacka | null>(null);
   const osvojene = new Map(p.znacke.map((z) => [z.id, z]));
   const sakrij = p.profil.sakrijKilazu;
+  // A long word in the name leaves the rank a line of its own on a narrow phone.
+  const dugoIme = /\S{11}/.test(p.profil.ime);
   /** How far a locked badge is, 0 to 1, for the ring around it. */
   const udio = (z: Znacka) => {
     const n = z.napredak?.(pr.kontekstZnacki);
@@ -41,13 +43,13 @@ export function Profil() {
 
   return (
     <main className="ekran">
-      <header className="red" style={{ gap: 14 }}>
-        <span aria-hidden="true" style={{ width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-soft)', color: 'var(--primary)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 22 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
-        <div className="stup" style={{ flex: 1, gap: 2 }}>
-          <h1 style={{ fontSize: 24 }}>{p.profil.ime || 'My profile'}</h1>
+      <header className="red" style={{ gap: 14, flexWrap: dugoIme ? 'wrap' : undefined }}>
+        <span aria-hidden="true" style={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-soft)', color: 'var(--primary)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 22 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
+        <div className="stup" style={{ flex: dugoIme ? '1 1 auto' : 1, maxWidth: 'calc(100% - 66px)', gap: 2, minWidth: 0 }}>
+          <h1 style={{ fontSize: 24, overflowWrap: 'anywhere' }}>{p.profil.ime || 'My profile'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
         </div>
-        {pr.ukupno && <span className="red" style={{ gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
+        {pr.ukupno && <span className="red" style={{ flex: 'none', gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
       </header>
 
       <dl className="kartica" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', margin: 0, padding: '14px 8px', textAlign: 'center' }}>

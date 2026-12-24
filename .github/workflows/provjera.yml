@@ -44,3 +44,26 @@ jobs:
             playwright-report
             test-results
           retention-days: 14
+
+  # The same walk in Safari's engine, for everyone on an iPhone.
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: WebKit za prolaz kroz aplikaciju
+        run: npx playwright install --with-deps webkit
+
+      - name: Prolaz kroz aplikaciju
+        run: npm run e2e:iphone

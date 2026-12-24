@@ -58,7 +58,8 @@ function DvobojKartica({ d, sada }: { d: Dvoboj; sada: Date }) {
 function Prosli({ d }: { d: ProsliDvoboj }) {
   const ja = d.ljudi.find((c) => c.ja);
   const drugi = d.ljudi.filter((c) => !c.ja);
-  if (!ja || !drugi.length) return null;
+  // The opponent left: only a win of yours is still worth saying.
+  if (!ja || (!drugi.length && !d.pobjeda)) return null;
   const naj = Math.max(...drugi.map((c) => c.postotak));
   const ishod = d.pobjeda ? (drugi.some((c) => c.pobjeda) ? 'You both won' : 'You won') : ja.postotak === naj ? 'A draw' : 'You lost';
   return (
@@ -66,7 +67,7 @@ function Prosli({ d }: { d: ProsliDvoboj }) {
       <span className="opcija-ikona"><Ikona ime={d.pobjeda ? 'liga' : 'povijest'} velicina={18} /></span>
       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
         <strong>Last week: {ishod[0].toLowerCase() + ishod.slice(1)}</strong>
-        <span className="sporedno mali">You {ja.postotak}%, {drugi.map((c) => `${c.ime} ${c.postotak}%`).join(', ')}</span>
+        <span className="sporedno mali">You {ja.postotak}%{drugi.length ? `, ${drugi.map((c) => `${c.ime} ${c.postotak}%`).join(', ')}` : '. Your opponent has left.'}</span>
       </span>
     </section>
   );

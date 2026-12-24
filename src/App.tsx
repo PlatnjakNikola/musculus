@@ -5,7 +5,7 @@ import { NovaVerzija } from './components/NovaVerzija';
 import { trebaOblak, ucitajOblak, useRacun } from './lib/racun';
 import { pripremiZaLigu } from './lib/zaLigu';
 import { trebaNoviApk, useApk } from './lib/apk';
-import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
+import { najaviNaOdlasku, osvjeziPretplatu, pratiOdmor, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
 import { usredTreninga } from './lib/tijek';
 import { danasKljuc } from './lib/vrijeme';
@@ -17,6 +17,7 @@ import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { Zastita } from './components/Zastita';
 import { StanjeKontekst } from './kontekst';
+import { prenesiPristanak } from './lib/pristanak';
 import { Danas } from './screens/Danas';
 import { Kraj } from './screens/Kraj';
 import { Liga } from './screens/Liga';
@@ -100,6 +101,8 @@ export function App() {
   useEffect(() => {
     if (trebaOblak()) void ucitajOblak().then((m) => m.pokreni());
   }, []);
+  // Agreed to before there was a profile (signing in on a new phone): written into it as soon as there is one.
+  useEffect(() => { if (p) void prenesiPristanak(); }, [p]);
   const dan = useDan();
   // Worked out again on a new day too: the week, the streak, rest days and the league all depend on the date.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,6 +113,12 @@ export function App() {
   const obavijesti = useObavijesti();
   const racun = useRacun();
   useEffect(() => { void osvjeziPretplatu(); }, []);
+  // A rest goes on behind every screen, not only the workout's.
+  useEffect(() => { if (p) pratiOdmor(p.aktivni, p.profil.zvukOdmora !== false); }, [p]);
+  useEffect(() => {
+    document.addEventListener('visibilitychange', najaviNaOdlasku);
+    return () => document.removeEventListener('visibilitychange', najaviNaOdlasku);
+  }, []);
   useEffect(() => {
     if (!p || !pregled || !racun.email || !obavijesti.pretplata) return;
     let bilo = false;

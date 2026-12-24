@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { uidIz } from './oznake';
 
 /**
  * What the app remembers about the account without loading the sign-in code: who is signed in on this phone, the
@@ -67,18 +68,34 @@ export function oznaciPromjenu(): void {
 
 const KLJUC_VLASNIKA = 'musculus-vlasnik';
 
-/** The account the workouts on this phone belong to; stays after signing out, so signing in again simply carries on. */
-export function vlasnikPodataka(): string | null {
+/** Google addresses are the same whatever the capitals. */
+const otisak = (email: string) => (email ? uidIz(email.trim().toLowerCase()) : '');
+
+function procitajVlasnika(): string {
   try {
-    return localStorage.getItem(KLJUC_VLASNIKA);
+    return localStorage.getItem(KLJUC_VLASNIKA) ?? '';
   } catch {
-    return null;
+    return '';
   }
 }
 
-export function zapisiVlasnika(id: string | null): void {
+/** The account the workouts on this phone belong to; stays after signing out, so signing in again simply carries on. */
+export const vlasnikPodataka = (): string | null => procitajVlasnika().split('|')[0] || null;
+
+/**
+ * Whose the workouts here are, as far as this phone knows. The id, and next to it a mark made from the email: someone who
+ * deleted the account and makes a new one gets another id, and it's still them.
+ */
+export function cijiPodaci(k: { id: string; email: string }): 'moji' | 'tudji' | 'ne-zna-se' {
+  const [id, mail] = procitajVlasnika().split('|');
+  if (!id && !mail) return 'ne-zna-se';
+  return id === k.id || (!!mail && mail === otisak(k.email)) ? 'moji' : 'tudji';
+}
+
+/** Without an id: the account is deleted, and only the mark of the email says whose the workouts were. */
+export function zapisiVlasnika(k: { id?: string; email: string } | null): void {
   try {
-    if (id) localStorage.setItem(KLJUC_VLASNIKA, id);
+    if (k) localStorage.setItem(KLJUC_VLASNIKA, `${k.id ?? ''}|${otisak(k.email)}`);
     else localStorage.removeItem(KLJUC_VLASNIKA);
   } catch {
     // Without storage the app asks again at the next sign-in.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { RANG_NAZIVI, RANGOVI } from '../lib/rang';
 import { usePozivnica } from '../lib/pozivnica';
+import { dokument } from '../lib/pristanak';
 import { useRacun } from '../lib/racun';
 import { PrijavaGumb } from './PrijavaGumb';
 import { napraviZvukPenjanja, type ZvukPenjanja } from '../lib/zvukNaslovne';
@@ -293,6 +294,7 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
           : pozivnica
             ? 'You\'re invited to a league. Set up first (8 quick questions) or sign in, then join it from the League tab.'
             : '8 quick questions, then your plan. Everything stays on this phone.'}</span>
+        <span className="dd-sitno">By starting you accept the <a href={dokument('terms')}>terms</a>. How your data is kept: <a href={dokument('privacy')}>privacy</a>.</span>
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
         {!racun.email && (
           <PrijavaGumb className="dd-kopija" ikona={false} tekst="Already have an account? Sign in" naslov="Welcome back"

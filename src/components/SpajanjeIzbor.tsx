@@ -1,5 +1,5 @@
 import { mn } from '../lib/format';
-import { rijesiSukob, useOblak, type Sazetak } from '../lib/oblak';
+import { rijesiSukob, useOblak, type RezultatPrijave, type Sazetak } from '../lib/oblak';
 
 function Strana({ naslov, s }: { naslov: string; s: Partial<Sazetak> }) {
   return (
@@ -12,10 +12,22 @@ function Strana({ naslov, s }: { naslov: string; s: Partial<Sazetak> }) {
 }
 
 /** Asked once, after signing in on a phone that already has workouts of its own: whose are they? */
-export function SpajanjeIzbor({ onGotovo }: { onGotovo?: () => void }) {
+export function SpajanjeIzbor({ onGotovo }: { onGotovo?: (r: RezultatPrijave) => void }) {
   const { radi, sukob, greska } = useOblak();
   if (!sukob) return null;
   const odaberi = (sto: 'zajedno' | 'racun') => void rijesiSukob(sto).then(onGotovo, () => undefined);
+  if (!sukob.oblak) {
+    return (
+      <div className="stup" style={{ gap: 12 }} role="group" aria-label="Workouts on this phone">
+        <span className="sporedno" style={{ fontSize: 15 }}>The workouts on this phone are from another account, and yours is still empty. Are they yours?</span>
+        <Strana naslov="This phone" s={sukob.ovdje} />
+        {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
+        <button type="button" className="gumb glavni" disabled={!!radi} onClick={() => odaberi('zajedno')}>{radi ? 'One moment…' : 'They\'re mine, add them'}</button>
+        <button type="button" className="gumb" disabled={!!radi} onClick={() => odaberi('racun')}>Start empty</button>
+        <span className="sporedno mali">Someone else's? Start empty: they leave the app and never reach your account. A copy stays on this phone for 30 days, in Settings, Account, under "Something missing?".</span>
+      </div>
+    );
+  }
   return (
     <div className="stup" style={{ gap: 12 }} role="group" aria-label="Workouts on this phone">
       <span className="sporedno" style={{ fontSize: 15 }}>This phone and your account both have workouts. If they're all yours, put them together: nothing is lost or counted twice.</span>

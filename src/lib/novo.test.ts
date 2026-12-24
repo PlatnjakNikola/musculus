@@ -468,4 +468,21 @@ describe('the score of a workout', () => {
     const slabije = [s(3, '2026-12-08T10:00:00Z', 70)];
     expect(ocijeniTrening(t(3, '2026-12-08T10:00:00Z', 2), [...prije, ...slabije], vj, 80)).toMatchObject({ bodovi: 42, naziv: 'Light' });
   });
+
+  it('counts what was beaten over 10 reps and with assistance too', () => {
+    const usporedi = (vjezbaId: string, prije: object, sada: object) => {
+      const x = (treningId: number, datum: string, sto: object) => ({ treningId, vjezbaId, redni: 1, zagrijavanje: false, datum, ...sto });
+      const o = ocijeniTrening({ ...t(2, '2026-12-08T10:00:00Z', 1), vjezbe: [{ vjezbaId, serije: 1, repMin: 8, repMax: 20 }] }, [x(1, '2026-12-01T10:00:00Z', prije), x(2, '2026-12-08T10:00:00Z', sada)], vj, 85);
+      return [o.bolje, o.bodovi - 5 * o.rekordi];
+    };
+    // 55 for the plan, and 35 for better, 26 for about the same, 14 for weaker, 28 when there's nothing to compare with.
+    expect(usporedi('lateralno', { kg: 10, ponavljanja: 12 }, { kg: 10, ponavljanja: 13 })).toEqual([1, 90]);
+    expect(usporedi('lateralno', { kg: 10, ponavljanja: 12 }, { kg: 12, ponavljanja: 15 })).toEqual([1, 90]);
+    expect(usporedi('lateralno', { kg: 10, ponavljanja: 12 }, { kg: 10, ponavljanja: 12 })).toEqual([0, 81]);
+    expect(usporedi('lateralno', { kg: 10, ponavljanja: 15 }, { kg: 8, ponavljanja: 12 })).toEqual([0, 69]);
+    // Eight reps with less help, still short of a strict one.
+    expect(usporedi('zgibovi', { pomoc: 40, ponavljanja: 8 }, { pomoc: 30, ponavljanja: 8 })).toEqual([1, 90]);
+    expect(usporedi('zgibovi', { pomoc: 30, ponavljanja: 8 }, { pomoc: 40, ponavljanja: 8 })).toEqual([0, 69]);
+    expect(usporedi('zgibovi', { pomoc: 30, ponavljanja: 8 }, { ponavljanja: 1 })).toEqual([1, 90]);
+  });
 });

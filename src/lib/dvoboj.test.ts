@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { pocetna } from '../components/LigaPrikaz';
 import { bezDuplih, danaDoKraja, presuda, prijeKoliko, tjedniPlana } from './dvoboj';
 import type { Suparnik } from './liga';
 import { BEZ_ODMORA } from './odmor';
@@ -44,6 +45,12 @@ describe('what the duel card says', () => {
   it('the same people in two leagues play one duel', () => {
     const a = { ljudi: [c('Ja', 1, 0), c('Ana', 1, 0)] };
     expect(bezDuplih([a, { ljudi: [...a.ljudi].reverse() }, { ljudi: [c('Ja', 1, 0), c('Ivan', 1, 0)] }])).toHaveLength(2);
+    // With the server's mark (0009) two people of the same name are two duels.
+    expect(bezDuplih([{ ...a, par: 'x' }, { ...a, par: 'y' }, { ...a, par: 'x' }])).toHaveLength(2);
+  });
+
+  it('a face shows whole characters, an emoji too', () => {
+    expect(['Ana K.', '🔥 Ana', '👨‍👩‍👧', 'šime', ''].map(pocetna)).toEqual(['AK', '🔥A', '👨', 'Š', '?']);
   });
 
   it('says when it happened', () => {

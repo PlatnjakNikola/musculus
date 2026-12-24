@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { krajTreninga, procitajTijek, usredTreninga, zapisiTijek } from './tijek';
+import { krajTreninga, pocetakTreninga, procitajTijek, usredTreninga, zapisiTijek } from './tijek';
 
 const spremiste = new Map<string, string>();
 beforeEach(() => {
@@ -41,6 +41,43 @@ describe('when a workout ended', () => {
   });
   it('now, without any sets', () => {
     expect(krajTreninga([], new Date(sada)).getTime()).toBe(sada);
+  });
+  it('never before its last set, when the phone\'s clock was set back', () => {
+    expect(krajTreninga(serije, new Date('2026-12-22T18:05:00.000Z')).toISOString()).toBe('2026-12-22T19:00:00.000Z');
+  });
+});
+
+describe('when a workout began', () => {
+  // Local times: what counts is the day on this phone.
+  const iso = (d: string) => new Date(d).toISOString();
+  const od = (otvoren: string, ...serije: [string, number?][]) => {
+    const d = pocetakTreninga(iso(otvoren), serije.map(([datum, sekunde]) => ({ datum: iso(datum), sekunde })), new Date('2026-12-09T18:00:00'));
+    return `${d.getDate()}. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  it('when it was opened, with a warm-up or a slow start before the first set', () => {
+    expect(od('2026-12-09T17:00:00', ['2026-12-09T17:20:00'])).toBe('9. 17:00');
+    expect(od('2026-12-09T17:00:00', ['2026-12-09T18:50:00'])).toBe('9. 17:00');
+    expect(od('2026-12-09T17:50:00')).toBe('9. 17:50');
+  });
+  it('shortly before the first set, when it was opened and left', () => {
+    expect(od('2026-12-06T20:00:00', ['2026-12-09T18:10:00'], ['2026-12-09T18:40:00'])).toBe('9. 17:55');
+    expect(od('2026-12-09T08:00:00', ['2026-12-09T18:10:00'])).toBe('9. 17:55');
+    // Not begun yet: from now.
+    expect(od('2026-12-06T20:00:00')).toBe('9. 18:00');
+  });
+  it('a long run or ride written down once, at its end, began when it began', () => {
+    expect(od('2026-12-09T14:00:00', ['2026-12-09T17:05:00', 3 * 3600])).toBe('9. 14:00');
+    expect(od('2026-12-08T21:00:00', ['2026-12-09T08:00:00', 3600])).toBe('9. 06:45');
+    // Typed in afterwards, it doesn't make the workout longer than it was.
+    expect(od('2026-12-09T17:50:00', ['2026-12-09T17:52:00', 3600])).toBe('9. 17:50');
+  });
+  it('around midnight the day is the one it was trained on', () => {
+    expect(od('2026-12-08T23:40:00', ['2026-12-09T00:20:00'])).toBe('8. 23:40');
+    expect(od('2026-12-08T22:50:00', ['2026-12-09T00:05:00'])).toBe('9. 00:00');
+    expect(od('2026-12-08T20:00:00', ['2026-12-09T00:40:00'])).toBe('9. 00:25');
+  });
+  it('before its sets, when the phone\'s clock was set back', () => {
+    expect(od('2026-12-09T17:30:00', ['2026-12-09T16:45:00'])).toBe('9. 16:30');
   });
 });
 

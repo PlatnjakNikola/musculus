@@ -1,4 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import type { Trening } from '../types';
+import { procitajTijek } from './tijek';
+import { zvukKrajaOdmora } from './zvuk';
 
 /**
  * Notifications on this phone: the end of a rest while the app is closed or the phone locked, a reminder to train, and
@@ -85,7 +88,8 @@ export async function osvjeziPretplatu(): Promise<void> {
   if (podrska() !== 'moze') return;
   if (o.novaAdresa) return promijeniAdresu();
   if (!(o.odmor || o.trening || o.prijatelji)) return;
-  if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, prijatelji: false, pretplata: null }); return; }
+  // The address stays: App tells the server to forget it, and needs it to say which one.
+  if (Notification.permission !== 'granted') { zapisiObavijesti({ odmor: false, trening: false, prijatelji: false }); return; }
   try {
     const nova = await pretplati();
     if (JSON.stringify(nova) !== JSON.stringify(o.pretplata)) zapisiObavijesti({ pretplata: nova });
@@ -117,10 +121,45 @@ const NAJDULJE_S = 285;
 /** Asked once and it isn't set up, or there is no network: this phone tries on its own instead. */
 let bezServera = false;
 
-/** Keeps when the running rest ends where the service worker can read it, so a skipped rest's message stays quiet. */
+/** When the running rest ends, whichever screen is open; null without one. Undefined until the app has looked. */
+let odmorDo: number | null | undefined;
+let zvucniKraj: number | undefined;
+let zvuk = true;
+
+/**
+ * The rest that runs now, or null when it was skipped or the workout is over. It rings when it ends, on any screen, and
+ * its end is kept where the service worker can read it, so a skipped rest's message stays quiet.
+ */
 export function zapamtiOdmor(kraj: number | null): void {
+  if (kraj === odmorDo) return;
+  odmorDo = kraj;
+  window.clearTimeout(zvucniKraj);
+  if (kraj) zvucniKraj = window.setTimeout(() => { if (zvuk) zvukKrajaOdmora(); javiOvdje(); }, kraj - Date.now());
   if (!('caches' in window) || !procitajObavijesti().odmor) return;
   void caches.open('musculus-odmor').then((c) => c.put('/__odmor', new Response(String(kraj ?? 0)))).catch(() => undefined);
+}
+
+/**
+ * Called whenever the app's data changes: a workout finished or deleted anywhere has no rest any more, and after the
+ * phone closed the app a rest still running is picked up again on whatever screen it opens.
+ */
+export function pratiOdmor(t: Trening | undefined, saZvukom: boolean): void {
+  zvuk = saZvukom;
+  if (!t) zapamtiOdmor(null);
+  else if (!odmorDo) zapamtiOdmor(procitajTijek(t)?.odmorDo ?? null);
+}
+
+const NAJAVLJEN = 'musculus-odmor-najavljen';
+
+/** The app is being left: the server is asked to say when the running rest is over, once for each rest. */
+export function najaviNaOdlasku(): void {
+  if (document.visibilityState !== 'hidden' || !odmorDo) return;
+  try {
+    if (localStorage.getItem(NAJAVLJEN) === String(odmorDo)) return;
+    if (najaviKrajOdmora(odmorDo)) localStorage.setItem(NAJAVLJEN, String(odmorDo));
+  } catch {
+    // Without storage nobody has turned notifications on either.
+  }
 }
 
 // keepalive: the request has to survive the app going away a moment later.

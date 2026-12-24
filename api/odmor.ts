@@ -5,6 +5,14 @@ import { kljucevi, posalji, provjeriPretplatu } from './_slanje.js';
 export const NAJDULJE_S = 285;
 
 /**
+ * Rests waiting right now, by the address the requests come from. A whole gym on one Wi-Fi stays far below the limit;
+ * a script asking for thousands doesn't get them. It only counts in this one running copy of the function, so it stops a
+ * simple flood, not someone with many addresses.
+ */
+const NAJVISE_CEKA = 100;
+const cekaju = new Map<string, number>();
+
+/**
  * "The rest is over", for a phone that is locked or in another app: a web page doesn't run then, so the phone leaves
  * the time here and this waits for it. Nothing is stored; the message says only which rest it was (its end time), so
  * the phone can tell an old one.
@@ -26,9 +34,18 @@ export async function POST(request: Request): Promise<Response> {
   const pretplata = provjeriPretplatu(t.pretplata);
   const za = Number(t.za);
   if (!pretplata || !Number.isFinite(za) || za < 1 || za > NAJDULJE_S) return odbij(400);
+  // Vercel writes this header itself, so it can't be made up.
+  const tko = request.headers.get('x-real-ip') ?? '';
+  const vec = cekaju.get(tko) ?? 0;
+  if (vec >= NAJVISE_CEKA) return odbij(429);
+  cekaju.set(tko, vec + 1);
   const kraj = Number.isSafeInteger(t.kraj) ? t.kraj : 0;
   const proba = t.proba === true;
-  const slanje = new Promise((r) => setTimeout(r, za * 1000)).then(() => posalji(pretplata, { v: proba ? 'proba' : 'odmor', kraj }, 60));
+  const slanje = new Promise((r) => setTimeout(r, za * 1000)).then(() => posalji(pretplata, { v: proba ? 'proba' : 'odmor', kraj }, 60)).finally(() => {
+    const ostalo = cekaju.get(tko)! - 1;
+    if (ostalo) cekaju.set(tko, ostalo);
+    else cekaju.delete(tko);
+  });
   waitUntil(slanje);
   // The test in Settings waits to hear how it went; a rest doesn't, the phone is locked by then.
   return proba ? Response.json({ razlog: await slanje }) : new Response(null, { status: 202 });

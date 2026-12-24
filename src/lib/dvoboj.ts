@@ -52,11 +52,11 @@ export function presuda(ljudi: Suparnik[]): string {
   return `${naj.ime} is ahead. ${jos(treba)} and you're in front.`;
 }
 
-/** The same people in two leagues play one duel, not two. */
-export function bezDuplih<T extends { ljudi: { ime: string }[] }>(dvoboji: T[]): T[] {
+/** The same people in two leagues play one duel, not two. Without the server's mark they are told apart by name. */
+export function bezDuplih<T extends { par?: string; ljudi: { ime: string }[] }>(dvoboji: T[]): T[] {
   const vidjeni = new Set<string>();
   return dvoboji.filter((d) => {
-    const k = d.ljudi.map((c) => c.ime).sort().join('|');
+    const k = d.par ?? d.ljudi.map((c) => c.ime).sort().join('|');
     return !vidjeni.has(k) && !!vidjeni.add(k);
   });
 }

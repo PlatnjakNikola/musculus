@@ -18,12 +18,12 @@ import { br, mn, opisSerije, trajanje } from '../lib/format';
 import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
-import { radZa } from '../lib/rad';
+import { posteniBodovi, radZa } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
 import { nadjiZnacku, razinaZnacke } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
-import { XP } from '../lib/xp';
+import { RAD, XP } from '../lib/xp';
 import type { Misic, RangKategorija } from '../types';
 
 const OPIS_XP: Record<string, string> = {
@@ -207,6 +207,13 @@ export function Kraj() {
     return <OtkrivanjeZnacke z={najrjedja} onDalje={zatvoriOverlay} />;
   }
 
+  const danZavrsetka = new Date(t.zavrseno!).toDateString();
+  const xpTogDana = p.xp.filter((x) => x.treningId !== undefined && x.treningId !== t.id && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danZavrsetka).reduce((a, x) => a + x.xp, 0);
+  const bezBodova = serije === 0 ? 'No points: there are no working sets.'
+    : !t.vrsta && minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. It doesn't count for your week, streak or league either, but the sets still count for ranks and PRs.`
+      : xpTogDana >= (posteniBodovi(t.datum) ? RAD : XP).dnevniMax ? 'No points: the daily max was already reached.'
+        : t.vrsta ? 'No points: this earns them once a day.'
+          : 'No points: stretching and mobility don\'t earn any on their own.';
   const ciljTjedna = p.profil.daniTjedno * 140 + 150;
   // The week's points count up together with this workout's, when it belongs to this week: a forgotten one can end in the last.
   const xpTjedna = pr.xpOvajTjedan + (kljucTjedna(new Date(t.zavrseno!)) === kljucTjedna(new Date()) ? brojXp - ukupnoXp : 0);
@@ -245,7 +252,7 @@ export function Kraj() {
               </li>
             ))}
           </ul>
-        ) : <p className="sporedno">{serije === 0 ? 'No points: there are no working sets.' : minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. It doesn't count for your week, streak or league either, but the sets still count for ranks and PRs.` : 'No points: the daily max was already reached.'}</p>}
+        ) : <p className="sporedno">{bezBodova}</p>}
         <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
           <span className="red" style={{ gap: 6 }}>
             <span style={{ color: 'var(--primary)' }}><Ikona ime="gore" velicina={20} debljina={2} /></span>

@@ -124,9 +124,12 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   const naKg = radne.filter((s) => s.kg === kg);
   const prvaSerija = naKg[0].ponavljanja!;
   const k = najmanjiKorak(v, kg);
+  // At the lightest weight there is no lighter one to go down to.
+  const najlaksa = kg <= k + 1e-3;
 
   // A break: strength holds for about three weeks, then it's safer to come back a bit lighter.
   if (pauza >= 21) {
+    if (najlaksa) return { kg, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: same weight, and stop well before it gets hard.` };
     const udio = pauza >= 42 ? 0.8 : 0.9;
     const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize'))));
     return { kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${tezina(novo, v)} to ease in. You'll be back to ${tezina(kg, v)} quickly.` };
@@ -134,6 +137,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
 
   // Well below the range: about 4 % off per missing rep lands the next session inside it.
   if (prvaSerija <= pv.repMin - 2) {
+    if (najlaksa) return { kg, ponavljanja: prvaSerija + 1, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: same weight, aim for one more rep.` };
     const fali = pv.repMin - prvaSerija;
     const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize'))));
     return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${tezina(novo, v)} to land in the range.` };
@@ -146,7 +150,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
 
   // A plateau: three workouts at this weight and the first set never got a rep further.
   const ranije = (kontekst.ranije ?? []).slice(0, 2).map((ss) => ss.filter((s) => (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0));
-  if (ranije.length === 2 && ranije.every((ss) => ss.length && Math.max(...ss.map((s) => s.kg!)) === kg)) {
+  if (!najlaksa && ranije.length === 2 && ranije.every((ss) => ss.length && Math.max(...ss.map((s) => s.kg!)) === kg)) {
     const prve = ranije.map((ss) => ss.filter((s) => s.kg === kg)[0].ponavljanja!);
     if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
       const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize'))));

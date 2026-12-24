@@ -1,14 +1,17 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { odrezi } from '../lib/tekst';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { uvezi, uveziPlan } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
 import { idVlastite, type RezultatUvoza, type UvezenaSerija } from '../lib/csv';
+import { procitajTekst } from '../lib/datoteka';
+import { mn } from '../lib/format';
 import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
-import type { Plan, Problem, Vjezba } from '../types';
+import type { Jedinica, Plan, Problem, Vjezba } from '../types';
 
 type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
 
@@ -67,12 +70,12 @@ export function UvozPlana() {
   const [parametri] = useSearchParams();
   const prvi = parametri.has('prvi');
   return (
-    <UvozTijek vjezbe={p.vjezbe} problemi={p.profil.problemi} onNatrag={() => navigate(-1)}
+    <UvozTijek vjezbe={p.vjezbe} problemi={p.profil.problemi} mojaJedinica={p.profil.jedinica} onNatrag={() => navigate(-1)}
       napomena={prvi ? undefined : 'This replaces your current plan. Your history and ranks stay.'}
       onGotovo={async (u) => {
         await uveziPlan(u.plan, u.nove);
         if (u.povijest) await uvezi(u.povijest);
-        navigate(prvi ? '/plan?prvi=1' : '/plan', { replace: true });
+        navigate(prvi ? '/plan?prvi=1' : '/plan', { replace: true, state: { uvezen: true } });
       }} />
   );
 }
@@ -82,9 +85,11 @@ export function UvozPlana() {
  * the library, and nothing is saved here: the checked plan goes to onGotovo. Works without a profile, so the
  * first questions can offer it as their own step.
  */
-export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo, aktivan = true }: {
+export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag, napomena, onGotovo, aktivan = true }: {
   vjezbe: Map<string, Vjezba>;
   problemi?: Problem[];
+  /** The unit of the app: what a file that doesn't say is most likely in. */
+  mojaJedinica?: Jedinica;
   /** Replaces the back button row, given what back does right now (the first questions show their progress here). */
   vrh?: (natrag: () => void) => ReactNode;
   /** Back from the paste step. */
@@ -98,7 +103,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
   const [izvor, setIzvor] = useState<Izvor>('biljeske');
   const [tekst, setTekst] = useState('');
   const [imeDatoteke, setImeDatoteke] = useState<string | undefined>();
-  const [jedinica, setJedinica] = useState<'kg' | 'lbs'>('kg');
+  const [jedinica, setJedinica] = useState<Jedinica>(mojaJedinica);
   const [greska, setGreska] = useState<string | null>(null);
   const [procitan, setProcitan] = useState<ProcitaniPlan | null>(null);
   const [dani, setDani] = useState<Dan[]>([]);
@@ -106,6 +111,8 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
   const [sPovijesti, setSPovijesti] = useState(true);
   const [bira, setBira] = useState<{ dan: number; red: number } | null>(null);
   const [spremam, setSpremam] = useState(false);
+  // In the first questions the unit can still change before a file is read.
+  useEffect(() => { if (!procitan) setJedinica(mojaJedinica); }, [mojaJedinica]); // eslint-disable-line react-hooks/exhaustive-deps
   const sve = useMemo(() => [...vjezbe.values()].filter((v) => !v.ukinuta), [vjezbe]);
   // Android's back from the check goes to the pasted text, like the arrow, and never throws the plan away.
   useNatrag(aktivan && !!procitan && !bira, () => setProcitan(null));
@@ -126,7 +133,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
     setGreska(null);
     const r = procitajPlan(t, sve, { datoteka: ime, jedinica: j });
     if (r.dani.length === 0) {
-      setGreska('I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
+      setGreska(r.povijest?.bezDatuma ? `I can't read the dates in this ${r.izvor} file. Set ${r.izvor} to English, export again and choose the new file.` : 'I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
       return;
     }
     const izAplikacije = r.izvor === 'Hevy' || r.izvor === 'Strong';
@@ -139,7 +146,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
         return { kljuc: k++, stavka: s, vjezbaId: pg.vjezba?.id ?? null, sigurnost: pg.sigurnost };
       })
     })));
-    setNaziv(izAplikacije ? `${r.izvor} routine` : ime ? ime.replace(/\.[a-z]+$/i, '').slice(0, 40) : 'My plan');
+    setNaziv(izAplikacije ? `${r.izvor} routine` : ime ? odrezi(ime.replace(/\.[a-z]+$/i, ''), 40) : 'My plan');
     setProcitan(r);
     naVrh();
   }
@@ -156,7 +163,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
       setGreska('That\'s an Excel file. Open it, select the cells and copy them here, or save it as CSV and choose that.');
       return;
     }
-    const t = await f.text();
+    const t = await procitajTekst(f);
     setTekst(t);
     setImeDatoteke(f.name);
     procitaj(t, f.name);
@@ -173,7 +180,7 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
       naziv: d.naziv,
       vjezbe: d.redovi.map((r) => {
         if (r.vjezbaId) return { stavka: r.stavka, vjezbaId: r.vjezbaId };
-        const v = novaVjezba(r.stavka, odradene(procitan, r.stavka));
+        const v = novaVjezba(r.stavka, odradene(procitan, r.stavka), vjezbe.values());
         if (!vjezbe.has(v.id) && !nove.has(v.id)) nove.set(v.id, v);
         return { stavka: r.stavka, vjezbaId: v.id };
       })
@@ -255,9 +262,10 @@ export function UvozTijek({ vjezbe, problemi, vrh, onNatrag, napomena, onGotovo,
                 <span className="sporedno mali">
                   {povijest.treninzi.length} {povijest.treninzi.length === 1 ? 'workout' : 'workouts'}, {povijest.treninzi.reduce((s, t) => s + t.serije.length, 0)} sets from {procitan.izvor}. Your ranks and weights start from your real numbers.
                 </span>
+                {povijest.bezDatuma && <span className="sporedno mali">Left out: {mn(povijest.bezDatuma, 'set')} with a date I can't read.</span>}
               </span>
             </label>
-            {procitan.izvor === 'Strong' && (
+            {procitan.izvor === 'Strong' && !povijest.jedinica && (
               <div className="cipovi" role="group" aria-label="Unit in the file">
                 {(['kg', 'lbs'] as const).map((u) => (
                   <button key={u} type="button" className="cip" aria-pressed={jedinica === u} onClick={() => { setJedinica(u); procitaj(tekst, imeDatoteke, u); }}>{u === 'kg' ? 'Weights in kg' : 'Weights in lbs'}</button>

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { potvrdjuj } from './pomoc';
+import { bezCitata, medjuspremnik, potvrdjuj } from './pomoc';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -386,7 +386,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('a workout exports as text for an AI to analyse', async () => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await medjuspremnik(page);
     await page.getByRole('button', { name: 'Copy as text' }).click();
     await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
     const tekst = await page.evaluate(() => navigator.clipboard.readText());
@@ -400,14 +400,16 @@ test('from the first launch to the second workout', async ({ page, context }, in
     // The file goes through the same text; on a desktop it downloads.
     const preuzimanje = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Export' }).click();
-    expect.soft((await preuzimanje).suggestedFilename()).toMatch(/^Musculus \d{4}-\d{2}-\d{2} [\p{L}\p{N} ._-]+\.txt$/u);
+    expect.soft((await preuzimanje).suggestedFilename()).toMatch(/^Musculus[ _]\d{4}-\d{2}-\d{2}[ _][\p{L}\p{N} ._-]+\.txt$/u);
   });
 
   await test.step('Back without history stays in the app', async () => {
     const druga = await context.newPage();
+    // The walk before this one moves the clock on, late in the evening past midnight.
+    await bezCitata(druga);
     await druga.goto('/vjezba/bench');
     await druga.getByRole('button', { name: 'Back', exact: true }).click();
-    await expect(druga).toHaveURL(/127\.0\.0\.1:4175\/$/);
+    await expect(druga).toHaveURL(/127\.0\.0\.1:\d+\/$/);
     await druga.close();
   });
 
@@ -418,7 +420,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     // Every part has its own screen, and back returns to the list.
-    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', 'End of a rest'], ['Privacy and health', 'No tracking']]) {
+    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', 'End of a rest'], ['Privacy and terms', 'No ads and no trackers']]) {
       await page.getByRole('link', { name: ime }).click();
       await expect(page.getByRole('heading', { name: ime, level: 1 })).toBeVisible();
       await expect(page.getByText(naslov, { exact: false }).first()).toBeVisible();

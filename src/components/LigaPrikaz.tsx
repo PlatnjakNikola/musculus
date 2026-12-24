@@ -56,7 +56,8 @@ export function GrbLige({ liga, divizija, velicina = 96, zakljucan = false, sjaj
   );
 }
 
-const pocetna = (ime: string) => ime.split(/\s+/).filter(Boolean).slice(0, 2).map((r) => r[0]).join('').toUpperCase() || '?';
+/** Whole characters: an emoji is two halves in a string. */
+export const pocetna = (ime: string) => ime.split(/\s+/).filter(Boolean).slice(0, 2).map((r) => [...r][0]).join('').toUpperCase() || '?';
 const nijansa = (ime: string) => [...ime].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
 
 /** A circle with someone's initials, in a colour that stays the same for the same name. */

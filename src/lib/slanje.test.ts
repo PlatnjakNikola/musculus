@@ -63,6 +63,19 @@ describe('the server that sends notifications', () => {
     expect(cekaju).toHaveLength(0);
   });
 
+  it('one address can\'t keep more than a hundred rests waiting, and others aren\'t touched by it', async () => {
+    vi.useFakeTimers();
+    const trazi = async (ip: string) => (await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 60 }, { 'x-real-ip': ip }))).status;
+    const prvih = await Promise.all(Array.from({ length: 103 }, () => trazi('1.2.3.4')));
+    expect([prvih.filter((x) => x === 202).length, prvih.filter((x) => x === 429).length]).toEqual([100, 3]);
+    expect(await trazi('5.6.7.8')).toBe(202);
+    // Once they are sent there is room again.
+    await vi.advanceTimersByTimeAsync(61_000);
+    vi.useRealTimers();
+    await Promise.all(cekaju);
+    expect(await trazi('1.2.3.4')).toBe(202);
+  });
+
   it('only calls the push services browsers use', () => {
     for (const e of ['https://fcm.googleapis.com/fcm/send/x', 'https://updates.push.services.mozilla.com/wpush/v2/x', 'https://db5p.notify.windows.com/w/?token=x']) expect(provjeriPretplatu({ ...tel, endpoint: e }), e).not.toBeNull();
     for (const e of ['http://fcm.googleapis.com/x', 'https://169.254.169.254/x', 'https://fcm.googleapis.com.evil.example/x', 'https://fcm.googleapis.com:444/x', 'https://a@fcm.googleapis.com/x', 'x']) expect(provjeriPretplatu({ ...tel, endpoint: e }), e).toBeNull();

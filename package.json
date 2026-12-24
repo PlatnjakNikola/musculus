@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b && tsc -p tsconfig.e2e.json && tsc -p tsconfig.api.json",
-    "e2e": "playwright test"
+    "e2e": "playwright test --project=web --project=android",
+    "e2e:iphone": "playwright test --project=iphone"
   },
   "dependencies": {
     "@fontsource/anton": "^5.3.1",

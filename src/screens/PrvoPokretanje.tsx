@@ -9,9 +9,11 @@ import { procitajKopiju } from '../lib/kopija';
 import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
+import { NAJMANJE_GODINA, prihvaceniUvjeti } from '../lib/pristanak';
 import { mapaVjezbi } from '../stanje';
 import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
 import { uKg } from '../lib/jedinice';
+import { odrezi } from '../lib/tekst';
 import type { UvezenPlan } from './UvozPlana';
 
 // Only someone who brings their own plan needs the reader, so it loads when they pick that.
@@ -72,7 +74,7 @@ export function PrvoPokretanje() {
 
   const kilazaKg = uKg(Number(o.kilaza.replace(',', '.')), o.jedinica);
   const valjan: boolean[] = [
-    !!o.spol && Number(o.godinaRodjenja) > godina - 100 && Number(o.godinaRodjenja) < godina - 10 && Number(o.visina) >= 120 && Number(o.visina) <= 230 && kilazaKg >= 30 && kilazaKg <= 250,
+    !!o.spol && Number(o.godinaRodjenja) > godina - 100 && godina - Number(o.godinaRodjenja) >= NAJMANJE_GODINA && Number(o.visina) >= 120 && Number(o.visina) <= 230 && kilazaKg >= 30 && kilazaKg <= 250,
     o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
   ];
 
@@ -87,7 +89,7 @@ export function PrvoPokretanje() {
       cilj: glavniCilj(o.ciljevi), ciljevi: o.ciljevi, daniTjedno: uvoz && uvozi ? uvoz.plan.dani.length : SPLITOVI.find((s) => s.id === o.splitId)!.dani.length,
       trajanje: uvoz && uvozi ? trajanjePlana(uvoz.plan) : o.trajanje!, ...mjesta, ...(mozeTrupDoma && o.trupDoma ? { trupDoma: true } : {}),
       problemi: o.problemi, ocjenjivanje: o.ocjenjivanje!, iskljuceneVjezbe: [], stazPrijeMjeseci: o.stazPrijeMjeseci!, tema: 'auto', sakrijKilazu: false,
-      ...(o.jedinica === 'lbs' ? { jedinica: 'lbs' as const } : {}), kreirano: new Date().toISOString()
+      ...(o.jedinica === 'lbs' ? { jedinica: 'lbs' as const } : {}), kreirano: new Date().toISOString(), pristanak: prihvaceniUvjeti()
     };
     // A Hevy or Strong history goes in before the profile, which is what opens the app.
     if (uvoz && uvozi && uvoz.povijest) await uvezi(uvoz.povijest);
@@ -134,7 +136,7 @@ export function PrvoPokretanje() {
   const uvozKorak = uvozi && (
     <div hidden={korak !== 3} data-bez-osvjezavanja>
       <Suspense fallback={null}>
-        <UvozTijek vjezbe={vjezbe} problemi={o.problemi} vrh={vrh} onNatrag={() => setKorak(2)} aktivan={korak === 3}
+        <UvozTijek vjezbe={vjezbe} problemi={o.problemi} mojaJedinica={o.jedinica} vrh={vrh} onNatrag={() => setKorak(2)} aktivan={korak === 3}
           onGotovo={(u) => { setUvoz(u); setKorak(4); }} />
       </Suspense>
     </div>
@@ -150,7 +152,7 @@ export function PrvoPokretanje() {
             <>
               <h1>About you</h1>
               <p className="sporedno">Your bodyweight, sex and age set how much you need to lift for each rank.</p>
-              <label className="polje"><span>Name (optional)</span><input value={o.ime} onChange={(e) => postavi({ ime: e.target.value.slice(0, 30) })} autoComplete="given-name" /></label>
+              <label className="polje"><span>Name (optional)</span><input value={o.ime} onChange={(e) => postavi({ ime: odrezi(e.target.value, 30) })} autoComplete="given-name" /></label>
               <div className="polje">
                 <span>Sex</span>
                 <div className="cipovi">
@@ -162,6 +164,7 @@ export function PrvoPokretanje() {
                 <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
                 <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
               </div>
+              {o.godinaRodjenja.length === 4 && godina - Number(o.godinaRodjenja) < NAJMANJE_GODINA && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>Musculus is for people aged {NAJMANJE_GODINA} and over.</p>}
               <div className="red" style={{ alignItems: 'flex-end' }}>
                 <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
                 <div className="segmenti" role="group" aria-label="Unit for weights" style={{ flex: 'none', width: 128 }}>
@@ -268,6 +271,7 @@ export function PrvoPokretanje() {
                 ))}
               </div>
               <p className="sporedno">If you pick nothing, the plan has no limits. If the pain is stronger, see a doctor or physiotherapist.</p>
+              <p className="sporedno">With a heart condition, another illness, a fresh injury or a pregnancy, ask your doctor before you start.</p>
             </>
           )}
 

@@ -60,19 +60,18 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.font = '700 44px Inter, sans-serif';
   g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
   g.fillStyle = '#F2EEE6';
-  // Long titles ("102.5 kg × 10") shrink until they fit the card.
-  let velicina = 128;
-  g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
-  while (g.measureText(k.naslov).width > 960 && velicina > 64) {
-    velicina -= 8;
-    g.font = `700 ${velicina}px "Space Grotesk", sans-serif`;
-  }
-  g.fillText(k.naslov, 540, 1460);
-  g.font = '600 56px Inter, sans-serif';
-  g.fillText(k.podnaslov, 540, 1550);
+  // Long texts ("Close-Grip Bench Press (Smith Machine)") shrink until they fit the card.
+  const napisi = (tekst: string, y: number, debljina: number, velicina: number, pismo: string) => {
+    do {
+      g.font = `${debljina} ${velicina}px ${pismo}, sans-serif`;
+      velicina -= 2;
+    } while (g.measureText(tekst).width > 960 && velicina > 20);
+    g.fillText(tekst, 540, y);
+  };
+  napisi(k.naslov, 1460, 700, 128, '"Space Grotesk"');
+  napisi(k.podnaslov, 1550, 600, 56, 'Inter');
   g.fillStyle = '#A89E91';
-  g.font = '500 44px Inter, sans-serif';
-  g.fillText(k.detalj, 540, 1630);
+  napisi(k.detalj, 1630, 500, 44, 'Inter');
   g.fillStyle = '#F2EEE6';
   g.font = '400 56px Anton, "Space Grotesk", sans-serif';
   // Spaced capitals like the wordmark, where the browser can space canvas text.

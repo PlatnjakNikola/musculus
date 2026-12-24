@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ispraviTrening, iskljuciVjezbu, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
+import { ispraviTrening, iskljuciVjezbu, sadrzajKopije, azurirajTrening, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
@@ -671,6 +671,126 @@ describe('a workout that is over', () => {
     expect(pr.kontekstZnacki.najbolje.bench).toBeGreaterThan(80);
     await zavrsiTrening(await trening(0, 80, 20));
     expect(izracunajPregled((await ucitajPodatke())!).ovajTjedan).toBe(1);
+  });
+});
+
+describe('a workout opened one day and trained on another', () => {
+  const SRIJEDA = '2026-12-09T12:00:00';
+  /** Opens a workout, then logs a set of bench at each of the times, and finishes it at the last one. */
+  async function odradi(otvoren: string, serije: string[], kraj: string) {
+    vi.setSystemTime(new Date(otvoren));
+    const id = await zapocniTrening(0);
+    for (const [i, kada] of serije.entries()) {
+      vi.setSystemTime(new Date(kada));
+      await spremiSeriju({ treningId: id, vjezbaId: 'bench', redni: i + 1, kg: 80, ponavljanja: 8, zagrijavanje: false });
+    }
+    vi.setSystemTime(new Date(kraj));
+    await zavrsiTrening(id);
+    return { t: (await db.treninzi.get(id))!, pr: izracunajPregled((await ucitajPodatke())!) };
+  }
+  const minuta = (t: { datum: string; zavrseno?: string }) => (Date.parse(t.zavrseno!) - Date.parse(t.datum)) / 60_000;
+
+  it('is that day\'s: its week, its points and its length', async () => {
+    const { t, pr } = await odradi('2026-12-06T20:00:00', ['2026-12-09T18:10:00', '2026-12-09T18:20:00', '2026-12-09T18:30:00'], '2026-12-09T18:40:00');
+    expect(new Date(t.datum).toDateString()).toBe(new Date('2026-12-09').toDateString());
+    expect(minuta(t)).toBe(45);
+    expect([pr.ovajTjedan, pr.daniOvajTjedan, pr.niz]).toEqual([1, [2], 1]);
+    expect(t.xp).toBeGreaterThan(0);
+    expect(pr.xpOvajTjedan).toBe(t.xp);
+    vi.setSystemTime(new Date(SRIJEDA));
+  });
+
+  it('opened on Sunday evening and trained after midnight, it belongs to Monday and its week, the bonus too', async () => {
+    await db.profil.update('ja', { daniTjedno: 1 });
+    const { t, pr } = await odradi('2026-12-13T21:00:00', ['2026-12-14T00:20:00', '2026-12-14T00:40:00'], '2026-12-14T00:50:00');
+    expect(new Date(t.datum).getDate()).toBe(14);
+    expect([pr.ovajTjedan, pr.daniOvajTjedan]).toEqual([1, [0]]);
+    expect((await db.xp.toArray()).filter((x) => x.tip === 'tjedni_cilj').map((x) => x.treningId)).toEqual([t.id]);
+    vi.setSystemTime(new Date(SRIJEDA));
+  });
+
+  it('with the phone\'s clock set back before Finish it still has its length and points', async () => {
+    const { t } = await odradi('2026-12-09T18:00:00', ['2026-12-09T18:20:00', '2026-12-09T18:40:00'], '2026-12-09T17:45:00');
+    expect(minuta(t)).toBe(40);
+    expect(t.xp).toBeGreaterThan(0);
+    vi.setSystemTime(new Date(SRIJEDA));
+  });
+});
+
+describe('the weekly bonus when a workout is deleted', () => {
+  const bonus = async () => (await db.xp.toArray()).filter((x) => x.tip === 'tjedni_cilj').map((x) => x.treningId);
+  const zbrojevi = async () => {
+    const xp = await db.xp.toArray();
+    return (await db.treninzi.toArray()).every((t) => t.xp === xp.filter((x) => x.treningId === t.id).reduce((a, x) => a + x.xp, 0));
+  };
+  /** Three workouts in a row that day; the second reaches the week's goal of two. */
+  const tri = async () => {
+    const id: number[] = [];
+    for (const i of [0, 1, 2]) {
+      id.push(await trening(i % 2, 80, 40));
+      await zavrsiTrening(id[i]);
+    }
+    return id;
+  };
+
+  it('moves to the workout that reaches the goal now', async () => {
+    const [prvi, drugi, treci] = await tri();
+    expect(await bonus()).toEqual([drugi]);
+    await obrisiTrening(drugi);
+    expect(await bonus()).toEqual([treci]);
+    expect(await zbrojevi()).toBe(true);
+    await obrisiTrening(prvi);
+    expect(await bonus()).toEqual([]);
+    expect(await zbrojevi()).toBe(true);
+  });
+
+  it('stays while the rest still reach the goal, and goes when they don\'t', async () => {
+    const [prvi, drugi, treci] = await tri();
+    await obrisiTrening(prvi);
+    expect(await bonus()).toEqual([drugi]);
+    await obrisiTrening(treci);
+    expect(await bonus()).toEqual([]);
+    expect(await zbrojevi()).toBe(true);
+  });
+
+  it('is measured by the goal of that week, not by a higher one set since', async () => {
+    const [prvi, drugi] = await tri();
+    vi.setSystemTime(new Date('2026-12-16T12:00:00'));
+    await azurirajProfil({ daniTjedno: 5 });
+    await obrisiTrening(prvi);
+    expect(await bonus()).toEqual([drugi]);
+    vi.setSystemTime(new Date('2026-12-09T12:00:00'));
+  });
+});
+
+describe('a workout saved with only warm-up sets', () => {
+  it('gets its points once the working sets are added', async () => {
+    const id = await zapocniTrening(0);
+    await db.treninzi.update(id, { datum: new Date(Date.now() - 45 * 60000).toISOString(), bezPripreme: true });
+    const zag = { vjezbaId: 'bench', kg: 80, ponavljanja: 8, zagrijavanje: true };
+    const sid = await spremiSeriju({ treningId: id, redni: 1, ...zag });
+    await zavrsiTrening(id);
+    expect((await db.treninzi.get(id))!.xp).toBe(0);
+    await ispraviTrening(id, [{ id: sid, ...zag }, { ...zag, zagrijavanje: false }]);
+    expect((await db.treninzi.get(id))!.xp).toBeGreaterThan(30);
+  });
+});
+
+describe('half an emoji in a note', () => {
+  const pola = `${'a'.repeat(299)}💪`.slice(0, 300);
+  it('never reaches the backup, and goes for good on the next start', async () => {
+    const id = await zapocniTrening(0);
+    await azurirajTrening(id, { biljeska: pola });
+    const uKopiji = async () => ((await sadrzajKopije()).podaci.treninzi as { biljeska?: string }[])[0].biljeska;
+    expect(await uKopiji()).toBe('a'.repeat(299));
+    const izmjena = (await db.treninzi.get(id))!.izmjena;
+    await popraviSpojeneVjezbe();
+    // Not a change the user made: it must not win over what another phone says.
+    expect(await db.treninzi.get(id)).toMatchObject({ biljeska: 'a'.repeat(299), izmjena });
+  });
+  it('a note is cut by whole characters', async () => {
+    await spremiBiljesku('bench', `${'a'.repeat(199)}💪 and more`);
+    expect((await db.profil.get('ja'))?.biljeske?.bench).toBe(`${'a'.repeat(199)}💪`);
   });
 });
 

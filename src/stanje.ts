@@ -9,11 +9,11 @@ import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
 import { omjerStrukVisina, prosjekKilaze, prvaVrijednost, zadnjaVrijednost } from './lib/tijelo';
 import { prijedlogManjegSplita, type PrijedlogSplita } from './lib/manjiSplit';
-import { odmorZa, type StanjeOdmora } from './lib/odmor';
+import { odmorZa, pauze, type StanjeOdmora } from './lib/odmor';
 import { dob, kljucTjedna, nizTjedana, stazMjeseci } from './lib/vrijeme';
 import { vrijedi } from './lib/xp';
 import { ZNACKE, type ZnackaKontekst } from './lib/znacke';
-import type { Mjerenje, OsvojenaZnacka, Plan, Profil, RangKategorija, Serija, Test, TipTesta, Trening, Vjezba, XpDogadaj } from './types';
+import type { Mjerenje, OsvojenaZnacka, Plan, PlanDan, Profil, RangKategorija, Serija, Test, TipTesta, Trening, Vjezba, XpDogadaj } from './types';
 
 export interface Podaci {
   profil: Profil;
@@ -79,6 +79,8 @@ export interface Pregled {
   sljedeciDan: number;
   /** The week off after eight weeks of training. */
   odmor: StanjeOdmora;
+  /** Rest weeks taken so far, also when they are turned off now: the plan waited in them, the streak went on. */
+  pauze: string[];
   /** Three weeks in a row with fewer workouts than the plan's days: a shorter split to offer. Not for a program from the library. */
   manjiSplit: PrijedlogSplita | null;
   kontekstZnacki: ZnackaKontekst;
@@ -99,13 +101,25 @@ export function praviTreninzi(p: Pick<Podaci, 'treninzi' | 'serije'>): Trening[]
   return p.treninzi.filter((t) => !t.vrsta && vrijedi(t, radnih.get(t.id!) ?? 0, uvezeni.has(t.id!)));
 }
 
+/**
+ * The plan day after the last one done, so picking another day or changing the split keeps the order sensible. Workouts
+ * are followed one by one, as two days can have the same name; a day without exercises is passed over.
+ */
+function iduciDan(plan: Plan | undefined, treninzi: Trening[]): number {
+  const dani = plan?.dani ?? [];
+  const nakon = (i: number, trazi: (d: PlanDan) => boolean) => dani.map((_, k) => (i + 1 + k) % dani.length).find((j) => trazi(dani[j]));
+  const zadnji = treninzi.filter((t) => t.izPlana).reduce((i, t) => nakon(i, (d) => d.naziv === t.danNaziv) ?? i, -1);
+  return nakon(zadnji, (d) => d.vjezbe.length > 0) ?? 0;
+}
+
 /** What the league ladder is worked out from; `bez` leaves one workout out (where you stood before it). */
 export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga {
   const kilaza = prosjekKilaze(p.mjerenja);
   const serije = serijeGotovih(p);
+  const pravi = praviTreninzi(p);
   return {
     xp: bez === undefined ? p.xp : p.xp.filter((e) => e.treningId !== bez),
-    treninzi: praviTreninzi(p).filter((t) => t.id !== bez),
+    treninzi: pravi.filter((t) => t.id !== bez),
     rekordi: (id) => rekordiUTreningu(id, serije, p.vjezbe, kilaza).map((r) => r.vjezbaId),
     daniTreninga: imaRaspored(p.profil) ? p.profil.daniTreninga : null,
     daniTjedno: p.profil.daniTjedno,
@@ -113,7 +127,7 @@ export function ulazRanga(p: Podaci, sada = new Date(), bez?: number): UlazRanga
     pocetak: p.profil.kreirano,
     kardioDani: daniKardija(p.treninzi, serije, p.vjezbe),
     // Also with rest weeks turned off: otherwise turning them off would punish the ones already taken.
-    tjedniOdmora: odmorZa({ tjedanOdmora: true }, p.treninzi, sada).tjedniOdmora,
+    tjedniOdmora: odmorZa({ tjedanOdmora: true }, pravi, sada).tjedniOdmora,
     sada
   };
 }
@@ -144,10 +158,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const oporavakOvajTjedan = [...new Set(p.treninzi.filter((t) => t.vrsta === 'oporavak' && kljucTjedna(new Date(t.datum)) === tjedan).map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const xpOvajTjedan = p.xp.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).reduce((a, x) => a + x.xp, 0);
 
-  // The day after the last plan day done, so picking another day or changing the split keeps the order sensible.
-  const naziviDana = p.plan?.dani.map((d) => d.naziv) ?? [];
-  const zadnjiDan = glavni.filter((t) => t.izPlana && naziviDana.includes(t.danNaziv)).at(-1);
-  const sljedeciDan = zadnjiDan ? (naziviDana.indexOf(zadnjiDan.danNaziv) + 1) % naziviDana.length : 0;
+  const sljedeciDan = iduciDan(p.plan, glavni);
 
   const struk = zadnjaVrijednost(p.mjerenja, 'struk');
   const prviStruk = prvaVrijednost(p.mjerenja, 'struk');
@@ -156,8 +167,9 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     if (t.tip === 'sklekovi') najboljiTest.sklekovi = Math.max(najboljiTest.sklekovi ?? 0, t.vrijednost);
     else najboljiTest[t.tip] = Math.min(najboljiTest[t.tip] ?? Infinity, t.vrijednost);
   }
-  const odmor = odmorZa(p.profil, p.treninzi, sada);
-  const niz = nizTjedana(datumi, sada, odmor.tjedniOdmora).tjedana;
+  const odmor = odmorZa(p.profil, glavni, sada);
+  const pauzirani = pauze(p.profil, glavni, sada);
+  const niz = nizTjedana(datumi, sada, pauzirani).tjedana;
 
   const kontekstZnacki: ZnackaKontekst = {
     brojTreninga: glavni.length,
@@ -184,13 +196,14 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     dots: dotsBodovi(najboljiStandardi(serijeZavrsenih, p.vjezbe, od, kilaza), kilaza, p.profil.spol),
     kondicija,
     niz,
-    staz: stazMjeseci(datumi, p.profil.stazPrijeMjeseci),
+    staz: stazMjeseci(datumi, p.profil.stazPrijeMjeseci, p.profil.kreirano),
     ovajTjedan: ovaj.length,
     daniOvajTjedan,
     oporavakOvajTjedan,
     xpOvajTjedan,
     sljedeciDan,
     odmor,
+    pauze: pauzirani,
     manjiSplit: !p.plan || p.plan.programId || odmor.uOdmoru ? null
       : prijedlogManjegSplita(datumi, p.profil.daniTjedno, sada, p.profil.splitBrojiOd ? new Date(p.profil.splitBrojiOd) : null, odmor.tjedniOdmora),
     kontekstZnacki,

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RANG_NAZIVI, RANGOVI } from './rang';
 
 /**
- * Duels, news and fist bumps on the server (0007_prijatelji.sql) on a real Postgres (PGlite), through the same roles the
+ * Duels, news and fist bumps on the server (0007_prijatelji.sql, 0009_popravci.sql) on a real Postgres (PGlite), through the same roles the
  * API uses: how a week is counted, who wins, what friends get to see, and what is sent to phones.
  */
 const datoteka = (ime: string) => readFileSync(new URL(`../../supabase/migrations/${ime}`, import.meta.url), 'utf8');
@@ -100,6 +100,7 @@ beforeEach(async () => {
   await db.exec(datoteka('0007_prijatelji.sql'));
   await db.exec(datoteka('0007_prijatelji.sql'));
   await db.exec(datoteka('0008_pocetak_sezone.sql'));
+  await db.exec(datoteka('0009_popravci.sql'));
   await db.exec(POMICNI_SAT);
   await sada('2027-01-10 12:00');
   n = await osoba(1, 'Nikola Platnjak'); s = await osoba(2, 'Sogi Horvat'); a = await osoba(3, 'Ana Kovac');
@@ -189,9 +190,9 @@ describe('duels between friends', () => {
     expect((await db.query<{ k: number }>(`select count(*)::int as k from liga.dvoboji where tjedan = '2027-01-25'`)).rows[0].k).toBe(2);
   });
 
-  it('leaving the league or the app ends the open duel without a winner', async () => {
+  it('leaving the league or the app ends the open duel, without a winner unless the week was done', async () => {
     const l = await druzina(n, s);
-    await trenira(n, TJ, 3, 3);
+    await trenira(n, TJ, 3, 2);
     await trenira(s, TJ, 3, 1);
     await pogled(n);
     await kao(s, 'select public.napusti_malu_ligu($1)', [l.id]);

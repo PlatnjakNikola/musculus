@@ -50,6 +50,16 @@ export function predlozeniDani(n: number): number[] {
   return POREDAK[Math.max(1, Math.min(7, n))];
 }
 
+/** Fewer training days than before: of the ones set, those trained on most often, then those spread best over the week. */
+export function manjeDana(dani: number[], n: number, treninzi: Date[]): number[] {
+  if (dani.length <= n) return dani;
+  const skupine = dani.reduce<number[][]>((r, d) => [...r, ...r.map((x) => [...x, d])], [[]]).filter((x) => x.length === n);
+  const odradeno = (x: number[]) => treninzi.filter((d) => x.includes(danUTjednu(d))).length;
+  /** The shortest gap between two training days, around the end of the week too. */
+  const razmak = (x: number[]) => Math.min(...x.map((d, i) => (x[(i + 1) % n] - d + 7) % 7 || 7));
+  return skupine.reduce((a, x) => (odradeno(x) - odradeno(a) || razmak(x) - razmak(a)) > 0 ? x : a);
+}
+
 /**
  * Rest-day mobility, about 12 minutes on the floor: spine, hips, hip flexors, ankles and hamstrings, the places that
  * stiffen from sitting and lifting. Ankle and hip mobility take load off the knees; nothing here loads them.

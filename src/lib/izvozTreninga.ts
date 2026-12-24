@@ -4,6 +4,7 @@ import type { Podaci } from '../stanje';
 import type { Cilj, Oprema, Problem, Serija, Trening, Vjezba } from '../types';
 import { ciljVremena, opisSerije, oznakaNapora, trajanje } from './format';
 import { procjena1RM } from './rang';
+import { odrezi } from './tekst';
 
 /**
  * One workout as plain text, written to be pasted into an AI chat for analysis: every set, the plan's target,
@@ -116,6 +117,6 @@ export function treningUTekst(t: Trening, p: Podaci): string {
 export function imeIzvoza(t: Trening): string {
   const d = new Date(t.datum);
   const dan = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const naziv = t.danNaziv.normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const naziv = odrezi(t.danNaziv.normalize('NFC').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim(), 40);
   return `Musculus ${dan}${naziv ? ` ${naziv}` : ''}.txt`;
 }

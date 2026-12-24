@@ -8,6 +8,8 @@ export type Vrijednosti = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc
 
 /** More than this is never saved, whatever the exercise (strong people do pass 500 kg on a leg press). */
 export const NAJVISE_KG = 1000;
+/** The most help a band or an assisted machine gives, in kilos. */
+export const NAJVISE_POMOCI = 200;
 
 /** A set that looks mistyped: what looks off, why, and what was probably meant. */
 export interface Sumnja {

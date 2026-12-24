@@ -41,9 +41,12 @@ export function tonaza(kg: number): string {
 
 /**
  * A typed number in kilos. When it reads the same as what was there before, the saved kilos stay exactly as they were:
- * opening an old set in pounds and saving it must not shift it.
+ * opening an old set in pounds and saving it must not shift it. The same goes for the exercise's earlier weights
+ * (`ranije`): 60 kg reads 132.3 lbs, and 132.3 lbs lifted again is the same weight, not a new record.
  */
-export function procitajTezinu(n: number | undefined, j: Jedinica, prije?: number): number | undefined {
+export function procitajTezinu(n: number | undefined, j: Jedinica, prije?: number, ranije: (number | undefined)[] = []): number | undefined {
   if (n === undefined) return undefined;
-  return prije !== undefined && izKg(prije, j) === n ? prije : uKg(n, j);
+  if (prije !== undefined && izKg(prije, j) === n) return prije;
+  const iste = ranije.filter((kg): kg is number => kg !== undefined && izKg(kg, j) === n);
+  return iste.length ? Math.max(...iste) : uKg(n, j);
 }
