@@ -103,18 +103,24 @@ if (radi) {
       return s;
     });
   }
-  const povuciGore = async (puta = 1) => { const [W, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number); for (let i = 0; i < puta; i++) sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.25)} 180`); await cekaj(1200); };
+  /** Until the page has stopped scrolling: a slow machine rolls on for a while after the finger. */
+  const mirno = async () => { let y = -1, isto = 0; for (let i = 0; i < 40 && isto < 4; i++) { await cekaj(250); const n = await visina(); isto = n === y ? isto + 1 : 0; y = n; } };
+  /** How long until something is so, in ms. */
+  const dokNije = async (uvjet, najvise = 20_000) => { const t = Date.now(); while (Date.now() - t < najvise) { if (await uvjet()) return Date.now() - t; await cekaj(150); } return `nije ni za ${najvise} ms`; };
+  const imaCrteza = (loc) => loc.evaluate((e) => !!e.width && e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x, i) => i % 4 === 3 && x));
+  const povuciGore = async (puta = 1) => { const [W, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number); for (let i = 0; i < puta; i++) sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.25)} 180`); await mirno(); };
   const visina = () => p.evaluate(() => Math.round(Math.max(scrollY, document.getElementById('root').scrollTop)));
   await korak('popis vjezbi: prstom do vjezbe i natrag na isto mjesto', async () => {
     await p.goto(ADRESA); await cekaj(1200);
     await prstom(p.getByRole('link', { name: /^All exercises/ })); await cekaj(1500); await slika('popis');
+    const prveSlicice = await dokNije(() => p.evaluate(() => { const c = [...document.querySelectorAll('.slicica canvas')].slice(0, 4); return c.length === 4 && c.every((e) => e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x) => x)); }));
     await povuciGore(6); const prije = await visina(); await slika('popis-nize');
-    const nacrtano = await p.evaluate(() => { const c = [...document.querySelectorAll('.slicica canvas')].filter((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 90; }); return { vidljivih: c.length, praznih: c.filter((e) => !e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x) => x)).length }; });
+    const nacrtano = await dokNije(() => p.evaluate(() => [...document.querySelectorAll('.slicica canvas')].filter((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 90; }).every((e) => e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x) => x))));
     const red = p.locator('.vjezba-red'), k = await red.evaluateAll((l) => l.findIndex((e) => e.getBoundingClientRect().top > innerHeight * 0.35)), naziv = await red.nth(k).locator('strong').innerText();
     await prstom(red.nth(k)); await cekaj(1500); await slika('popis-vjezba');
     const otvoreno = await p.getByRole('heading', { level: 1 }).innerText();
-    await natrag(); await cekaj(900); await slika('popis-natrag');
-    return { naziv, otvoreno, prije, poslije: await visina(), nacrtano };
+    await natrag(); await mirno(); await slika('popis-natrag');
+    return { naziv, otvoreno, prije, poslije: await visina(), prveSlicice, nacrtanoZa: nacrtano };
   });
   await korak('trazilica pravom tipkovnicom', async () => {
     await p.goto(ADRESA + '/vjezbe'); await cekaj(1200);
@@ -124,13 +130,13 @@ if (radi) {
     return { ...r, ostao: await p.evaluate(() => location.pathname + location.search) };
   });
   await korak('figura se mice, stane na dodir i okrece se', async () => {
-    await p.goto(ADRESA + '/vjezba/cucanj'); const c = p.locator('.pokret-figura canvas'); await c.waitFor(); await cekaj(800);
+    await p.goto(ADRESA + '/vjezba/cucanj'); const c = p.locator('.pokret-figura canvas'), prviCrtez = await dokNije(async () => (await c.count()) > 0 && imaCrteza(c)); await cekaj(800);
     const otisak = () => c.evaluate((e) => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
     const a = await otisak(); await cekaj(500); const b = await otisak();
     const slicicaUSekundi = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < 2000) requestAnimationFrame(f); else r(Math.round(n / 2)); }; requestAnimationFrame(f); }));
     await prstom(c); await cekaj(400); const x = await otisak(); await cekaj(600); const y = await otisak(); await slika('figura-pauza');
     await prstom(p.getByRole('button', { name: 'Front view' })); await cekaj(600); await slika('figura-front');
-    return { mice: a !== b, stala: x === y, slicicaUSekundi };
+    return { prviCrtez, mice: a !== b, stala: x === y, slicicaUSekundi };
   });
   await korak('dugi pritisak na karticu dolje', async () => {
     await p.goto(ADRESA); await cekaj(1200);

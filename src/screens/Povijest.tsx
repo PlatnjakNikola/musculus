@@ -5,9 +5,10 @@ import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { Trazilica } from '../components/Trazilica';
+import { Ucitavanje } from '../components/Ucitavanje';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
-import { useStanje } from '../kontekst';
+import { useJosUcitava, useStanje } from '../kontekst';
 import { najtezaSerija } from '../lib/analiza';
 import { mn, oznakaNapora, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
@@ -192,8 +193,10 @@ export function TreningDetalj() {
   const { p } = useStanje();
   const navigate = useNavigate();
   const [potvrda, setPotvrda] = useState(false);
+  const josUcitava = useJosUcitava();
   const t = p.treninzi.find((x) => x.id === Number(id));
-  if (!t) return <Navigate to="/povijest" replace />;
+  // A workout written down a moment ago may not be in the live data yet.
+  if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/povijest" replace />;
   const serije = p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!);
   const redoslijed = [...new Set(serije.map((s) => s.vjezbaId))];
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
