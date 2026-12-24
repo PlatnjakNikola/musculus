@@ -289,7 +289,13 @@ test('figures are drawn on a phone whose graphics card draws nothing', async ({ 
     } as typeof pravi;
   });
   await prvaPitanja(page);
-  const nacrtano = (gdje: string) => page.locator(gdje).first().evaluate((c: HTMLCanvasElement) => c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data.some((x) => x > 0));
+  // Looked at through a copy: asking the canvas itself for a context, before the app does, would decide which one it gets.
+  const nacrtano = (gdje: string) => page.locator(gdje).first().evaluate((c: HTMLCanvasElement) => {
+    const kopija = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height });
+    const g = kopija.getContext('2d', { willReadFrequently: true })!;
+    g.drawImage(c, 0, 0);
+    return g.getImageData(0, 0, c.width, c.height).data.some((x) => x > 0);
+  });
   await page.goto('/vjezbe');
   await expect.poll(() => nacrtano('.slicica canvas')).toBe(true);
   await page.goto('/vjezba/lat_pull');
