@@ -93,7 +93,7 @@ if (radi) {
     await gumb('Build my plan').click(); await gumb('Any day (no fixed days)').click(); await gumb('Save and start').click(); await gumb("Let's go").click();
     return { tipkovnicaDosla: vidi, natragVracaPitanje: jos };
   });
-  for (const [ime, put] of [['danas', '/'], ['napredak', '/napredak'], ['povijest', '/povijest'], ['liga', '/liga'], ['profil', '/profil'], ['postavke', '/postavke'], ['plan', '/plan'], ['programi', '/programi'], ['vjezba', '/vjezba/bench']]) {
+  for (const [ime, put] of [['danas', '/'], ['napredak', '/napredak'], ['povijest', '/povijest'], ['liga', '/liga'], ['profil', '/profil'], ['postavke', '/postavke'], ['plan', '/plan'], ['programi', '/programi'], ['vjezba', '/vjezba/bench'], ['vjezbe', '/vjezbe'], ['figura-kabel', '/vjezba/lat_pull'], ['figura-sprijeda', '/vjezba/letenje_kabel']]) {
     await korak(`ekran ${ime}`, async () => {
       await p.goto(ADRESA + put); await cekaj(1500);
       await slika(ime);
@@ -103,6 +103,35 @@ if (radi) {
       return s;
     });
   }
+  const povuciGore = async (puta = 1) => { const [W, H] = /(\d+)x(\d+)/.exec(sh('wm size').split('\n').at(-1)).slice(1).map(Number); for (let i = 0; i < puta; i++) sh(`input swipe ${W >> 1} ${Math.round(H * 0.75)} ${W >> 1} ${Math.round(H * 0.25)} 180`); await cekaj(1200); };
+  const visina = () => p.evaluate(() => Math.round(Math.max(scrollY, document.getElementById('root').scrollTop)));
+  await korak('popis vjezbi: prstom do vjezbe i natrag na isto mjesto', async () => {
+    await p.goto(ADRESA); await cekaj(1200);
+    await prstom(p.getByRole('link', { name: /^All exercises/ })); await cekaj(1500); await slika('popis');
+    await povuciGore(6); const prije = await visina(); await slika('popis-nize');
+    const nacrtano = await p.evaluate(() => { const c = [...document.querySelectorAll('.slicica canvas')].filter((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 90; }); return { vidljivih: c.length, praznih: c.filter((e) => !e.getContext('2d').getImageData(0, 0, e.width, e.height).data.some((x) => x)).length }; });
+    const red = p.locator('.vjezba-red'), k = await red.evaluateAll((l) => l.findIndex((e) => e.getBoundingClientRect().top > innerHeight * 0.35)), naziv = await red.nth(k).locator('strong').innerText();
+    await prstom(red.nth(k)); await cekaj(1500); await slika('popis-vjezba');
+    const otvoreno = await p.getByRole('heading', { level: 1 }).innerText();
+    await natrag(); await cekaj(900); await slika('popis-natrag');
+    return { naziv, otvoreno, prije, poslije: await visina(), nacrtano };
+  });
+  await korak('trazilica pravom tipkovnicom', async () => {
+    await p.goto(ADRESA + '/vjezbe'); await cekaj(1200);
+    await prstom(p.getByLabel('Search exercises')); await cekaj(900); sh('input text cable%srow'); await cekaj(1200); await slika('popis-trazi');
+    const r = { nadjeno: await p.locator('main [role=status]').innerText(), upisano: await p.getByLabel('Search exercises').inputValue() };
+    if (tipkovnica()) await natrag();
+    return { ...r, ostao: await p.evaluate(() => location.pathname + location.search) };
+  });
+  await korak('figura se mice, stane na dodir i okrece se', async () => {
+    await p.goto(ADRESA + '/vjezba/cucanj'); const c = p.locator('.pokret-figura canvas'); await c.waitFor(); await cekaj(800);
+    const otisak = () => c.evaluate((e) => { const d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data; let h = 0; for (let i = 0; i < d.length; i += 97) h = (h * 31 + d[i]) | 0; return h; });
+    const a = await otisak(); await cekaj(500); const b = await otisak();
+    const slicicaUSekundi = await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(), f = () => { n++; if (performance.now() - t < 2000) requestAnimationFrame(f); else r(Math.round(n / 2)); }; requestAnimationFrame(f); }));
+    await prstom(c); await cekaj(400); const x = await otisak(); await cekaj(600); const y = await otisak(); await slika('figura-pauza');
+    await prstom(p.getByRole('button', { name: 'Front view' })); await cekaj(600); await slika('figura-front');
+    return { mice: a !== b, stala: x === y, slicicaUSekundi };
+  });
   await korak('dugi pritisak na karticu dolje', async () => {
     await p.goto(ADRESA); await cekaj(1200);
     const t = await tocka(p.getByRole('link', { name: 'Progress' }));
@@ -173,6 +202,12 @@ if (radi) {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
     const o = await p.evaluate(() => getComputedStyle(document.querySelector('.sheet')).outlineStyle); await p.keyboard.press('Escape'); await cekaj(500); return o;
   });
+  await korak('kako se radi, usred treninga', async () => {
+    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(600);
+    await p.getByRole('button', { name: /How to do it/ }).first().click(); await cekaj(1800); await slika('trening-kako');
+    const r = { figura: await p.locator('[role=dialog] .pokret-figura canvas').count(), stranica: await uStranu() };
+    await p.keyboard.press('Escape'); await cekaj(600); return r;
+  });
   await korak('app ubijen usred treninga pa otvoren', async () => {
     await natrag(); const put = await p.evaluate(() => location.pathname);
     await p.goto(ADRESA); await cekaj(1200); await slika('danas-usred-treninga');
@@ -190,6 +225,17 @@ if (radi) {
   });
   await korak('tamni nacin sustava', async () => { await iznova('cmd uimode night yes'); await p.goto(ADRESA); await cekaj(1500); await slika('tamno'); const t = await p.evaluate(() => document.documentElement.dataset.theme); await iznova('cmd uimode night no'); await p.goto(ADRESA + '/trening'); await cekaj(1500); return t; });
   await korak('polozeno', async () => { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await cekaj(2500); await slika('polozeno'); const r = await uStranu(); sh('settings put system user_rotation 0'); await cekaj(1500); return r; });
+  await korak('kraj treninga otvara sazetak', async () => {
+    await p.goto(ADRESA + '/trening'); await cekaj(1500);
+    const preskoci = gumb(/^Skip rest/); if (await preskoci.isVisible()) await preskoci.click();
+    await gumb('Finish').click(); await cekaj(700); await slika('zavrsi');
+    const istezanje = gumb('Skip stretching'); if (await istezanje.isVisible()) await istezanje.click();
+    await prstom(gumb('Finish and see points')); await cekaj(3500); await slika('kraj');
+    const put = await p.evaluate(() => location.pathname);
+    for (let i = 0; i < 3 && await gumb('Continue').isVisible(); i++) { await gumb('Continue').click(); await cekaj(1500); }
+    await slika('sazetak');
+    return { put, sazetak: await p.getByRole('heading', { name: 'Workout done' }).isVisible() };
+  });
   console.log('GRESKE U KONZOLI', JSON.stringify([...new Set(greske)].slice(0, 12)));
 }
 await korak('zatvori Chrome', async () => { await kontekst.close(); });
