@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { prvaPitanja } from './pomoc';
 
 test('left open overnight, the app wakes up on the new day', async ({ page }) => {
@@ -202,4 +202,74 @@ test('the search box keeps every letter typed quickly on a slow phone', async ({
   await page.getByLabel('Clear search').click();
   await expect(polje).toHaveValue('');
   await expect(page).toHaveURL(/\/vjezbe$/);
+});
+
+const redci = <T,>(page: Page, tablica: string) => page.evaluate(async (tablica) => {
+  const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+  const x = await new Promise((r) => { const o = db.transaction(tablica).objectStore(tablica).getAll(); o.onsuccess = () => r(o.result); });
+  db.close();
+  return x as T[];
+}, tablica);
+
+test('small things that must not go wrong: the plan editor, an import in lbs, a double tap on Save', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  });
+  await prvaPitanja(page);
+  const plan = async () => (await redci<{ splitNaziv: string; pocetak: string; faze?: { naziv: string }[] }>(page, 'plan'))[0];
+
+  await test.step('days just picked stay picked when a 1RM is entered, and a wrong rest says it\'s the rest', async () => {
+    await page.goto('/plan');
+    for (const d of ['Tuesday', 'Thursday', 'Saturday']) await page.getByRole('button', { name: d, exact: true }).click();
+    await page.locator('.popis .popis-red').first().click();
+    const vjezba = page.getByRole('dialog');
+    await vjezba.getByText('Rest, % of 1RM, RPE').click();
+    await vjezba.getByLabel('Rest (seconds)').fill('10');
+    await expect(vjezba.getByRole('alert')).toHaveText('Rest is 15 to 600 seconds, or empty.');
+    await vjezba.getByLabel('Rest (seconds)').fill('');
+    await vjezba.getByLabel(/Your 1RM/).fill('100');
+    await vjezba.getByRole('button', { name: 'Done' }).click();
+    await expect(vjezba).toHaveCount(0);
+    await page.waitForTimeout(500);
+    for (const d of ['Tuesday', 'Thursday', 'Saturday']) await expect(page.getByRole('button', { name: d, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  await test.step('another weekly schedule keeps the phases and the week', async () => {
+    await page.locator('details.faze summary').click();
+    await page.getByRole('button', { name: '3 weeks + deload' }).click();
+    await page.locator('#tjedan-plana').fill('3');
+    await page.getByRole('button', { name: 'Save and start' }).click();
+    await expect.poll(async () => (await plan()).faze?.length).toBe(2);
+    const prije = await plan();
+    await page.goto('/plan');
+    await page.getByLabel('Weekly schedule').selectOption({ label: 'Upper and lower, 4 days' });
+    await page.getByRole('button', { name: 'Save and start' }).click();
+    await expect.poll(async () => (await plan()).splitNaziv).toBe('Upper and lower, 4 days');
+    expect([(await plan()).pocetak, (await plan()).faze]).toEqual([prije.pocetak, prije.faze]);
+  });
+
+  await test.step('the unit picked after the file still counts', async () => {
+    await page.goto('/postavke/uvoz');
+    await page.locator('input[data-datoteka=csv]').setInputFiles({
+      name: 'strong.csv', mimeType: 'text/csv',
+      buffer: Buffer.from('Date,Workout Name,Duration,Exercise Name,Set Order,Weight,Reps,Distance,Seconds,Notes,Workout Notes,RPE\n2026-12-10 18:05:12,Push,1h 5m,Bench Press (Barbell),1,225,5,0,0,,,\n')
+    });
+    await expect(page.getByText('Strong: 1 workout')).toBeVisible();
+    await page.getByRole('button', { name: 'File in lbs' }).click();
+    await page.getByRole('button', { name: 'Import', exact: true }).click();
+    await expect(page.getByText(/^Imported/)).toBeVisible();
+    expect((await redci<{ kg: number }>(page, 'serije')).map((s) => Math.round(s.kg))).toEqual([102]);
+  });
+
+  await test.step('a measurement saved with a double tap is one measurement', async () => {
+    const prije = (await redci(page, 'mjerenja')).length;
+    await page.goto('/napredak');
+    await page.getByRole('tab', { name: 'Body' }).click();
+    await page.getByRole('button', { name: 'Add measurement' }).click();
+    await page.getByLabel('Bodyweight (kg)').fill('84');
+    await page.getByRole('button', { name: 'Save', exact: true }).evaluate((g: HTMLElement) => { g.click(); setTimeout(() => g.click(), 0); setTimeout(() => g.click(), 20); });
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(await redci(page, 'mjerenja')).toHaveLength(prije + 1);
+  });
 });

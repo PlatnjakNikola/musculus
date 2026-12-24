@@ -641,8 +641,8 @@ export function Trening() {
           {prekidac ? zagPrekidac(oznaka) : <>{oznaka}{cilj?.amrap ? '+' : ''}</>}
         </td>
         <td className="sporedno">
-          {/* Tapping last time's set copies it into today's inputs. */}
-          {prosla && !s ? (
+          {/* Tapping last time's set copies it into today's inputs, once the boxes are for a working set and not a warm-up. */}
+          {prosla && !s && !naZagrijavanju ? (
             <button type="button" onClick={() => { setUnos(unosKao(prosla)); setZag(false); }} aria-label={`Use last time: ${opisSerije(prosla, v!, true)}`}
               style={{ background: 'none', border: 0, padding: 0, color: 'inherit', minHeight: 44, textDecoration: 'underline dotted', textUnderlineOffset: 3 }}>{opisSerije(prosla, v!, true)}</button>
           ) : prosla ? opisSerije(prosla, v!, true) : '–'}

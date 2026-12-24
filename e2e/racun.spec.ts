@@ -481,6 +481,56 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
 
+test('an account opened without a connection picks up where it was, and nothing goes to the league under a wrong name', async ({ browser, context, page }) => {
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 4, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+
+  await test.step('opened with no signal and an expired sign-in: still signed in, and it saves again once online', async () => {
+    let mreza = false;
+    await context.route(`${SUPABASE}/auth/v1/token**`, (r) => (mreza ? r.fallback() : r.abort()));
+    await page.evaluate(() => {
+      const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token'))!;
+      localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)!), expires_at: Math.floor(Date.now() / 1000) - 600 }));
+    });
+    await page.clock.install();
+    await page.goto('/');
+    // The sign-in code tries for half a minute before it says there is no sign-in.
+    for (let i = 0; i < 12; i++) await page.clock.runFor(5000);
+    await expect(page.getByText('Backups have stopped')).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('musculus-oblak')!).prekinuto)).toBe(false);
+    // A phone the older version already told "signed out" heals the same way.
+    await page.evaluate(() => localStorage.setItem('musculus-oblak', JSON.stringify({ ...JSON.parse(localStorage.getItem('musculus-oblak')!), prekinuto: true })));
+    mreza = true;
+    const spremljeno = oblak.spremanja.length;
+    await page.goto('/postavke/racun');
+    for (let i = 0; i < 4; i++) await page.clock.runFor(2000);
+    await expect.poll(() => oblak.spremanja.length).toBeGreaterThan(spremljeno);
+    await expect(racun(page).getByText('Sign in again')).toHaveCount(0);
+  });
+
+  await test.step('signing in from the League on a phone with someone else\'s workouts: nothing of theirs gets out before the answer', async () => {
+    const tudi = await mobitel(browser, oblak, []);
+    await prvaPitanja(tudi);
+    await prosli(tudi, 2, '45');
+    const prije = (oblak.stanja ?? []).length;
+    await tudi.goto('/liga');
+    await tudi.getByRole('button', { name: 'Sign in with Google' }).click();
+    await tudi.getByRole('dialog').getByRole('button', { name: 'Google account picker' }).click();
+    await expect(tudi.getByRole('dialog', { name: 'Workouts on both sides' })).toBeVisible();
+    await tudi.goto('/liga');
+    await expect(tudi.locator('.liga-hero')).toBeVisible();
+    await tudi.waitForTimeout(1500);
+    expect((oblak.stanja ?? []).length).toBe(prije);
+    await tudi.context().close();
+  });
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
 test('when Google\'s button does not load, the plain button signs in through Google\'s page', async ({ context, page }) => {
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'ne-ucitava');
@@ -839,6 +889,19 @@ test.describe('workout reminders', () => {
     await expect(prijatelji).toBeChecked();
     const javi = () => (oblak.druzenje ?? []).filter((x) => x.ime === 'javi_prijatelje').map((x) => x.t);
     expect(javi()).toEqual([{ p_pretplata: telefon, p_da: true }]);
+
+    // Turned off with no connection: the server hears it the next time the app opens.
+    let mreza = false;
+    await context.route(`${SUPABASE}/rest/v1/rpc/javi_prijatelje`, (r) => (mreza ? r.fallback() : r.abort()));
+    await prijatelji.click();
+    await expect(prijatelji).not.toBeChecked();
+    await page.waitForTimeout(500);
+    expect(javi()).toHaveLength(1);
+    mreza = true;
+    await page.reload();
+    await expect.poll(javi).toEqual([{ p_pretplata: telefon, p_da: true }, { p_pretplata: telefon, p_da: false }]);
+    await prijatelji.click();
+    await expect.poll(() => javi().at(-1)!.p_da).toBe(true);
 
     const prije = redovi.length;
     await page.goto('/postavke/racun');
