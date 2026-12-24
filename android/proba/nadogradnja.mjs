@@ -51,11 +51,11 @@ function naEkranu() {
     const stranica = put.at(-1) || a('class').endsWith('WebView');
     if (!oznaka.endsWith('/>')) put.push(stranica);
     const g = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(a('bounds'));
-    if (!stranica) popis.push({ tekst: a('text') || a('content-desc'), klasa: a('class').split('.').pop(), paket: a('package'), odabrano: a('checked') === 'true', x: (Number(g?.[1]) + Number(g?.[3])) / 2, y: (Number(g?.[2]) + Number(g?.[4])) / 2 });
+    if (!stranica) popis.push({ tekst: a('text') || a('content-desc'), klasa: a('class').split('.').pop(), paket: a('package'), prekidac: a('checkable') === 'true', odabrano: a('checked') === 'true', x: (Number(g?.[1]) + Number(g?.[3])) / 2, y: (Number(g?.[2]) + Number(g?.[4])) / 2 });
   }
   return popis;
 }
-const naVrhu = () => sh('dumpsys activity activities | grep -m1 topResumedActivity || true').replace(/.*u0 /, '').replace(/ t\d+.*/, '');
+const naVrhu = () => sh('dumpsys activity activities | grep topResumedActivity 2>/dev/null | head -1 || true').replace(/.*u0 /, '').replace(/ t\d+.*/, '');
 const dodirni = async (c) => { sh(`input tap ${Math.round(c.x)} ${Math.round(c.y)}`); await cekaj(2500); };
 const otvori = async (adresa) => {
   sh('am force-stop com.android.chrome'); sh(`am force-stop ${PAKET}`);
@@ -88,26 +88,27 @@ try {
   await dodirni({ x: gumb.x * gumb.dpr, y: H - Math.round(24 * 2.625) - (gumb.h - gumb.y) * gumb.dpr });
   await cekaj(500);
   slika('preuzima');
+  sh('logcat -c || true');
 
   // Whatever Android asks on the way, as long as it isn't installed.
   let zadnje = '', prazno = 0;
-  for (let i = 0; i < 14 && verzija() === stara; i++) {
+  for (let i = 0; i < 20 && verzija() === stara; i++) {
     const e = naEkranu();
     const opis = [...new Set(e.filter((c) => c.tekst && c.paket !== 'com.android.systemui').map((c) => c.tekst))].join(' | ').slice(0, 400);
     if (opis !== zadnje) { pisi(`screen ${i} (${naVrhu()})`, opis); slika(`korak-${i}`); zadnje = opis; }
     const izvan = e.filter((c) => c.paket !== 'com.android.systemui' || /^Musculus/.test(c.tekst));
     const nadji = (r) => izvan.find((c) => r.test(c.tekst));
     const izvor = izvan.some((c) => /^(Allow from this source|Install unknown apps)$/i.test(c.tekst));
-    const cilj = nadji(/^(Close app|Wait)$/) ?? (izvor ? izvan.find((c) => c.klasa === 'Switch' && !c.odabrano) ?? 'natrag' : null) ?? nadji(/^(Update|Install)$/i)
+    const cilj = nadji(/^(Close app|Wait)$/) ?? (izvor ? izvan.find((c) => c.prekidac && !c.odabrano) ?? 'natrag' : null) ?? nadji(/^(Update|Install)$/i)
       ?? nadji(/^(Download anyway|Update anyway|Install anyway|Install without scanning|Got it)$/i) ?? (naVrhu().includes('chrome') ? null : nadji(/^Settings$/i)) ?? nadji(/^(Open|Continue|Allow)$/i) ?? nadji(/^Musculus.*\.apk$/);
-    if (!cilj && ++prazno === 2) { pisi('nothing to tap', 'the notifications'); sh('cmd statusbar expand-notifications'); await cekaj(2500); continue; }
+    if (!cilj && ++prazno % 3 === 0) { pisi('nothing to tap', 'the notifications'); sh('cmd statusbar expand-notifications'); await cekaj(2500); continue; }
     if (cilj === 'natrag') { pisi('tap', 'back'); sh('input keyevent 4'); await cekaj(2500); }
-    else if (cilj) { pisi('tap', cilj.tekst || cilj.klasa); await dodirni(cilj); }
-    else await cekaj(3000);
+    else if (cilj) { pisi('tap', cilj.tekst || cilj.klasa); await dodirni(cilj); await cekaj(5000); }
+    else await cekaj(4000);
   }
   await cekaj(2500);
   slika('instalirano');
-  if (verzija() === stara) console.log(sh(`logcat -d | grep -iE 'packageinstaller|InstallStart|START u0|cr_Download|application/vnd.android' | tail -40 || true`).split('\n').map((x) => x.slice(0, 260)).join('\n'));
+  if (verzija() === stara) console.log(sh(`logcat -d | grep -E 'START u0|cr_Down|ActivityNotFound' | tail -15 || true`).split('\n').map((x) => x.slice(0, 260)).join('\n'));
   pisi('installed now', verzija());
   const kraj = naEkranu();
   pisi('after installing', [...new Set(kraj.map((c) => c.tekst).filter(Boolean))].join(' | ').slice(0, 300));
