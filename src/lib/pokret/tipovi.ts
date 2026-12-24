@@ -60,9 +60,12 @@ export interface Poza {
   e?: RukaPoza;
 }
 
+/** What the cable ends in: a bar seen from its end, a rope, a narrow V grip, a single handle, a cuff round the ankle. */
+export type Rucka = 'sipka' | 'uze' | 'v' | 'rucka' | 'manzeta';
+
 export type Oprema =
   /** A bar seen from its end, in the hands or on the body [front, up along the trunk]. */
-  | { v: 'sipka'; r?: number; trup?: Tocka }
+  | { v: 'sipka'; r?: number; trup?: Tocka; /** On the sole of the near foot. */ na?: 'stopalo' }
   /** A dumbbell in each hand (or only the near one); `uz` along the front instead of from its end. */
   | { v: 'bucica'; uz?: boolean; jedna?: boolean; r?: number; kut?: number; na?: 'stopalo' }
   /**
@@ -89,6 +92,12 @@ export type Oprema =
   /** A bar on a hinge at the floor (landmine, T-bar), held in the hands. */
   | { v: 'landmine'; od: Tocka; r?: number }
   | { v: 'kotac'; r?: number }
+  /** Smith machine: the bar runs on rails, so it only goes straight up and down. */
+  | { v: 'smith'; x: number }
+  /** Suspension straps from a point up high to both hands, both feet, or only the far foot. */
+  | { v: 'trx'; od: Tocka; na: 'ruka' | 'stopalo' | 'dalje' }
+  /** A cable station: a pulley at `od`, on its own post or on an arm of the post at `stup`; the cable goes to the near hand or ankle. */
+  | { v: 'kabel'; od: Tocka; stup?: number; na?: 'stopalo'; rucka: Rucka; /** The cable runs behind the body. */ iza?: boolean }
   /** The far end of what the hands hold: a wide trap bar is drawn round the body. */
   | { v: 'valjak'; x: number; y: number; r: number };
 

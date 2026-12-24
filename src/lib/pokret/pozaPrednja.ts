@@ -21,8 +21,8 @@ export interface PozaPrednja {
   t?: number; b?: number; g?: number;
   /** Trunk and head as long as they look: 1 upright, less when bent towards you. */
   kt?: number; kg?: number;
-  /** Shoulders up. */
-  r?: number;
+  /** Shoulders up; `r2` for the picture's right one when it stays down. */
+  r?: number; r2?: number;
   /** Legs and arms on the picture's left; the right ones are the same, mirrored, unless given. */
   n: UdP; m?: UdP;
   a: UdP; e?: UdP;
@@ -65,7 +65,7 @@ export function sloziPrednji(p: PozaPrednja): TijeloPrednje {
   const struk = plus(p.kuk, okreni([0, 0.25 * kt], t + b * 0.35));
   const vrat = plus(struk, okreni([0, 0.348 * kt], t + b));
   const strana = (s: -1 | 1): UdoviPrednji => {
-    const kuk = plus(p.kuk, okreni([s * 0.113, 0], t)), rame = plus(vrat, okreni([s * 0.193, -0.073 * kt + (p.r ?? 0)], t + b));
+    const kuk = plus(p.kuk, okreni([s * 0.113, 0], t)), rame = plus(vrat, okreni([s * 0.193, -0.073 * kt + ((s < 0 ? p.r : p.r2 ?? p.r) ?? 0)], t + b));
     const [koljeno, glezanj] = ud(s < 0 ? p.n : p.m ?? p.n, kuk, s, BEDRO, GOLJENICA);
     const [lakat, saka] = ud(s < 0 ? p.a : p.e ?? p.a, rame, s, NAD, POD);
     return { kuk, koljeno, glezanj, rame, lakat, saka };
@@ -77,5 +77,5 @@ const puniUd = (u: UdP): UdP => ({ ...u, kr: u.kr ?? [1, 1] });
 /** Every pose with everything written out, so two poses can be mixed: what isn't said is upright, whole and symmetrical. */
 export const popuniPrednji = (p: PokretPrednji): PokretPrednji => ({
   ...p,
-  poze: p.poze.map((q) => ({ t: 0, b: 0, g: 0, kt: 1, kg: 1, r: 0, ...q, n: puniUd(q.n), m: puniUd(q.m ?? q.n), a: puniUd(q.a), e: puniUd(q.e ?? q.a) }))
+  poze: p.poze.map((q) => ({ t: 0, b: 0, g: 0, kt: 1, kg: 1, r: 0, r2: q.r ?? 0, ...q, n: puniUd(q.n), m: puniUd(q.m ?? q.n), a: puniUd(q.a), e: puniUd(q.e ?? q.a) }))
 });

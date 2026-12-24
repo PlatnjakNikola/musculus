@@ -1,6 +1,6 @@
 import type { Boje, Platno } from './bok';
 import type { Strana, TijeloPrednje, UdoviPrednji } from './prednji';
-import type { Tocka } from './tipovi';
+import type { Rucka, Tocka } from './tipovi';
 
 /** What is used in a movement seen from the front. */
 export type OpremaPrednja =
@@ -21,7 +21,11 @@ export type OpremaPrednja =
   | { v: 'kutija'; x: number; w: number; h: number }
   | { v: 'precka'; y: number }
   | { v: 'okvir'; w: number }
-  | { v: 'stup'; x: number };
+  | { v: 'stup'; x: number }
+  /** A cable station to the side: a pulley at (x, y), its cable to one hand (or that ankle) or to both hands. `iza`: behind the body, seen from the front. */
+  | { v: 'stanica'; x: number; y: number; na: 'l' | 'd' | 'obje'; rucka: Rucka; noga?: boolean; iza?: boolean }
+  /** Straps from one point up high to both hands or both feet. */
+  | { v: 'trx'; od: Tocka; na: 'ruke' | 'stopala' };
 
 const crta = ({ c, mj, ox, oy }: Platno, a: Tocka, b: Tocka, d: number, boja: string) => {
   c.beginPath();
@@ -86,6 +90,33 @@ function sipka(p: Platno, y: number, b: Boje, r = 0.225, x = 0, k = 0) {
 const sredina = (z: TijeloPrednje): Tocka => { const a = hvat(z.l), c = hvat(z.d); return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; };
 const nagib = (z: TijeloPrednje) => Math.atan2(hvat(z.d)[1] - hvat(z.l)[1], hvat(z.d)[0] - hvat(z.l)[0]);
 
+type Stanica = Extract<OpremaPrednja, { v: 'stanica' }>;
+function stanica(p: Platno, o: Stanica, b: Boje) {
+  const s = o.x < 0 ? -1 : 1, x = o.x + s * 0.07;
+  crta(p, [x - s * 0.1, 0.03], [x + s * 0.26, 0.03], 0.028, b.metal);
+  crta(p, [x + s * 0.14, 0.03], [x + s * 0.14, 2.06], 0.012, b.metal);
+  ploca(p, [x + s * 0.14, 0.4], 0.16, 0.66, 0.012, b.jastuk);
+  for (let i = 1; i < 7; i++) crta(p, [x + s * 0.075, 0.07 + i * 0.094], [x + s * 0.205, 0.07 + i * 0.094], 0.008, b.metal);
+  crta(p, [x, 0.03], [x, 2.06], 0.045, b.metal);
+  crta(p, [x, 2.06], [x + s * 0.2, 2.06], 0.045, b.metal);
+  ploca(p, [x, o.y], 0.08, 0.13, 0.015, b.sredina);
+  krug(p, [o.x, o.y], 0.045, b.tamno);
+  krug(p, [o.x, o.y], 0.018, b.metal);
+}
+function doRuke(p: Platno, od: Tocka, m: Tocka, rucka: Rucka, b: Boje, debljina = 0.011) {
+  const dx = m[0] - od[0], dy = m[1] - od[1], L = Math.hypot(dx, dy) || 1, u: Tocka = [dx / L, dy / L];
+  const na = (d: number, n = 0): Tocka => [m[0] + u[0] * d - u[1] * n, m[1] + u[1] * d + u[0] * n];
+  const spoj = na(-Math.min(0.11, L * 0.5));
+  crta(p, od, spoj, debljina, b.metal);
+  if (rucka === 'uze' || rucka === 'sipka') crta(p, spoj, na(rucka === 'uze' ? 0.05 : 0), 0.022, b.sredina);
+  else {
+    for (const k of [-0.05, 0.05]) crta(p, spoj, na(0, k), 0.009, b.sredina);
+    crta(p, na(0, -0.05), na(0, 0.05), rucka === 'manzeta' ? 0.045 : 0.026, b.tamno);
+  }
+  krug(p, spoj, 0.013, b.tamno);
+}
+const kabel = (p: Platno, z: TijeloPrednje, o: Stanica, b: Boje) => doRuke(p, [o.x, o.y], o.na === 'obje' ? sredina(z) : o.noga ? z[o.na].glezanj : hvat(z[o.na]), o.rucka, b);
+
 function drzi(p: Platno, z: TijeloPrednje, o: OpremaPrednja, b: Boje) {
   const strane = 'ruka' in o && o.ruka ? [z[o.ruka]] : [z.l, z.d];
   if (o.v === 'sipka') {
@@ -115,6 +146,12 @@ export function opremaIzaPrednja(p: Platno, z: TijeloPrednje, oprema: readonly O
     } else if (o.v === 'kutija') {
       ploca(p, [o.x, o.h / 2], o.w, o.h, 0.02, b.jastuk);
       ploca(p, [o.x, o.h - 0.016], o.w, 0.032, 0.012, b.sredina);
+    } else if (o.v === 'stanica') {
+      stanica(p, o, b);
+      if (!!o.iza === (pogled === 'prednji')) kabel(p, z, o, b);
+    } else if (o.v === 'trx') {
+      crta(p, [o.od[0] - 0.09, o.od[1] + 0.015], [o.od[0] + 0.09, o.od[1] + 0.015], 0.03, b.metal);
+      for (const u of [z.l, z.d]) doRuke(p, o.od, o.na === 'ruke' ? hvat(u) : u.glezanj, o.na === 'ruke' ? 'rucka' : 'manzeta', b, 0.016);
     } else if (o.v === 'precka') crta(p, [-0.7, o.y], [0.7, o.y], 0.026, b.metal);
     else if (o.v === 'stup') crta(p, [o.x, 0.02], [o.x, 1.9], 0.034, b.metal);
     else if (o.v === 'okvir') {
@@ -125,7 +162,8 @@ export function opremaIzaPrednja(p: Platno, z: TijeloPrednje, oprema: readonly O
 }
 export function opremaIspredPrednja(p: Platno, z: TijeloPrednje, oprema: readonly OpremaPrednja[], b: Boje, pogled: Strana) {
   for (const o of oprema) {
-    if (o.v === 'klupaOdozgo' || o.v === 'klupa' || o.v === 'kutija' || o.v === 'precka' || o.v === 'okvir' || o.v === 'stup') continue;
+    if (o.v === 'klupaOdozgo' || o.v === 'klupa' || o.v === 'kutija' || o.v === 'precka' || o.v === 'okvir' || o.v === 'stup' || o.v === 'trx') continue;
+    if (o.v === 'stanica') { if (!!o.iza !== (pogled === 'prednji')) kabel(p, z, o, b); continue; }
     if (o.v === 'sipka' ? !!o.iza !== (pogled === 'prednji') : o.v === 'trakaIzmedu' || pogled === 'prednji') drzi(p, z, o, b);
   }
 }

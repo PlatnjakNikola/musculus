@@ -4,6 +4,7 @@ import { POKRETI, SPRIJEDA } from '../../data/pokreti';
 import { misicVjezbe, VJEZBE } from '../../data/vjezbe';
 import { tockeBok } from './bok';
 import { mozdaPokret } from './ima';
+import { mjestoSipke } from './oprema';
 import { sloziPrednji } from './pozaPrednja';
 import { prikaz } from './prikaz';
 import type { Poza } from './tipovi';
@@ -36,7 +37,8 @@ const BEZ_POKRETA = [
 const ISTI_IZGLED = [
   ['x_push_up', 'wide_push_up'], ['band_row', 'seated_towel_row'], ['biceps', 'zottman_curl'], ['barbell_curl', 'wide_grip_barbell_curl'], ['ez_bar_curl', 'close_grip_ez_bar_curl'],
   ['reverse_curl_barbell', 'reverse_curl_ez'], ['preacher_curl_ez', 'preacher_curl_barbell'], ['skull_crusher_ez', 'skull_crusher_barbell'], ['plank', 'rkc_plank'],
-  ['downward_dog_leg_raise', 'three_legged_downward_dog']
+  ['downward_dog_leg_raise', 'three_legged_downward_dog'], ['triceps_kabel', 'reverse_grip_pushdown'], ['single_arm_pushdown', 'single_arm_reverse_grip_pushdown'],
+  ['rope_hammer_curl', 'towel_hammer_curl_cable']
 ];
 const lose = (f: (ime: string, dodaj: (sto: string) => void) => void) => {
   const o: string[] = [];
@@ -46,10 +48,11 @@ const lose = (f: (ime: string, dodaj: (sto: string) => void) => void) => {
 const tijela = (ime: string): Tijelo[] => faze.map((x) => slozi(pozaU(POKRETI[ime], x)));
 
 describe('movements', () => {
-  it('belong to exercises of the library, each to one kind only', () => {
+  it('belong to exercises of the library, each to one kind only, except those that need both sides', () => {
     const ids = new Set(VJEZBE.map((v) => v.id));
     expect([...Object.keys(POKRETI), ...Object.keys(SPRIJEDA)].filter((k) => !ids.has(k))).toEqual([]);
-    expect(Object.keys(POKRETI).filter((k) => k in SPRIJEDA)).toEqual([]);
+    // The press goes straight ahead, the cable pulls to the side.
+    expect(Object.keys(POKRETI).filter((k) => k in SPRIJEDA)).toEqual(['pallof', 'half_kneeling_pallof_press_cable']);
   });
 
   it('exist for every exercise without a machine or a cable, except cardio and the ones listed here', () => {
@@ -106,6 +109,24 @@ describe('movements', () => {
         const d = daleko(c[0]!, (z) => z[n].glezanj);
         if (d > 0.03) dodaj(`${n} ${d.toFixed(3)} m away`);
       }
+    })).toEqual([]);
+  });
+
+  it('run on the rails of a Smith machine, and hang from straps that keep their length', () => {
+    expect(lose((ime, dodaj) => {
+      const p = POKRETI[ime], smith = p.oprema?.find((o) => o.v === 'smith'), trx = p.oprema?.find((o) => o.v === 'trx'), kabel = p.oprema?.find((o) => o.v === 'kabel');
+      const t = tijela(ime);
+      if (smith) {
+        const s = p.oprema!.find((o) => o.v === 'sipka')!;
+        const od = Math.max(...t.map((z) => Math.abs(mjestoSipke(z, s)[0] - smith.x)));
+        if (od > 0.03) dodaj(`the bar is ${od.toFixed(3)} m off the rails`);
+      }
+      if (trx) {
+        const L = t.map((z) => { const m = trx.na === 'ruka' ? z.ruka.hvat : (trx.na === 'dalje' ? z.dalja : z.noga).glezanj; return Math.hypot(m[0] - trx.od[0], m[1] - trx.od[1]); });
+        if (Math.max(...L) - Math.min(...L) > 0.04) dodaj(`the straps stretch by ${(Math.max(...L) - Math.min(...L)).toFixed(3)} m`);
+      }
+      // A cable pulls all the time, so the hand never comes to the pulley.
+      if (kabel && !kabel.iza) { const L = Math.min(...t.map((z) => { const m = kabel.na ? z.noga.glezanj : z.ruka.hvat; return Math.hypot(m[0] - kabel.od[0], m[1] - kabel.od[1]); })); if (L < 0.2) dodaj(`the cable is only ${L.toFixed(2)} m long`); }
     })).toEqual([]);
   });
 

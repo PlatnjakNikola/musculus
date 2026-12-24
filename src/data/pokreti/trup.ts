@@ -8,10 +8,10 @@ const NOGE_SAVIJENE: Poza['n'] = { ...ravno(0.46), s: 0 };
 const UZ_GLAVU: RukaPoza = { c: [0.03, 0.67], trup: true, z: 0.13, l: [0.4, -0.1, 1.2], dlan: true, s: 214 };
 const dlanovi = (p: BezRuku, dx = 0.02, z = 0.2): RukaPoza => ({ c: [tijelo(p).ruka.rame[0] + dx, 0.035], dlan: true, s: 90, z, l: [-1, 0, 0.3] });
 /** Resting on the forearms: the elbow under the shoulder. */
-const podlaktice: RukaPoza = { k: [0, 90], dlan: true, s: 90 };
+export const podlaktice: RukaPoza = { k: [0, 90], dlan: true, s: 90 };
 
 /** The body straight on the toes; `y` is the height of the shoulders. */
-function daska(y: number, o: { x?: number; koljena?: boolean; noge?: number } = {}): BezRuku {
+export function daska(y: number, o: { x?: number; koljena?: boolean; noge?: number } = {}): BezRuku {
   const g = o.koljena ? ([0, 0.06] as Tocka) : prsti(o.x ?? 0, -74, o.noge ?? 0).c;
   const d = (o.koljena ? 0 : 0.385) + 0.396 + 0.522, k = (Math.asin((y - g[1]) / d) * 180) / Math.PI, L = d - 0.522, r = (k * Math.PI) / 180;
   return { kuk: [g[0] + L * Math.cos(r), g[1] + L * Math.sin(r)], t: 90 - k, g: -8, n: o.koljena ? { k: [k - 90, -94], s: -168 } : { k: [k - 90, k - 90], s: -74 } };
@@ -28,7 +28,7 @@ const cetveronoske: BezRuku = { kuk: [0, KLEK_Y], t: 82, g: -14, n: KLEK };
 const CET: Poza = naRukama(cetveronoske);
 
 /** Curling the trunk up from the floor. */
-function trbusnjak(o: { b?: number; t?: number; ruke?: RukaPoza; ruke2?: RukaPoza; noge?: Poza['n']; noge2?: Poza['n']; oprema?: Oprema[]; kuk?: Tocka; g?: number } = {}): Pokret {
+export function trbusnjak(o: { b?: number; t?: number; ruke?: RukaPoza; ruke2?: RukaPoza; noge?: Poza['n']; noge2?: Poza['n']; oprema?: Oprema[]; kuk?: Tocka; g?: number } = {}): Pokret {
   const kuk = o.kuk ?? LEZI.kuk, a = o.ruke ?? UZ_GLAVU;
   return {
     poze: [{ kuk, t: -90, b: 0, g: 4, n: o.noge ?? NOGE_SAVIJENE, a }, { kuk, t: o.t ?? -86, b: o.b ?? 42, g: o.g ?? 14, n: o.noge2 ?? o.noge ?? NOGE_SAVIJENE, a: o.ruke2 ?? a }],

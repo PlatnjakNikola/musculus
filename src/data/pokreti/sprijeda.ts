@@ -1,14 +1,12 @@
 import type { OpremaPrednja } from '../../lib/pokret/opremaPrednja';
 import { popuniPrednji, type PokretPrednji, type PozaPrednja, type UdP } from '../../lib/pokret/pozaPrednja';
 import type { Tocka } from '../../lib/pokret/tipovi';
+import { KABELI_SPRIJEDA } from './kabeliSprijeda';
+import { bocniUpor, GORE, MIRNA, P, PODLAKTICA_POD, SJEDI, STOJI, STOLICA, uStranu, zajedno, type BezRuku } from './sprijedaOsnove';
 
-type BezRuku = Omit<PozaPrednja, 'a'>;
-const STOJI: BezRuku = { kuk: [0, 0.905], n: { c: [0.12, 0.128] } };
-const MIRNA: UdP = { k: [10, 6] };
 const B: OpremaPrednja[] = [{ v: 'bucica', os: 'o' }];
 const lijeva = (o: OpremaPrednja[]): OpremaPrednja[] => o.map((x) => ({ ...x, ruka: 'l' }) as OpremaPrednja);
 
-const P = (a: PozaPrednja, b: PozaPrednja, o: Partial<PokretPrednji> = {}): PokretPrednji => ({ pogled: 'prednji', poze: [a, b], ...o });
 /** Arms up to the sides. */
 const odrucenje = (o: Partial<PokretPrednji> & { do?: readonly [number, number]; jedna?: boolean; tijelo?: BezRuku; kr?: readonly [number, number] } = {}): PokretPrednji => {
   const { do: kraj = [86, 90], jedna, tijelo = STOJI, kr, ...ost } = o, e = jedna ? { e: MIRNA } : {};
@@ -38,10 +36,6 @@ function sumo(od: number, oprema: OpremaPrednja[], z = 0.13): PokretPrednji {
   return P({ kuk: [0, 0.5], kt: 0.56, kg: 0.86, n, a: { c: [z, Math.max(od, r(0.5, 0.56) - 0.5)] } }, { kuk: [0, 0.852], kt: 1, n, a: { c: [z, r(0.852, 1) - 0.5] } }, { oprema });
 }
 
-/** Weight over one bent leg, the other one straight. */
-function uStranu(a: (x: number, y: number) => UdP, o: Partial<PokretPrednji> = {}): PokretPrednji {
-  return P({ kuk: [0, 0.905], n: { c: [0.11, 0.128] }, m: { c: [0.11, 0.128] }, a: a(0, 0.905) }, { kuk: [-0.52, 0.6], t: 4, kt: 0.9, n: { c: [0.72, 0.128] }, m: { c: [0.11, 0.128] }, a: a(-0.52, 0.6), e: a(0.52, 0.6) }, o);
-}
 /** The leg goes behind and across; the standing thigh comes towards you. */
 function naklon(ruke: (x: number, y: number) => Pick<PozaPrednja, 'a' | 'e'>, o: Partial<PokretPrednji> = {}): PokretPrednji {
   return P({ kuk: [0, 0.905], n: { k: [0, 0] }, ...ruke(0, 1.265) }, { kuk: [0.05, 0.62], t: 3, kt: 0.95, n: { k: [-24, -34], kr: [1, 0.34] }, m: { k: [14, -2], kr: [0.3, 1] }, ...ruke(0.068, 0.96) }, o);
@@ -51,19 +45,9 @@ const sBokovima = (p: BezRuku): PozaPrednja => ({ ...p, a: { c: [0.17 - p.kuk[0]
 /** On the side, head to the right; the picture's left side is on top. */
 const naBoku = (y = 0.2): BezRuku => ({ kuk: [0, y], t: 90, n: { k: [90, 90] }, m: { k: [-90, -90] } });
 const GLAVA_NA_RUCI: UdP = { k: [70, 178], kr: [0.9, 0.7] };
-function bocniUpor(kut: number, o: { koljena?: boolean; b?: number } = {}): BezRuku {
-  const r = (Math.PI / 180) * kut, vratY = 0.3 + 0.193 * Math.sin(r) + 0.073 * Math.cos(r);
-  return { kuk: [0, vratY - 0.598 * Math.cos(r)], t: kut, b: o.b ?? 0, n: { k: [kut, kut], kr: o.koljena ? [1, 0.12] : [1, 1] }, m: { k: [-kut, -kut], kr: o.koljena ? [1, 0.12] : [1, 1] } };
-}
-const PODLAKTICA_POD: UdP = { k: [0, 80], kr: [1, 0.45] };
-const GORE: UdP = { k: [180, 180] };
 
 const SJEDI_POD: BezRuku = { kuk: [0, 0.13], n: { k: [82, -84], kr: [0.86, 0.8] } };
-const STOLICA: OpremaPrednja = { v: 'klupa', x: 0, w: 0.5, y: 0.47 };
-const SJEDI: BezRuku = { kuk: [0, 0.57], n: { k: [14, 0], kr: [0.2, 1] } };
 const NA_KOLJENIMA: UdP = { c: [0.15, 0.62] };
-/** Both hands on one thing at (x, y) of the picture. */
-const zajedno = (x: number, y: number, r = 0.045): Pick<PozaPrednja, 'a' | 'e'> => ({ a: { c: [-(x - r), y] }, e: { c: [x + r, y] } });
 
 const POPIS: Record<string, PokretPrednji> = {
   cross_body_hammer_curl: P({ ...STOJI, a: { k: [7, 24], kr: [1, 1] }, e: MIRNA }, { ...STOJI, a: { k: [5, 40], kr: [0.97, -0.92] }, e: MIRNA }, { oprema: [{ v: 'bucica', os: 'o' }], s: 2.8 }),
@@ -135,4 +119,4 @@ const POPIS: Record<string, PokretPrednji> = {
   supine_spinal_twist: { pogled: 'prednji', odozgo: true, dlan: true, poze: [[74, -74], [8, 8], [-74, 74]].map(([l, d]) => ({ kuk: [0, 0.72] as Tocka, t: 0, n: { k: [l, l * 0.3] as const, kr: [0.86, 0.72] as const }, m: { k: [d, d * 0.3] as const, kr: [0.86, 0.72] as const }, a: { k: [88, 90] as const } })), s: 6 }
 };
 
-export const SPRIJEDA: Record<string, PokretPrednji> = Object.fromEntries(Object.entries(POPIS).map(([k, p]) => [k, popuniPrednji(p)]));
+export const SPRIJEDA: Record<string, PokretPrednji> = Object.fromEntries(Object.entries({ ...POPIS, ...KABELI_SPRIJEDA }).map(([k, p]) => [k, popuniPrednji(p)]));

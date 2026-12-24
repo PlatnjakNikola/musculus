@@ -9,12 +9,12 @@ const S: Oprema[] = [{ v: 'sipka' }];
 const EZ: Oprema[] = [{ v: 'sipka', r: 0.16 }];
 
 /** A pad under the back: from the seat along the trunk. */
-function naslon(kuk: Tocka, t: number, od = -0.02, duljina = 0.76, iza = 0.158): Oprema {
+export function naslon(kuk: Tocka, t: number, od = -0.02, duljina = 0.76, iza = 0.158): Oprema {
   const a = plus(kuk, okreni([-iza, od], t)), b = plus(kuk, okreni([-iza, od + duljina], t));
   return { v: 'klupa', od: [b[0], b[1]], do: [a[0], a[1]], noge: false };
 }
 /** A bench: flat, or a seat with a back pad at an angle. */
-function klupa(kuk: Tocka, t: number): Oprema[] {
+export function klupa(kuk: Tocka, t: number): Oprema[] {
   if (Math.abs(t + 90) < 4) return [{ v: 'klupa', od: [kuk[0] - 0.86, kuk[1] - 0.158], do: [kuk[0] + 0.1, kuk[1] - 0.158] }];
   const s: Oprema = { v: 'klupa', od: [kuk[0] - 0.24, kuk[1] - 0.15], do: [kuk[0] + 0.2, kuk[1] - 0.15] };
   return t > -90 ? [naslon(kuk, t, 0.03, 0.74, 0.15), s] : [{ v: 'klupa', ...((q) => ({ od: q[1], do: q[0] }))([plus(kuk, okreni([-0.158, -0.1], t)), plus(kuk, okreni([-0.158, 0.8], t))] as const) }];
@@ -23,7 +23,7 @@ function klupa(kuk: Tocka, t: number): Oprema[] {
 type Hvat = 'ravno' | 'uz';
 interface PotisakLezeci { t?: number; oprema?: Oprema[]; hvat?: Hvat; dolje?: Tocka; z?: number; van?: number; pod?: boolean; jedna?: boolean; ravneNoge?: boolean; s?: number; gore?: number; most?: boolean }
 /** Pressing on the back: from the chest to over the shoulders. */
-function lezeciPotisak(o: PotisakLezeci = {}): Pokret {
+export function lezeciPotisak(o: PotisakLezeci = {}): Pokret {
   const t = o.t ?? -90;
   const kuk: Tocka = o.pod ? [0, 0.12] : t < -94 ? [0, 0.72] : [0, 0.555];
   const noge: Poza['n'] = o.ravneNoge ? { k: [88, 88], s: 88 } : o.pod ? { ...ravno(0.46), s: 0 } : t < -94 ? { k: [t + 180 + 6, 20], s: 10 } : { ...ravno(0.42), s: 0 };
@@ -43,7 +43,7 @@ function lezeciPotisak(o: PotisakLezeci = {}): Pokret {
   };
 }
 /** A fly on a sloped bench: the arms, a little bent, open to the sides until the hands are level with the chest. */
-function letenjeBok(t: number): Pokret {
+export function letenjeBok(t: number): Pokret {
   const p = lezeciPotisak({ t, oprema: [{ v: 'bucica', uz: true, kut: t + 90 }] }), q = p.poze[0], r = tijelo(q).ruka.rame, l = [0.35, -1, 0.2] as const;
   return { ...p, poze: [{ ...q, a: { c: [r[0] + 0.03, r[1] + 0.54], z: 0.1, l } }, { ...q, a: { c: [r[0] + 0.05, r[1] + 0.05], z: 0.74, l } }] };
 }
@@ -70,7 +70,7 @@ function sklek(o: { noge?: number; ruke?: number; koljena?: boolean; dolje?: num
 const naSklekKlupa = (h: number, x = 1.18): Oprema => ({ v: 'kutija', x, w: 0.4, h });
 
 /** Overhead press, standing or seated. */
-function potisakIznad(o: { oprema?: Oprema[]; sjedi?: boolean; pod?: boolean; od?: Tocka; z?: number; l?: readonly [number, number, number]; koljena?: boolean; jedna?: boolean; t?: number; raskorak?: boolean } = {}): Pokret {
+export function potisakIznad(o: { oprema?: Oprema[]; sjedi?: boolean; pod?: boolean; od?: Tocka; z?: number; l?: readonly [number, number, number]; koljena?: boolean; jedna?: boolean; t?: number; raskorak?: boolean } = {}): Pokret {
   const kuk: Tocka = o.pod ? [0, 0.12] : [0, 0.555];
   const p: Omit<Poza, 'a'> = o.pod ? { kuk, t: 0, n: { k: [88, 90], s: 80 } } : o.sjedi ? { kuk, t: o.t ?? -6, n: { ...ravno(0.42), s: 0 } } : { t: o.t ?? -1, n: { k: [2, -2] } };
   const z = o.z ?? 0.26, l = o.l ?? ([0.5, -1, 0.35] as const);
@@ -99,7 +99,7 @@ function propadanje(o: { nagib?: number; prstenovi?: boolean; teret?: boolean } 
 }
 
 /** Bent over with a flat back, pulling to the trunk. */
-function veslanje(o: { nagib?: number; do?: Tocka; oprema?: Oprema[]; z?: number; van?: number; saPoda?: boolean; jedna?: boolean; noge?: readonly [number, number] } = {}): Pokret {
+export function veslanje(o: { nagib?: number; do?: Tocka; oprema?: Oprema[]; z?: number; van?: number; saPoda?: boolean; jedna?: boolean; noge?: readonly [number, number] } = {}): Pokret {
   const p: Omit<Poza, 'a'> = { t: o.nagib ?? 66, n: { k: o.noge ?? [38, -16] } };
   const z = o.z ?? 0.24, l = [-0.6, 0.9, o.van ?? 0.35] as const;
   const mir = o.jedna ? { e: { c: naTijelu(p, [0.2, 0.05]), z: 0.12, dlan: true, l } } : {};
@@ -153,18 +153,18 @@ function podSipkom(o: { pretplecje?: boolean; stopala?: number; y?: number; prst
 }
 
 /** Curls: the upper arm still, the forearm comes up. */
-function pregib(o: { oprema?: Oprema[]; nad?: readonly [number, number]; pod?: readonly [number, number]; t?: number; tijelo?: Omit<Poza, 'a'>; jedna?: boolean; dodatno?: Oprema[]; tijelo2?: Omit<Poza, 'a'>; s?: number } = {}): Pokret {
+export function pregib(o: { oprema?: Oprema[]; nad?: readonly [number, number]; pod?: readonly [number, number]; t?: number; tijelo?: Omit<Poza, 'a'>; jedna?: boolean; dodatno?: Oprema[]; tijelo2?: Omit<Poza, 'a'>; s?: number } = {}): Pokret {
   const p: Omit<Poza, 'a'> = o.tijelo ?? { t: o.t ?? 0, ...STOJ };
   const [n0, n1] = o.nad ?? [2, 12], [p0, p1] = o.pod ?? [8, 142];
   const mir = o.jedna ? { e: { k: [2, 8] as const } } : {};
   return { poze: [{ ...p, a: { k: [n0, p0] }, ...mir }, { ...(o.tijelo2 ?? p), a: { k: [n1, p1] }, ...mir }], oprema: [...(o.dodatno ?? []), ...(o.oprema ?? B)], s: o.s };
 }
-const SJEDI: Omit<Poza, 'a'> = { kuk: [0, 0.555], t: 0, n: { ...ravno(0.42), s: 0 } };
-const SJEDALO: Oprema = { v: 'klupa', od: [-0.3, 0.41], do: [0.16, 0.41] };
+export const SJEDI: Omit<Poza, 'a'> = { kuk: [0, 0.555], t: 0, n: { ...ravno(0.42), s: 0 } };
+export const SJEDALO: Oprema = { v: 'klupa', od: [-0.3, 0.41], do: [0.16, 0.41] };
 /** Leaning on the sloped pad of a preacher bench. */
 const SCOTT: Omit<Poza, 'a'> = { kuk: [0, 0.6], t: 14, n: { ...ravno(0.4), s: 0 } };
 const SCOTT_OPREMA: Oprema[] = [{ v: 'klupa', od: [-0.26, 0.45], do: [0.14, 0.45] }, { v: 'klupa', od: [0.2, 1.02], do: [0.52, 0.72], noge: 'stup' }];
-const scott = (oprema: Oprema[], j = false): Pokret => pregib({ tijelo: SCOTT, nad: [48, 48], pod: [54, 166], oprema, dodatno: SCOTT_OPREMA, jedna: j });
+export const scott = (oprema: Oprema[], j = false): Pokret => pregib({ tijelo: SCOTT, nad: [48, 48], pod: [54, 166], oprema, dodatno: SCOTT_OPREMA, jedna: j });
 const pauk = (oprema: Oprema[]): Pokret => {
   const p = naKlupiLicem({ t: 52 });
   return { poze: p.poze.map((q, i) => ({ ...q, a: { k: [2, i ? 134 : 6] as const } })), oprema: [p.oprema![0], ...oprema] };
@@ -172,33 +172,33 @@ const pauk = (oprema: Oprema[]): Pokret => {
 const kosiPregib = (oprema: Oprema[]): Pokret => pregib({ tijelo: { ...SJEDI, t: -36 }, nad: [0, 8], pod: [2, 136], oprema, dodatno: klupa([0, 0.555], -36) });
 
 /** Behind the head and up. */
-function triIznad(oprema: Oprema[], o: { sjedi?: boolean; jedna?: boolean } = {}): Pokret {
+export function triIznad(oprema: Oprema[], o: { sjedi?: boolean; jedna?: boolean } = {}): Pokret {
   const p: Omit<Poza, 'a'> = o.sjedi ? SJEDI : { t: -1, ...STOJ };
   const mir = o.jedna ? { e: { k: [2, 8] as const } } : {};
   return { poze: [{ ...p, g: 6, a: { k: [172, 316] }, ...mir }, { ...p, g: 6, a: { k: [178, 180] }, ...mir }], oprema: [...(o.sjedi ? [SJEDALO] : []), ...oprema] };
 }
 /** Lying, the elbows still, the weight comes down to the forehead. */
-function celo(oprema: Oprema[], o: { t?: number; jedna?: boolean } = {}): Pokret {
+export function celo(oprema: Oprema[], o: { t?: number; jedna?: boolean } = {}): Pokret {
   const t = o.t ?? -90, kuk: Tocka = [0, 0.555], p: Omit<Poza, 'a'> = { kuk, t, n: { ...ravno(0.42), s: 0 } };
   const mir = o.jedna ? { e: { k: [92, 92] as const } } : {};
   return { poze: [{ ...p, a: { k: [188, 184] }, ...mir }, { ...p, a: { k: [194, 306] }, ...mir }], oprema: [...klupa(kuk, t), ...oprema] };
 }
 /** Forearms on the thighs, only the wrists move. */
-function zapesce(oprema: Oprema[], gore: number, dolje: number): Pokret {
+export function zapesce(oprema: Oprema[], gore: number, dolje: number): Pokret {
   const p: Omit<Poza, 'a'> = { kuk: [0, 0.555], t: 34, n: { ...ravno(0.4), s: 0 } };
   const a = (s: number): RukaPoza => ({ k: [22, 88], s });
   return { poze: [{ ...p, a: a(dolje) }, { ...p, a: a(gore) }], oprema: [SJEDALO, ...oprema], s: 2.4 };
 }
 /** Arms up in front, nearly straight. */
-const predrucenje = (oprema: Oprema[], j = false): Pokret => pregib({ nad: [6, 90], pod: [10, 94], oprema, jedna: j });
+export const predrucenje = (oprema: Oprema[], j = false): Pokret => pregib({ nad: [6, 90], pod: [10, 94], oprema, jedna: j });
 /** Shoulders up towards the ears. */
-function slijeganje(oprema: Oprema[], o: { iza?: boolean; j?: boolean; uz?: boolean } = {}): Pokret {
+export function slijeganje(oprema: Oprema[], o: { iza?: boolean; j?: boolean; uz?: boolean } = {}): Pokret {
   const p: Omit<Poza, 'a'> = { t: o.iza ? 0 : 3, ...STOJ }, k = o.iza ? ([-12, -10] as const) : o.uz ? ([0, 3] as const) : ([6, 8] as const);
   const mir = o.j ? { e: { k } } : {};
   return { poze: [{ ...p, r: 0, a: { k }, ...mir }, { ...p, r: 0.055, a: { k }, ...mir }], oprema, s: 2.4 };
 }
 /** Elbows up along the body. */
-const uspravnoVeslanje = (oprema: Oprema[], visina: Tocka = [0.13, 0.46], z = 0.16): Pokret => {
+export const uspravnoVeslanje = (oprema: Oprema[], visina: Tocka = [0.13, 0.46], z = 0.16): Pokret => {
   const p: Omit<Poza, 'a'> = { t: 1, ...STOJ }, l = [0.25, 1, 1] as const;
   const g = visi(p);
   return { poze: [{ ...p, a: { c: [0.105, g[1] + 0.02], z, l } }, { ...p, a: { c: naTijelu(p, visina), z, l } }], oprema };
@@ -217,7 +217,7 @@ const landminePotisak = (o: { klek?: boolean; jedna?: boolean } = {}): Pokret =>
   return { poze: [{ ...a, a: { c: c0, z, l }, ...mir }, { ...b, a: { c: na(lo), z, l }, ...mir }], oprema: [{ v: 'landmine', od, r: 0 }] };
 };
 /** Hands on a fixed bar, the body one straight line on the toes (or the knees); only the elbows bend, and the head goes under the bar. */
-function naSipci(ruke: number, nadlaktica: number, podlaktica: number, o: { koljena?: boolean; oprema?: (y: number) => Oprema } = {}): Pokret {
+export function naSipci(ruke: number, nadlaktica: number, podlaktica: number, o: { koljena?: boolean; oprema?: (y: number) => Oprema } = {}): Pokret {
   const s = (k: number, d: number): Tocka => [Math.sin((k * Math.PI) / 180) * d, -Math.cos((k * Math.PI) / 180) * d];
   const D = PODLAKTICA + HVAT, r0 = s(ruke, -(NADLAKTICA + D - 0.004)), u = s(nadlaktica, -NADLAKTICA), v = s(podlaktica, -D), r1: Tocka = [u[0] + v[0], u[1] + v[1]];
   // The feet are as far from the shoulders at the start as at the end.

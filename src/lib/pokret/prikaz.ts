@@ -35,7 +35,7 @@ function okvirPrednji(tijela: TijeloPrednje[], oprema: readonly OpremaPrednja[])
     o.y0 = Math.min(o.y0, y - dolje);
     o.y1 = Math.max(o.y1, y + r);
   };
-  const uRuci = oprema.some((q) => q.v !== 'klupa' && q.v !== 'kutija');
+  const uRuci = oprema.some((q) => q.v !== 'klupa' && q.v !== 'kutija' && q.v !== 'okvir');
   for (const z of tijela) {
     oko(z.zdjelica, 0.17, 0.12);
     oko(z.vrat, 0.12);
@@ -50,6 +50,8 @@ function okvirPrednji(tijela: TijeloPrednje[], oprema: readonly OpremaPrednja[])
     for (const q of oprema) {
       if (q.v === 'sipka') oko([0, (z.l.saka[1] + z.d.saka[1]) / 2], 0.24);
       if (q.v === 'sipka') { o.x0 = Math.min(o.x0, -0.73); o.x1 = Math.max(o.x1, 0.73); }
+      if (q.v === 'stanica') { o.x0 = Math.min(o.x0, q.x - (q.x < 0 ? 0.36 : 0)); o.x1 = Math.max(o.x1, q.x + (q.x > 0 ? 0.36 : 0)); o.y1 = Math.max(o.y1, 2.09); }
+      if (q.v === 'trx') oko(q.od, 0.1);
       if (q.v === 'klupa' || q.v === 'kutija') { o.x0 = Math.min(o.x0, q.x - q.w / 2); o.x1 = Math.max(o.x1, q.x + q.w / 2); }
     }
   }
@@ -75,7 +77,8 @@ function opremaSprijeda(p: Pokret, z: Tijelo, iza: boolean): OpremaPrednja[] | n
     else if (q.v === 'klupa' && p.poze[0].kuk && q.noge !== 'stup') {
       // The back pad is hidden behind the body; the seat isn't.
       if (q.noge !== false) o.push({ v: 'klupa', x: 0, w: 0.46, y: 0.46 });
-    } else if (q.v === 'precka' && !q.uz) o.push({ v: 'precka', y: q.y });
+    } else if (q.v === 'smith') o.push({ v: 'okvir', w: 0.5 });
+    else if (q.v === 'precka' && !q.uz) o.push({ v: 'precka', y: q.y });
     else return null;
   }
   return o;
@@ -134,12 +137,11 @@ function odPrednjeg(p: PokretPrednji): Partial<Record<Strana, Crtac>> {
 /** One still picture of an exercise, at the far end of its movement, for a list. */
 export interface Slicica { okvir: Crtac['okvir']; crtaj: (p: Platno, boje: Boje, misic: BojaMisica) => void }
 export function slicica(id: string): Slicica | null {
-  const s = SPRIJEDA[id];
-  if (s) {
+  const s = SPRIJEDA[id], p = POKRETI[id];
+  if (s && !p) {
     const z = sloziPrednji(pozaU(s, s.krug ? 0.25 : 0.5)), oprema = s.oprema ?? [];
     return { okvir: okvirPrednji([z], oprema), crtaj: (p, boje, misic) => crtajPrednji(p, z, s.pogled, boje, misic, { dlan: s.dlan, oprema, rukeIza: s.rukeIza, nogeIza: s.nogeIza }) };
   }
-  const p = POKRETI[id];
   if (!p) return null;
   const poza = pozaU(p, p.krug ? 0 : 0.5), okvir = okvirPokreta({ ...p, krug: undefined, poze: [poza] }), z = slozi(poza);
   return { okvir, crtaj: (pl, boje, misic) => crtajBok(pl, z, p.oprema ?? [], boje, misic, okvir.daleko) };
@@ -147,13 +149,11 @@ export function slicica(id: string): Slicica | null {
 
 /** How an exercise is shown moving; null for one that has no movement drawn (machines, cardio, a few yoga poses). */
 export function prikaz(id: string): Prikaz | null {
-  const s = SPRIJEDA[id];
-  if (s) return { pogledi: odPrednjeg(s), pocetni: s.pogled, trajanje: trajanje(s) };
-  const p = POKRETI[id];
-  if (!p) return null;
+  const s = SPRIJEDA[id], p = POKRETI[id];
+  if (!p) return s ? { pogledi: odPrednjeg(s), pocetni: s.pogled, trajanje: trajanje(s) } : null;
   const okvir = okvirPokreta(p);
-  return {
-    pocetni: 'bok', trajanje: trajanje(p),
-    pogledi: { ...odBoka(p), bok: { okvir, tlo: true, crtaj: (pl, x, boje, misic) => crtajBok(pl, slozi(pozaU(p, x)), p.oprema ?? [], boje, misic, okvir.daleko) } }
-  };
+  const bok: Crtac = { okvir, tlo: true, crtaj: (pl, x, boje, misic) => crtajBok(pl, slozi(pozaU(p, x)), p.oprema ?? [], boje, misic, okvir.daleko) };
+  // A few are drawn both ways: how far the arms go shows from the side, where the cable pulls from the front.
+  if (s) return { pocetni: 'bok', trajanje: trajanje(p), pogledi: { ...odPrednjeg(s), bok } };
+  return { pocetni: 'bok', trajanje: trajanje(p), pogledi: { ...odBoka(p), bok } };
 }
