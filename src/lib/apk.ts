@@ -4,12 +4,15 @@ import { danasKljuc } from './vrijeme';
 /**
  * The Android app (android/) is only a shell that opens this website, so nearly every change reaches it by itself. A new
  * APK is needed for the shell alone: its icon, name, permissions. The shell says its number in the address it opens
- * (?apk=5); an older one is shown a screen that downloads the new file (components/NovaVerzija.tsx).
+ * (?apk=6); an older one is shown a screen that downloads the new file (components/NovaVerzija.tsx).
  *
  * Same as versionCode in android/app/build.gradle and as the signed public/Musculus.apk; apk.test.ts checks both.
  */
-export const NAJNOVIJI_APK = 5;
-export const APK_VERZIJA = '1.4';
+export const NAJNOVIJI_APK = 6;
+export const APK_VERZIJA = '1.5';
+
+/** The versions by the number they say; for one that isn't here the phone is asked (`pitajZaInstalirani`). */
+const VERZIJE: Record<number, string> = { 5: '1.4', [NAJNOVIJI_APK]: APK_VERZIJA };
 
 /** Shells before 1.4 don't say their number. */
 const BEZ_BROJA = 4;
@@ -55,7 +58,10 @@ export function uhvatiApk(): void {
 /** The version Android says is installed, null when it can't or won't say. */
 let instalirana: string | null = null;
 
-/** Chrome can say which version of the app is on the phone, as the app and the site name each other (assetlinks, manifest). */
+/**
+ * Chrome can say which version of the app is on the phone, when the app and the site name each other: the site in its
+ * manifest (`related_applications`), the app in `asset_statements`, which only 1.5 and newer have right.
+ */
 type SaAplikacijama = Navigator & { getInstalledRelatedApps?: () => Promise<{ platform: string; id?: string; version?: string }[]> };
 
 const brojevi = (v: string) => v.split('.').map((x) => parseInt(x) || 0);
@@ -79,7 +85,7 @@ export interface StanjeApka {
 export function stanjeApka(shell: number | null, inst: string | null, samostalno: boolean): StanjeApka {
   if (shell !== null && shell >= NAJNOVIJI_APK) return { uAppu: true, verzija: APK_VERZIJA, star: false };
   if (inst) return { uAppu: shell !== null || samostalno, verzija: inst, star: starijaVerzija(inst, APK_VERZIJA) };
-  return { uAppu: shell !== null, verzija: null, star: shell !== null };
+  return { uAppu: shell !== null, verzija: shell === null ? null : VERZIJE[shell] ?? null, star: shell !== null };
 }
 
 const slusaci = new Set<() => void>();

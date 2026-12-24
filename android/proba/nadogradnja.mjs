@@ -1,4 +1,5 @@
 import { execSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 
 /**
  * From the app people have (the APK on the live site) to the one in public/, the way a person does it: the old app opens,
@@ -141,7 +142,7 @@ try {
   pisi('address bar, from the icon', await bezTrake()); await cekaj(1500);
   slika('s-ikone');
   pisi('from the icon', await uStranici(STANJE).catch((e) => e.message));
-  await otvori('http://localhost:4199/?apk=5');
+  await otvori(`http://localhost:4199/?apk=${/NAJNOVIJI_APK = (\d+)/.exec(readFileSync('src/lib/apk.ts', 'utf8'))[1]}`);
   slika('novi-app');
   pisi('new app, this build', await uStranici(STANJE));
   // Put in the background, as a person would: then Chrome has written down what the app said.

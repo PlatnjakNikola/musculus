@@ -50,6 +50,7 @@ describe('which Android app is on the phone', () => {
     ['the website on a phone with an old app', null, '1.3', false, { uAppu: false, verzija: '1.3', star: true }],
     ['an old app in a browser that hides who opened the page', null, '1.3', true, { uAppu: true, verzija: '1.3', star: true }],
     ['an old app that Android says nothing about', 4, null, true, { uAppu: true, verzija: null, star: true }],
+    ['1.4, which says its number', 5, null, true, { uAppu: true, verzija: '1.4', star: true }],
     ['an old app', 4, '1.2', true, { uAppu: true, verzija: '1.2', star: true }],
     ['the new app whose number was forgotten', 4, APK_VERZIJA, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
     ['the new app', NAJNOVIJI_APK, null, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
@@ -67,5 +68,10 @@ describe('the number is the same everywhere', () => {
     const manifest = izZipa(readFileSync(korijen('public/Musculus.apk')), 'AndroidManifest.xml');
     const adresa = `https://musculus-psi.vercel.app/?apk=${NAJNOVIJI_APK}`;
     expect(manifest.includes(Buffer.from(adresa, 'utf16le')) || manifest.includes(adresa)).toBe(true);
+  });
+  it('and the signed APK names the site in JSON that can be read: without it Chrome never says which version is installed', () => {
+    const tekst = izZipa(readFileSync(korijen('public/Musculus.apk')), 'resources.arsc').toString('latin1');
+    const izjava = /\[\{[^\0]*delegate_permission[^\0]*\}\]/.exec(tekst)?.[0] ?? '';
+    expect(JSON.parse(izjava)).toEqual([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'web', site: 'https://musculus-psi.vercel.app' } }]);
   });
 });

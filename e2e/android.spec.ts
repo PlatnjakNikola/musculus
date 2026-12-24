@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { prvaPitanja } from './pomoc';
-import { APK_VERZIJA } from '../src/lib/apk';
+import { APK_VERZIJA, NAJNOVIJI_APK } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
 // Runs in the android project (playwright.config.ts).
@@ -223,7 +223,7 @@ test.describe('an Android app older than the one on the site', () => {
     // Updated: the new app says its number, the address stays clean, and nothing asks any more, also from a notification.
     const nova = await context.newPage();
     await izAppa(nova);
-    for (const adresa of ['/?apk=5', '/liga', '/']) {
+    for (const adresa of [`/?apk=${NAJNOVIJI_APK}`, '/liga', '/']) {
       await nova.goto(adresa);
       await expect(nova.getByRole('navigation')).toBeVisible();
       await expect(ekran(nova)).toHaveCount(0);
