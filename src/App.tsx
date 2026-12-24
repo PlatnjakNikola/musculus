@@ -7,6 +7,7 @@ import { pripremiZaLigu } from './lib/zaLigu';
 import { trebaNoviApk, useApk } from './lib/apk';
 import { osvjeziPretplatu, useObavijesti } from './lib/obavijesti';
 import { podsjetnici } from './lib/podsjetnici';
+import { usredTreninga } from './lib/tijek';
 import { danasKljuc } from './lib/vrijeme';
 import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
@@ -154,7 +155,7 @@ export function App() {
   const apkOdluka = useRef<{ dan: string; star: boolean; pokazi: boolean } | null>(null);
   const [apkOdgoden, setApkOdgoden] = useState<string | null>(null);
   if ((apkOdluka.current?.dan !== dan || apkOdluka.current.star !== star) && podaci) {
-    apkOdluka.current = { dan, star, pokazi: trebaNoviApk() && !p?.aktivni && !/^\/(trening|kraj)/.test(location.pathname) };
+    apkOdluka.current = { dan, star, pokazi: trebaNoviApk() && !usredTreninga(p?.aktivni) && !/^\/(trening|kraj)/.test(location.pathname) };
   }
   const noviApk = !!apkOdluka.current?.pokazi && apkOdgoden !== dan;
 

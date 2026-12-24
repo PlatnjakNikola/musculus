@@ -14,6 +14,12 @@ if [ "$2" = stari ]; then
   kill %1
   exit 0
 fi
+if [ "$2" = azuriranje ]; then
+  # The app updating itself, with the test builds the workflow made.
+  timeout 1200 node android/proba/azuriranje.mjs "$1" 2>&1 | tee out/azuriranje.txt
+  kill %1
+  exit 0
+fi
 [ "$2" = nadogradnja ] || timeout 1200 node android/proba/proba.mjs "$1" 2>&1 | tee out/izvjestaj.txt
 # When public/ holds a newer APK than the live site, the update from one to the other is walked through too.
 curl -sfL -o /tmp/objavljeni.apk https://musculus-psi.vercel.app/Musculus.apk

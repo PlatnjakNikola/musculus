@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNatrag } from '../lib/android';
-import { APK_VERZIJA, odgodiApk } from '../lib/apk';
+import { APK_VERZIJA, AZURIRAJ_SAM, odgodiApk, ovoNijeApp, useApk } from '../lib/apk';
 
 /** How an APK from outside the store gets onto the phone. */
 export function KoraciApka({ skida, prvi = false }: { skida: boolean; /** Nothing to update yet. */ prvi?: boolean }) {
@@ -13,6 +13,19 @@ export function KoraciApka({ skida, prvi = false }: { skida: boolean; /** Nothin
   );
 }
 
+/** "Update now": the app updates itself where it can (1.6 and newer), otherwise the browser downloads the file. */
+export function GumbAzuriranja({ skida, onSkida, sam, natpis }: { skida: boolean; onSkida: () => void; sam: boolean; natpis: string }) {
+  if (sam) {
+    return (
+      <>
+        <a className="gumb glavni" href={AZURIRAJ_SAM} onClick={onSkida}>{natpis}</a>
+        {skida && <span className="sporedno mali" style={{ textAlign: 'center' }}>Nothing opened? <a href="/Musculus.apk" download={`Musculus-${APK_VERZIJA}.apk`} style={{ color: 'var(--primary)', fontWeight: 600 }}>Download the file</a> instead.</span>}
+      </>
+    );
+  }
+  return <a className="gumb glavni" href="/Musculus.apk" download={`Musculus-${APK_VERZIJA}.apk`} onClick={onSkida}>{skida ? 'Download again' : natpis}</a>;
+}
+
 /**
  * Over the whole app when the Android shell is older than the one on the site: one tap downloads the new file, Android
  * installs it over the old one. It comes back on every opening until that's done; "Later" is there so that a phone
@@ -20,6 +33,7 @@ export function KoraciApka({ skida, prvi = false }: { skida: boolean; /** Nothin
  */
 export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
   const [skida, setSkida] = useState(false);
+  const { sam, mozda } = useApk();
   const okvir = useRef<HTMLDivElement>(null);
   const kasnije = () => { odgodiApk(); onKasnije(); };
   useNatrag(true, kasnije);
@@ -28,15 +42,18 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
     <div className="nova-verzija" role="dialog" aria-modal="true" aria-labelledby="nova-verzija-naslov" tabIndex={-1} ref={okvir}>
       <div className="nova-verzija-sadrzaj">
         <img src="/icon-192.png" alt="" width={88} height={88} />
-        <h1 id="nova-verzija-naslov">{skida ? 'Almost there' : 'Time to update'}</h1>
-        <p className="sporedno">{skida
+        <h1 id="nova-verzija-naslov">{skida && !sam ? 'Almost there' : 'Time to update'}</h1>
+        <p className="sporedno">{skida && !sam
           ? 'It\'s downloading. Steps 2 and 3 are all that\'s left.'
           : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
-        <KoraciApka skida={skida} />
+        {sam
+          ? <p className="sporedno">One tap and it updates itself. The app closes for a moment at the end: open it again from its icon.</p>
+          : <KoraciApka skida={skida} />}
       </div>
       <div className="stup" style={{ gap: 8 }}>
-        <a className="gumb glavni" href="/Musculus.apk" download={`Musculus-${APK_VERZIJA}.apk`} onClick={() => setSkida(true)}>{skida ? 'Download again' : 'Update now'}</a>
+        <GumbAzuriranja skida={skida} onSkida={() => setSkida(true)} sam={sam} natpis="Update now" />
         <button type="button" className="gumb" onClick={kasnije}>Later</button>
+        {mozda && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => { ovoNijeApp(); onKasnije(); }}>I added it from the browser, don't ask again</button>}
       </div>
     </div>
   );

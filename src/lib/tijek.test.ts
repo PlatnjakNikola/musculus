@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { krajTreninga, procitajTijek, zapisiTijek } from './tijek';
+import { krajTreninga, procitajTijek, usredTreninga, zapisiTijek } from './tijek';
 
 const spremiste = new Map<string, string>();
 beforeEach(() => {
@@ -41,5 +41,11 @@ describe('when a workout ended', () => {
   });
   it('now, without any sets', () => {
     expect(krajTreninga([], new Date(sada)).getTime()).toBe(sada);
+  });
+});
+
+describe('a workout going on', () => {
+  it('one forgotten this morning is not', () => {
+    expect([undefined, t, { datum: '2026-12-22T08:00:00.000Z' }].map((x) => usredTreninga(x, sada))).toEqual([false, true, false]);
   });
 });

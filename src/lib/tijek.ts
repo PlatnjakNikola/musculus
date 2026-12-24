@@ -58,3 +58,6 @@ export function krajTreninga(serije: Pick<Serija, 'datum'>[], sada = new Date())
   const zadnja = Math.max(0, ...serije.map((s) => new Date(s.datum).getTime()));
   return zadnja > 0 && sada.getTime() - zadnja > ZABORAVLJEN_MIN * 60_000 ? new Date(zadnja + 5 * 60_000) : sada;
 }
+
+/** A workout really going on. One left open since this morning, or last week, holds nothing back. */
+export const usredTreninga = (t: Pick<Trening, 'datum'> | undefined, sada = Date.now()): boolean => !!t && sada - Date.parse(t.datum) < 4 * 3600_000;

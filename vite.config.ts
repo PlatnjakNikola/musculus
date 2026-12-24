@@ -20,7 +20,11 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/',
         // Lets the page ask Android which version of the app is installed (lib/apk.ts). It never offers the app instead of the site.
-        related_applications: [{ platform: 'play', url: 'https://musculus-psi.vercel.app/Musculus.apk', id: 'hr.platnjak.musculus' }],
+        // The site itself is on the list too, so the page can tell the app from the site added to the home screen.
+        related_applications: [
+          { platform: 'play', url: 'https://musculus-psi.vercel.app/Musculus.apk', id: 'hr.platnjak.musculus' },
+          { platform: 'webapp', url: 'https://musculus-psi.vercel.app/manifest.webmanifest' }
+        ],
         prefer_related_applications: false,
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },

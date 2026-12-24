@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="kanal_verzije">New versions</string>
+    <string name="nova_naslov">Musculus %1$s is out</string>
+    <string name="nova_tekst">Tap to update. Your workouts, rank and league stay.</string>
+    <string name="gotovo_naslov">Musculus is updated</string>
+    <string name="gotovo_tekst">Tap to open it.</string>
+
+    <string name="azuriram">Updating Musculus</string>
+    <string name="trazim">Looking for the newest version…</string>
+    <string name="skidam">Downloading version %1$s…</string>
+    <string name="jos_malo">Almost done</string>
+    <string name="instaliram">If Android asks, tap Update. The app then closes for a moment: open it again from its icon.</string>
+    <string name="dozvola_naslov">One thing first</string>
+    <string name="dozvola_tekst">Android wants to know whether Musculus may install its own updates. Turn on “Allow from this source” and go back. It asks only this once.</string>
+    <string name="dozvola_gumb">Open settings</string>
+    <string name="najnovija_naslov">You have the newest version</string>
+    <string name="najnovija_tekst">Nothing to update.</string>
+    <string name="otvori">Open Musculus</string>
+    <string name="greska_naslov">The update didn\'t work</string>
+    <string name="greska_mreza">No connection to the site. Check your internet and try again.</string>
+    <string name="greska_datoteka">The file didn\'t arrive whole. Try again.</string>
+    <string name="greska_prekinuto">It was cancelled. Your app is still the old one.</string>
+    <string name="greska_nepoznata">Android didn\'t say why. Try again.</string>
+    <string name="ponovi">Try again</string>
+    <string name="preglednik">Download it in the browser instead</string>
+</resources>

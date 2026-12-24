@@ -32,6 +32,7 @@ import { tonaza } from '../lib/jedinice';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi } from '../stanje';
 import { usePozivnica } from '../lib/pozivnica';
+import { useApk } from '../lib/apk';
 import { useRacun } from '../lib/racun';
 import { odbijPad, padZaDanas } from '../lib/padRanga';
 import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
@@ -145,6 +146,7 @@ export function Danas() {
   // Everything lives only on this phone, so after a few workouts remind about a backup once a month.
   const danaOdKopije = p.profil.zadnjaKopija ? Math.floor((Date.now() - new Date(p.profil.zadnjaKopija).getTime()) / 864e5) : null;
   const racun = useRacun();
+  const apk = useApk();
   const uOblaku = !!racun.email && !racun.prekinuto;
   const pozivnica = usePozivnica();
   const podsjetnikKopije = !uOblaku && p.treninzi.length >= 5 && (danaOdKopije === null || danaOdKopije > 30);
@@ -433,7 +435,7 @@ export function Danas() {
         </Sheet>
       )}
 
-      {!p.aktivni && pravi.length > 0 && <PonudaObavijesti />}
+      {!p.aktivni && (pravi.length > 0 || apk.uAppu) && <PonudaObavijesti />}
 
       {podsjetnikKopije && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -8,7 +8,7 @@ plugins {
 def adresa = 'musculus-psi.vercel.app'
 // Raise it, and versionName, for every new APK or bundle, together with NAJNOVIJI_APK in src/lib/apk.ts: older apps are
 // then asked to update. The website itself updates without one.
-def verzija = 6
+def verzija = 7
 
 android {
     namespace 'hr.platnjak.musculus'
@@ -19,10 +19,13 @@ android {
         minSdk 21
         targetSdk 36
         // Google Play needs the target at the newest Android within a year of its release (36 since August 2026).
-        versionCode verzija
-        versionName '1.5'
-        manifestPlaceholders = [adresa: adresa, verzija: verzija.toString()]
+        // The emulator walks from one test build to the next (android/proba/azuriranje.mjs): -Pbroj and -Pproba.
+        versionCode((findProperty('broj') ?: verzija) as int)
+        versionName '1.6'
+        manifestPlaceholders = [adresa: adresa, verzija: (findProperty('broj') ?: verzija).toString()]
         resValue 'string', 'app_name', 'Musculus'
+        // Where newer versions come from: /apk.json says which is the newest, /Musculus.apk is the file.
+        resValue 'string', 'azuriranje', (findProperty('proba') ?: "https://${adresa}").toString()
         // Escaped twice: once for Groovy, once for Android, which otherwise drops the quotes and Chrome can't read it.
         resValue 'string', 'asset_statements',
             "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": { \\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${adresa}\\\" } }]"

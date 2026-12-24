@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
+import { useApk } from '../lib/apk';
 import { dopusti, podrska, posaljiProbnu, useObavijesti, zapisiObavijesti } from '../lib/obavijesti';
 import { podsjetnici } from '../lib/podsjetnici';
 import { useRacun } from '../lib/racun';
@@ -97,6 +98,8 @@ export function ObavijestiPostavke() {
 /** On Today, once there has been a workout: offers the rest notification, until it's taken or turned down. */
 export function PonudaObavijesti() {
   const o = useObavijesti();
+  // The Android app says in the same way that there's a new version of it.
+  const { uAppu } = useApk();
   const [poruka, setPoruka] = useState<string | null>(null);
   const nudi = podrska() === 'moze' && Notification.permission === 'default' && !o.odmor && !o.odbijeno;
   if (!nudi && !poruka) return null;
@@ -106,7 +109,7 @@ export function PonudaObavijesti() {
         <span className="opcija-ikona"><Ikona ime="zvono" velicina={18} /></span>
         <span className="stup" style={{ gap: 2, flex: 1 }}>
           <strong>Know when your rest is over</strong>
-          <span className="sporedno mali">{poruka ?? 'A notification when the timer ends, even with your phone locked.'}</span>
+          <span className="sporedno mali">{poruka ?? `A notification when the timer ends, even with your phone locked${uAppu ? ', and when there\'s a new version of the app' : ''}.`}</span>
         </span>
       </span>
       {!poruka && (

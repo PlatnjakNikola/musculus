@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       samo:
-        description: 'Only a part of it: nadogradnja (from the published APK to this one) or stari (every APK so far)'
+        description: 'Only a part of it: nadogradnja (from the published APK to this one), stari (every APK so far) or azuriranje (the app updating itself)'
         default: ''
   push:
     branches: [proba-android]
@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35, 36]
+        api: ${{ fromJSON(inputs.samo == 'azuriranje' && '[30, 31, 33, 34, 35, 36]' || '[34, 35, 36]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +39,27 @@ jobs:
           git worktree add -q /tmp/stari-kod 2626819
           ln -s "$PWD/node_modules" /tmp/stari-kod/node_modules
           cd /tmp/stari-kod && npx vite build && mkdir -p /tmp/stari && mv dist /tmp/stari/dist
+      - if: inputs.samo == 'azuriranje'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: inputs.samo == 'azuriranje'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Three versions of the app that look for updates here, and a site that knows of the second
+        if: inputs.samo == 'azuriranje'
+        run: |
+          mkdir -p /tmp/az
+          for n in 7 8 9; do
+            (cd android && gradle assembleDebug -Pbroj=$n -Pproba=http://localhost:4199 --no-daemon -q)
+            cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/az/$n.apk
+          done
+          cp -r dist /tmp/dist-pravi
+          sed -i "s/^export const NAJNOVIJI_APK = .*/export const NAJNOVIJI_APK = 8;/; s/^export const APK_VERZIJA = .*/export const APK_VERZIJA = '1.7';/" src/lib/apk.ts
+          npx vite build && mv dist /tmp/az/dist && mv /tmp/dist-pravi dist
+          git checkout src/lib/apk.ts
       - name: Let the emulator use the hardware
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -46,16 +46,18 @@ describe('which Android app is on the phone', () => {
     expect(starijaVerzija('1.4', '1.4.1')).toBe(true);
   });
   it.each([
-    ['the website, nothing installed', null, null, false, { uAppu: false, verzija: null, star: false }],
-    ['the website on a phone with an old app', null, '1.3', false, { uAppu: false, verzija: '1.3', star: true }],
-    ['an old app in a browser that hides who opened the page', null, '1.3', true, { uAppu: true, verzija: '1.3', star: true }],
-    ['an old app that Android says nothing about', 4, null, true, { uAppu: true, verzija: null, star: true }],
-    ['1.4, which says its number', 5, null, true, { uAppu: true, verzija: '1.4', star: true }],
-    ['an old app', 4, '1.2', true, { uAppu: true, verzija: '1.2', star: true }],
-    ['the new app whose number was forgotten', 4, APK_VERZIJA, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
-    ['the new app', NAJNOVIJI_APK, null, true, { uAppu: true, verzija: APK_VERZIJA, star: false }],
-    ['the new app, before Android has noticed the update', NAJNOVIJI_APK, '1.3', true, { uAppu: true, verzija: APK_VERZIJA, star: false }]
-  ])('%s', (_, shell, inst, samostalno, ocekivano) => expect(stanjeApka(shell, inst, samostalno)).toEqual(ocekivano));
+    ['the website, nothing installed', null, null, false, false, { uAppu: false, verzija: null, star: false }],
+    ['the website on a phone with an old app', null, '1.3', false, false, { uAppu: false, verzija: '1.3', star: true }],
+    ['an old app in a browser that hides who opened the page', null, '1.3', true, true, { uAppu: true, verzija: '1.3', star: true }],
+    ['an old app in a browser that hides everything', null, null, true, true, { uAppu: true, verzija: null, star: true, mozda: true }],
+    ['the site added to the home screen from the browser', null, null, true, false, { uAppu: false, verzija: null, star: false }],
+    ['an old app that Android says nothing about', 4, null, true, true, { uAppu: true, verzija: null, star: true }],
+    ['1.4, which says its number', 5, null, true, true, { uAppu: true, verzija: '1.4', star: true }],
+    ['an old app', 4, '1.2', true, true, { uAppu: true, verzija: '1.2', star: true }],
+    ['the new app whose number was forgotten', 4, APK_VERZIJA, true, true, { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true }],
+    ['the new app', NAJNOVIJI_APK, null, true, true, { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true }],
+    ['the new app, before Android has noticed the update', NAJNOVIJI_APK, '1.3', true, true, { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true }]
+  ])('%s', (_, shell, inst, samostalno, nepoznat, ocekivano) => expect(stanjeApka(shell, inst, samostalno, nepoznat)).toEqual({ sam: false, mozda: false, ...ocekivano }));
 });
 
 describe('the number is the same everywhere', () => {
@@ -63,6 +65,9 @@ describe('the number is the same everywhere', () => {
     const gradle = readFileSync(korijen('android/app/build.gradle'), 'utf8');
     expect(gradle).toContain(`def verzija = ${NAJNOVIJI_APK}\n`);
     expect(gradle).toContain(`versionName '${APK_VERZIJA}'`);
+  });
+  it('and in what the installed app asks for: a number higher than the file would have it update forever', () => {
+    expect(JSON.parse(readFileSync(korijen('public/apk.json'), 'utf8'))).toEqual({ broj: NAJNOVIJI_APK, verzija: APK_VERZIJA });
   });
   it('and in the signed APK people download: an older one there would ask for an update forever', () => {
     const manifest = izZipa(readFileSync(korijen('public/Musculus.apk')), 'AndroidManifest.xml');

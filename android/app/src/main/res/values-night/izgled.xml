@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pozadina">@color/tamna_pozadina</color>
+    <color name="slova">#F5F0E8</color>
+    <color name="slova_tiha">#B5AB9C</color>
+    <color name="narancasta">#FF6B2C</color>
+    <color name="na_narancastoj">#16120E</color>
+
+    <style name="Azuriranje" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/pozadina</item>
+        <item name="android:colorAccent">@color/narancasta</item>
+        <item name="android:statusBarColor">@color/ikona_pozadina</item>
+        <item name="android:navigationBarColor">@color/ikona_pozadina</item>
+    </style>
+</resources>

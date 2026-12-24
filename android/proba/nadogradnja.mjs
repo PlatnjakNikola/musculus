@@ -1,43 +1,14 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { cekaj, dodirni, dodirniUStranici, naEkranu, naVrhu, PAKET, pisi, sh, slikaj, uAppu, uStranici, verzija, vjerujLocalhostu } from './alati.mjs';
 
 /**
  * From the app people have (the APK on the live site) to the one in public/, the way a person does it: the old app opens,
  * says it's time to update, a finger taps through the download and Android's own windows, and the new one asks nothing.
- * Talks to Chrome directly: Playwright would catch the download itself.
  */
 const API = process.argv[2];
 const STARI = process.argv[3];
-const PAKET = 'hr.platnjak.musculus';
-const sh = (x) => execSync(`adb shell ${JSON.stringify(x)}`, { encoding: 'utf8', timeout: 60_000 }).trim();
-const cekaj = (ms) => new Promise((r) => setTimeout(r, ms));
-let n = 0;
-const slika = (ime) => { n++; execSync(`adb exec-out screencap -p > out/${API}-n${String(n).padStart(2, '0')}-${ime}.png`, { timeout: 60_000 }); };
-const verzija = () => /versionCode=(\d+)/.exec(sh(`dumpsys package ${PAKET} | grep versionCode || true`))?.[1] ?? null;
-const pisi = (x, y) => console.log(`${x}: ${typeof y === 'string' ? y : JSON.stringify(y)}`);
-
-/** Runs something in the page the app shows. */
-async function uStranici(izraz) {
-  let s, stranice = [];
-  // Chrome takes its time to start on an emulator.
-  for (let i = 0; i < 25 && !s; i++) {
-    if (i) await cekaj(2000);
-    try {
-      execSync('adb forward tcp:9334 localabstract:chrome_devtools_remote');
-      stranice = await (await fetch('http://127.0.0.1:9334/json')).json();
-      s = stranice.find((x) => x.type === 'page' && /^https?:/.test(x.url));
-    } catch { /* not up yet */ }
-  }
-  if (!s) return { stranice: stranice.map((x) => x.url) };
-  const ws = new WebSocket(s.webSocketDebuggerUrl);
-  await new Promise((da, ne) => { ws.onopen = da; ws.onerror = () => ne(new Error('no socket')); });
-  const odgovor = await new Promise((da) => {
-    ws.onmessage = (m) => { const j = JSON.parse(m.data); if (j.id === 1) da(j.result); };
-    ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: izraz, returnByValue: true } }));
-  });
-  ws.close();
-  return odgovor.result?.value;
-}
+const slika = slikaj(`${API}-n`);
 const STANJE = `({ url: location.href, app: document.referrer, samostalno: matchMedia('(display-mode: standalone)').matches,
   prozor: document.querySelector('.nova-verzija h1')?.textContent ?? null, naslov: document.querySelector('h1')?.textContent ?? null })`;
 
@@ -53,32 +24,13 @@ async function bezTrake() {
   }
 }
 const sIkone = () => sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`);
-/** What Android and Chrome show, as a list of texts with where to tap them. The page itself is left out: it says "Update" and "Open" too. */
-function naEkranu() {
-  // Gone first: when the dump fails, an old picture of the screen would be read again.
-  sh('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml > /dev/null 2>&1 || true');
-  const x = sh('cat /sdcard/e.xml 2>/dev/null || true');
-  const popis = [], put = [];
-  for (const [oznaka] of x.matchAll(/<node [^>]*>|<\/node>/g)) {
-    if (oznaka === '</node>') { put.pop(); continue; }
-    const a = (k) => new RegExp(` ${k}="([^"]*)"`).exec(oznaka)?.[1] ?? '';
-    const stranica = put.at(-1) || a('class').endsWith('WebView');
-    if (!oznaka.endsWith('/>')) put.push(stranica);
-    const g = /\[(\d+),(\d+)\]\[(\d+),(\d+)\]/.exec(a('bounds'));
-    if (!stranica) popis.push({ tekst: a('text') || a('content-desc'), klasa: a('class').split('.').pop(), paket: a('package'), prekidac: a('checkable') === 'true', odabrano: a('checked') === 'true', x: (Number(g?.[1]) + Number(g?.[3])) / 2, y: (Number(g?.[2]) + Number(g?.[4])) / 2 });
-  }
-  return popis;
-}
-const naVrhu = () => sh('dumpsys activity activities | grep topResumedActivity 2>/dev/null | head -1 || true').replace(/.*u0 /, '').replace(/ t\d+.*/, '');
-const dodirni = async (c) => { sh(`input tap ${Math.round(c.x)} ${Math.round(c.y)}`); await cekaj(2500); };
 const otvori = async (adresa) => {
   sh('am force-stop com.android.chrome'); sh(`am force-stop ${PAKET}`);
-  sh(`am start -n ${PAKET}/com.google.androidbrowserhelper.trusted.LauncherActivity -a android.intent.action.VIEW -d '${adresa}'`);
+  uAppu(adresa);
   await cekaj(9000);
 };
 
 try {
-  sh('settings put global hide_error_dialogs 1');
   // A phone with nothing in Chrome yet: the walk before this one left a workout running, and that puts the update off.
   sh('pm clear com.android.chrome');
   sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS || true');
@@ -86,9 +38,7 @@ try {
   execSync(`adb install ${STARI}`, { timeout: 120_000 });
   const stara = verzija();
   pisi('installed first', stara);
-  // This build of the site stands in for the live one, so Chrome is told to trust the app with it.
-  sh(`echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url="http://localhost:4199"' > /data/local/tmp/chrome-command-line`);
-  sh('am set-debug-app --persistent com.android.chrome');
+  vjerujLocalhostu();
   sIkone();
   pisi('address bar, old app', await bezTrake());
   await otvori('http://localhost:4199/');
@@ -98,10 +48,7 @@ try {
   for (let i = 0; i < 3; i++) { const c = naEkranu().find((x) => /^(Close app|Wait)$/.test(x.tekst)); if (!c) break; await dodirni(c); }
   slika('stari-app');
 
-  const gumb = await uStranici(`(() => { const b = document.querySelector('.nova-verzija a.gumb')?.getBoundingClientRect(); return b && { x: b.x + b.width / 2, y: b.y + b.height / 2, h: innerHeight, dpr: devicePixelRatio }; })()`);
-  if (!gumb) throw new Error('the old app did not ask for an update');
-  const H = Number(/x(\d+)/.exec(sh('wm size'))[1]);
-  await dodirni({ x: gumb.x * gumb.dpr, y: H - Math.round(24 * 2.625) - (gumb.h - gumb.y) * gumb.dpr });
+  if (!(await dodirniUStranici('.nova-verzija a.gumb'))) throw new Error('the old app did not ask for an update');
   await cekaj(500);
   slika('preuzima');
   sh('logcat -c || true');

@@ -1,18 +1,27 @@
 import { useSyncExternalStore } from 'react';
+import { ANDROID } from './android';
 import { danasKljuc } from './vrijeme';
 
 /**
  * The Android app (android/) is only a shell that opens this website, so nearly every change reaches it by itself. A new
  * APK is needed for the shell alone: its icon, name, permissions. The shell says its number in the address it opens
- * (?apk=6); an older one is shown a screen that downloads the new file (components/NovaVerzija.tsx).
+ * (?apk=7); an older one is shown a screen that updates it (components/NovaVerzija.tsx). From 1.6 on the app also looks
+ * for a new version by itself, says so in a notification, and downloads and installs it on one tap.
  *
- * Same as versionCode in android/app/build.gradle and as the signed public/Musculus.apk; apk.test.ts checks both.
+ * Same as versionCode in android/app/build.gradle, as public/apk.json (what the app itself asks for) and as the signed
+ * public/Musculus.apk; apk.test.ts checks them all.
  */
-export const NAJNOVIJI_APK = 6;
-export const APK_VERZIJA = '1.5';
+export const NAJNOVIJI_APK = 7;
+export const APK_VERZIJA = '1.6';
+
+/** The first app that updates itself; for the ones before it the browser downloads the file. */
+const SAM_SE_AZURIRA = 7;
+const SAM_OD = '1.6';
+/** Opens the app's own update screen (android/…/AzuriranjeActivity.java). */
+export const AZURIRAJ_SAM = 'intent://azuriraj#Intent;scheme=musculus;package=hr.platnjak.musculus;end';
 
 /** The versions by the number they say; for one that isn't here the phone is asked (`pitajZaInstalirani`). */
-const VERZIJE: Record<number, string> = { 5: '1.4', [NAJNOVIJI_APK]: APK_VERZIJA };
+const VERZIJE: Record<number, string> = { 5: '1.4', 6: '1.5', [NAJNOVIJI_APK]: APK_VERZIJA };
 
 /** Shells before 1.4 don't say their number. */
 const BEZ_BROJA = 4;
@@ -20,6 +29,8 @@ const BEZ_BROJA = 4;
 const PAKET = 'android-app://hr.platnjak.musculus';
 const KLJUC = 'musculus-apk';
 const KASNIJE = 'musculus-apk-kasnije';
+/** "This isn't the Android app": said once, for a site added to the home screen from the browser. */
+const NIJE_APP = 'musculus-apk-nije';
 
 /** Which shell opened this page, null for the website. `zapamceno` is the last number a shell on this phone has said. */
 export function apkStranice(upit: string, referrer: string, zapamceno: string | null): number | null {
@@ -57,6 +68,8 @@ export function uhvatiApk(): void {
 
 /** The version Android says is installed, null when it can't or won't say. */
 let instalirana: string | null = null;
+/** The phone was asked and didn't say that the site itself was added to the home screen from the browser. */
+let nijeIzPreglednika = false;
 
 /**
  * Chrome can say which version of the app is on the phone, when the app and the site name each other: the site in its
@@ -77,31 +90,44 @@ export interface StanjeApka {
   /** Which one is on the phone; null when there is none, or it doesn't say. */
   verzija: string | null;
   star: boolean;
+  /** Updates itself on one tap. */
+  sam: boolean;
+  /** Only a guess: it looks like the app and says nothing about itself, which the first ones didn't in every browser. */
+  mozda: boolean;
 }
 /**
  * What is known about the Android app. A shell that says its number is believed. Otherwise the installed version
  * decides: not every browser says that a page was opened by the shell, and one that forgot its number isn't old.
+ * `nepoznat`: on Android, without a browser around it, and nobody knows where from. Every app since 1.4 says who it is, so
+ * this is an older one, or the site added to the home screen by a browser that can't be asked.
  */
-export function stanjeApka(shell: number | null, inst: string | null, samostalno: boolean): StanjeApka {
-  if (shell !== null && shell >= NAJNOVIJI_APK) return { uAppu: true, verzija: APK_VERZIJA, star: false };
-  if (inst) return { uAppu: shell !== null || samostalno, verzija: inst, star: starijaVerzija(inst, APK_VERZIJA) };
-  return { uAppu: shell !== null, verzija: shell === null ? null : VERZIJE[shell] ?? null, star: shell !== null };
+export function stanjeApka(shell: number | null, inst: string | null, samostalno: boolean, nepoznat = false): StanjeApka {
+  if (shell !== null && shell >= NAJNOVIJI_APK) return { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true, mozda: false };
+  if (inst) return { uAppu: shell !== null || samostalno, verzija: inst, star: starijaVerzija(inst, APK_VERZIJA), sam: !starijaVerzija(inst, SAM_OD), mozda: false };
+  if (shell !== null) return { uAppu: true, verzija: VERZIJE[shell] ?? null, star: true, sam: shell >= SAM_SE_AZURIRA, mozda: false };
+  return { uAppu: nepoznat, verzija: null, star: nepoznat, sam: false, mozda: nepoznat };
 }
 
 const slusaci = new Set<() => void>();
 let stanje: StanjeApka | null = null;
 const samostalno = () => window.matchMedia?.('(display-mode: standalone)').matches ?? false;
-const procitaj = (): StanjeApka => (stanje ??= stanjeApka(ovaj, instalirana, samostalno()));
-/** Asks the phone once, after the app has started; whoever shows the version hears about it. */
+const nijeApp = () => { try { return localStorage.getItem(NIJE_APP) !== null; } catch { return false; } };
+const procitaj = (): StanjeApka => (stanje ??= stanjeApka(ovaj, instalirana, samostalno(), ANDROID && nijeIzPreglednika && samostalno() && !nijeApp()));
+const izracunajPonovno = () => { stanje = null; slusaci.forEach((s) => s()); };
+/** Asks the phone after the app has started, and again when it comes back to the front: it may have been updated meanwhile. */
 export async function pitajZaInstalirani(): Promise<void> {
+  let izPreglednika = false;
   try {
     const a = await (navigator as SaAplikacijama).getInstalledRelatedApps?.();
-    const v = a?.find((x) => x.id === PAKET.slice('android-app://'.length))?.version;
-    if (!v) return;
-    instalirana = v;
-    stanje = null;
-    slusaci.forEach((s) => s());
+    instalirana = a?.find((x) => x.id === PAKET.slice('android-app://'.length))?.version ?? instalirana;
+    izPreglednika = !!a?.some((x) => x.platform === 'webapp');
   } catch { /* not in this browser: what the opening said is all there is */ }
+  nijeIzPreglednika = !izPreglednika;
+  izracunajPonovno();
+}
+export function ovoNijeApp(): void {
+  try { localStorage.setItem(NIJE_APP, '1'); } catch { /* asked again next time */ }
+  izracunajPonovno();
 }
 export const useApk = (): StanjeApka => useSyncExternalStore((s) => { slusaci.add(s); return () => slusaci.delete(s); }, procitaj);
 

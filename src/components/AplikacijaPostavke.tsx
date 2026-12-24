@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { APK_VERZIJA, useApk } from '../lib/apk';
-import { KoraciApka } from './NovaVerzija';
+import { GumbAzuriranja, KoraciApka } from './NovaVerzija';
 
 /** Which version of the Android app is on this phone, and the newest one to install by hand. */
 export function AplikacijaPostavke() {
-  const { uAppu, verzija, star } = useApk();
+  const { uAppu, verzija, star, sam } = useApk();
+  const [dozvola, setDozvola] = useState(() => (typeof Notification === 'undefined' ? null : Notification.permission));
   const [skida, setSkida] = useState(false);
   const ima = uAppu || verzija !== null;
   return (
@@ -19,10 +20,20 @@ export function AplikacijaPostavke() {
       </div>
       {(star || !ima) && (
         <>
-          <a className="gumb glavni" href="/Musculus.apk" download={`Musculus-${APK_VERZIJA}.apk`} onClick={() => setSkida(true)}>{skida ? 'Download again' : ima ? 'Update now' : 'Get the app'}</a>
-          <KoraciApka skida={skida} prvi={!ima} />
+          <GumbAzuriranja skida={skida} onSkida={() => setSkida(true)} sam={ima && sam} natpis={ima ? 'Update now' : 'Get the app'} />
+          {!(ima && sam) && <KoraciApka skida={skida} prvi={!ima} />}
         </>
       )}
+      {uAppu && sam && dozvola !== null && (dozvola === 'granted'
+        ? <span className="sporedno mali">When there's a new version, a notification tells you.</span>
+        : (
+          <div className="stup" style={{ gap: 8 }}>
+            <span className="sporedno mali">{dozvola === 'denied'
+              ? 'Notifications are off in your phone\'s settings, so a new version only shows when you open the app.'
+              : 'Want a notification when there\'s a new version?'}</span>
+            {dozvola === 'default' && <button type="button" className="gumb" onClick={async () => setDozvola(await Notification.requestPermission())}>Turn on notifications</button>}
+          </div>
+        ))}
     </section>
   );
 }

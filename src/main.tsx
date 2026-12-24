@@ -33,6 +33,7 @@ uhvatiApk();
 uhvatiPozivnicu();
 if (ANDROID) {
   void pitajZaInstalirani();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void pitajZaInstalirani(); });
   pratiTipkovnicu();
   bezIzbornika();
   // Chrome's own "Add to Home screen" bar lies right over the tab bar; the browser's menu still offers it.

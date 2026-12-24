@@ -194,6 +194,12 @@ test.describe('an Android app older than the one on the site', () => {
   /** Opened by the installed app: Chrome names it as the referrer, and from 1.4 on it says its number. */
   const izAppa = (page: Page) => page.addInitScript(() => Object.defineProperty(document, 'referrer', { get: () => 'android-app://hr.platnjak.musculus/' }));
   const ekran = (page: Page) => page.getByRole('dialog', { name: /Time to update|Almost there/ });
+  /** Without a browser around it, on a phone that answers with `popis` when asked what's installed. */
+  const saEkrana = (page: Page, popis: { platform: string; id?: string; version?: string }[] | null) => page.addInitScript((p) => {
+    Object.defineProperty(navigator, 'getInstalledRelatedApps', { value: p === null ? undefined : () => new Promise((r) => { setTimeout(() => r(p), 400); }) });
+    const pravi = window.matchMedia.bind(window);
+    window.matchMedia = (u: string) => (u === '(display-mode: standalone)' ? { ...pravi('all'), matches: true } as MediaQueryList : pravi(u));
+  }, popis);
 
   test('is told to update on every opening, and one tap downloads the new file', async ({ page, context }, info) => {
     await prvaPitanja(page);
@@ -236,11 +242,7 @@ test.describe('an Android app older than the one on the site', () => {
     await prvaPitanja(page);
     const telefon = async (verzija: string) => {
       const app = await context.newPage();
-      await app.addInitScript((v) => {
-        Object.defineProperty(navigator, 'getInstalledRelatedApps', { value: () => new Promise((r) => { setTimeout(() => r([{ platform: 'play', id: 'hr.platnjak.musculus', version: v }]), 400); }) });
-        const pravi = window.matchMedia.bind(window);
-        window.matchMedia = (u: string) => (u === '(display-mode: standalone)' ? { ...pravi('all'), matches: true } as MediaQueryList : pravi(u));
-      }, verzija);
+      await saEkrana(app, [{ platform: 'play', id: 'hr.platnjak.musculus', version: verzija }]);
       return app;
     };
     const stari = await telefon('1.3');
@@ -261,6 +263,63 @@ test.describe('an Android app older than the one on the site', () => {
     // The website itself never asks; it only offers the app.
     await page.goto('/postavke/aplikacija');
     await expect(page.getByRole('link', { name: 'Get the app' })).toBeVisible();
+  });
+
+  test('is told also when nothing says what it is, but the site added from the browser only until it says so', async ({ page, context }) => {
+    await prvaPitanja(page);
+    const nista = await context.newPage();
+    await saEkrana(nista, null);
+    await nista.goto('/');
+    await expect(ekran(nista)).toBeVisible();
+    // Known to be the site itself: never asked.
+    const stranica = await context.newPage();
+    await saEkrana(stranica, [{ platform: 'webapp' }]);
+    await stranica.goto('/');
+    await expect(stranica.getByText('This week', { exact: true })).toBeVisible();
+    await stranica.waitForTimeout(1500);
+    await expect(ekran(stranica)).toHaveCount(0);
+    await nista.getByRole('button', { name: /I added it from the browser/ }).click();
+    await expect(ekran(nista)).toHaveCount(0);
+    const opet = await context.newPage();
+    await saEkrana(opet, null);
+    await opet.goto('/');
+    await expect(opet.getByText('This week', { exact: true })).toBeVisible();
+    await opet.waitForTimeout(1000);
+    await expect(ekran(opet)).toHaveCount(0);
+  });
+
+  test('is never told on an iPhone, where the site is on the home screen too', async ({ page, browser, baseURL }) => {
+    await prvaPitanja(page);
+    const stanje = await page.context().storageState({ indexedDB: true });
+    const iphone = await browser.newContext({ baseURL, storageState: stanje, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' });
+    const app = await iphone.newPage();
+    await saEkrana(app, null);
+    await app.goto('/');
+    await expect(app.getByText('This week', { exact: true })).toBeVisible();
+    await app.waitForTimeout(1000);
+    await expect(ekran(app)).toHaveCount(0);
+    await iphone.close();
+  });
+
+  test('from 1.6 on updates itself: one tap opens its own update screen, and Settings turns its notifications on', async ({ page, context }) => {
+    await prvaPitanja(page);
+    const app = await context.newPage();
+    await saEkrana(app, [{ platform: 'play', id: 'hr.platnjak.musculus', version: '1.6' }]);
+    await app.goto('/postavke/aplikacija');
+    await expect(app.getByRole('heading', { name: 'You have version 1.6' })).toBeVisible();
+    await expect(app.getByText(/notification/)).toBeVisible();
+  });
+
+  test('a workout forgotten in the morning doesn\'t hold the update back', async ({ page, context }) => {
+    await prvaPitanja(page);
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
+    await page.waitForURL('**/trening');
+    const app = await context.newPage();
+    await app.clock.install({ time: Date.now() + 5 * 3600_000 });
+    await izAppa(app);
+    await app.goto('/');
+    await expect(ekran(app)).toBeVisible();
   });
 
   test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
