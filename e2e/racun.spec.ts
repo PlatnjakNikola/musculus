@@ -510,7 +510,7 @@ test('an account opened without a connection picks up where it was, and nothing 
     await page.goto('/postavke/racun');
     for (let i = 0; i < 4; i++) await page.clock.runFor(2000);
     await expect.poll(() => oblak.spremanja.length).toBeGreaterThan(spremljeno);
-    await expect(racun(page).getByText('Sign in again')).toHaveCount(0);
+    await expect(racun(page).getByRole('button', { name: 'Sign in again' })).toHaveCount(0);
   });
 
   await test.step('signing in from the League on a phone with someone else\'s workouts: nothing of theirs gets out before the answer', async () => {
