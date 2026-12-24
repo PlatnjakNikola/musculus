@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: ${{ fromJSON(inputs.samo == 'azuriranje' && '[24, 26, 28, 30, 31, 33, 34, 35, 36]' || '[34, 35, 36]') }}
+        api: ${{ fromJSON(inputs.samo == 'azuriranje' && '[26, 28, 30, 31, 33, 34, 35, 36]' || '[34, 35, 36]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +56,8 @@ jobs:
             (cd android && gradle assembleDebug -Pbroj=$n -Pproba=http://localhost:4199 --no-daemon -q)
             cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/az/$n.apk
           done
+          (cd android && gradle assembleDebug -Pbroj=1 --no-daemon -q)
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/az/ziva.apk
           cp -r dist /tmp/dist-pravi
           sed -i "s/^export const NAJNOVIJI_APK = .*/export const NAJNOVIJI_APK = 8;/; s/^export const APK_VERZIJA = .*/export const APK_VERZIJA = '1.7';/" src/lib/apk.ts
           npx vite build && mv dist /tmp/az/dist && mv /tmp/dist-pravi dist

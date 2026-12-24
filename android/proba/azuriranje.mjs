@@ -99,6 +99,18 @@ try {
   sh(`am force-stop ${PAKET}`); sh('am start -a android.intent.action.VIEW -d musculus://azuriraj'); await cekaj(5000);
   pisi('the site is away', [...new Set(naEkranu().map((c) => c.tekst).filter(Boolean))].join(' | ').slice(0, 260));
   slika('nema-mreze');
+  // The live site over https, asked by a test build that says it's older than any: it hears of the version there, downloads
+  // it, and Android turns it down because this one is signed with another key. The reason and a way on, not a spinner.
+  sh(`pm uninstall ${PAKET}`);
+  execSync('adb install /tmp/az/ziva.apk', { timeout: 120_000 });
+  if (Number(API) >= 33) sh(`pm grant ${PAKET} android.permission.POST_NOTIFICATIONS`);
+  sh(`appops set ${PAKET} REQUEST_INSTALL_PACKAGES allow`);
+  sh('am start -a android.intent.action.VIEW -d musculus://azuriraj');
+  await docekaj(() => naEkranu().some((c) => /didn't work/.test(c.tekst)) || !!naEkranu().find((c) => /^(Update|Install)$/i.test(c.tekst)), 60);
+  const potvrda = naEkranu().find((c) => /^(Update|Install)$/i.test(c.tekst));
+  if (potvrda) { await dodirni(potvrda); await docekaj(() => naEkranu().some((c) => /didn't work/.test(c.tekst)), 40); }
+  pisi('the live site', [...new Set(naEkranu().map((c) => c.tekst).filter(Boolean))].join(' | ').slice(0, 330));
+  slika('ziva');
 } catch (e) {
   console.log('PAO', String(e.message ?? e).slice(0, 400));
   try { slika('pao'); } catch { /* the phone is gone */ }
