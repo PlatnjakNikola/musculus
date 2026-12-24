@@ -3,6 +3,7 @@ import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { SlicicaVjezbe } from '../components/SlicicaVjezbe';
+import { Trazilica } from '../components/Trazilica';
 import { misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { mojiRezultati } from '../lib/mojiRezultati';
@@ -78,11 +79,7 @@ export function Vjezbe() {
     <main className="ekran">
       <div className="red"><Natrag /></div>
       <h1>All exercises</h1>
-      <label className="trazilica">
-        <Ikona ime="trazi" velicina={19} />
-        <input type="text" enterKeyHint="search" autoComplete="off" value={trazi} aria-label="Search exercises" placeholder="e.g. single arm cable row" onChange={(e) => postavi({ q: e.target.value })} />
-        {trazi && <button type="button" aria-label="Clear search" onClick={() => postavi({ q: null })}><Ikona ime="zatvori" velicina={18} /></button>}
-      </label>
+      <Trazilica vrijednost={trazi} onChange={(v) => postavi({ q: v })} ime="Search exercises" primjer="e.g. single arm cable row" />
       <div className="stup" style={{ gap: 8 }}>
         <div className="cipovi klizni" role="group" aria-label="Muscle group">
           <button type="button" className="cip" aria-pressed={!skupina} onClick={() => postavi({ m: null })}>All</button>

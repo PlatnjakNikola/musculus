@@ -638,7 +638,7 @@ export const DIO_1: Record<string, OpisVjezbe> = {
   },
   australsko: {
     koraci: [
-      'Set a bar in a rack at about waist height, lie under it and grab it slightly wider than your shoulders.',
+      'Set a bar in a rack at about waist height, or use the edge of a sturdy table, lie under it and grab it slightly wider than your shoulders.',
       'Keep your body straight from heels to head, then pull your chest up to the bar.',
       'Lower yourself slowly until your arms are straight.'
     ],

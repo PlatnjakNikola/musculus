@@ -181,3 +181,25 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
   await page.getByRole('link', { name: 'Browse all exercises' }).click();
   await expect(page.getByRole('heading', { name: 'All exercises' })).toBeVisible();
 });
+
+test('the search box keeps every letter typed quickly on a slow phone', async ({ page }) => {
+  await page.addInitScript(() => {
+    const d = new Date();
+    localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  });
+  await prvaPitanja(page);
+  await page.goto('/vjezbe');
+  const polje = page.getByLabel('Search exercises'), spor = await page.context().newCDPSession(page);
+  await polje.click();
+  await spor.send('Emulation.setCPUThrottlingRate', { rate: 12 });
+  // Letters straight after each other, without waiting for the screen to be drawn in between.
+  await Promise.all([...'cable row'].map((c) => spor.send('Input.insertText', { text: c })));
+  await expect(polje).toHaveValue('cable row');
+  await spor.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await expect(page).toHaveURL(/q=cable\+row/);
+  await expect(page.getByRole('link', { name: /Row \(Cable\)/ }).first()).toBeVisible();
+  // Clear empties it in both places.
+  await page.getByLabel('Clear search').click();
+  await expect(polje).toHaveValue('');
+  await expect(page).toHaveURL(/\/vjezbe$/);
+});

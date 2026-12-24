@@ -4,6 +4,7 @@ import { obrisiTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { OcjenaKrug } from '../components/OcjenaKrug';
+import { Trazilica } from '../components/Trazilica';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
@@ -130,12 +131,7 @@ export function Povijest() {
         <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => postavi({ t: 'vjezbe' })}>Exercises</button>
       </div>
       {sve.length > 0 && (
-        <label className="trazilica">
-          <Ikona ime="trazi" velicina={19} />
-          <input type="text" enterKeyHint="search" autoComplete="off" value={upit} aria-label="Search history" placeholder={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'}
-            onChange={(e) => { setKoliko(PO_STRANICI); postavi({ q: e.target.value }); }} />
-          {upit && <button type="button" aria-label="Clear search" onClick={() => postavi({ q: null })}><Ikona ime="zatvori" velicina={18} /></button>}
-        </label>
+        <Trazilica vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'} />
       )}
 
       {kartica === 'treninzi' && (sve.length === 0 ? (
