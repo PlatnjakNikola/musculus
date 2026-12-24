@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           # The older APKs and the site as it was then are in the history (stari).
-          fetch-depth: ${{ inputs.samo == 'stari' && 0 || 1 }}
+          fetch-depth: ${{ inputs.samo != 'stari' && 1 || 0 }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
