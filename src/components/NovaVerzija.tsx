@@ -19,12 +19,12 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
         <img src="/icon-192.png" alt="" width={88} height={88} />
         <h1 id="nova-verzija-naslov">{skida ? 'Almost there' : 'Time to update'}</h1>
         <p className="sporedno">{skida
-          ? 'The new version is downloading. Android will ask you to confirm the rest.'
+          ? 'It\'s downloading. Steps 2 and 3 are all that\'s left.'
           : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
         <ol className="nova-verzija-koraci" data-korak={skida ? 2 : 1}>
-          <li><span>Tap <strong>Update now</strong> and let it download</span></li>
-          <li><span>Tap <strong>Open</strong> at the top when it's done. It's in your notifications too</span></li>
-          <li><span>Tap <strong>Update</strong> or <strong>Install</strong>. If Android asks about Chrome, allow it once</span></li>
+          <li><span>Tap <strong>Update now</strong>. If Chrome says the file might be harmful, choose <strong>Download anyway</strong>: it says that about every app from outside Google Play</span></li>
+          <li><span>Tap <strong>Open</strong> at the top. If you get a list, tap <strong>Musculus-{APK_VERZIJA}.apk</strong></span></li>
+          <li><span>Tap <strong>Update</strong>. The first time, Android asks about Chrome: tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> and go back</span></li>
         </ol>
       </div>
       <div className="stup" style={{ gap: 8 }}>

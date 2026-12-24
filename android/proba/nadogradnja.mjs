@@ -40,10 +40,23 @@ async function uStranici(izraz) {
 const STANJE = `({ url: location.href, app: document.referrer, samostalno: matchMedia('(display-mode: standalone)').matches,
   prozor: document.querySelector('.nova-verzija h1')?.textContent ?? null, naslov: document.querySelector('h1')?.textContent ?? null })`;
 
+/** Chrome's address bar must go away once it has checked that the app and the site belong together; how long that takes. */
+async function bezTrake() {
+  const od = Date.now();
+  for (;;) {
+    const m = await uStranici('({ put: location.href, h: innerHeight, sve: screen.height })').catch(() => null);
+    const s = Math.round((Date.now() - od) / 1000);
+    if (m?.put?.includes('vercel') && m.sve - m.h < 90) return `gone after ${s} s`;
+    if (s > 60) return `STILL THERE after ${s} s: ${JSON.stringify(m)}`;
+    await cekaj(700);
+  }
+}
+const sIkone = () => sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`);
 /** What Android and Chrome show, as a list of texts with where to tap them. The page itself is left out: it says "Update" and "Open" too. */
 function naEkranu() {
-  sh('uiautomator dump /sdcard/e.xml > /dev/null 2>&1 || true');
-  const x = sh('cat /sdcard/e.xml || true');
+  // Gone first: when the dump fails, an old picture of the screen would be read again.
+  sh('rm -f /sdcard/e.xml; uiautomator dump /sdcard/e.xml > /dev/null 2>&1 || true');
+  const x = sh('cat /sdcard/e.xml 2>/dev/null || true');
   const popis = [], put = [];
   for (const [oznaka] of x.matchAll(/<node [^>]*>|<\/node>/g)) {
     if (oznaka === '</node>') { put.pop(); continue; }
@@ -75,6 +88,8 @@ try {
   // This build of the site stands in for the live one, so Chrome is told to trust the app with it.
   sh(`echo 'chrome --disable-fre --no-first-run --no-default-browser-check --disable-digital-asset-link-verification-for-url="http://localhost:4199"' > /data/local/tmp/chrome-command-line`);
   sh('am set-debug-app --persistent com.android.chrome');
+  sIkone();
+  pisi('address bar, old app', await bezTrake());
   await otvori('http://localhost:4199/');
   pisi('old app opened', await uStranici(STANJE));
   await cekaj(3000);
@@ -115,13 +130,15 @@ try {
 
   // "Open" on Android's last window, or the icon: the new app, on the live site.
   const otvoriGumb = kraj.find((c) => /^open$/i.test(c.tekst) && c.paket.includes('installer'));
-  if (otvoriGumb) await dodirni(otvoriGumb); else sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`);
-  await cekaj(9000);
+  if (otvoriGumb) await dodirni(otvoriGumb); else sIkone();
+  pisi('address bar, new app', await bezTrake());
+  await cekaj(4000);
   slika('nakon-open');
   pisi('new app opened', await uStranici(STANJE).catch((e) => e.message));
   // From the icon while it's already open: must not go back to the old page.
   sh('input keyevent 3'); await cekaj(1500);
-  sh(`monkey -p ${PAKET} -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1`); await cekaj(7000);
+  sIkone(); await cekaj(7000);
+  pisi('address bar, from the icon', await bezTrake()); await cekaj(1500);
   slika('s-ikone');
   pisi('from the icon', await uStranici(STANJE).catch((e) => e.message));
   await otvori('http://localhost:4199/?apk=5');
