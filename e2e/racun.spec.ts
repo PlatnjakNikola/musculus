@@ -535,8 +535,8 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
     await page.getByRole('button', { name: 'Delete them too' }).click();
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     // Whatever a first opening writes by itself is fine; nothing of the person is there.
-    const ostalo = await page.evaluate(() => Object.keys(localStorage));
-    expect(ostalo.filter((k) => !['tema-tamna', 'citat-dana'].includes(k))).toEqual([]);
+    // The page starts over after deleting, so it may still be on its way out when this first asks.
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => !['tema-tamna', 'citat-dana'].includes(k))).catch(() => ['still loading'])).toEqual([]);
   });
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);

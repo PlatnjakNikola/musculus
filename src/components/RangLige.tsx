@@ -13,7 +13,6 @@ import { RAD, XP } from '../lib/xp';
 import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
-import { RankIcon } from './RankIcon';
 import { LIGE } from './LigaDijelovi';
 import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } from './LigaPrikaz';
 import { ISKRE, Prizor } from './Prizor';
@@ -285,8 +284,6 @@ function BossKartica({ r }: { r: StanjeRanga }) {
 
 /** What stands behind the ladder, each one tap away: the leagues with their rules, and the season's best Dragons. */
 export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRanga[] | null }) {
-  const { pr } = useStanje();
-  const rang = pr.ukupno?.rang ?? 'gold';
   const [otvoreno, setOtvoreno] = useState<'pravila' | 'legende' | null>(null);
   return (
     <ul className="popis kartica postavke-popis">
@@ -316,13 +313,9 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
       )}
       {otvoreno === 'pravila' && (
         <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(null)}>
-          {/* Each with its own crest, and the leagues under "League": two columns over eight crests read as four each. */}
-          <ul className="rang-ili-liga">
-            <li><RankIcon rang={rang} size={44} /><span><strong>Rank</strong>How strong you are: your best sets for your bodyweight.</span></li>
-            <li><GrbLige liga={liga} velicina={44} /><span><strong>League</strong>How much you train: points for every hard set you do.</span></li>
-          </ul>
           <PutLiga liga={liga} />
           <ul className="pravila-popis">
+            <li>A league shows how much you train: every hard set earns XP.</li>
             <li>Every league has three lights. A full bar of XP lights the next one.</li>
             <li>A bar takes {VELICINA_DIVIZIJE[0]} XP in Mouse and {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
             <li>Three lights and a full bar bring the boss: PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75%.</li>

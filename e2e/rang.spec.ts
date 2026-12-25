@@ -103,6 +103,13 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
       await expect(page.locator('.grb-udarac.skriven')).toHaveCount(0);
     }
   }
+  // The ranks explain themselves at the end of Strength, not among the league's rules.
+  await page.getByRole('button', { name: /^Ranks and rules/ }).click();
+  const pravila = page.getByRole('dialog', { name: 'How ranks work' });
+  await expect(pravila.getByRole('img', { name: /^Ranks from lowest: Beginner, .*Titan\. You're / })).toBeVisible();
+  await expect(pravila).toContainText('Only the last 12 weeks count');
+  await pravila.getByRole('button', { name: 'Got it' }).click();
+  await expect(pravila).toHaveCount(0);
 });
 
 test('badges stand still in the profile, and a tap spins the coin once', async ({ page }) => {

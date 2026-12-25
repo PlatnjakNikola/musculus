@@ -7,6 +7,7 @@ import { GrafRanga } from '../components/GrafRanga';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
 import { Prizor } from '../components/Prizor';
+import { RangPravila } from '../components/RangPravila';
 import { Sheet } from '../components/Sheet';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
@@ -251,7 +252,7 @@ function Snaga() {
       </section>
 
       <GrafRanga />
-      <p className="sporedno mali">Best sets of the last 12 weeks, for your bodyweight{pr.dob > 40 ? ' and age' : ''}.</p>
+      <RangPravila />
     </>
   );
 }
