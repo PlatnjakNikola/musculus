@@ -87,15 +87,15 @@ export function Iskre({ razina }: { razina: number }) {
 }
 
 /**
- * A rank emblem, a still drawing. `ziv` is for the moment it is won or opened up close: light sweeps across the shield,
- * embers rise and sparks flash (more up the ranks), and it sways once in 3D.
+ * A rank emblem. From 40 px up it is alive: a glow that follows its outline breathes, light sweeps across the shield,
+ * embers rise and sparks flash (more up the ranks), Titan burns, and big ones sway in 3D.
  * `klik`: 'vrti' spins it when tapped; a function makes it a button for something else.
  */
 export function RankIcon({ rang, size = 48, stupanj, ziv, klik, odabran }: {
   rang: Rang; size?: number; stupanj?: number; ziv?: boolean; klik?: 'vrti' | (() => void); odabran?: boolean;
 }) {
   const t = RED.indexOf(rang);
-  const animirano = !!ziv;
+  const animirano = ziv ?? size >= 40;
   const veliko = animirano && size >= 90;
   const [vrti, setVrti] = useState(false);
   const naKlik = !klik ? undefined : (e: MouseEvent) => {
