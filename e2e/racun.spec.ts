@@ -26,8 +26,8 @@ const tablica = (page: Page, ime: string): Promise<Red[]> =>
     ime
   );
 
-/** WebKit reports a request cut off by leaving the page as an error of the page. */
-const PREKINUTO = /due to access control checks/;
+/** WebKit reports a request, or a screen still loading, cut off by leaving the page as an error of the page. */
+const PREKINUTO = /due to access control checks|Importing a module script failed/;
 
 /** Google's script, replaced: its button signs in at once, as if an account was picked. */
 const LAZNI_GOOGLE = `
@@ -214,10 +214,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
   await test.step('nothing reaches Google until someone asks to sign in', async () => {
     let google = 0;
     page.on('request', (z) => { if (z.url().startsWith('https://accounts.google.com')) google++; });
-    await page.goto('/liga');
+    await idi(page, '/liga');
     await expect(page.getByRole('heading', { name: 'See where you stand among everyone' })).toBeVisible();
     await expect(page.getByText(/never your weights, bodyweight, age or measurements/i)).toBeVisible();
-    await page.goto('/postavke/racun');
+    await idi(page, '/postavke/racun');
     await expect(racun(page).getByText(/Optional\. Keeps a copy/)).toBeVisible();
     expect(google).toBe(0);
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
@@ -246,10 +246,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await racun(page).getByRole('button', { name: 'Sync now' }).click();
     await expect(racun(page).getByRole('status').filter({ hasText: /Backed up/ })).toBeVisible();
     expect(oblak.spremanja).toEqual([1]);
-    await page.goto('/postavke/izgled');
+    await idi(page, '/postavke/izgled');
     await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
     await expect(page.getByRole('switch', { name: /Hide bodyweight/ })).toBeChecked();
-    await page.goto('/postavke/racun');
+    await idi(page, '/postavke/racun');
     await expect.poll(() => oblak.spremanja).toEqual([1, 2]);
     // The league got this phone's rank and DOTS, never weights or bodyweight.
     await expect.poll(() => (oblak.javno ?? []).length).toBeGreaterThan(0);
@@ -261,10 +261,10 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     const drugi = JSON.parse(JSON.stringify(oblak.red!.podaci)) as Red;
     drugi.podaci.profil[0] = { ...drugi.podaci.profil[0], ime: 'From Android', izmjene: { ...drugi.podaci.profil[0].izmjene, ime: Date.now() } };
     oblak.red = { ...oblak.red!, podaci: drugi, revizija: 7, uredaj: 'Android app' };
-    await page.goto('/postavke/izgled');
+    await idi(page, '/postavke/izgled');
     await page.getByRole('switch', { name: /Quote of the day/ }).click();
     await expect(page.getByRole('switch', { name: /Quote of the day/ })).not.toBeChecked();
-    await page.goto('/postavke/racun');
+    await idi(page, '/postavke/racun');
     await expect.poll(() => oblak.spremanja).toEqual([1, 2, 8]);
     await expect(racun(page).getByRole('status').filter({ hasText: /Backed up/ })).toBeVisible();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('musculus-oblak')!).promjena)).toBe(false);
@@ -280,7 +280,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
   });
 
   await test.step('signing out keeps the workouts on this phone', async () => {
-    await page.goto('/postavke/racun');
+    await idi(page, '/postavke/racun');
     await racun(page).getByRole('button', { name: 'Sign out' }).click();
     await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
     expect(await tablica(page, 'profil')).toHaveLength(1);
@@ -296,7 +296,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await lazniOblak(drugi, oblak, 'radi');
     const novi = await drugi.newPage();
     novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
-    await novi.goto('/');
+    await idi(novi, '/');
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
     // Straight to Today, nothing left in the way.
@@ -311,7 +311,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     expect(oblak.spremanja).toEqual([1, 2, 8]);
 
     await test.step('deleting the account removes the cloud copy; the phone keeps its data', async () => {
-      await novi.goto('/postavke/racun');
+      await idi(novi, '/postavke/racun');
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
       await expect(racun(novi).getByText('Friend leagues you run are deleted too, for everyone in them.')).toBeVisible();
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
