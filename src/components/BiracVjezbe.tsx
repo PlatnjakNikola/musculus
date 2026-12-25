@@ -22,7 +22,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
   const [nova, setNova] = useState<{ naziv: string; misic: Misic; tip: TipUnosa; oprema: OpremaVjezbe }>({ naziv: odrezi(naziv, 40), misic, tip: 'kg', oprema });
   const [greska, setGreska] = useState<string | null>(null);
   return (
-    <div className="stup" style={{ gap: 10 }}>
+    <div className="stup" style={{ gap: 12 }}>
       <label className="polje"><span>Name</span><input autoComplete="off" value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: odrezi(e.target.value, 40) })} placeholder="e.g. Chest press machine" /></label>
       <label className="polje"><span>Muscle</span>
         <select value={nova.misic} onChange={(e) => setNova({ ...nova, misic: e.target.value as Misic })}>

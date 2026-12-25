@@ -205,25 +205,25 @@ export function UrediTrening() {
     <main className="ekran bez-nav" data-bez-osvjezavanja="">
       <div className="red" style={{ gap: 8 }}>
         <Natrag onKlik={dirano ? odlazi : undefined} />
-        <h1 style={{ fontSize: 26 }}>{novi ? 'Add a past workout' : 'Edit workout'}</h1>
+        <h1>{novi ? 'Add a past workout' : 'Edit workout'}</h1>
       </div>
       {t ? <p className="sporedno">{t.danNaziv}, {formatDatum(new Date(t.datum), true)}. Fix a number, delete a set or add one you forgot. Points, ranks and PRs are worked out again.</p> : (
-        <section className="kartica" style={{ gap: 14 }}>
+        <section className="kartica" style={{ gap: 16 }}>
           <label className="polje"><span>When</span>
             <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={!!krivDan} />
           </label>
-          <div className="stup" style={{ gap: 6 }}>
+          <div className="stup" style={{ gap: 8 }}>
             <span className="sporedno mali">How long</span>
             <div className="cipovi">{TRAJANJA.map((m) => <button key={m} type="button" className="cip" aria-pressed={minuta === m} onClick={() => setMinuta(m)}>{m} min</button>)}</div>
           </div>
-          <div className="stup" style={{ gap: 6 }}>
+          <div className="stup" style={{ gap: 8 }}>
             <span className="sporedno mali">Which workout</span>
             <div className="cipovi">
               {p.plan?.dani.map((d, i) => <button key={i} type="button" className="cip" aria-pressed={planDan === i} onClick={() => odaberiDan(i)}>{d.naziv}</button>)}
               <button type="button" className="cip" aria-pressed={planDan === null} onClick={() => odaberiDan(null)}>Free workout</button>
             </div>
           </div>
-          <label className="red" style={{ gap: 10, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} style={{ width: 22, height: 22 }} />I warmed up, joints too</label>
+          <label className="red" style={{ gap: 12, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} style={{ width: 22, height: 22 }} />I warmed up, joints too</label>
           {!krivDan && <span className="sporedno mali">{starije
             ? `Older than ${DANA_ZA_NAKNADNO} days: it goes into your history, ranks and PRs, but earns no XP.`
             : 'Counts for that day like any other: XP, week, streak and league.'}</span>}
@@ -237,7 +237,7 @@ export function UrediTrening() {
         const praznina = n.redovi.every((r) => procitaj(r, v) === 'prazan');
         let radna = 0;
         return (
-          <section key={v.id} className="kartica" style={{ gap: 10 }} aria-label={v.naziv}>
+          <section key={v.id} className="kartica" style={{ gap: 12 }} aria-label={v.naziv}>
             <div className="stup" style={{ gap: 0 }}>
               <h3>{v.naziv}</h3>
               {prosli && <span className="sporedno mali">Last time: {prosli.map((s) => opisSerije(s, v, true)).join(' · ')}</span>}
@@ -296,7 +296,7 @@ export function UrediTrening() {
       )}
       {provjera && (
         <Sheet naslov={provjera.length === 1 ? `${provjera[0].s.broj}?` : 'Are these right?'} onZatvori={() => setProvjera(null)}>
-          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
             {provjera.map((x, i) => <li key={i}><strong>{x.v.naziv}: {x.s.broj}</strong><br /><span className="sporedno">{x.s.razlog}</span></li>)}
           </ul>
           <button type="button" className="gumb glavni" onClick={() => setProvjera(null)}>Fix it</button>

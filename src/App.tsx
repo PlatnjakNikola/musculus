@@ -146,7 +146,7 @@ export function App() {
     } catch {
       // Storage blocked: show it, it's only a quote.
     }
-    citatOdluka.current = { dan, pokazi: podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && !/^\/(trening|kraj)/.test(location.pathname) };
+    citatOdluka.current = { dan, pokazi: podaci !== 'nema-profila' && podaci.profil.citatDana !== false && !vidjen && location.pathname === '/' };
   }
   function zatvoriCitat() {
     // Marked as seen only once it is closed, so a reload while it is up (a new version arriving) shows it again.

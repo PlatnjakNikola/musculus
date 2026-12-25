@@ -30,9 +30,9 @@ export function CiljCip({ skupina, sada, cilj, opis, upisano }: {
   if (s && opis) {
     return (
       <span className="cilj-cip" aria-label={`Goal: ${opis} for ${s.info.naziv}`}>
-        <RankIcon rang={s.info.rang} size={20} /><strong>{opis}</strong> for <span style={{ color: BOJA_RANGA[s.info.rang] }}>{s.info.naziv}</span>
+        <RankIcon rang={s.info.rang} size={20} /><strong>{opis}</strong> for <span style={{ color: `color-mix(in srgb, ${BOJA_RANGA[s.info.rang]} 88%, var(--text))` }}>{s.info.naziv}</span>
       </span>
     );
   }
-  return <span className="cilj-cip" style={{ color: BOJA_RANGA[sada.rang] }}><RankIcon rang={sada.rang} size={20} />{skupina} · {sada.naziv}</span>;
+  return <span className="cilj-cip" style={{ color: `color-mix(in srgb, ${BOJA_RANGA[sada.rang]} 88%, var(--text))` }}><RankIcon rang={sada.rang} size={20} />{skupina} · {sada.naziv}</span>;
 }

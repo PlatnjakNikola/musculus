@@ -77,8 +77,7 @@ export function Vjezbe() {
   let ostalo = koliko;
   return (
     <main className="ekran">
-      <div className="red"><Natrag /></div>
-      <h1>All exercises</h1>
+      <div className="red zaglavlje"><Natrag /><h1>All exercises</h1></div>
       <Trazilica vrijednost={trazi} onChange={(v) => postavi({ q: v })} ime="Search exercises" primjer="e.g. single arm cable row" />
       <div className="stup" style={{ gap: 8 }}>
         <div className="cipovi klizni" role="group" aria-label="Muscle group">
@@ -95,14 +94,14 @@ export function Vjezbe() {
         ostalo -= o.vjezbe.length;
         if (!u.length) return null;
         return (
-          <section key={o.naslov} className="stup" style={{ gap: 6 }}>
+          <section key={o.naslov} className="stup" style={{ gap: 8 }}>
             <h2 className="oznaka" style={{ margin: 0 }}>{o.naslov}</h2>
-            <ul className="popis kartica" style={{ padding: '2px 16px 2px 10px' }}>
+            <ul className="popis kartica" style={{ padding: '4px 16px 4px 12px' }}>
               {u.map((v) => (
                 <li key={v.id}>
                   <Link to={`/vjezba/${v.id}`} className="popis-red vjezba-red" onClick={zapamti}>
                     <SlicicaVjezbe v={v} />
-                    <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}>
+                    <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
                       <strong>{v.naziv}</strong>
                       <span className="sporedno mali" style={{ color: v.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(v)}{moje.has(v.id) ? ` · best ${moje.get(v.id)}` : ''}</span>
                     </span>

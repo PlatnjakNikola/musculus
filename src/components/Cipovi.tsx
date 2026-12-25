@@ -15,7 +15,7 @@ export function Cipovi<T extends string | number>({ opcije, vrijednost, onChange
 export function Prekidac({ naziv, opis, vrijednost, onChange, onemogucen }: { naziv: string; opis?: ReactNode; vrijednost: boolean; onChange: (da: boolean) => void; onemogucen?: boolean }) {
   return (
     <label className="prekidac-red">
-      <span className="stup" style={{ gap: 2 }}><span>{naziv}</span>{opis && <span className="sporedno mali">{opis}</span>}</span>
+      <span className="stup" style={{ gap: 4 }}><span>{naziv}</span>{opis && <span className="sporedno mali">{opis}</span>}</span>
       <input type="checkbox" role="switch" className="prekidac" checked={vrijednost} disabled={onemogucen} onChange={(e) => onChange(e.target.checked)} />
     </label>
   );

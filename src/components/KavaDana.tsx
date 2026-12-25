@@ -79,7 +79,7 @@ export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void 
           <path d="M32 33c2 7 6 12 11 13" fill="none" stroke="#E3D2BA" strokeWidth="2" strokeLinecap="round" />
         </g>
       </svg>
-      <span className="stup" style={{ gap: 2, minWidth: 0 }} aria-live="polite">
+      <span className="stup" style={{ gap: 4, minWidth: 0 }} aria-live="polite">
         <strong className="kava-naslov">{gore}</strong>
         <span className="kava-sala">{dolje}</span>
         <span className="kava-dodir">{broj > 0 ? 'Tap for another' : 'Tap for your coffee'}</span>

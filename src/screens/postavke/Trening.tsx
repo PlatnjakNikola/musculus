@@ -5,6 +5,7 @@ import { NovaVjezba } from '../../components/BiracVjezbe';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { PostavkeDana } from '../../components/DaniTreninga';
 import { Ikona } from '../../components/Ikona';
+import { ZagDemo } from '../../components/ZagDemo';
 import { PoljeKojePamti } from '../../components/PoljeKojePamti';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../../data/vjezbe';
 import { useStanje } from '../../kontekst';
@@ -220,7 +221,12 @@ export function PostavkeZagrijavanja() {
     <>
       <section className="kartica">
         <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets ready to tick off: 40%, 60% and 80% of the working weight, for 10, 5 and 3 reps" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
-        <span className="sporedno mali">Any other set can be a warm-up too: tap its number before you finish it and it turns into W. For a ramp on any exercise, open its menu and tap "Add warm-up sets".</span>
+      </section>
+      <section className="kartica">
+        <h3>Any set can be a warm-up</h3>
+        <span className="sporedno">Tap its number and it turns into W: no rating, and it doesn't count for rank or sets per muscle.</span>
+        <ZagDemo />
+        <span className="sporedno mali">For a ramp on any exercise, open its menu and tap "Add warm-up sets".</span>
       </section>
       <section className="kartica">
         <h3>Before the first set</h3>
@@ -231,7 +237,7 @@ export function PostavkeZagrijavanja() {
         </label>
         <label className="polje">
           <span>Joint mobility, one step per line</span>
-          <PoljeKojePamti kao="textarea" style={{ padding: '10px 14px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} pocetno={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
+          <PoljeKojePamti kao="textarea" style={{ padding: '12px 16px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} pocetno={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
             onSpremi={(s) => {
               const koraci = s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
               void azurirajProfil({ razgibavanje: koraci.length && koraci.join('|') !== PREDLOZENO_RAZGIBAVANJE.join('|') ? koraci : undefined });

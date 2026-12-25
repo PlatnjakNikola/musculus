@@ -9,7 +9,7 @@ export function AplikacijaPostavke() {
   const [skida, setSkida] = useState(false);
   const ima = uAppu || verzija !== null;
   return (
-    <section className="kartica" style={{ gap: 14 }}>
+    <section className="kartica" style={{ gap: 16 }}>
       <div className="stup" style={{ gap: 4 }}>
         <h3>{!ima ? 'You\'re in the browser' : verzija ? `You have version ${verzija}` : mozda ? 'This may be an older app' : 'You have an older version'}</h3>
         <span className="sporedno">{!ima

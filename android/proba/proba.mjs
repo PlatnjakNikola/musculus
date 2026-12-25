@@ -181,7 +181,7 @@ if (radi) {
     if (tipkovnica()) await natrag();
     await slika('nakon-upisa');
     // The keyboard's tick without the rating saves nothing.
-    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), spremljeno: await p.locator('.kvacica').count(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
+    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), spremljeno: await p.locator('.krug.gotov').count(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
   });
   await korak('prozor i natrag', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
@@ -200,7 +200,7 @@ if (radi) {
     await p.evaluate(() => document.activeElement?.blur()); await cekaj(700);
     await prstom(gumb(/^Finish set/)); await cekaj(1200);
     await slika('odmor');
-    return { odabrano, spremljeno: await p.locator('.kvacica').count() };
+    return { odabrano, spremljeno: await p.locator('.krug.gotov').count() };
   });
   await korak('prozor poslije tipkanja nema okvir', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
@@ -208,7 +208,7 @@ if (radi) {
   });
   await korak('kako se radi, usred treninga', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(600);
-    await p.getByRole('button', { name: /How to do it/ }).first().click(); await cekaj(1800); await slika('trening-kako');
+    await p.getByRole('dialog').getByRole('button', { name: /How to do it/ }).click(); await cekaj(1800); await slika('trening-kako');
     const r = { figura: await p.locator('[role=dialog] .polozaji canvas').count(), stranica: await uStranu() };
     await p.keyboard.press('Escape'); await cekaj(600); return r;
   });

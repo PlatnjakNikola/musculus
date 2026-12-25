@@ -34,7 +34,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'Ready?
       <span className="sporedno" style={{ marginTop: -8 }}>{opis ?? `about ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>
       {biljeska && (
         <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
-          <span className="oznaka plava">Note from last time</span>
+          <span className="oznaka">Note from last time</span>
           <span style={{ whiteSpace: 'pre-wrap' }}>{biljeska}</span>
         </section>
       )}
@@ -44,7 +44,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'Ready?
           return (
             <li key={`${pv.vjezbaId}-${i}`} className="red razmak" style={{ gap: 12, minHeight: 48 }}>
               <strong style={{ fontWeight: 600, minWidth: 0 }}>{katalog.get(pv.vjezbaId)?.naziv ?? pv.vjezbaId}</strong>
-              <span className="red" style={{ gap: 6, flex: 'none' }}>
+              <span className="red" style={{ gap: 8, flex: 'none' }}>
                 {g.length > 1 && <span className="pregled-oznaka ss">Superset {slovo(g[0])}</span>}
                 {pv.dropset && <span className="pregled-oznaka">Drop set</span>}
               </span>

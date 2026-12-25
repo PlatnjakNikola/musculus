@@ -91,7 +91,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
   /** The unit of the app: what a file that doesn't say is most likely in. */
   mojaJedinica?: Jedinica;
   /** Replaces the back button row, given what back does right now (the first questions show their progress here). */
-  vrh?: (natrag: () => void) => ReactNode;
+  vrh?: (natrag: () => void, naslov: string) => ReactNode;
   /** Back from the paste step. */
   onNatrag: () => void;
   napomena?: string;
@@ -119,13 +119,12 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
   const zaglavlje = (natrag: () => void, naslov: string) => (vrh ? (
     <>
-      {vrh(natrag)}
-      <h1>{naslov}</h1>
+      {vrh(natrag, naslov)}
     </>
   ) : (
-    <div className="red">
+    <div className="red zaglavlje">
       <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
-      <h1 style={{ fontSize: 26 }}>{naslov}</h1>
+      <h1>{naslov}</h1>
     </div>
   ));
 
@@ -214,11 +213,11 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         )}
 
         {dani.map((d, di) => (
-          <section key={d.kljuc} className="kartica" style={{ gap: 6 }}>
+          <section key={d.kljuc} className="kartica" style={{ gap: 8 }}>
             <div className="red razmak">
               <input autoComplete="off" aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
                 onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
-                style={{ fontSize: 18, fontWeight: 700, border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0, fontFamily: "'Space Grotesk', 'Inter', sans-serif" }} />
+                style={{ fontSize: 20, fontWeight: 700, border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
               <span className="sporedno mali" style={{ flex: 'none' }}>Day {di + 1}</span>
             </div>
             <ul className="popis">
@@ -230,7 +229,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                   <li key={r.kljuc} className="red" style={{ gap: 4 }}>
                     <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setBira({ dan: di, red: ri })}>
                       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                        {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--primary)', fontWeight: 600 }}>↳ superset with previous</span>}
+                        {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
                         <span>{ime}</span>
                         {v && v.naziv.toLowerCase() !== r.stavka.naziv.toLowerCase() && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>“{r.stavka.naziv}”</span>}
                         {!v && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>New: added as your own exercise</span>}
@@ -255,9 +254,9 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
         {povijest && (
           <section className="kartica" style={{ gap: 8 }}>
-            <label className="red" style={{ gap: 10, alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', marginTop: 2 }} />
-              <span className="stup" style={{ gap: 2 }}>
+            <label className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
+              <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', marginTop: 4 }} />
+              <span className="stup" style={{ gap: 4 }}>
                 <span>Bring in my history too</span>
                 <span className="sporedno mali">
                   {povijest.treninzi.length} {povijest.treninzi.length === 1 ? 'workout' : 'workouts'}, {povijest.treninzi.reduce((s, t) => s + t.serije.length, 0)} sets from {procitan.izvor}. Your ranks and weights start from your real numbers.
@@ -278,7 +277,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         {procitan.preskoceno.length > 0 && (
           <details className="kartica" style={{ padding: '12px 16px' }}>
             <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines I left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
-            <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {procitan.preskoceno.map((l, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{l}</li>)}
             </ul>
           </details>

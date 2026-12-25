@@ -22,6 +22,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
   const prvi = plan?.dani[0];
   return (
     <div className="sve-spremno" role="dialog" aria-modal="true" aria-labelledby="sve-spremno-naslov">
+      <div className="sve-spremno-sredina">
       <svg className="sve-spremno-kvacica" viewBox="0 0 96 96" width="96" height="96" aria-hidden="true">
         <circle cx="48" cy="48" r="44" pathLength={1} />
         <path d="M30 49l12 12 25-26" pathLength={1} />
@@ -35,6 +36,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
       <p className="sporedno" style={{ textAlign: 'center', maxWidth: 320 }}>
         In your first workout you pick the weights. From then on the app fills them in and raises them as you get stronger.
       </p>
+      </div>
       <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch' }} onClick={onZatvori}>Let&apos;s go</button>
     </div>
   );

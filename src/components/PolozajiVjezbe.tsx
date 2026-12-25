@@ -79,7 +79,7 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, naslov, mapa, l
   const r = slike && sirina ? raspored(slike, sirina) : null;
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <div className="red" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 10px' }}>
+      <div className="red" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px 12px' }}>
         <span className="oznaka">{naslov}</span>
         <div className="segmenti" role="group" aria-label="What is shown" style={{ flex: 'none' }}>
           {pogledi.map((q) => <button key={q} type="button" style={{ minWidth: 52 }} aria-label={q === 'misici' ? 'Muscles' : `${NAZIV[q]} view`} aria-pressed={q === pogled} onClick={() => setPogled(q)}>{NAZIV[q]}</button>)}

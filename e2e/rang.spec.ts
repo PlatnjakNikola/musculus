@@ -24,6 +24,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await upozorenje.scrollIntoViewIfNeeded();
     await slika('pad');
     await upozorenje.getByRole('link', { name: 'See exercise' }).click();
+    await page.waitForURL('**/vjezba/bench');
     await expect(page.getByRole('heading', { name: 'Bench Press (Barbell)' })).toBeVisible();
     await page.goto('/');
     await upozorenje.getByRole('button', { name: 'Let it drop' }).click();
@@ -53,11 +54,8 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
     await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
     const okay = page.getByRole('button', { name: 'Okay' });
-    const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-    await expect(okay.or(zag).first()).toBeVisible();
+    await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
     if (await okay.isVisible()) await okay.click();
-    await zag.getByRole('checkbox', { name: "I've read this" }).check();
-    await zag.getByRole('button', { name: 'Start the workout' }).click();
     await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
     const cip = page.locator('.cilj-cip');
     await expect(cip).toContainText(/^\d+([.,]\d+)? × \d+ for \w+ I/);

@@ -82,7 +82,8 @@ test('an exercise skipped today isn\'t asked for again, unless a set of it is do
   // Left and opened again: still skipped.
   await page.reload();
   // The skipped one done after all counts, and the workout then ends without the other.
-  await page.getByRole('button', { name: 'Previous', exact: true }).click();
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Previous exercise' }).click();
   await expect(naslov(page)).toHaveText(/^Biceps Curl/);
   await odradi();
   await expect(naslov(page)).toHaveText(/^Triceps Pushdown/);
@@ -96,7 +97,7 @@ test('stretching opened by accident goes back to the workout', async ({ page }) 
   await expect(page.getByRole('dialog', { name: 'Stretch' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to the workout' }).click();
   await expect(page.getByRole('dialog', { name: 'Stretch' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Finish set/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Finish set|Type your set|Pick how it felt)/ })).toBeVisible();
 });
 
 test('swapped after two sets, the exercise keeps them and the new one takes the rest', async ({ page }) => {
@@ -112,6 +113,9 @@ test('swapped after two sets, the exercise keeps them and the new one takes the 
 test('warm-up sets: a quick double tap logs one, and a circle ticks its own row', async ({ page }) => {
   await otvori(page, [pv('bench')], [], [serija('bench', 100, 10), serija('bench', 100, 10), serija('bench', 100, 9)]);
   const krugovi = page.getByRole('button', { name: /^Done: warm-up/ });
+  // On a phone this short only the next one shows until the rest is asked for.
+  await expect(krugovi).toHaveCount(1);
+  await page.getByRole('button', { name: /show all$/ }).last().click();
   await expect(krugovi).toHaveCount(3);
   const drugi = (await krugovi.nth(1).getAttribute('aria-label'))!;
   await krugovi.nth(1).click();
@@ -137,6 +141,7 @@ test('one more set today changes neither the advice nor the suggested weight', a
   const savjet = page.locator('.savjet-red');
   const prije = await savjet.innerText();
   expect(prije).toContain('every set hit 12');
+  await page.getByRole('button', { name: /^Last time .*, show all$/ }).click();
   await page.getByRole('button', { name: 'Add a set' }).click();
   await expect(page.locator('table.serije tbody tr')).toHaveCount(4);
   await expect(savjet).toHaveText(prije);
@@ -252,6 +257,7 @@ test('after a deleted or corrected set the grey suggestion is for the set that c
   await expect(kg).toHaveAttribute('placeholder', '10');
   await odradi('14');
   await expect(kg).toHaveAttribute('placeholder', '12');
+  await page.getByRole('button', { name: /done, show all$/ }).click();
   await page.getByRole('button', { name: 'Edit set 2' }).click();
   await kg.fill('10');
   await page.getByRole('button', { name: 'Save change' }).click();
@@ -299,4 +305,23 @@ test('a warm-up written in Settings is kept when the screen closes with the curs
   await expect(page).not.toHaveURL(/zagrijavanje/);
   await page.goto('/postavke/zagrijavanje');
   await expect(page.getByLabel('General warm-up')).toHaveValue('10 min rowing');
+});
+
+test('the rest can be stretched or cut by 15 seconds, and the main button says what is still missing', async ({ page }) => {
+  await otvori(page, [pv('lateralno', 3)]);
+  await page.getByRole('button', { name: /^Type your set/ }).click();
+  await expect(page.getByLabel(/^Weight/)).toBeFocused();
+  await page.getByLabel(/^Weight/).fill('10');
+  await page.getByLabel('Reps', { exact: true }).fill('12');
+  await page.getByRole('button', { name: /^Pick how it felt/ }).click();
+  expect(await zapisano(page), 'nothing is saved without a rating').toEqual([]);
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await expect.poll(async () => (await zapisano(page)).length).toBe(1);
+  const sekundi = async () => { const [m, s] = (await page.locator('.odmor-broj').innerText()).split(':').map(Number); return m * 60 + s; };
+  const prije = await sekundi();
+  await page.getByRole('button', { name: '15 seconds more' }).click();
+  await expect.poll(sekundi).toBeGreaterThan(prije + 8);
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '15 seconds less' }).click();
+  await expect.poll(sekundi).toBeLessThan(prije - 25);
 });

@@ -3,7 +3,7 @@ import { rijesiSukob, useOblak, type RezultatPrijave, type Sazetak } from '../li
 
 function Strana({ naslov, s }: { naslov: string; s: Partial<Sazetak> }) {
   return (
-    <div className="stup" style={{ gap: 2, flex: 1, minWidth: 0, padding: 12, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)' }}>
+    <div className="stup" style={{ gap: 4, flex: 1, minWidth: 0, padding: 12, borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg)' }}>
       <strong style={{ fontSize: 14 }}>{naslov}</strong>
       <span className="mali">{mn(s.treninga ?? 0, 'workout')}</span>
       <span className="sporedno mali">{s.zadnjiTrening ? `Last on ${new Date(s.zadnjiTrening).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : 'No workouts yet'}</span>
@@ -19,7 +19,7 @@ export function SpajanjeIzbor({ onGotovo }: { onGotovo?: (r: RezultatPrijave) =>
   if (!sukob.oblak) {
     return (
       <div className="stup" style={{ gap: 12 }} role="group" aria-label="Workouts on this phone">
-        <span className="sporedno" style={{ fontSize: 15 }}>The workouts on this phone are from another account, and yours is still empty. Are they yours?</span>
+        <span className="sporedno" style={{ fontSize: 16 }}>The workouts on this phone are from another account, and yours is still empty. Are they yours?</span>
         <Strana naslov="This phone" s={sukob.ovdje} />
         {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
         <button type="button" className="gumb glavni" disabled={!!radi} onClick={() => odaberi('zajedno')}>{radi ? 'One moment…' : 'They\'re mine, add them'}</button>
@@ -30,7 +30,7 @@ export function SpajanjeIzbor({ onGotovo }: { onGotovo?: (r: RezultatPrijave) =>
   }
   return (
     <div className="stup" style={{ gap: 12 }} role="group" aria-label="Workouts on this phone">
-      <span className="sporedno" style={{ fontSize: 15 }}>This phone and your account both have workouts. If they're all yours, put them together: nothing is lost or counted twice.</span>
+      <span className="sporedno" style={{ fontSize: 16 }}>This phone and your account both have workouts. If they're all yours, put them together: nothing is lost or counted twice.</span>
       <div className="red" style={{ gap: 8, alignItems: 'stretch' }}>
         <Strana naslov="This phone" s={sukob.ovdje} />
         <Strana naslov="Your account" s={sukob.oblak.sazetak} />

@@ -7,7 +7,7 @@ import { sporedniMisici } from '../lib/volumen';
 import type { Vjezba } from '../types';
 import { Ikona, type ImeIkone } from './Ikona';
 
-const VELICINA = 60, RUB = 4;
+const VELICINA = 64, RUB = 2;
 /** Waiting to be drawn: one a frame, the newest first, so a fast scroll stays smooth and what is on screen isn't behind what was passed. */
 const red = new Set<() => void>();
 let radi = false;

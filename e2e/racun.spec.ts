@@ -224,11 +224,16 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     // The sheet says what signing in does before Google's button.
     const sheet = page.getByRole('dialog', { name: 'Sign in' });
     await expect(sheet.getByText(/Never your weights, bodyweight, age or measurements/)).toBeVisible();
+    // It stands over the account's window, and Escape closes only it.
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
     await prijaviSe(sheet);
     const gotovo = page.getByRole('dialog', { name: 'You\'re signed in' });
     await expect(gotovo.getByText(/Your workouts are backed up/)).toBeVisible();
     await gotovo.getByRole('button', { name: 'Done' }).click();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    // Back in the account's own window.
+    await expect(gotovo).toHaveCount(0);
   });
 
   await test.step('this phone\'s data goes to the empty account', async () => {
@@ -295,7 +300,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
     // Straight to Today, nothing left in the way.
-    await expect(novi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
+    await expect(novi.getByRole('heading', { level: 1, name: /^(Hi|Full body)/ })).toBeVisible();
     await expect(novi.getByRole('dialog')).toHaveCount(0);
     await expect(novi.getByRole('button', { name: 'Start' }).first()).toBeVisible();
     expect((await tablica(novi, 'plan'))[0].splitId).toBe(oblak.red!.podaci.podaci.plan[0].splitId);
@@ -379,7 +384,7 @@ test('two phones on one account: workouts from both, each once, and deleted stay
   await drugi.goto('/');
   await drugi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
   await prijaviSe(drugi.getByRole('dialog'));
-  await expect(drugi.getByRole('heading', { name: /^Hi/ })).toBeVisible();
+  await expect(drugi.getByRole('heading', { level: 1, name: /^(Hi|Full body)/ })).toBeVisible();
   expect((await stanje(drugi)).kg).toEqual(['40']);
 
   await test.step('each trains without the other knowing, then both have everything', async () => {
@@ -492,7 +497,7 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
     await expect(racun(page).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
     await lazniOblak(context, marko, 'radi', { id: '22222222-2222-4222-8222-222222222222', email: 'marko@example.com', ime: 'Marko M' });
     await prijavi(page);
-    const prozor = page.getByRole('dialog');
+    const prozor = page.getByRole('dialog', { name: 'Workouts on both sides' });
     await expect(prozor.getByText('The workouts on this phone are from another account, and yours is still empty. Are they yours?')).toBeVisible();
     await expect(prozor.getByText('2 workouts')).toHaveCount(1);
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/prazan-racun.png` });
@@ -519,8 +524,8 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
     await page.getByRole('link', { name: /Look and sound/ }).click();
     await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
     await page.getByRole('button', { name: 'Back' }).click();
-    await page.getByRole('link', { name: 'Delete all data' }).click();
     await page.getByRole('button', { name: 'Delete all data' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Delete all data' }).click();
     await page.getByRole('button', { name: 'Really delete everything' }).click();
     await expect(page.getByRole('alert')).toContainText('Your latest changes aren\'t in your account yet.');
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/brisanje.png` });
@@ -651,9 +656,12 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(podij).toContainText('Wolf 2 of 3');
     await expect(sezona.locator('li.poredak-red', { hasText: 'Ivan H.' })).toContainText('Mouse 1 of 3');
     if (process.env.SNIMKE) await sezona.screenshot({ path: `${process.env.SNIMKE}/poredak.png` });
-    const legende = page.locator('section', { has: page.getByRole('heading', { name: 'Legends' }) });
+    await page.getByRole('button', { name: /^Legends/ }).click();
+    const legende = page.getByRole('dialog', { name: 'Legends' });
     await expect(legende).toContainText('Dora V.');
     await expect(legende).toContainText('4,200 XP');
+    await legende.getByRole('button', { name: 'Close' }).click();
+    await expect(legende).toHaveCount(0);
     // Tapping the crest opens your league's details: the way through it, the season so far, misses and the reset.
     if (process.env.SNIMKE) {
       await page.emulateMedia({ colorScheme: 'dark' });
@@ -683,8 +691,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(detalji).toHaveCount(0);
     // The weekly race is gone: no groups, no zones.
     await expect(page.getByText("This week's group")).toHaveCount(0);
-    // The rules sit behind a small question mark.
-    await page.getByRole('button', { name: 'How leagues work' }).click();
+    // The rules sit in their own window, one tap away.
+    await page.getByRole('button', { name: /^Leagues and rules/ }).click();
     const pravila = page.getByRole('dialog', { name: 'How leagues work' });
     await expect(pravila).toContainText('boss');
     await expect(pravila).toContainText('1 January and 1 July');

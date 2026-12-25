@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajProfil,
@@ -7,8 +7,10 @@ import {
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { CiljCip } from '../components/CiljCip';
 import { KakoSeRadi } from '../components/KakoSeRadi';
+import { SlicicaVjezbe } from '../components/SlicicaVjezbe';
 import { MisiciVjezbe } from '../components/MisiciVjezbe';
 import { Ikona } from '../components/Ikona';
+import { Krug } from '../components/Krug';
 import { PotvrdaUnosa } from '../components/PotvrdaUnosa';
 import { PoljeKojePamti } from '../components/PoljeKojePamti';
 import { Sheet } from '../components/Sheet';
@@ -19,7 +21,7 @@ import { istezanjaZa } from '../lib/istezanje';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
+import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, prijedlog } from '../lib/progresija';
 import { ciljUTreningu, donosi } from '../lib/rangCilj';
@@ -29,8 +31,7 @@ import { broj, izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice'
 import { procjena1RM } from '../lib/rang';
 import { naporSerije, poljaNapora, RIR_OPCIJE, RPE_OPCIJE, type Napor } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
-import { jeSlozena, opisRampe, preostalaRampa, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
-import { ZagDemo } from '../components/ZagDemo';
+import { jeSlozena, preostalaRampa, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import { zapamtiOdmor } from '../lib/obavijesti';
 import { pripremiZvuk } from '../lib/zvuk';
@@ -74,6 +75,19 @@ function useEkranUpaljen(): void {
       void lock?.release().catch(() => undefined);
     };
   }, []);
+}
+
+const NIZAK = '(max-height: 780px)';
+/** A phone where the whole table and the boxes to type in don't fit one screen: the table shrinks to what matters now. */
+function useNizak(): boolean {
+  const [nizak, setNizak] = useState(() => window.matchMedia(NIZAK).matches);
+  useEffect(() => {
+    const m = window.matchMedia(NIZAK);
+    const promjena = () => setNizak(m.matches);
+    m.addEventListener('change', promjena);
+    return () => m.removeEventListener('change', promjena);
+  }, []);
+  return nizak;
 }
 
 /** What the inputs show, as typed. */
@@ -159,8 +173,9 @@ export function Trening() {
   const istezanja = useMemo(() => istezanjaZa(ove, p.vjezbe, p.profil.problemi ?? []), [ove, p.vjezbe, p.profil.problemi]);
   const [istezanjeOtvoreno, setIstezanjeOtvoreno] = useState(false);
   const [uputaProcitana, setUputaProcitana] = useState(false);
-  const [uputaZagProcitana, setUputaZagProcitana] = useState(false);
-  const [uputaZagKvacica, setUputaZagKvacica] = useState(false);
+  // On a small phone the finished sets stand in one row, until tapped.
+  const nizak = useNizak();
+  const [sveSerije, setSveSerije] = useState(false);
   /** Exercises of this workout whose automatic warm-up sets were skipped. */
   const [bezRampe, setBezRampe] = useState<ReadonlySet<string>>(() => new Set(ostavljeno?.bezRampe));
   /** Exercises left out today ("Skip this exercise today"): the workout doesn't come back to them. */
@@ -263,7 +278,9 @@ export function Trening() {
     : preostalaRampa(ciljnaKg ? zagrijavajuce(ciljnaKg, korak(v), najlaksaKg) : sipkaVjezbe ? [{ kg: sipkaVjezbe, ponavljanja: 10 }] : [],
       serijeVjezbe.filter((s) => s.zagrijavanje));
   const zagRedovi = zagPlan.length ? zagPlan : autoRampa;
-  const preskociZagrijavanje = () => { setZagPlan([]); if (v) setBezRampe((s) => new Set(s).add(v.id)); };
+  // How warm-up sets are ticked off is said once, under the first one, until one is done or skipped.
+  const procitajUputuZag = () => { if (!p.profil.uputaZagrijavanja) void azurirajProfil({ uputaZagrijavanja: true }); };
+  const preskociZagrijavanje = () => { procitajUputuZag(); setZagPlan([]); if (v) setBezRampe((s) => new Set(s).add(v.id)); };
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
   // While warming up the boxes hold the warm-up set shown, in grey: type to change it, or just finish it as it is.
   const sivo = naZagrijavanju ? { ...naslov, kg: broj(zagRedovi[0].kg, jed), rep: String(zagRedovi[0].ponavljanja) } : naslov;
@@ -299,6 +316,7 @@ export function Trening() {
     setUnos(prazanUnos(n));
     setNapor(null);
     setUpravoId(null);
+    setSveSerije(false);
     setZag(false);
     setUredi(null);
     setZagPlan([]);
@@ -403,6 +421,19 @@ export function Trening() {
   const trebaNapor = !!v && v.tip !== 'vrijeme' && !zag && !uredi;
   const faliSamoNapor = procitaj() !== null && trebaNapor && !napor;
   const valjano = procitaj() !== null && !faliSamoNapor;
+  /** What the main button still waits for: it says so and leads there, so it never looks switched off. */
+  const ceka = uredi || greskaUnosa || valjano || !v ? null : faliSamoNapor ? 'napor' : 'unos';
+  function pokaziStoFali() {
+    const kutija = document.querySelector<HTMLElement>(ceka === 'napor' ? '.napor-kutija' : '.unosi');
+    const polje = ceka === 'unos' ? [...(kutija?.querySelectorAll('input') ?? [])].find((x) => !x.value && !x.readOnly) : undefined;
+    const trese = polje?.closest<HTMLElement>('.unos') ?? kutija;
+    trese?.scrollIntoView({ block: 'nearest' });
+    trese?.classList.remove('trese');
+    void trese?.offsetWidth;
+    trese?.classList.add('trese');
+    polje?.focus();
+    vibriraj([20, 40, 20]);
+  }
   /** What the next rank step takes on this exercise today; lights up while a set that brings it is being typed. */
   const cilj = v && kat ? ciljUTreningu({
     v, kategorije: pr.kategorije, serije: p.serije, treningId: t.id!, vjezbe: p.vjezbe, profil: p.profil, kilaza: pr.kilaza,
@@ -447,8 +478,8 @@ export function Trening() {
       zagrijavanje: zag,
       ...(jeDrop ? { drop: true } : {})
     });
-    // The set that brings the next rank step is felt at once; the big reveal still waits for the end.
-    if (!zag && c && donosi(v, vrijednosti, c.info, p.profil, pr.kilaza)) vibriraj([30, 60, 30, 60, 160]);
+    // Every saved set is felt; the one that brings the next rank step more, and the big reveal still waits for the end.
+    vibriraj(!zag && c && donosi(v, vrijednosti, c.info, p.profil, pr.kilaza) ? [30, 60, 30, 60, 160] : 35);
     setNapor(null);
     setSpremam(false);
     setStoperica(null);
@@ -542,6 +573,8 @@ export function Trening() {
     const dvaput = zadnjeZag.current.gdje === upisano && Date.now() - zadnjeZag.current.kad < 350;
     if (!pv || zauzeto || dvaput || (upisano && greskaUnosa)) return;
     zadnjeZag.current = { gdje: upisano, kad: Date.now() };
+    procitajUputuZag();
+    vibriraj(35);
     setSpremam(true);
     const kg = (upisano ? kgUnosa : null) ?? z.kg;
     const ponavljanja = (upisano ? parseBroj(unos.rep) : null) ?? z.ponavljanja;
@@ -615,15 +648,6 @@ export function Trening() {
     setUputaProcitana(true);
     void azurirajProfil({ uputaPrvogTreninga: true });
   }
-  // Once for everyone, old users too, before the first set of a workout: how a warm-up set is marked, with today's
-  // ramp for the first compound lift. Closed only by ticking that it was read.
-  const uputaZagVidljiva = !p.profil.uputaZagrijavanja && !uputaZagProcitana && !uputaVidljiva && t.vrsta !== 'oporavak' && !sheet
-    && t.vjezbe.some((x) => { const vj = p.vjezbe.get(x.vjezbaId); return !!vj && vj.tip !== 'vrijeme'; })
-    && ove.every((s) => s.zagrijavanje) && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme) && !istezanjeOtvoreno;
-  function procitajUputuZag() {
-    setUputaZagProcitana(true);
-    void azurirajProfil({ uputaZagrijavanja: true });
-  }
   // Warm-up and mobility come first, on their own screen, until done or skipped; never once a set is logged.
   const pripremaEkran = !t.zagrijavanje && !t.zglobovi && !t.bezPripreme && ove.length === 0;
   const zagrijavanjeOpis = p.profil.zagrijavanje || PREDLOZENO_ZAGRIJAVANJE;
@@ -631,8 +655,35 @@ export function Trening() {
   // The question after a set follows how the user chose to rate sets.
   const pitanjeNapora = p.profil.ocjenjivanje === 'rir' ? 'How many reps in reserve?' : p.profil.ocjenjivanje === 'rpe' ? 'What RPE was that?' : 'How did it feel?';
   const traziNapor = p.profil.ocjenjivanje === 'rir' ? 'Pick reps in reserve' : p.profil.ocjenjivanje === 'rpe' ? 'Pick the RPE' : 'Pick how it felt';
+  const traziUnos = v?.tip === 'vrijeme' ? 'Type the time' : 'Type your set';
   const jeNapor = (n: Napor) => !!napor && JSON.stringify(napor) === JSON.stringify(n);
   const birajNapor = (n: Napor) => setNapor(jeNapor(n) ? null : n);
+
+  /** The running rest, longer or shorter. */
+  function pomakniOdmor(s: number) {
+    if (!odmorDo) return;
+    setOdmorDo(Math.max(Date.now(), odmorDo + s * 1000));
+    setOdmorUkupno(Math.max(1, odmorUkupno + s));
+  }
+  const gotoveSerije = serijeVjezbe.filter((s) => !s.zagrijavanje);
+  const sazeto = nizak && !sveSerije && !uredi;
+
+  // In short: what is done, or what was done last time until something is. While warming up it stands under the warm-up.
+  // A single done set is a row anyway, so it stays itself, a tap away from being corrected.
+  const jednaGotova = gotoveSerije.length === 1 && normalne.length === 1;
+  const ukratko = jednaGotova ? null : gotoveSerije.length > 0 ? serijeUkratko(gotoveSerije, v!)
+    : prosliNormalne.length > 0 ? `Last time ${serijeUkratko(prosliNormalne, v!)}`
+      : naZagrijavanju && zagRedovi.length > 1 ? `Then ${mn(zagRedovi.length - 1, 'more warm-up set')}` : null;
+  const redUkratko = sazeto && ukratko && (
+    <tr className={`sazeto${gotoveSerije.length ? '' : ' prije'}`}>
+      <td colSpan={4}>
+        <button type="button" onClick={() => setSveSerije(true)} aria-label={gotoveSerije.length ? `${mn(gotoveSerije.length, 'set')} done, show all` : `${ukratko}, show all`}>
+          {gotoveSerije.length > 0 && <Krug gotov puls={gotoveSerije.some((s) => s.id === upravoId)} />}
+          <span className="sazeto-opis">{ukratko}</span><Ikona ime="dolje2" velicina={18} />
+        </button>
+      </td>
+    </tr>
+  );
 
   /** One row of the sets table: done (tap to edit), the one being typed, or a planned one still to come. */
   const redSerije = (s: Serija | undefined, prosla: Serija | undefined, oznaka: string, uredi_: string, cekaUnos: boolean, cilj?: { kg?: number; ponavljanja: number; amrap?: boolean } | null) => {
@@ -652,7 +703,7 @@ export function Trening() {
           ) : prosla ? opisSerije(prosla, v!, true) : '–'}
         </td>
         {/* Until something is typed, the row shows the suggestion as faintly as the empty boxes do. */}
-        <td style={{ fontWeight: 600, color: !aktivna ? undefined : !s && !unos.kg && !unos.rep && !unos.sek && !stoperica ? 'color-mix(in srgb, var(--primary) 50%, transparent)' : 'var(--primary)' }}>
+        <td style={{ fontWeight: 600, color: !aktivna ? undefined : !s && !unos.kg && !unos.rep && !unos.sek && !stoperica ? 'var(--text2)' : 'var(--primary)' }}>
           {s ? (
             <button type="button" onClick={() => urediSeriju(s)} aria-label={uredi_} style={{ background: 'none', border: 0, padding: 0, fontWeight: 600, minHeight: 44 }}>
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className="sporedno mali" style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
@@ -660,10 +711,7 @@ export function Trening() {
           ) : aktivna ? (v!.tip === 'kg' ? `${kgTekst || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${broj(cilj.kg, jed)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
-        <td style={{ textAlign: 'right' }}>
-          {s ? <span className={`kvacica${s.id === upravoId ? ' puls' : ''}`}><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
-            : <span style={{ display: 'inline-block', width: 28, height: 28, borderRadius: '50%', border: '2px solid var(--muted)' }} />}
-        </td>
+        <td className="za-krug"><Krug gotov={!!s} puls={!!s && s.id === upravoId} /></td>
       </tr>
     );
   };
@@ -701,11 +749,11 @@ export function Trening() {
 
       {t.vjezbe.length > 0 && (
         <button type="button" onClick={() => setSheet('popis')} aria-label={`Exercise ${idx + 1} of ${t.vjezbe.length}, show all`}
-          style={{ display: 'grid', gridTemplateColumns: `repeat(${t.vjezbe.length}, minmax(0, 1fr))`, gap: 4, background: 'none', border: 0, padding: '14px 0', margin: '-12px 0' }}>
+          style={{ display: 'grid', gridTemplateColumns: `repeat(${t.vjezbe.length}, minmax(0, 1fr))`, gap: 4, background: 'none', border: 0, padding: '20px 0', margin: '-16px 0' }}>
           {t.vjezbe.map((x, i) => {
             const gotova = ove.some((s) => s.vjezbaId === x.vjezbaId && !s.zagrijavanje);
             const sa = t.vjezbe[i + 1]?.uz;
-            return <span key={i} style={{ height: 4, borderRadius: 2, marginRight: sa ? -4 : 0, background: i === idx ? 'var(--primary)' : gotova ? 'var(--primary)' : x.uz || sa ? 'var(--ss)' : 'var(--track)', opacity: i === idx || !gotova ? (x.uz || sa) && i !== idx && !gotova ? 0.35 : 1 : 0.45 }} />;
+            return <span key={i} style={{ height: 4, borderRadius: 2, marginRight: sa ? -4 : 0, background: i === idx ? 'var(--primary)' : gotova ? 'var(--text)' : x.uz || sa ? 'var(--ss)' : 'var(--track)', opacity: (x.uz || sa) && i !== idx && !gotova ? 0.35 : 1 }} />;
           })}
         </button>
       )}
@@ -719,28 +767,6 @@ export function Trening() {
             <li>From the next workout on, the app fills in the weights and raises them when you're ready.</li>
           </ol>
           <button type="button" className="gumb glavni" onClick={procitajUputu}>Okay</button>
-        </Sheet>
-      )}
-
-      {uputaZagVidljiva && (
-        <Sheet naslov={p.treninzi.some((x) => x.zavrseno && x.vrsta !== 'oporavak') ? 'New: warm-up sets' : 'Warm-up sets'} onZatvori={() => {}} obavezno>
-          <ZagDemo />
-          <p className="uputa-tekst">
-            Tap the number of the set you're logging. It turns into <strong>W</strong> and the set is saved as a warm-up: no rating,
-            and it doesn't count for rank or sets per muscle. Tap it again and it's a working set.
-          </p>
-          <div className="zag-preporuka-kutija">
-            <span className="oznaka">Before every compound lift</span>
-            <strong>3 warm-up sets, ready for you: {opisRampe()}</strong>
-            <span className="sporedno mali">
-              Worked out from last time's weight. Type your own weight or reps if you like, or tap Skip warm-up sets. Don't do them? Turn them off in Settings.
-            </span>
-          </div>
-          <label className="potvrda">
-            <input type="checkbox" checked={uputaZagKvacica} onChange={(e) => setUputaZagKvacica(e.target.checked)} />
-            I've read this
-          </label>
-          <button type="button" className="gumb glavni" disabled={!uputaZagKvacica} onClick={procitajUputuZag}>Start the workout</button>
         </Sheet>
       )}
 
@@ -768,8 +794,8 @@ export function Trening() {
           <section className="stup vjezba-glava">
             <div className="vjezba-naslov">
               <h1>{v.naziv}</h1>
-              <button type="button" className="ikona-gumb mali bol-gumb" aria-label="Something hurts?" onClick={() => { setBolZglob(null); setSheet('bol'); }}><Ikona ime="bol" velicina={20} /></button>
-              <button type="button" className="ikona-gumb mali" aria-label="More for this exercise" onClick={() => setSheet('vise')}><Ikona ime="vise" velicina={20} debljina={3} /></button>
+              {/* The figure is one tap from how it's done, where the question comes up. */}
+              {!v.vlastita && <button type="button" className="kako-gumb" aria-label="How to do it" onClick={() => setSheet('kako')}><SlicicaVjezbe v={v} /></button>}
             </div>
             <div className="vjezba-meta">
               {/* Sets for today only: one more when there's time and energy, one fewer when there isn't. The plan stays the same. */}
@@ -783,14 +809,16 @@ export function Trening() {
                 {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
               </span>
               {kat && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
+              <button type="button" className="bol-cip" aria-label="Something hurts?" onClick={() => { setBolZglob(null); setSheet('bol'); }}><Ikona ime="bol" velicina={18} /><span>Hurts?</span></button>
             </div>
             {t.tjedan && (
               <span className="sporedno" style={{ fontSize: 14 }}>
                 Week {t.tjedan}{t.faza ? ` · ${t.faza}` : ''}{(() => { const n = p.plan?.faze?.find((f) => f.naziv === t.faza)?.napor; return n ? ` · ${n}` : ''; })()}
               </span>
             )}
-            {p.profil.biljeske?.[v.id] && <span className="red" style={{ fontSize: 14, gap: 6, alignItems: 'flex-start' }}><span style={{ color: 'var(--text2)', flex: 'none', paddingTop: 2 }}><Ikona ime="olovka" velicina={15} /></span><span style={{ whiteSpace: 'pre-wrap', minWidth: 0 }}>{p.profil.biljeske[v.id]}</span></span>}
-            {savjet && !naPostotku && <p className="sporedno savjet-red">{savjet.poruka}</p>}
+            {p.profil.biljeske?.[v.id] && <span className="red" style={{ fontSize: 14, gap: 8, alignItems: 'flex-start' }}><span style={{ color: 'var(--text2)', flex: 'none', paddingTop: 4 }}><Ikona ime="olovka" velicina={15} /></span><span style={{ whiteSpace: 'pre-wrap', minWidth: 0 }}>{p.profil.biljeske[v.id]}</span></span>}
+            {/* What to lift is for before the first set; after it the last set in the table says it. */}
+            {savjet && !naPostotku && normalne.length === 0 && <p className="sporedno savjet-red">{savjet.poruka}</p>}
             {slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi && (
               <span className="zag-preporuka">
                 <span className="zag-oznaka">W</span> First time: one light set to feel it, as a warm-up (tap the set number)
@@ -825,61 +853,64 @@ export function Trening() {
 
           {napomena && (
             <section className="kartica uska" role="note" style={{ gap: 4, borderColor: 'var(--reward)' }}>
-              <strong className="red" style={{ gap: 6, fontSize: 14, color: 'var(--reward)' }}><Ikona ime="bol" velicina={16} />{napomena.naslov}</strong>
+              <strong className="red" style={{ gap: 8, fontSize: 14, color: 'var(--reward)' }}><Ikona ime="bol" velicina={16} />{napomena.naslov}</strong>
               <span style={{ fontSize: 14 }}>{napomena.tekst}</span>
               <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }} onClick={() => sakrijSavjet(v.id)}>Don't show again for this exercise</button>
             </section>
           )}
 
           <table className="serije">
+            {/* Fixed widths: nothing moves sideways while numbers are typed or a set turns done. */}
+            <colgroup><col className="st-set" /><col className="st-prosli" /><col /><col className="st-krug" /></colgroup>
             <thead>
               <tr>
-                <th style={{ width: 52 }}>Set</th><th>Last time</th><th>Today</th>
-                <th style={{ width: 44, position: 'relative' }}>
-                  {naZagrijavanju ? <button type="button" className="preskoci-zag" onClick={preskociZagrijavanje}>Skip warm-up sets</button> : <span className="sr">Done</span>}
+                <th>Set</th><th>Last time</th><th>Today</th>
+                <th style={{ position: 'relative' }}>
+                  {naZagrijavanju ? <button type="button" className="preskoci-zag" aria-label="Skip warm-up sets" onClick={preskociZagrijavanje}>Skip<span> warm-up sets</span></button> : <span className="sr">Done</span>}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {serijeVjezbe.filter((s) => s.zagrijavanje).map((s) => (
+              {!naZagrijavanju && redUkratko}
+              {!sazeto && serijeVjezbe.filter((s) => s.zagrijavanje).map((s) => (
                 <tr key={s.id}>
                   <td>{s.id === uredi ? zagPrekidac('W') : <span className="zag-oznaka">W</span>}</td>
                   <td className="sporedno">–</td>
                   <td><button type="button" onClick={() => urediSeriju(s)} style={{ background: 'none', border: 0, padding: 0, color: 'var(--text2)', minHeight: 44 }}>{opisSerije(s, v, true)}</button></td>
-                  <td style={{ textAlign: 'right' }}>
-                    <span aria-label="Warm-up done" style={{ display: 'inline-grid', placeItems: 'center', width: 28, height: 28, margin: 8, borderRadius: '50%', background: 'var(--reward)', color: '#fff' }}><Ikona ime="kvacica" velicina={16} /></span>
-                  </td>
+                  <td className="za-krug"><span className="sr">Warm-up done</span><Krug gotov /></td>
                 </tr>
               ))}
-              {zagRedovi.map((z, i) => (
-                <tr key={`zag-${i}`} className={naZagrijavanju && i === 0 ? 'aktivna' : ''}>
+              {zagRedovi.slice(0, sazeto ? 1 : undefined).map((z, i) => (<Fragment key={`zag-${i}`}>
+                <tr className={naZagrijavanju && i === 0 ? 'aktivna' : ''}>
                   <td><span className="zag-oznaka">W</span></td>
                   <td className="sporedno">–</td>
                   <td className={naZagrijavanju && i === 0 ? '' : 'sporedno'} style={naZagrijavanju && i === 0 ? { fontWeight: 700, color: 'var(--primary)' } : undefined}>
                     {naZagrijavanju && i === 0 ? `${kgTekst || broj(z.kg, jed)} × ${unos.rep || z.ponavljanja}` : `${broj(z.kg, jed)} × ${z.ponavljanja}`}
                   </td>
-                  <td style={{ textAlign: 'right' }}>
-                    <button type="button" className="zag-krug" aria-label={`Done: warm-up ${broj(z.kg, jed)} × ${z.ponavljanja}`} disabled={zauzeto} onClick={() => odradiZagrijavanje(z)}><span /></button>
+                  <td className="za-krug">
+                    <button type="button" aria-label={`Done: warm-up ${broj(z.kg, jed)} × ${z.ponavljanja}`} disabled={zauzeto} onClick={() => odradiZagrijavanje(z)}><Krug zag /></button>
                   </td>
                 </tr>
-              ))}
-              {Array.from({ length: brojRedova }, (_, i) => redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Edit set ${i + 1}`, iduca === 'radna' && i === normalne.length && !naZagrijavanju, ciljReda(i)))}
-              {dropRedovi.length > 0 && (
+                {i === 0 && !p.profil.uputaZagrijavanja && <tr className="red-uputa"><td colSpan={4}>Lighter sets to get you ready. Tap the circle when one is done.</td></tr>}
+              </Fragment>))}
+              {naZagrijavanju && redUkratko}
+              {Array.from({ length: brojRedova }, (_, i) => sazeto && !(jednaGotova && i === 0) && (naZagrijavanju || i !== normalne.length) ? null : redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Edit set ${i + 1}`, iduca === 'radna' && i === normalne.length && !naZagrijavanju, ciljReda(i)))}
+              {dropRedovi.length > 0 && !(sazeto && iduca !== 'drop') && (
                 <tr className="drop-razdjel"><td colSpan={4}><span><strong>Drop set</strong> · about 20% lighter, to failure</span></td></tr>
               )}
-              {dropRedovi.map((x, i) => redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x && iduca === 'drop'))}
+              {dropRedovi.map((x, i) => sazeto && (x || iduca !== 'drop') ? null : redSerije(x, prosliDrop[i], 'D', 'Edit drop set', !x && iduca === 'drop'))}
             </tbody>
           </table>
           {!unosVidljiv && (
-            <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <span className="kvacica"><Ikona ime="kvacica" velicina={14} debljina={2.6} /></span>
+            <section className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Krug gotov />
               <span style={{ flex: 1 }}>All sets done.</span>
               <button type="button" className="gumb mali" onClick={() => promijeniBrojSerija(1)}><Ikona ime="plus" velicina={16} />Add set</button>
             </section>
           )}
 
           {unosVidljiv && (<>
-          <div className={smith ? 'unos-tri' : undefined} onKeyDown={naSljedecePolje} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
+          <div className={smith ? 'unosi unos-tri' : 'unosi'} onKeyDown={naSljedecePolje} style={{ display: 'grid', gridTemplateColumns: smith ? 'repeat(3, minmax(0, 1fr))' : v.tip === 'kg' || v.pomoc ? 'repeat(2, minmax(0, 1fr))' : '1fr', gap: smith ? 10 : 12 }}>
             {v.tip === 'ponavljanja' && v.pomoc && (
               <label className="unos"><span>Assistance ({jed})</span>
                 <input type="text" inputMode="decimal" enterKeyHint="next" autoComplete="off" value={unos.pomoc} placeholder="none" onChange={(e) => setUnos({ ...unos, pomoc: e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) })} />
@@ -941,12 +972,12 @@ export function Trening() {
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
               <span>{pitanjeNapora}</span>
-              <div className="red" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
                 {p.profil.ocjenjivanje === 'rir' ? RIR_OPCIJE.map((o) => (
                   <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={jeNapor({ rir: o.v })}
                     onClick={() => birajNapor({ rir: o.v })}>{o.naziv}</button>
                 )) : p.profil.ocjenjivanje === 'rpe' ? RPE_OPCIJE.map((o) => (
-                  <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`RPE ${o.v}: ${o.opis}`} aria-pressed={jeNapor({ rpe: o.v })} style={{ minWidth: 0, padding: '0 10px' }}
+                  <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`RPE ${o.v}: ${o.opis}`} aria-pressed={jeNapor({ rpe: o.v })} style={{ minWidth: 0, padding: '0 12px' }}
                     onClick={() => birajNapor({ rpe: o.v })}>{br(o.v)}</button>
                 )) : (['lako', 'taman', 'tesko'] as Ocjena[]).map((o) => (
                   <button key={o} type="button" className="cip" aria-pressed={jeNapor({ ocjena: o })} onClick={() => birajNapor({ ocjena: o })}>
@@ -965,24 +996,31 @@ export function Trening() {
       {v && (
         <div className="dno" ref={dnoRef}>
           {odmorVidljiv && (
-            <div className={`odmor${odmorPreostalo === 0 ? ' gotov' : ''}`} aria-live="polite">
+            <div className={`odmor${odmorPreostalo === 0 ? ' gotov' : ''}`}>
               <span className="odmor-broj" aria-label={odmorPreostalo! > 0 ? `Rest ${formatVrijeme(odmorPreostalo!)}` : 'Rest is over'}>{odmorPreostalo! > 0 ? formatVrijeme(odmorPreostalo!) : 'Go'}</span>
-              <div className="stup" style={{ flex: 1, gap: 6, minWidth: 0 }}>
-                <span className="odmor-oznaka">{odmorPreostalo! > 0 ? 'Rest' : 'Rest is over'}</span>
-                <div className="odmor-traka"><span style={{ transform: `scaleX(${odmorPreostalo! > 0 ? odmorPreostalo! / odmorUkupno : 0})` }} /></div>
-              </div>
+              <span className="odmor-oznaka" role="status">{odmorPreostalo! > 0 ? 'Rest' : 'Rest is over'}</span>
+              {odmorPreostalo! > 0 && (<>
+                <button type="button" className="odmor-gumb" aria-label="15 seconds less" onClick={() => pomakniOdmor(-15)}>−15</button>
+                <button type="button" className="odmor-gumb" aria-label="15 seconds more" onClick={() => pomakniOdmor(15)}>+15</button>
+              </>)}
+              <div className="odmor-traka"><span style={{ transform: `scaleX(${odmorPreostalo! > 0 ? odmorPreostalo! / odmorUkupno : 0})` }} /></div>
               <button type="button" className="gumb mali" onClick={() => setOdmorDo(null)}>{odmorPreostalo! > 0 ? 'Skip' : 'Close'}</button>
             </div>
           )}
           <div className="dno-red">
-            <button type="button" className="dno-strelica" aria-label="Previous" disabled={idx === 0} onClick={() => setIdx(idx - 1)}><Ikona ime="natrag" velicina={20} /></button>
+            {/* Everything else for this exercise, under the thumb; going back is there too. */}
+            <button type="button" className="dno-strelica" aria-label="More for this exercise" onClick={() => setSheet('vise')}><Ikona ime="vise" velicina={22} debljina={3} /></button>
             {unosVidljiv && naZagrijavanju ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={zauzeto || !!greskaUnosa} onClick={() => odradiZagrijavanje(zagRedovi[0], true)}>
                 <span>Finish warm-up set</span>{podnaslov}
               </button>
+            ) : unosVidljiv && ceka ? (
+              <button type="button" className="gumb glavni dvoredni ceka" aria-describedby="dalje-opis" onClick={pokaziStoFali}>
+                <span>{ceka === 'napor' ? traziNapor : traziUnos}</span>{podnaslov}
+              </button>
             ) : unosVidljiv ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={!valjano || spremam} onClick={() => void spremi()}>
-                <span>{faliSamoNapor ? traziNapor : uredi ? 'Save change' : zag ? 'Save warm-up set' : iduca === 'drop' ? 'Finish drop set' : 'Finish set'}</span>{podnaslov}
+                <span>{uredi ? 'Save change' : zag ? 'Save warm-up set' : iduca === 'drop' ? 'Finish drop set' : 'Finish set'}</span>{podnaslov}
               </button>
             ) : (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" onClick={() => dalje()}><span>{sveGotovo ? 'Finish workout' : 'Next exercise'}</span>{podnaslov}</button>
@@ -1057,6 +1095,7 @@ export function Trening() {
         <Sheet naslov={v.naziv} onZatvori={() => setSheet(null)}>
           <ul className="popis kartica" style={{ padding: '4px 16px' }}>
             {([
+              idx > 0 && ['Previous exercise', () => { setIdx(idx - 1); setSheet(null); }],
               !v.vlastita && ['How to do it', () => setSheet('kako')],
               ['Swap exercise', () => setSheet('zamijeni')],
               [p.profil.biljeske?.[v.id] ? 'Edit note' : 'Add note', () => setSheet('biljeska')],
@@ -1083,7 +1122,7 @@ export function Trening() {
       {sheet === 'biljeska' && v && (
         <Sheet naslov={`Note: ${v.naziv}`} onZatvori={() => setSheet(null)}>
           <p className="sporedno">Shows with this exercise in every workout. For example seat height, grip, or which machine.</p>
-          <form className="stup" style={{ gap: 10 }} onSubmit={async (e) => {
+          <form className="stup" style={{ gap: 12 }} onSubmit={async (e) => {
             e.preventDefault();
             await spremiBiljesku(v.id, String(new FormData(e.currentTarget).get('biljeska') ?? ''));
             setSheet(null);

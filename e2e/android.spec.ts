@@ -59,7 +59,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await expect(page.getByRole('dialog')).toBeVisible();
   await neMozeUStranu(page, 'the exercise list');
   await page.goto('/liga');
-  await page.getByRole('button', { name: 'How leagues work' }).click();
+  await page.getByRole('button', { name: /^Leagues and rules/ }).click();
   await expect(page.getByRole('dialog', { name: 'How leagues work' })).toBeVisible();
   await neMozeUStranu(page, 'the league rules');
 
@@ -76,10 +76,6 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   // The two windows for a first workout: how it goes, and the warm-up sets.
   await page.getByRole('button', { name: 'Okay' }).click();
-  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-  await zag.getByRole('checkbox', { name: "I've read this" }).check();
-  await zag.getByRole('button', { name: 'Start the workout' }).click();
-  await expect(zag).toHaveCount(0);
   await neMozeUStranu(page, 'the workout');
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await page.getByLabel(/^Weight/).fill('90');
@@ -169,9 +165,6 @@ test('a workout comes back where it was after Android closes the app', async ({ 
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('button', { name: 'Okay' }).click();
-  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-  await zag.getByRole('checkbox', { name: "I've read this" }).check();
-  await zag.getByRole('button', { name: 'Start the workout' }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   const vjezba = (await page.locator('.vjezba-naslov h1').textContent())!;

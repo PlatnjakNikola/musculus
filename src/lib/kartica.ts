@@ -28,7 +28,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   c.height = 1920;
   const g = kontekst2d(c)!;
   // Canvas only uses a web font that is already loaded, so load the ones the card needs first.
-  await Promise.all(['700 128px "Space Grotesk"', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
+  await Promise.all(['400 128px Anton', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
 
   // Ink, ember and bone, like the app.
   g.fillStyle = '#0B0A09';
@@ -50,7 +50,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
     g.fillStyle = '#FF6A33';
-    g.font = '700 260px "Space Grotesk", sans-serif';
+    g.font = '400 260px Anton, Impact, sans-serif';
     g.textAlign = 'center';
     g.fillText('PR', 540, 910);
   }
@@ -68,12 +68,12 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     } while (g.measureText(tekst).width > 960 && velicina > 20);
     g.fillText(tekst, 540, y);
   };
-  napisi(k.naslov, 1460, 700, 128, '"Space Grotesk"');
+  napisi(k.naslov.toUpperCase(), 1460, 400, 128, 'Anton, Impact');
   napisi(k.podnaslov, 1550, 600, 56, 'Inter');
   g.fillStyle = '#A89E91';
   napisi(k.detalj, 1630, 500, 44, 'Inter');
   g.fillStyle = '#F2EEE6';
-  g.font = '400 56px Anton, "Space Grotesk", sans-serif';
+  g.font = '400 56px Anton, Impact, sans-serif';
   // Spaced capitals like the wordmark, where the browser can space canvas text.
   if ('letterSpacing' in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '12px';
   g.fillText('MUSCULUS', 540, 1800);

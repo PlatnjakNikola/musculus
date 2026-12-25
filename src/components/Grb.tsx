@@ -384,7 +384,7 @@ export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; s
           <g transform="translate(0 70)">
             <path d="M-44,-6 L-60,-6 L-53,3 L-60,12 L-40,12 Z M44,-6 L60,-6 L53,3 L60,12 L40,12 Z" fill={m.tamna} stroke={m.dubina} strokeWidth="1.2" />
             <path d="M-42,-10 H42 L47,0 L42,10 H-42 L-47,0 Z" fill={m.dubina} stroke={u('k')} strokeWidth="2.4" />
-            <text x="0" y="6" textAnchor="middle" fill={m.svijetla} fontSize="17" fontWeight="700" fontFamily="'Space Grotesk', sans-serif" letterSpacing="2">{STUPNJEVI[stupanj]}</text>
+            <text x="0" y="6" textAnchor="middle" fill={m.svijetla} fontSize="17" fontWeight="700" fontFamily="Inter, sans-serif" letterSpacing="2">{STUPNJEVI[stupanj]}</text>
           </g>
         )}
       </g>

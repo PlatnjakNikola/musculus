@@ -6,7 +6,7 @@ import { Sheet } from './Sheet';
 
 function Kvacica({ da, onChange, children }: { da: boolean; onChange: (da: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className="red" style={{ gap: 12, alignItems: 'flex-start', minHeight: 44, padding: '4px 0', fontSize: 15, lineHeight: 1.4 }}>
+    <label className="red" style={{ gap: 12, alignItems: 'flex-start', minHeight: 44, padding: '4px 0', fontSize: 16, lineHeight: 1.4 }}>
       <input type="checkbox" checked={da} onChange={(e) => onChange(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', margin: 0 }} />
       <span>{children}</span>
     </label>
@@ -22,7 +22,7 @@ export function PristanakKvacice({ traziti, uvjeti, zdravlje, onUvjeti, onZdravl
   onZdravlje: (da: boolean) => void;
 }) {
   return (
-    <div className="stup" style={{ gap: 6 }}>
+    <div className="stup" style={{ gap: 8 }}>
       {traziti.uvjeti && <Kvacica da={uvjeti} onChange={onUvjeti}>I'm 16 or older and I accept the <a href={dokument('terms')}>terms of use</a>.</Kvacica>}
       {traziti.zdravlje && <Kvacica da={zdravlje} onChange={onZdravlje}>I agree that my bodyweight, measurements and sore spots are kept in the cloud with my backup. This is health data, and only my account can open it in the app. <a href={dokument('privacy')}>Privacy policy</a></Kvacica>}
     </div>
@@ -44,7 +44,7 @@ export function PristanakProzor() {
   const kasnije = () => { odgodeno = true; setZatvoren(true); };
   return (
     <Sheet naslov="Terms and privacy" onZatvori={kasnije}>
-      <p className="sporedno" style={{ fontSize: 15 }}>
+      <p className="sporedno" style={{ fontSize: 16 }}>
         {traziti.uvjeti
           ? <>Musculus now has terms of use and a fuller <a href={dokument('privacy')}>privacy policy</a>. Your workouts stay where they are.</>
           : 'You\'re signed in, so your backup needs your yes.'}

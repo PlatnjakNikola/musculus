@@ -35,27 +35,27 @@ export function Profil() {
   };
   const [okret, setOkret] = useState(0);
   const [sve, setSve] = useState(false);
-  // The last four earned and the three closest; the rest one tap away.
+  // Two rows: the last four earned and the closest ones after them; the rest one tap away.
   const zaradene = [...p.znacke].sort((a, b) => b.datum.localeCompare(a.datum)).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
   const zakljucane = ZNACKE.filter((z) => !osvojene.has(z.id));
   const najblize = zakljucane.map((z) => ({ z, u: udio(z) })).filter((x) => x.u > 0 && x.u < 1).sort((a, b) => b.u - a.u).map((x) => x.z);
-  const prikazane = sve ? [...zaradene, ...zakljucane] : [...zaradene.slice(0, 4), ...(najblize.length ? najblize : zakljucane).slice(0, 3)];
+  const prikazane = sve ? [...zaradene, ...zakljucane] : [...zaradene.slice(0, 4), ...[...najblize, ...zakljucane.filter((z) => !najblize.includes(z))]].slice(0, 8);
 
   return (
     <main className="ekran">
-      <header className="red" style={{ gap: 14, flexWrap: dugoIme ? 'wrap' : undefined }}>
-        <span aria-hidden="true" style={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', background: 'var(--primary-soft)', color: 'var(--primary)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 22 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
-        <div className="stup" style={{ flex: dugoIme ? '1 1 auto' : 1, maxWidth: 'calc(100% - 66px)', gap: 2, minWidth: 0 }}>
-          <h1 style={{ fontSize: 24, overflowWrap: 'anywhere' }}>{p.profil.ime || 'My profile'}</h1>
+      <header className="red" style={{ gap: 16, flexWrap: dugoIme ? 'wrap' : undefined }}>
+        <span aria-hidden="true" style={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', background: 'var(--text)', color: 'var(--bg)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 20 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
+        <div className="stup" style={{ flex: dugoIme ? '1 1 auto' : 1, maxWidth: 'calc(100% - 66px)', gap: 4, minWidth: 0 }}>
+          <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime || 'My profile'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
         </div>
         {pr.ukupno && <span className="red" style={{ flex: 'none', gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
       </header>
 
-      <dl className="kartica" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', margin: 0, padding: '14px 8px', textAlign: 'center' }}>
+      <dl className="kartica" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', margin: 0, padding: '16px 8px', textAlign: 'center' }}>
         {([[p.treninzi.length, 'workout', 'workouts'], [pr.niz, 'week in a row', 'weeks in a row'], [p.znacke.length, 'badge', 'badges']] as const).map(([n, a, b]) => {
           const [broj, ...rijeci] = mn(n, a, b).split(' ');
-          return <div key={b}><dd className="broj" style={{ margin: 0, fontSize: 22 }}>{broj}</dd><dt className="sporedno mali">{rijeci.join(' ')}</dt></div>;
+          return <div key={b}><dd className="broj velik" style={{ margin: 0 }}>{broj}</dd><dt className="sporedno mali">{rijeci.join(' ')}</dt></div>;
         })}
       </dl>
 
@@ -63,7 +63,7 @@ export function Profil() {
         <li>
           <Link to="/vjezbe" className="popis-red postavka">
             <span className="postavka-ikona"><Ikona ime="sipka" velicina={19} /></span>
-            <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}><strong>All exercises</strong><span className="sporedno">See how each one is done</span></span>
+            <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}><strong>All exercises</strong><span className="sporedno">See how each one is done</span></span>
             <Ikona ime="strelica" velicina={18} />
           </Link>
         </li>
@@ -77,8 +77,8 @@ export function Profil() {
       </ul>
 
       <section className="stup">
-        <h2 style={{ fontSize: 18 }}>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{zaradene.length} earned</span></h2>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 10 }}>
+        <h2>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{zaradene.length} earned</span></h2>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px 8px' }}>
           {prikazane.map((z) => {
             const ima = osvojene.has(z.id);
             return (
@@ -86,6 +86,7 @@ export function Profil() {
                 <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(0); }} aria-label={`${z.naziv}${ima ? ', earned' : ', locked'}`}>
                   <Medalja z={z} velicina={54} zakljucana={!ima} napredak={ima ? undefined : udio(z)} />
                   <span>{z.naziv}</span>
+                  <span className={`znacka-razina razina-${razinaZnacke(z.id)}`}>{NAZIV_RAZINE[razinaZnacke(z.id)]}</span>
                 </button>
               </li>
             );
@@ -105,14 +106,14 @@ export function Profil() {
                   <Medalja z={znacka} velicina={96} zakljucana={!o} napredak={o ? undefined : udio(znacka)} sjaj={!!o && okret > 0} />
                 </span>
               </button>
-              <div className="stup" style={{ gap: 2 }}>
+              <div className="stup" style={{ gap: 4 }}>
                 <span className={`oznaka razina-${razinaZnacke(znacka.id)}`}>{NAZIV_RAZINE[razinaZnacke(znacka.id)]}</span>
                 <span>{znacka.opis}</span>
                 <span className="sporedno mali">{o ? `Earned ${formatDatum(new Date(o.datum))}` : 'Not earned yet'}</span>
               </div>
             </div>
             {!o && n && (
-              <div className="stup" style={{ gap: 6 }}>
+              <div className="stup" style={{ gap: 8 }}>
                 <div className="traka"><span style={{ width: `${Math.min(100, (n.trenutno / n.cilj) * 100)}%` }} /></div>
                 {!(sakrij && ZNACKE_S_KILAZOM.includes(znacka.id)) && <span className="sporedno mali">{br(n.trenutno)} of {br(n.cilj)} {n.jedinica}</span>}
               </div>

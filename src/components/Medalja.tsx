@@ -4,12 +4,13 @@ import { ZnackaIkona } from './ZnackaIkona';
 
 /**
  * A badge as a struck medal: a metal rim in the badge's rarity, a darker face and the icon embossed on it.
- * Locked medals are grey, and a ring around them fills with the progress towards unlocking.
+ * A locked medal keeps its metal rim, so what it is worth shows before it is won; the face is blank, and a ring around it
+ * fills with the progress towards unlocking.
  */
 export function Medalja({ z, velicina = 56, zakljucana = false, napredak, sjaj = false }: {
   z: Znacka; velicina?: number; zakljucana?: boolean; napredak?: number; sjaj?: boolean;
 }) {
-  const razina = zakljucana ? 'zakljucana' : razinaZnacke(z.id);
+  const razina = `${razinaZnacke(z.id)}${zakljucana ? ' zakljucana' : ''}`;
   const stil = { width: velicina, height: velicina, '--vel': `${velicina}px` } as CSSProperties;
   return (
     <span className={`medalja ${razina}${sjaj ? ' sjaj' : ''}`} style={stil} aria-hidden="true">

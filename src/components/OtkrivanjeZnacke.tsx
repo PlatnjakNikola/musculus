@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { NAZIV_RAZINE, razinaZnacke, type Znacka } from '../lib/znacke';
 import { useNatrag } from '../lib/android';
+import { usePozornica } from '../lib/pozornica';
 import { zvukZnacke } from '../lib/zvuk';
 import { Medalja } from './Medalja';
 
@@ -12,26 +13,27 @@ const ISKRE = Array.from({ length: 16 }, (_, i) => {
 });
 
 /**
- * The moment a badge is won: the coin drops in spinning, slows down, lands face up with a chime and a burst,
- * then light sweeps over it. Tapping the coin spins it again.
+ * The moment a badge is won, on the same dark stage as a new rank: the coin drops in spinning, lands face up with a
+ * chime and a burst, then light sweeps over it once. Tapping the coin spins it again.
  */
 export function OtkrivanjeZnacke({ z, onDalje }: { z: Znacka; onDalje: () => void }) {
   const razina = razinaZnacke(z.id);
   const [okret, setOkret] = useState(0);
   useNatrag(true, onDalje);
+  usePozornica();
   useEffect(() => {
     // The chime lands with the coin, not when the screen opens.
-    const t = setTimeout(zvukZnacke, 1900);
+    const t = setTimeout(zvukZnacke, 1200);
     return () => clearTimeout(t);
   }, [z.id]);
 
   return (
-    <main className="ekran bez-nav otkrivanje" style={{ alignItems: 'center', gap: 18 }}>
+    <main className="ekran bez-nav ploca otkrivanje" style={{ alignItems: 'center', gap: 16 }}>
       <div className="otkrivanje-scena">
         <span className={`zrake ${razina}`} />
         <span className="otkrivanje-sjaj" />
         {ISKRE.map((k, i) => (
-          <span key={i} className={`iskra ${razina}`} style={{ '--dx': `${k.dx}px`, '--dy': `${k.dy}px`, width: k.vel, height: k.vel, animationDelay: `${1.85 + k.kasni}s` } as CSSProperties} />
+          <span key={i} className={`iskra ${razina}`} style={{ '--dx': `${k.dx}px`, '--dy': `${k.dy}px`, width: k.vel, height: k.vel, animationDelay: `${1.15 + k.kasni}s` } as CSSProperties} />
         ))}
         <button type="button" className="novcic-gumb" aria-label="Spin the badge" onClick={() => setOkret((o) => o + 1)}>
           <span key={okret} className={`novcic${okret ? ' ponovno' : ''}`}>
@@ -44,9 +46,9 @@ export function OtkrivanjeZnacke({ z, onDalje }: { z: Znacka; onDalje: () => voi
           </span>
         </button>
       </div>
-      <div className="stup otkrivanje-tekst" style={{ alignItems: 'center', textAlign: 'center', gap: 6 }}>
-        <span className={`oznaka razina-${razina}`} style={{ letterSpacing: '0.14em' }}>{NAZIV_RAZINE[razina]} badge</span>
-        <h1 style={{ fontSize: 36, lineHeight: 1.1 }}>{z.naziv}</h1>
+      <div className="stup otkrivanje-tekst" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
+        <span className={`oznaka razina-${razina}`}>{NAZIV_RAZINE[razina]} badge</span>
+        <h1>{z.naziv}</h1>
         <span className="sporedno" style={{ maxWidth: 300 }}>{z.opis}</span>
       </div>
       <div className="dno">

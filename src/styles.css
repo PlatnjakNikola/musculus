@@ -1,17 +1,22 @@
 :root {
-  /* Chalk, ink and ember: white cards on a neutral ground, so the crests and the ember are the only colour. Main buttons are ink, rewards are gold. */
+  /* Chalk, ink and ember. Ember means one thing: tap here, or this is today. What is done or picked is ink, rewards are gold.
+     Two typefaces: Anton for titles and big numbers, Inter for the rest (the quote of the day keeps its serif).
+     Sizes 12, 14, 16, 20, 28, 44; gaps 4, 8, 12, 16, 24 with 20 at the edges; corners 12, 20 and round. */
   --bg: #F1F0ED; --surface: #FFFFFF; --border: #DFDCD6; --chip: #E9E7E2; --track: #E1DED8; --nav: #FFFFFF;
-  --text: #161412; --text2: #55504A; --muted: #8A857E;
-  --sjena: 0 1px 2px rgba(22, 20, 18, .05), 0 12px 26px -20px rgba(22, 20, 18, .4);
+  --text: #161412; --text2: #55504A; --muted: #726D66;
   --primary: #C2410C; --primary-soft: #FFEDE3; --primary-mid: #E79A73; --on-primary: #FFFFFF;
   --cta: #161412; --on-cta: #FFFFFF;
-  --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
+  --kava: #7A4E2A; --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
   --bronze: #A0582A; --silver: #5F6B7A; --silver-fill: #98A3B3; --gold: #916400; --gold-fill: #E3B027;
   --platinum: #0F7780; --platinum-fill: #2FA6B0; --diamond: #2557D6; --emerald: #0E7C53; --master: #7A2FD0; --legend: #D9480F; --mythic: #B3122E;
   --ss: #7C3AED; --ss-soft: #F1EAFE; --on-ss: #FFFFFF;
   --radius: 20px;
-  /* A strong ease-out: quick to start, soft to land. For everything that moves in everyday use. */
-  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --f-naslov: Anton, 'Arial Narrow', Impact, sans-serif;
+  /* The tick on anything picked, drawn in the colour of the page under it. */
+  --kvacica: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4L18 8.5'/></svg>");
+  --zastor: rgba(34, 22, 10, .5);
+  /* Three curves for everything that moves: in and landing softly, there and back, and one that springs. */
+  --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-in-out: cubic-bezier(.6, 0, .3, 1); --ease-opruga: cubic-bezier(.3, 1.6, .5, 1);
   color-scheme: light;
   /* "only": Chrome's own "dark theme for websites" must not turn the light theme inside out. */
   color-scheme: only light;
@@ -19,14 +24,15 @@
 /* Dark, and also the ink card (.ploca) that carries the one thing that matters on a screen, in either theme. */
 :root[data-theme='tamna'], .ploca {
   --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
-  --text: #F2EEE6; --text2: #A89E91; --muted: #6E655A;
+  --text: #F2EEE6; --text2: #A89E91; --muted: #8C8274;
   --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --primary-mid: #A9563A; --on-primary: #0B0A09;
   --cta: #F2EEE6; --on-cta: #0B0A09;
-  --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
+  --kava: #D3A277; --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --diamond: #6F9BFF; --emerald: #3DCB8B; --master: #C08BFF; --legend: #FF7F2A; --mythic: #FF4D5E;
   --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B0A09;
-  --sjena: none;
+  --kvacica: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4L18 8.5'/></svg>");
+  --zastor: rgba(8, 5, 2, .66);
   color-scheme: dark;
 }
 
@@ -39,7 +45,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
 body {
   background: var(--bg); color: var(--text);
-  font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 15px; line-height: 1.4;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.4;
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
 }
 /* An app, not a page: holding a finger on a button or a word selects nothing and calls no search or link menu. What
@@ -49,37 +55,38 @@ input, textarea, .smije-odabir, .greska-tekst { -webkit-user-select: text; user-
 a, img { -webkit-user-drag: none; }
 a { color: inherit; text-decoration: none; }
 /* A link inside a sentence has to look like one. */
-p a[href$='.html'], label a[href$='.html'], .dd-sitno a, a[href^='mailto:'] { text-decoration: underline; text-underline-offset: 3px; }
+.u-recenici, p a[href$='.html'], label a[href$='.html'], .dd-sitno a, a[href^='mailto:'] { text-decoration: underline; text-underline-offset: 3px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
-h1, h2, h3 { margin: 0; font-family: 'Space Grotesk', 'Inter', sans-serif; font-weight: 600; letter-spacing: -0.01em; }
-h1 { font-size: 28px; }
-h2 { font-size: 20px; }
-h3 { font-size: 15px; font-family: 'Inter', sans-serif; }
+h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+h1, .naslov { font: 400 28px/1.14 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
+h2 { font-size: 20px; line-height: 1.25; }
+h3 { font-size: 16px; }
 h1, h2 { text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* A window takes the focus for screen readers; after typing, Android would draw a ring around the whole of it. */
 [tabindex='-1']:focus-visible { outline: none; }
 
-.uvodni { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-weight: 600; opacity: .9; }
-.uvodni img { width: 72px; height: 72px; animation: uvodniPuls 1.4s ease-in-out infinite; }
+.uvodni { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; font-weight: 600; opacity: .9; }
+.uvodni img { width: 72px; height: 72px; animation: uvodniPuls 1.4s var(--ease-in-out) infinite; }
 @keyframes uvodniPuls { 50% { transform: scale(.94); opacity: .75; } }
 /* The end of the first setup: a tick that draws itself and what they just set up. */
-.sve-spremno { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 32px 24px calc(env(safe-area-inset-bottom) + 32px); max-width: 520px; margin: 0 auto; animation: sheetPozadina .25s ease-out both; }
+.sve-spremno { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; align-items: center; gap: 16px; padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 16px); overflow: hidden auto; max-width: 520px; margin: 0 auto; animation: sheetPozadina .25s var(--ease-out) both; }
 .sve-spremno h1 { text-align: center; animation: vjezbaNaprijed .4s var(--ease-out) .55s backwards; }
-.sve-spremno-kvacica circle { fill: none; stroke: var(--primary); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .6s var(--ease-out) .1s forwards; transform: rotate(-90deg); transform-origin: center; }
-.sve-spremno-kvacica path { fill: none; stroke: var(--primary); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .35s var(--ease-out) .55s forwards; }
-.sve-spremno-kvacica { animation: kontrolaPop .5s cubic-bezier(.3, 1.6, .5, 1) .5s both; }
+.sve-spremno-kvacica circle { fill: none; stroke: var(--text); stroke-width: 5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .6s var(--ease-out) .1s forwards; transform: rotate(-90deg); transform-origin: center; }
+.sve-spremno-kvacica path { fill: none; stroke: var(--text); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: crtaj .35s var(--ease-out) .55s forwards; }
+.sve-spremno-kvacica { animation: kontrolaPop .5s var(--ease-opruga) .5s both; }
 @keyframes crtaj { to { stroke-dashoffset: 0; } }
-.sve-spremno-popis { list-style: none; margin: 0; padding: 6px 18px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); animation: vjezbaNaprijed .4s var(--ease-out) .7s backwards; }
-.sve-spremno > p, .sve-spremno > .gumb { animation: vjezbaNaprijed .4s var(--ease-out) .85s backwards; }
+.sve-spremno-sredina { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+.sve-spremno-popis { list-style: none; margin: 0; padding: 8px 16px; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); animation: vjezbaNaprijed .4s var(--ease-out) .7s backwards; }
+.sve-spremno-sredina > p, .sve-spremno > .gumb { animation: vjezbaNaprijed .4s var(--ease-out) .85s backwards; }
 .sve-spremno-popis li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .sve-spremno-popis li + li { border-top: 1px solid var(--border); }
 .sve-spremno-popis span { color: var(--text2); }
 .sve-spremno-popis strong { text-align: right; }
 @media (prefers-reduced-motion: reduce) { .sve-spremno-kvacica circle, .sve-spremno-kvacica path { stroke-dashoffset: 0; } }
-.kostur { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: uvodniPuls 1.2s ease-in-out infinite; }
+.kostur { display: block; height: 14px; border-radius: 999px; background: var(--track); animation: uvodniPuls 1.2s var(--ease-in-out) infinite; }
 /* Nothing inside may widen the page: the rays behind a badge once did, and on Android the whole screen slid sideways. */
 .app { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: clip; }
 /* Android, the app and the browser alike (class set in index.html): the browser draws its own bar beside a page that scrolls, whatever
@@ -88,36 +95,42 @@ p { margin: 0; text-wrap: pretty; }
 .android-app, .android-app body { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
 .android-app #root { height: calc(100vh - 1px); height: calc(100dvh - 1px); min-height: 0; overflow: hidden auto; overscroll-behavior: none; }
 .android-app .app { min-height: 100%; }
-.ekran { padding: calc(env(safe-area-inset-top) + 28px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
+.zaglavlje { gap: 12px; }
+.zaglavlje h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ekran { padding: calc(env(safe-area-inset-top) + 24px) 20px 112px; display: flex; flex-direction: column; gap: 16px; }
 .ekran.bez-nav { padding-bottom: 140px; }
 
-.kartica { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--sjena); }
+.kartica { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
 .ploca { color: var(--text); }
 .kartica.ploca { background: radial-gradient(120% 130% at 100% 0%, rgba(255, 106, 51, .2), transparent 58%), linear-gradient(180deg, #1F1A15, #15120E); border-color: #3A3128; }
 :root:not([data-theme='tamna']) .ploca { box-shadow: 0 18px 34px -22px rgba(40, 26, 12, .75); }
 /* The way forward on an ink card is ember: the one loud button of the screen. */
 .ploca .gumb.glavni { background: var(--primary); color: var(--on-primary); }
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
-.kartica.uska { padding: 12px 16px; border-radius: 16px; }
+.kartica.uska { padding-block: 12px; }
 /* A link along the bottom of a card, as wide as the card so the whole strip can be tapped. */
-.kartica-dno { display: flex; align-items: center; gap: 10px; min-height: 48px; margin: 4px -20px -16px; padding: 0 20px; border-top: 1px solid var(--border); color: var(--text); font-size: 15px; }
+.kartica-dno { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 4px -20px -16px; padding: 0 20px; border-top: 1px solid var(--border); color: var(--text); font-size: 16px; }
 .kartica-dno > strong { flex: none; font-weight: 600; }
 .kartica-dno > span { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kartica-dno > svg { flex: none; color: var(--text2); }
 .oznaka { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
-.oznaka.plava { color: var(--primary); }
+.oznaka.danas { color: var(--primary); }
 .oznaka.nagrada { color: var(--reward); }
 .sporedno { color: var(--text2); font-size: 14px; }
 .mali { font-size: 14px; }
-.broj { font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-variant-numeric: tabular-nums; }
+.broj { font-weight: 700; letter-spacing: -.01em; }
+/* A number that carries a screen or a card. */
+.broj.velik { font: 400 28px/1.1 var(--f-naslov); letter-spacing: .01em; }
+.broj.najveci { font: 400 44px/1 var(--f-naslov); letter-spacing: .01em; }
 .red { display: flex; align-items: center; gap: 8px; }
 .red.razmak { justify-content: space-between; }
 .stup { display: flex; flex-direction: column; gap: 8px; }
+.mreza2 > a > .sporedno.mali:first-child { font-size: 12px; }
 .mreza2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tablicni { font-variant-numeric: tabular-nums; }
 
-.gumb { min-height: 48px; padding: 0 18px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
-.gumb.glavni { background: var(--cta); color: var(--on-cta); border-color: transparent; font-weight: 700; font-size: 17px; min-height: 56px; }
+.gumb { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.gumb.glavni { background: var(--cta); color: var(--on-cta); border-color: transparent; font-weight: 700; font-size: 16px; min-height: 56px; }
 .gumb.mekan { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .gumb.opasan { color: var(--danger); }
 /* Hold to confirm: fills while held, acts only when full, drains back if let go early. */
@@ -125,15 +138,17 @@ p { margin: 0; text-wrap: pretty; }
 .drzi-puni { position: absolute; inset: 0; z-index: -1; background: var(--danger); opacity: .24; transform-origin: left; transform: scaleX(0); transition: transform .25s var(--ease-out); }
 .drzi-gumb.drzi .drzi-puni { transform: scaleX(1); transition: transform var(--trajanje) linear; }
 .gumb.drzi-gumb.drzi:not(:disabled):active { transform: none; }
-.gumb.mali { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 12px; }
+.gumb.mali { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
+/* Waiting for something else to be filled in first: said in full, and a tap leads there. Never a button that looks dead. */
+.gumb.glavni.ceka { background: var(--primary-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); }
 /* Buttons give under the finger. */
 .gumb, .cip, .ikona-gumb { transition: transform .12s var(--ease-out), background-color .2s, opacity .2s; }
 .gumb:not(:disabled):active, .cip:active, .ikona-gumb:active { transform: scale(0.96); }
 .ikona-gumb { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.tekst-gumb { background: none; border: 0; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0 4px; }
+.tekst-gumb { background: none; border: 0; color: var(--primary); font-weight: 600; min-height: 44px; padding: 0; }
 
-.segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--chip); border-radius: 12px; }
 /* The body at the start and at the end of an exercise. */
 .polozaji { display: flex; flex-direction: column; }
 .polozaji[data-red='true'] { flex-direction: row; }
@@ -141,233 +156,270 @@ p { margin: 0; text-wrap: pretty; }
 .polozaji figure { flex: none; margin: 0; display: flex; flex-direction: column; align-items: center; }
 .polozaji > :not(figure) { flex: 1; }
 .polozaji figcaption { font-size: 14px; font-weight: 600; color: var(--text2); }
-.segmenti button { min-height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; }
-.segmenti button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--primary-soft); color: var(--primary); }
+.segmenti button { min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--text2); font-weight: 600; font-size: 14px; transition: background-color .2s, color .2s; }
+.segmenti button:is([aria-selected='true'], [aria-pressed='true']) { background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 2px var(--text); }
 
 .cipovi { display: flex; flex-wrap: wrap; gap: 8px; }
 /* One line that scrolls sideways, for long filter rows in a sheet. */
-.cipovi.klizni { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
+/* Room above for the tick on a picked one, which a scrolling row would cut off. */
+.cipovi.klizni { flex-wrap: nowrap; overflow-x: auto; flex-shrink: 0; margin: -8px -20px 0; padding: 8px 20px 0; scrollbar-width: none; }
 .cipovi.klizni::-webkit-scrollbar { display: none; }
 .cipovi.klizni .cip { flex: none; }
-.cip { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
+.cip { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; font-size: 14px; }
 /* Three periods side by side, each on one line even on a 320 px phone. */
 .ocjena-krug { position: relative; flex: none; display: grid; place-items: center; }
 .ocjena-krug svg { position: absolute; inset: 0; }
-.ocjena-krug span { position: relative; font-family: 'Space Grotesk', sans-serif; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
-.cipovi-uski { gap: 5px; }
-.cipovi-uski .cip { padding: 0 8px; white-space: nowrap; }
-.ime-cip { display: inline-flex; align-items: center; gap: 6px; max-width: 55%; min-height: 40px; color: var(--text); }
+.ocjena-krug span { position: relative; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: var(--text); }
+.ime-cip { display: inline-flex; align-items: center; gap: 8px; max-width: 55%; min-height: 40px; color: var(--text); }
 .ime-cip-tekst { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .ime-cip svg { flex: none; color: var(--text2); }
-.cip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.cip { color: var(--text2); }
+/* Picked looks the same everywhere: an ink edge of 2 px and a tick on the corner. A chip never changes width when tapped. */
+.opcija { position: relative; width: 100%; min-height: 64px; padding: 12px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; display: flex; align-items: center; gap: 16px; }
+.cip { position: relative; }
+.cip[aria-pressed='true'], .opcija[aria-checked='true'] { color: var(--text); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.cip[aria-pressed='true']::after, .opcija[aria-checked='true']::after { content: ''; position: absolute; top: -6px; right: -2px; width: 18px; height: 18px; border-radius: 50%; background: var(--text) var(--kvacica) center / 14px no-repeat; animation: kvacicaUlaz .25s var(--ease-opruga); }
+.opcija[aria-checked='true']::after { top: -8px; right: 12px; width: 24px; height: 24px; background-size: 18px; }
+@keyframes kvacicaUlaz { from { transform: scale(0); } }
+.opcija:active { transform: scale(.985); }
+.opcija-dana { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 40px; margin-left: auto; color: var(--text2); font-size: 12px; line-height: 1.2; }
+.opcija-dana b { font: 400 28px/1 var(--f-naslov); color: var(--text); }
 
-.traka { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.traka > span { display: block; height: 100%; border-radius: 3px; background: var(--primary); transition: width .4s var(--ease-out); }
+.traka { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.traka > span { display: block; height: 100%; border-radius: 999px; background: var(--text); transition: width .4s var(--ease-out); }
 
-.polje { display: flex; flex-direction: column; gap: 6px; }
+.polje { display: flex; flex-direction: column; gap: 8px; }
 .polje > span { font-size: 14px; color: var(--text2); }
-.polje input, .polje select, .polje textarea { min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; }
+.polje input, .polje select, .polje textarea { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface); font-size: 16px; }
 .polje select { appearance: none; -webkit-appearance: none; padding-right: 38px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--text2) 50%), linear-gradient(-45deg, transparent 50%, var(--text2) 50%); background-size: 7px 7px; background-position: right 20px center, right 14px center; background-repeat: no-repeat; }
-.polje textarea { padding-block: 11px; line-height: 1.4; }
-.polje textarea.uvoz-tekst { min-height: 220px; padding: 12px 14px; line-height: 1.45; resize: vertical; }
+.polje textarea { padding-block: 12px; line-height: 1.4; }
+.polje textarea.uvoz-tekst { min-height: 220px; padding: 12px 16px; line-height: 1.45; resize: vertical; }
 .polje textarea.uvoz-tekst::placeholder { color: var(--text2); opacity: .7; }
-.polje input:focus, .polje select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.polje :is(input, select, textarea):focus { outline: none; border-color: var(--text); box-shadow: inset 0 0 0 .5px var(--text); }
 
-.unos { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px; display: flex; flex-direction: column; gap: 2px; cursor: text; }
-.unos:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.unos span { font-size: 13px; color: var(--text2); }
-.unos input { width: 100%; min-height: 38px; padding: 0; border: 0; background: transparent; outline: none; font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.unos input::placeholder { color: var(--muted); }
+.unos { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; cursor: text; }
+.unos:focus-within { border-color: var(--text); box-shadow: inset 0 0 0 .5px var(--text); }
+.unos span { font-size: 12px; color: var(--text2); }
+.unos input { width: 100%; min-height: 38px; padding: 0; border: 0; background: transparent; outline: none; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.unos input::placeholder { color: var(--muted); opacity: 1; font-weight: 500; }
 /* Smith machine: plates, bar and reps in one row, still on one line each on a 320 px phone. */
 .unos-tri .unos { padding-inline: 12px; }
 .unos-tri .unos span { white-space: nowrap; }
 /* The rating of a set sits with its weight and reps, in the same kind of box, and is needed like them. */
-.napor-kutija { background: var(--surface); border: 1.5px solid var(--border); border-radius: 16px; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.napor-kutija > span { font-size: 13px; color: var(--text2); }
+.napor-kutija { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
+.napor-kutija > span { font-size: 14px; color: var(--text2); }
 
 /* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
-.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s ease-out; }
-.priprema-ekran.odlazi { animation: pripremaOdlazi .28s ease-in forwards; pointer-events: none; }
+.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s var(--ease-out); }
+.priprema-ekran.odlazi { animation: pripremaOdlazi .28s var(--ease-out) forwards; pointer-events: none; }
 @keyframes pripremaUlazi { from { opacity: 0; transform: translateY(16px); } }
 @keyframes pripremaOdlazi { to { opacity: 0; transform: translateY(-24px); } }
-.priprema-sadrzaj { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 20px 16px; display: flex; flex-direction: column; gap: 26px; }
+.priprema-sadrzaj { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 20px 16px; display: flex; flex-direction: column; gap: 24px; }
 .priprema-dno { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; gap: 8px; }
-.priprema-korak { display: grid; grid-template-columns: 34px 1fr; gap: 14px; align-items: start; }
-.priprema-broj { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
-.priprema-korak h3 { font-size: 20px; line-height: 34px; }
-.priprema-tekst { margin: 0; font-size: 18px; font-weight: 600; }
-.priprema-popis { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
-.priprema-popis li { display: flex; flex-direction: column; gap: 2px; padding: 11px 0; border-top: 1px solid var(--border); font-size: 17px; line-height: 1.3; }
-.priprema-popis li:first-child { border-top: 0; padding-top: 4px; }
-.priprema-popis strong { font-weight: 700; }
-.priprema-popis .sporedno { font-size: 15px; }
+.priprema-korak { display: flex; flex-direction: column; gap: 4px; }
+.priprema-korak h3 { font-size: 20px; line-height: 44px; }
+.korak-red { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; }
+.korak-red > .stup { flex: 1; min-width: 0; }
+.korak-red > .krug { flex: none; }
+.korak-red strong { font-weight: 600; }
+.korak-red[aria-checked='true'] strong { color: var(--text2); }
+.mjerac { font-variant-numeric: tabular-nums; font-weight: 700; }
+.mjerac span { color: var(--primary); font-weight: 600; }
+.priprema-popis { list-style: none; margin: 0; padding: 0; }
+.priprema-popis li + li { border-top: 1px solid var(--border); }
 @media (prefers-reduced-motion: reduce) { .priprema-ekran, .priprema-ekran.odlazi { animation-duration: .01s; } }
 
 /* Workout mode is calmer than the rest of the app: softer text, a quieter main button and muted accents, so mid-set
    the eye finds the next thing without being pulled around. The rest of the app keeps its strong contrast. */
 .trening {
-  --text: #2A2623; --text2: #6E675F; --muted: #A6A19A; --border: #E5E2DC;
+  --text: #2A2623; --text2: #645D55; --muted: #746D65; --border: #E5E2DC;
   --primary: #A64E26; --primary-soft: #FBEBE2; --cta: #35302C; --on-cta: #FFFFFF;
   --reward: #80621C; --ss: #7D62C9; --ss-soft: #F1ECFB; --danger: #A8404C;
 }
 :root[data-theme='tamna'] .trening {
-  --text: #D9D2C7; --text2: #8E8579; --muted: #5C554C; --border: #221E19; --surface: #13110E; --chip: #1A1713; --track: #201C17;
+  --text: #D9D2C7; --text2: #9A9184; --muted: #8A8175; --border: #221E19; --surface: #13110E; --chip: #1A1713; --track: #201C17;
   --primary: #D9805C; --primary-soft: rgba(217, 128, 92, 0.10); --cta: #CFC8BC; --on-cta: #12100E;
   --reward: #CDB062; --reward-soft: rgba(205, 176, 98, 0.10); --ss: #9686CC; --ss-soft: rgba(150, 134, 204, 0.09); --on-ss: #12100E; --danger: #D98A8E;
 }
-.trening h1, .trening h2, .trening h3 { font-weight: 500; }
 
 /* The workout screen fits one screen on any phone: sizes follow the screen's height between a floor (small phones stay
    easy to tap and read) and a ceiling (big phones and tablets don't get oversized buttons). */
 .trening {
   --tg: clamp(8px, 1.25dvh, 14px);
-  --kontrola: clamp(40px, 5.2dvh, 46px);
-  --red: clamp(38px, 5dvh, 46px);
-  --naslov: clamp(22px, 3.1dvh, 28px);
-  --unos-font: clamp(24px, 3.3dvh, 30px);
-  --glavni: clamp(50px, 6.5dvh, 58px);
+  --kontrola: 44px;
+  --red: 44px;
+  --naslov: 28px;
+  --unos-font: 28px;
+  --glavni: clamp(52px, 6.5dvh, 60px);
 }
 .ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); }
 .trening .vjezba-prijelaz { gap: var(--tg); }
-.trening-glava { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.trening-glava { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .trening-glava .ikona-gumb { width: var(--kontrola); height: var(--kontrola); }
 .trening-glava .gumb.mali { min-height: var(--kontrola); }
 .trening-glava-sredina { align-items: center; gap: 0; min-width: 0; }
-.trening-glava-naziv { font-weight: 600; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trening .superserija { padding: 2px 5px 5px; border-radius: 16px; gap: 0; }
+.trening-glava-naziv { font-weight: 600; font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trening .superserija { padding: 4px 4px 4px; border-radius: 12px; gap: 0; }
 /* The superset's name sits in its outline, like a label on a line. */
 .superserija { margin: 0; min-inline-size: 0; }
-.superserija-legenda { padding: 0 6px; margin-left: 10px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
+.superserija-legenda { padding: 0 8px; margin-left: 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
 /* The drop set's rows under a labelled line. */
-.serije .drop-razdjel td { height: auto !important; border-top: 0; padding: 8px 0 2px; }
-.drop-razdjel span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); white-space: nowrap; }
-.drop-razdjel span::after { content: ''; flex: 1; height: 1px; background: color-mix(in srgb, var(--primary) 45%, transparent); }
-.drop-razdjel strong { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); }
+.serije .drop-razdjel td { height: auto !important; border-top: 0; padding: 8px 0 4px; }
+.drop-razdjel span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); white-space: nowrap; }
+.drop-razdjel span::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.drop-razdjel strong { font-size: 12px; font-weight: 700; color: var(--text); }
 .serije .drop-razdjel + tr td { border-top: 0; }
 /* The number of the set being logged: tap it and the set is a warm-up (W), tap again and it's a working set. */
-.set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 8px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
+.set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
 .set-prekidac::after { content: ''; position: absolute; inset: -8px -10px; }
 .set-prekidac.zag { border: 1.5px solid var(--reward); background: var(--reward-soft); color: var(--reward); }
 .zag-red { min-height: 34px; margin-top: -4px; }
-.trening .superserija-koraci button { min-height: var(--kontrola); padding: 4px 10px; }
+.trening .superserija-koraci button { min-height: var(--kontrola); padding: 4px 12px; }
 .trening .superserija-naziv { display: block; white-space: nowrap; text-overflow: ellipsis; }
-.vjezba-glava { gap: 6px; }
-.vjezba-naslov { display: flex; align-items: flex-start; gap: 6px; }
-.vjezba-naslov h1 { flex: 1; min-width: 0; font-size: var(--naslov); line-height: 1.12; padding-top: 6px; text-wrap: balance; }
-.ikona-gumb.mali { width: 40px; height: 40px; border-radius: 12px; }
-.bol-gumb { color: var(--reward); }
-.vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 14px; color: var(--text2); }
-.serije-broj { display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 600; }
-.mini-gumb { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--text); padding: 0; }
+.vjezba-glava { gap: 8px; }
+.vjezba-naslov { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.vjezba-naslov h1 { flex: 1; min-width: 0; font-size: var(--naslov); text-wrap: balance; overflow-wrap: anywhere; }
+.ikona-gumb.mali { width: 44px; height: 44px; border-radius: 12px; }
+/* Where it hurts, in a word and a joint; the figure next to the name opens how the exercise is done. */
+.bol-cip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px 0 8px; margin-left: auto; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
+.bol-cip svg { color: var(--danger); }
+.bol-cip::after { content: ''; position: absolute; inset: -5px 0; }
+.kako-gumb { flex: none; width: 64px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip); overflow: hidden; display: grid; place-items: center; }
+.kako-gumb .slicica { width: 60px; height: 56px; }
+.vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--text2); }
+.serije-broj { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
+.mini-gumb { position: relative; width: 44px; height: 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--text); padding: 0; }
+.mini-gumb::after { content: ''; position: absolute; inset: -5px 0; }
 .mini-gumb:disabled { opacity: .35; }
 .vjezba-glava p, .vjezba-glava > span { margin: 0; font-size: 14px; }
-.cilj-cip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.cilj-cip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .cilj-cip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cilj-cip > span:last-child { font-weight: 600; }
-.cilj-cip.pali { background: #1C1712; color: #FFF6EA; font-weight: 700; box-shadow: 0 0 0 1.5px var(--sjaj), 0 0 16px -2px var(--sjaj); animation: kontrolaPop .35s cubic-bezier(.3, 1.6, .5, 1); }
-.cilj-cip.dosegnut { background: color-mix(in srgb, var(--sjaj) 20%, var(--surface)); font-weight: 700; animation: kontrolaPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.cilj-cip.pali { background: #1C1712; color: #FFF6EA; font-weight: 700; box-shadow: 0 0 0 1.5px var(--sjaj), 0 0 16px -2px var(--sjaj); animation: kontrolaPop .35s var(--ease-opruga); }
+.cilj-cip.dosegnut { background: color-mix(in srgb, var(--sjaj) 20%, var(--surface)); font-weight: 700; animation: kontrolaPop .5s var(--ease-opruga); }
 @media (prefers-reduced-motion: reduce) { .cilj-cip { animation: none !important; } }
-.trening .serije th { padding-bottom: 2px; }
+.trening .serije th { padding-bottom: 4px; }
+.trening .serije { table-layout: fixed; }
+.trening .serije :is(td, th) { overflow: hidden; text-overflow: ellipsis; }
+.trening .serije th { overflow: visible; }
+.st-set { width: 52px; } .st-prosli { width: 92px; } .st-krug { width: 44px; }
 .trening .serije td { height: var(--red); }
-.trening .serije td button { min-height: 0 !important; }
-.trening .unos { padding: 5px 12px 7px; border-radius: 14px; }
+.trening .serije td.za-krug { text-align: center; overflow: visible; }
+.za-krug button { width: 44px; height: var(--red); padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.krug { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--muted); vertical-align: middle; }
+.krug.zag { border-style: dashed; }
+.krug.gotov { border: 0; background: var(--text); color: var(--bg); }
+.krug.puls { animation: kvacicaPuls .4s var(--ease-out); }
+.sazeto button { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px 0 8px; border: 0; background: none; text-align: left; font-weight: 600; }
+.sazeto-opis { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sazeto button > svg { flex: none; color: var(--text2); }
+.sazeto.prije button { font-weight: 500; font-size: 14px; color: var(--text2); }
+.trening .serije .red-uputa td { height: auto; padding: 8px 12px 12px; border-top: 0; font-size: 14px; color: var(--text2); }
+.trening .serije td button:not(.za-krug button, .sazeto button) { position: relative; min-height: 0 !important; }
+/* The words are the target only on paper: a tap anywhere around them in the row counts. */
+.trening .serije td button:not(.za-krug button, .sazeto button, .set-prekidac)::after { content: ''; position: absolute; inset: -12px -8px; }
+.trening .unos { padding: 4px 12px 8px; border-radius: 12px; }
 .trening .unos span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .trening .unos input { font-size: var(--unos-font); min-height: 0; line-height: 1.2; }
-.trening .napor-kutija { padding: 7px 12px 9px; gap: 6px; border-radius: 14px; }
-.trening .napor-kutija .cip { min-height: 38px; }
+.trening .napor-kutija { padding: 8px 12px 8px; gap: 8px; border-radius: 12px; }
+.trening .napor-kutija .cip { min-height: 44px; }
 .trening label.red { min-height: 36px !important; }
-.trening .dno { padding: 8px 16px calc(env(safe-area-inset-bottom) + 10px); gap: 6px; }
+.trening .dno { padding: 8px 20px calc(env(safe-area-inset-bottom) + 10px); gap: 8px; }
 .trening .gumb.glavni { min-height: var(--glavni); }
 .dno-red { display: flex; gap: 8px; align-items: stretch; }
 .dno-red .gumb.glavni { flex: 1; min-width: 0; padding: 0 12px; }
-.dno-strelica { width: var(--glavni); flex: none; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; color: var(--text); padding: 0; }
+.dno-strelica { width: var(--glavni); flex: none; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; color: var(--text); padding: 0; }
 .dno-strelica:disabled { opacity: .3; }
-.gumb.dvoredni { flex-direction: column; gap: 1px; line-height: 1.15; }
+.gumb.dvoredni { flex-direction: column; gap: 0; line-height: 1.15; }
 .gumb.dvoredni > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gumb-pod { font-size: 12px; font-weight: 500; opacity: .7; }
-.trening .odmor { flex-direction: row; align-items: center; padding: 5px 6px 5px 14px; gap: 14px; }
-.trening .odmor-broj { font-size: 28px; min-width: 2.6em; }
+.trening .odmor { padding: 4px 4px 8px 16px; }
 .trening .odmor .gumb { min-width: 0; }
 /* Short screens (small phones, landscape): a little tighter still, never below comfortable tap sizes. */
 @media (max-height: 700px) {
-  .trening { --tg: 6px; --naslov: 21px; }
+  .trening { --tg: 8px; --naslov: 20px; }
   .vjezba-glava { gap: 4px; }
-  .vjezba-glava p, .vjezba-glava > span, .trening .vjezba-meta { font-size: 13px; }
-  .trening .napor-kutija { padding: 6px 10px 8px; gap: 4px; }
-  .trening .napor-kutija .cip { min-height: 34px; }
-  .trening .vjezba-glava { gap: 2px; }
+  .vjezba-naslov { min-height: 44px; }
+  .kako-gumb, .kako-gumb .slicica { width: 48px; height: 44px; }
+  .kako-gumb canvas { width: 44px !important; height: 44px !important; }
+  /* One row of facts, one line of advice, and the question is on the main button. */
+  .bol-cip { padding: 0 8px; } .bol-cip span { display: none; }
+  .trening .cilj-cip:not(.pali, .dosegnut) { display: none; }
+  .savjet-red { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .napor-kutija > span { display: none; }
+  .trening .unos input { font-size: 20px; }
+  .trening .napor-kutija { padding: 8px 12px 8px; gap: 4px; }
+  .trening .vjezba-glava { gap: 4px; }
   /* On a small screen the advice for the working sets waits until the warm-up sets are done. */
   .trening.na-zagrijavanju .savjet-red { display: none; }
-  .trening .superserija-koraci button { min-height: 38px; }
   .trening .superserija { padding: 0 4px 4px; }
-  .superserija-legenda { font-size: 10px; line-height: 1; }
+  .superserija-legenda { font-size: 12px; line-height: 1; }
 }
-.info-gumb { width: 30px; height: 30px; flex: none; border-radius: 50%; border: 1.5px solid var(--border); background: var(--chip); color: var(--text2); font-weight: 700; font-size: 15px; line-height: 1; display: grid; place-items: center; padding: 0; }
-.info-gumb { position: relative; }
-.info-gumb::after { content: ''; position: absolute; inset: -8px; }
-.info-gumb:active { transform: scale(.94); }
-.pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 15px; line-height: 1.4; }
-.uputa-popis { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.4; }
-.istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--primary); white-space: nowrap; flex: none; }
+.pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
+.uputa-popis { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
+.istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; flex: none; }
 
 /* The workout preview after Start: supersets and drop sets marked next to the exercise. */
-.pregled-oznaka { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
+.pregled-oznaka { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
 .pregled-oznaka.ss { background: color-mix(in srgb, var(--ss) 22%, transparent); color: var(--ss); }
-.napor-kutija.fali { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.napor-kutija.fali { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
+/* Tapped the main button before rating the set, or before typing it: the box it waits for shakes once. */
+.trese { animation: trese .4s var(--ease-in-out); border-color: var(--primary) !important; }
+@keyframes trese { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 .popis { list-style: none; margin: 0; padding: 0; }
 .popis.kartica { gap: 0; }
 .popis > li + li { border-top: 1px solid var(--border); }
-.tablica-lige { list-style: none; margin: 4px -10px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; width: 100%; background: none; border: 0; padding: 7px 0; text-align: left; }
+.popis-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 50px; width: 100%; background: none; border: 0; padding: 8px 0; text-align: left; }
 /* Long names wrap; the arrow never shrinks and a value never breaks in two. */
 .popis-red svg { flex: none; }
 .vrijednost { white-space: nowrap; }
 
 /* Centred with margins, not a transform: half a pixel of one blurs the text on Android. */
 .tabbar { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
-.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
-.tabbar a.active { color: var(--primary); }
+.tabbar a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
+.tabbar a.active { color: var(--text); font-weight: 700; }
+.tabbar a.active svg { stroke-width: 2.4; }
 /* Browsers that shrink the page for the keyboard would lift the bar on top of it. */
 .tipkovnica .tabbar { display: none; }
 
 .dno { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 12px 20px calc(env(safe-area-inset-bottom) + 16px); background: var(--bg); border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
 
-.sheet-pozadina { position: fixed; inset: 0; background: rgba(5, 10, 20, 0.45); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 14px; }
+.sheet-pozadina { position: fixed; inset: 0; background: var(--zastor); z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+.sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); border-radius: 20px 20px 0 0; padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px); display: flex; flex-direction: column; gap: 16px; }
 /* Sheets come up quickly and land softly; the page behind dims. */
-.sheet-pozadina { animation: sheetPozadina .2s ease-out both; }
+.sheet-pozadina { animation: sheetPozadina .2s var(--ease-out) both; }
 .sheet { animation: sheetUlaz .28s var(--ease-out) both; }
-@keyframes sheetPozadina { from { background: rgba(5, 10, 20, 0); } }
+@keyframes sheetPozadina { from { background: transparent; } }
 @keyframes sheetUlaz { from { transform: translateY(40%); opacity: 0; } }
 
 /* Moving to another exercise: the new one slides in from the side it comes from. Short, it happens many times a workout. */
-.vjezba-prijelaz { display: flex; flex-direction: column; gap: 14px; }
+.vjezba-prijelaz { display: flex; flex-direction: column; gap: 16px; }
 .vjezba-prijelaz.naprijed { animation: vjezbaNaprijed .28s var(--ease-out) backwards; }
 .vjezba-prijelaz.natrag { animation: vjezbaNatrag .28s var(--ease-out) backwards; }
 @keyframes vjezbaNaprijed { from { opacity: 0; transform: translateX(36px); } }
 @keyframes vjezbaNatrag { from { opacity: 0; transform: translateX(-36px); } }
 
 /* A superset: its exercises side by side, the one being done filled in. */
-.superserija { border: 1.5px solid var(--ss); background: var(--ss-soft); border-radius: 18px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-.superserija-oznaka { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ss); padding: 0 4px; }
-.superserija-koraci { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.superserija-koraci button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 12px; border: 0; background: var(--surface); text-align: left; color: var(--text2); transition: background-color .25s var(--ease-out), color .25s var(--ease-out); }
+.superserija { border: 1.5px solid var(--ss); background: var(--ss-soft); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.superserija-koraci { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.superserija-koraci button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 0; background: var(--surface); text-align: left; color: var(--text2); transition: background-color .25s var(--ease-out), color .25s var(--ease-out); }
 .superserija-koraci button.aktivan { background: var(--ss); color: var(--on-ss); }
-.superserija-broj { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; flex: none; }
-.superserija-naziv { font-size: 13px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.superserija-broj { font-weight: 700; font-size: 14px; flex: none; }
+.superserija-naziv { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 /* In the bottom bar during a superset: which of its exercises is on now. */
-.ss-znak { display: inline-block; min-width: 26px; padding: 1px 5px; margin-right: 8px; border-radius: 6px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
+.ss-znak { display: inline-block; min-width: 26px; padding: 0 4px; margin-right: 8px; border-radius: 999px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
 
 /* Rest: big and always in sight, just above the main button. */
-.odmor { display: flex; flex-direction: column; gap: 8px; padding: 10px 14px 12px; border-radius: 16px; background: var(--primary-soft); }
-.odmor-oznaka { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .05em; }
-.odmor-broj { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; color: var(--primary); }
-.odmor .gumb { min-width: 96px; }
-.odmor-traka { height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.odmor-traka span { display: block; height: 100%; background: var(--primary); transform-origin: left; transition: transform 1s linear; }
-.odmor.gotov { background: var(--reward-soft); animation: odmorGotov .5s var(--ease-out); }
-.odmor.gotov .odmor-broj { color: var(--reward); }
+.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; border-radius: 12px; background: var(--chip); }
+.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.odmor-gumb { flex: none; min-width: 48px; height: 44px; padding: 0 4px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; }
+.odmor-gumb:active { transform: scale(.94); }
+.odmor-broj { min-width: 2.4em; font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.odmor-traka { position: absolute; inset: auto 0 0; height: 4px; background: var(--track); }
+.odmor-traka span { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform 1s linear; }
+.odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
+.odmor.gotov .odmor-broj { color: var(--primary); }
 @keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
 
 /* A finished set: its tick pops once. */
@@ -375,61 +427,63 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
 .dan-kruzic { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; }
-.dan-kruzic.gotov { background: var(--primary); color: var(--on-primary); }
+.dan-kruzic.gotov { background: var(--text); color: var(--bg); }
 .dan-kruzic.danas { border: 2px solid var(--primary); background: transparent; }
 /* Done today: filled like any done day, with a ring around it for today. */
-.dan-kruzic.gotov.danas { background: var(--primary); border-color: var(--primary); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--primary) 45%, transparent); }
+.dan-kruzic.gotov.danas { background: var(--text); border: 0; box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 /* Fixed training days are ringed; rest days are smaller and quiet; a recovery session gets a green tick. */
-.dan-kruzic.dk-plan:not(.danas) { background: transparent; border: 2px dashed color-mix(in srgb, var(--primary) 55%, var(--border)); }
+.dan-kruzic.dk-plan:not(.danas) { background: transparent; border: 2px dashed var(--muted); }
 .dan-kruzic.dk-odmor:not(.danas):not(.oporavak) { background: transparent; border: 1.5px solid var(--border); transform: scale(.72); }
 .dan-kruzic.oporavak { background: color-mix(in srgb, var(--emerald) 22%, transparent); color: var(--emerald); }
 .tjedan-pregled { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
 .tjedan-pregled li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 14px; }
 .tjedan-pregled li + li { border-top: 1px solid var(--border); }
-.tjedan-pregled li.tp-trening span:last-child { font-weight: 600; color: var(--primary); }
+.tjedan-pregled li.tp-trening span:last-child { font-weight: 600; }
 .tjedan-pregled li.tp-odmor { color: var(--text2); }
 .tjedan-pregled li.tp-odmor span:last-child { color: var(--emerald); }
 .polje input.greska, .polje input[aria-invalid='true'] { border-color: var(--danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent); }
-.dani-odabir { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.dani-odabir .cip { padding-inline: 0; justify-content: center; min-width: 0; }
-.opcija-odmora { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.dani-odabir { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.dani-odabir .cip { padding-inline: 0; min-height: 48px; border-radius: 12px; min-width: 0; }
+.opcija-odmora { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
 .opcija-odmora:active { transform: scale(.99); }
-.opcija-ikona { width: 36px; height: 36px; border-radius: 10px; flex: none; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--emerald) 18%, transparent); color: var(--emerald); }
+.opcija-ikona { width: 36px; height: 36px; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--emerald) 18%, transparent); color: var(--emerald); }
 
-.serije { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.serije th { font-size: 13px; font-weight: 500; color: var(--text2); text-align: left; padding: 0 0 6px; }
+.serije { width: 100%; border-collapse: collapse; }
+.serije td { font-variant-numeric: tabular-nums; }
+.serije th { font-size: 14px; font-weight: 500; color: var(--text2); text-align: left; padding: 0 0 8px; }
 .serije td { padding: 0; height: 46px; border-top: 1px solid var(--border); }
 .serije tr.aktivna td { background: var(--primary-soft); }
-.serije tr.aktivna td:first-child { border-radius: 10px 0 0 10px; }
-.serije tr.aktivna td:last-child { border-radius: 0 10px 10px 0; }
+.serije tr.aktivna td:first-child { border-radius: 12px 0 0 12px; }
+.serije tr.aktivna td:last-child { border-radius: 0 12px 12px 0; }
 /* Every row has the inset of the coloured one, so numbers and ticks stay in one line down the table. */
 .trening .serije :is(td, th):first-child { padding-left: 8px; }
-.trening .serije :is(td, th):last-child { padding-right: 8px; }
-.kvacica { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); align-items: center; justify-content: center; }
-.zag-oznaka { font-size: 11px; font-weight: 700; color: var(--reward); background: var(--reward-soft); border-radius: 6px; padding: 1px 6px; }
+.kvacica { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); align-items: center; justify-content: center; }
+.zag-oznaka { font-size: 12px; font-weight: 700; color: var(--reward); background: var(--reward-soft); border-radius: 999px; padding: 0 8px; }
 
-.znacka { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font-size: 13px; line-height: 1.3; }
-.znacka-ikona { width: 52px; height: 52px; border-radius: 16px; background: var(--reward-soft); color: var(--reward); display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px; }
+.znacka { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 14px; line-height: 1.3; }
 .znacka.zakljucana { color: var(--text2); }
-.znacka.zakljucana .znacka-ikona, .znacka-ikona.zakljucana { background: transparent; border: 1.5px dashed var(--muted); color: var(--muted); }
 
-.prazno { text-align: center; padding: 28px 12px; color: var(--text2); }
-
-@keyframes rankFly { 0% { transform: translateY(90px) scale(.2) rotate(-25deg); opacity: 0 } 55% { transform: translateY(-16px) scale(1.16) rotate(6deg); opacity: 1 } 75% { transform: translateY(0) scale(.95) rotate(-2deg) } 100% { transform: none; opacity: 1 } }
+/* An empty screen says one thing and offers one button. */
+.poziv { align-items: flex-start; gap: 12px; padding-block: 24px; }
+.poziv > svg { color: var(--text2); }
+.poziv > .gumb { align-self: stretch; margin-top: 8px; }
+.prazno { text-align: center; padding: 24px 12px; color: var(--text2); }
 @keyframes rankRing { 0% { transform: scale(.35); opacity: .8 } 100% { transform: scale(1.9); opacity: 0 } }
 @keyframes rankSpark { 0% { transform: translate(0, 0) scale(.2); opacity: 0 } 25% { opacity: 1 } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0 } }
 @keyframes rankRise { 0% { transform: translateY(16px); opacity: 0 } 100% { transform: none; opacity: 1 } }
 @keyframes pop { 0% { transform: scale(.3) rotate(-20deg); opacity: 0 } 60% { transform: scale(1.18) rotate(5deg); opacity: 1 } 100% { transform: none; opacity: 1 } }
-.pop { animation: pop .7s cubic-bezier(.2,.8,.25,1.1) .25s both; }
+.pop { animation: pop .7s var(--ease-out) .25s both; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 button.znacka { width: 100%; background: none; border: 0; padding: 4px 0; color: inherit; }
-input[type='checkbox'] { flex: none; accent-color: var(--primary); }
-.trofej { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-.trofej th { font-size: 13px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 6px; }
+input[type='checkbox'] { flex: none; accent-color: var(--text); }
+.trofej { width: 100%; border-collapse: collapse; font-size: 14px; }
+/* Only the numbers line up in columns: in words the same setting spaces out hyphens. */
+.trofej td + td { font-variant-numeric: tabular-nums; }
+.trofej th { font-size: 14px; font-weight: 500; color: var(--text2); text-align: right; padding: 0 0 8px; }
 .trofej th:first-child, .trofej td:first-child { text-align: left; }
-.trofej td { text-align: right; padding: 5px 0; border-top: 1px solid var(--border); }
+.trofej td { text-align: right; padding: 4px 0; border-top: 1px solid var(--border); }
 
 /* Medals: metal rim by rarity, darker face, embossed icon. */
 .medalja { --rub: linear-gradient(145deg, #F4C48F, #A0582A 45%, #6B3414 70%, #D9925A); --lice: radial-gradient(circle at 35% 30%, #C9773F, #7A3D17 70%); --ikona: #FFE8D2;
@@ -438,42 +492,47 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .medalja.srebro { --rub: linear-gradient(145deg, #FFFFFF, #A9B4C2 40%, #6E7A89 70%, #E6EBF1); --lice: radial-gradient(circle at 35% 30%, #B8C2CF, #5D6878 72%); --ikona: #FFFFFF; }
 .medalja.zlato { --rub: linear-gradient(145deg, #FFF0B3, #E3B027 40%, #9A6A00 70%, #FFD866); --lice: radial-gradient(circle at 35% 30%, #F2C548, #A87400 72%); --ikona: #FFF8DC; }
 .medalja.dijamant { --rub: conic-gradient(from 210deg, #E6F7FF, #7FC8FF, #B69CFF, #E6F7FF, #66D9E8, #E6F7FF); --lice: radial-gradient(circle at 35% 30%, #7FBDFF, #3B4FB8 75%); --ikona: #FFFFFF; }
-.medalja.zakljucana { --rub: linear-gradient(145deg, var(--track), var(--muted)); --lice: var(--surface); --ikona: var(--text2); box-shadow: none; }
+.medalja.zakljucana { --lice: var(--surface); --ikona: var(--text2); box-shadow: none; }
+.medalja.zakljucana .medalja-lice { filter: none; box-shadow: none; }
+.medalja.dijamant.zakljucana::before, .medalja.dijamant.zakljucana::after { display: none; }
+.znacka-razina { font-size: 12px; font-weight: 600; color: var(--bronze); }
+.znacka-razina.razina-srebro { color: var(--silver); } .znacka-razina.razina-zlato { color: var(--gold); } .znacka-razina.razina-dijamant { color: var(--diamond); }
 .medalja-lice { width: 78%; height: 78%; border-radius: 50%; background: var(--lice); display: grid; place-items: center; color: var(--ikona);
-  font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: calc(var(--vel) * .3);
+  font-weight: 700; font-size: calc(var(--vel) * .3);
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .4); filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); position: relative; overflow: hidden; }
-.medalja-napredak { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--primary) var(--p), transparent 0);
+.medalja-napredak { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--text) var(--p), transparent 0);
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
 .medalja.sjaj .medalja-lice::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .7) 50%, transparent 65%);
-  transform: translateX(-120%); animation: medaljaSjaj 1.1s ease-in-out 2.3s both, medaljaPetlja 5s ease-in-out 4s infinite; }
-@keyframes medaljaPetlja { 0%, 70% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+  transform: translateX(-120%); animation: medaljaSjaj 1.1s var(--ease-in-out) 1.5s both; }
 /* The rarer the medal, the more it shines: gold glows, diamond has a rainbow rim that turns and sparkles. */
 .medalja.zlato:not(.zakljucana) { box-shadow: 0 0 calc(var(--vel) * .14) rgba(242, 194, 48, .45), 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 1px rgba(255, 255, 255, .55), inset 0 -2px 3px rgba(0, 0, 0, .3); }
 .medalja.dijamant { box-shadow: 0 0 calc(var(--vel) * .2) rgba(127, 200, 255, .55), 0 2px 6px rgba(0, 0, 0, .25), inset 0 1px 1px rgba(255, 255, 255, .55); }
 .medalja.dijamant::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#FF7EB3, #FFD36E, #7AFCFF, #A98BFF, #FF7EB3);
-  mix-blend-mode: overlay; opacity: .8; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); animation: zrakeOkret 6s linear infinite; }
-.medalja.dijamant::after { content: '✦'; position: absolute; top: -6%; right: 2%; color: #fff; font-size: calc(var(--vel) * .22); line-height: 1; text-shadow: 0 0 6px #9FD8FF; animation: rangIskra 2.4s ease-in-out infinite; }
+  mix-blend-mode: overlay; opacity: .8; -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%); }
+.medalja.dijamant::after { content: '✦'; position: absolute; top: -6%; right: 2%; color: #fff; font-size: calc(var(--vel) * .22); line-height: 1; text-shadow: 0 0 6px #9FD8FF; }
 @keyframes medaljaSjaj { to { transform: translateX(120%); } }
 
 /* Badge reveal: rays behind, the coin drops in spinning, lands face up, sparks burst. */
 .otkrivanje-scena { position: relative; width: 300px; height: 300px; display: grid; place-items: center; perspective: 900px; }
+.na-pozornici, .na-pozornici body { background: #0B0A09; }
+.ekran.ploca { background: radial-gradient(90% 60% at 50% 34%, #1D1813, #0B0A09 70%); box-shadow: none !important; }
 .zrake { position: absolute; width: 520px; height: 520px; border-radius: 50%; opacity: 0;
   background: repeating-conic-gradient(from 0deg, var(--zraka, rgba(227, 176, 39, .22)) 0deg 9deg, transparent 9deg 24deg);
   -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
-  animation: zrakeUlaz .6s ease-out 1.8s forwards, zrakeOkret 18s linear 1.8s infinite; }
+  animation: zrakeUlaz .6s var(--ease-out) 1.1s forwards, zrakeOkret 40s linear 1.1s infinite; }
 .zrake.bronca { --zraka: rgba(217, 146, 90, .25); }
 .zrake.srebro { --zraka: rgba(200, 210, 225, .25); }
 .zrake.dijamant { --zraka: rgba(127, 200, 255, .28); }
 @keyframes zrakeUlaz { to { opacity: 1; } }
 @keyframes zrakeOkret { to { rotate: 360deg; } }
-.otkrivanje-sjaj { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); opacity: 0; animation: bljesak .7s ease-out 1.85s; }
+.otkrivanje-sjaj { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); opacity: 0; animation: bljesak .7s var(--ease-out) 1.15s; }
 @keyframes bljesak { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
-.iskra { position: absolute; border-radius: 50%; background: var(--gold-fill); opacity: 0; box-shadow: 0 0 10px currentColor; animation: iskra .9s cubic-bezier(.15, .7, .3, 1) both; }
+.iskra { position: absolute; border-radius: 50%; background: var(--gold-fill); opacity: 0; box-shadow: 0 0 10px currentColor; animation: iskra .9s var(--ease-out) both; }
 .iskra.bronca { background: #E0A46E; } .iskra.srebro { background: #FFFFFF; } .iskra.dijamant { background: #9FD8FF; }
 @keyframes iskra { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
 .novcic-gumb { background: none; border: 0; padding: 0; position: relative; width: 176px; height: 176px; border-radius: 50%; perspective: 900px; }
-.novcic { position: absolute; inset: 0; transform-style: preserve-3d; animation: novcicPad 1.9s cubic-bezier(.2, .7, .25, 1) both; }
-.novcic.ponovno { animation: novcicOkret 1.1s cubic-bezier(.2, .7, .25, 1) both; }
+.novcic { position: absolute; inset: 0; transform-style: preserve-3d; animation: novcicPad 1.2s var(--ease-out) both; }
+.novcic.ponovno { animation: novcicOkret 1.1s var(--ease-out) both; }
 .novcic-strana { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 /* Chrome draws layered children (filters, the shine) even when their face is turned away, so hide them too. */
 .novcic-strana, .novcic-strana * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -487,71 +546,78 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   85% { transform: translateY(-6px) scale(.98) rotateY(1800deg); }
   100% { transform: none; }
 }
-.otkrivanje .novcic-gumb { animation: novcicUlaz .3s ease-out both; transform-style: preserve-3d; }
+.otkrivanje .novcic-gumb { z-index: 1; animation: novcicUlaz .3s var(--ease-out) both; transform-style: preserve-3d; }
 @keyframes novcicUlaz { from { opacity: 0; } to { opacity: 1; } }
 @keyframes novcicOkret { from { transform: rotateY(0deg) scale(.92); } 60% { transform: rotateY(700deg) scale(1.06); } to { transform: rotateY(720deg); } }
-.otkrivanje-tekst { animation: rankRise .5s ease-out 2s both; }
+.otkrivanje-tekst { animation: rankRise .5s var(--ease-out) 1.25s both; }
+/* The coin, its name and what it was for stand together in the middle. */
+.otkrivanje { min-height: 100dvh; justify-content: center; }
 .oznaka.razina-bronca { color: var(--bronze); } .oznaka.razina-srebro { color: var(--silver); } .oznaka.razina-zlato { color: var(--gold); } .oznaka.razina-dijamant { color: #3BA7FF; }
 
 /* The end of a workout: warm-up, mobility, workout, core and stretching tick off one after another. */
-.kontrola-red { animation: xpUlaz .4s cubic-bezier(.2, .8, .25, 1.05) var(--kasni) both; }
+.kontrola-red { animation: xpUlaz .4s var(--ease-out) var(--kasni) both; }
 .kontrola-red + .kontrola-red { border-top: 1px solid var(--border); }
-.kontrola-krug { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--muted); color: var(--on-primary); }
-.kontrola-red.gotovo .kontrola-krug { border: 0; background: var(--primary); animation: kontrolaPop .45s cubic-bezier(.3, 1.6, .5, 1) calc(var(--kasni) + .15s) both; }
-.kontrola-krug path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kontrolaCrta .3s ease-out calc(var(--kasni) + .35s) forwards; }
+.kontrola-krug { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--muted); color: var(--bg); }
+.kontrola-red.gotovo .kontrola-krug { border: 0; background: var(--text); animation: kontrolaPop .45s var(--ease-opruga) calc(var(--kasni) + .15s) both; }
+.kontrola-krug path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kontrolaCrta .3s var(--ease-out) calc(var(--kasni) + .35s) forwards; }
 @keyframes kontrolaPop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
 @keyframes kontrolaCrta { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .kontrola-krug path { stroke-dashoffset: 0; } }
 
+/* The workout in three numbers. */
+.brojke { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px; margin: 0; padding: 4px 0 8px; }
+.brojke div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.brojke dd { margin: 0; font: 400 28px/1 var(--f-naslov); letter-spacing: .01em; white-space: nowrap; }
+.brojke dt { font-size: 14px; color: var(--text2); }
+.poslije-xp { display: block; animation: rankRise .4s var(--ease-out) .5s both; }
 /* Points: lines slide in one after another, the total counts up, the week bar fills. */
-.xp-red { animation: xpUlaz .45s cubic-bezier(.2, .8, .25, 1.05) both; }
+.xp-red { animation: xpUlaz .45s var(--ease-out) both; }
 @keyframes xpUlaz { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 .xp-ukupno { display: inline-block; transform-origin: left center; }
-.xp-ukupno.gotovo { animation: xpPuls .5s ease-out; }
+.xp-ukupno.gotovo { animation: xpPuls .5s var(--ease-out); }
 @keyframes xpPuls { 0% { transform: scale(1); } 40% { transform: scale(1.12); text-shadow: 0 0 18px var(--reward); } 100% { transform: scale(1); } }
-.xp-cestica { position: absolute; left: 0; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--reward); opacity: 0; animation: xpCestica 1.4s ease-out both; }
+.xp-cestica { position: absolute; left: 0; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--reward); opacity: 0; animation: xpCestica 1.4s var(--ease-out) both; }
 @keyframes xpCestica { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), -70px); opacity: 0; } }
-.traka.xp-traka span { transition: width 1.2s cubic-bezier(.2, .8, .25, 1); background: linear-gradient(90deg, var(--reward), #FFD27A, var(--reward)); background-size: 200% 100%; animation: traka 1.6s linear infinite; }
-@keyframes traka { to { background-position: -200% 0; } }
+.traka.xp-traka span { transition: width 1.2s var(--ease-out); background: var(--gold-fill); }
 
 /* ---------- First screen: a printed poster, in the same paper and ink as the quote of the day ---------- */
 .dd { position: relative; isolation: isolate; min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column;
   padding: max(22px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); background: var(--c-bg); color: var(--c-tinta); }
 .dd-zrno { position: absolute; inset: 0; opacity: .1; mix-blend-mode: overlay; pointer-events: none;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-.dd-vrh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--c-tinta); animation: ddUp .6s ease both; }
+.dd-vrh { display: flex; justify-content: space-between; align-items: center; padding-bottom: 12px; border-bottom: 1.5px solid var(--c-tinta); animation: ddUp .6s var(--ease-out) both; }
 .dd-ime { display: flex; align-items: center; gap: 10px; font: 400 19px/1 Anton, Impact, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
 .dd-ime img { border-radius: 9px; }
-.dd-naljepnica { padding: 7px 10px 8px; border-radius: 9px; background: var(--c-zar); color: var(--c-na-zaru); font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .16em; text-transform: uppercase; transform: rotate(2.5deg); animation: ddNaljepnica .6s cubic-bezier(.2, 1.5, .35, 1) .35s both; }
+.dd-naljepnica { padding: 7px 10px 8px; border-radius: 9px; background: var(--c-zar); color: var(--c-na-zaru); font: 400 11px/1 Anton, Impact, sans-serif; letter-spacing: .16em; text-transform: uppercase; transform: rotate(2.5deg); animation: ddNaljepnica .6s var(--ease-opruga) .35s both; }
 @keyframes ddNaljepnica { from { opacity: 0; transform: rotate(14deg) scale(.6); } }
 
-.dd-latinski { margin: 12px 0 0; font: 400 17px/1.3 'Instrument Serif', Georgia, serif; color: var(--c-tinta2); animation: ddUp .6s ease .2s both; }
-.dd-latinski .dd-rijec { font-size: 22px; color: var(--c-tinta); letter-spacing: -.005em; }
-.dd-latinski i { color: var(--c-zar); }
+.dd-latinski { margin: 12px 0 0; font-size: 14px; line-height: 1.4; color: var(--c-tinta2); animation: ddUp .6s var(--ease-out) .1s both; }
+.dd-latinski .dd-rijec { font-weight: 700; color: var(--c-tinta); }
+.dd-latinski i { color: color-mix(in srgb, var(--c-zar) 90%, var(--c-tinta)); }
 
-.dd-scena { position: relative; width: 196px; height: 196px; margin: 18px auto 0; display: grid; place-items: center; flex: none; color: var(--c-tinta); }
+.dd-scena { position: relative; width: 150px; height: 150px; margin: 16px auto 0; display: grid; place-items: center; flex: none; color: var(--c-tinta); }
 .dd-scena > * { grid-area: 1 / 1; }
 /* Speaker in the corner of the stage: replays the climb with sound. */
-.dd-zvuk { align-self: start; justify-self: end; margin: -6px -26px 0 0; width: 40px; height: 40px; display: grid; place-items: center; border: 1.5px solid color-mix(in srgb, var(--c-tinta) 18%, transparent); border-radius: 50%; background: none; color: var(--c-tinta2); cursor: pointer; z-index: 1; animation: ddUp .5s ease .3s both; }
+.dd-zvuk { align-self: start; justify-self: end; margin: -6px -26px 0 0; width: 40px; height: 40px; display: grid; place-items: center; border: 1.5px solid color-mix(in srgb, var(--c-tinta) 18%, transparent); border-radius: 50%; background: none; color: var(--c-tinta2); cursor: pointer; z-index: 1; animation: ddUp .5s var(--ease-out) .3s both; }
 .dd-zvuk[aria-pressed='true'] { color: var(--c-zar); border-color: color-mix(in srgb, var(--c-zar) 45%, transparent); }
 .dd-zvuk:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 2px; }
-.dd-prsten { width: 100%; height: 100%; animation: ddUp .6s ease .3s both; }
+.dd-prsten { width: 100%; height: 100%; animation: ddUp .6s var(--ease-out) .1s both; }
 .dd-prsten-unutra { stroke: currentColor; stroke-opacity: .14; stroke-width: 1.5; stroke-dasharray: 2 5; }
 .dd-grbovi { display: grid; place-items: center; perspective: 520px; }
 .dd-grbovi > .dd-grb { grid-area: 1 / 1; will-change: transform, opacity, filter; backface-visibility: hidden; }
 /* A soft shadow under the medal; it narrows as the medal turns edge-on. */
-.dd-sjena { align-self: end; width: 70px; height: 10px; margin-bottom: 30px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); will-change: transform; }
+.dd-sjena { align-self: end; width: 70px; height: 10px; margin-bottom: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); will-change: transform; }
 :root[data-theme='tamna'] .dd-sjena { background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
 /* The hit at the end of each segment: a white flash and debris thrown back, then gone. */
 .dd-udar-bljesak, .dd-krhotina, .dd-iskra-udarca { opacity: 0; transform-box: fill-box; transform-origin: center; }
 .dd-iskra-udarca { stroke: #fff; stroke-width: 1.3; stroke-linecap: round; }
 :root:not([data-theme='tamna']) .dd-iskra-udarca { stroke: currentColor; }
-.dd-udar.aktivan .dd-iskra-udarca { animation: ddIskraUdarca var(--t) cubic-bezier(.1, .8, .3, 1) both; }
+.dd-udar.aktivan .dd-iskra-udarca { animation: ddIskraUdarca var(--t) var(--ease-out) both; }
 @keyframes ddIskraUdarca { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(calc(var(--dx) * .8px), calc(var(--dy) * .8px)); } }
-.dd-udar.aktivan .dd-udar-bljesak { animation: ddUdarBljesak .34s cubic-bezier(.2, .8, .3, 1) both; }
+.dd-udar.aktivan .dd-udar-bljesak { animation: ddUdarBljesak .34s var(--ease-out) both; }
 .dd-udar.zadnji.aktivan .dd-udar-bljesak { animation-duration: .5s; }
 @keyframes ddUdarBljesak { 0% { opacity: 1; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(2.6); } }
-.dd-udar.aktivan .dd-krhotina { animation: ddKrhotina var(--t) cubic-bezier(.12, .75, .3, 1) both; }
+.dd-udar.aktivan .dd-krhotina { animation: ddKrhotina var(--t) var(--ease-out) both; }
 @keyframes ddKrhotina { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px)) scale(.35); } }
 /* On paper white would vanish: there the glow and the white debris take the colour of the rank. */
 :root:not([data-theme='tamna']) .dd-krhotina.bijela, :root:not([data-theme='tamna']) .dd-sjaj-udarca { fill: currentColor; }
@@ -580,193 +646,183 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   100% { transform: none; }
 }
 .dd-bljesak { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); opacity: 0; pointer-events: none; }
-.dd-bljesak.aktivan { animation: ddBljesakGrba .36s ease-out both; }
+.dd-bljesak.aktivan { animation: ddBljesakGrba .36s var(--ease-out) both; }
 @keyframes ddBljesakGrba { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .55; } 100% { opacity: 0; transform: scale(1.15); } }
 :root[data-theme='tamna'] .dd-bljesak.aktivan { animation-name: ddBljesakGrbaTamno; }
 @keyframes ddBljesakGrbaTamno { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .35; } 100% { opacity: 0; transform: scale(1.15); } }
 /* After the climb, Champion settles with one soft bounce. */
-.dd-grbovi.prvak { animation: ddSlijeganje .8s cubic-bezier(.3, 1.6, .4, 1) both; }
+.dd-grbovi.prvak { animation: ddSlijeganje .8s var(--ease-opruga) both; }
 @keyframes ddSlijeganje { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
-.dd-val { width: 152px; height: 152px; border-radius: 50%; border: 2px solid var(--c-zar); animation: ddVal 1s cubic-bezier(.1, .7, .2, 1) both; }
+.dd-val { width: 118px; height: 118px; border-radius: 50%; border: 2px solid var(--c-zar); animation: ddVal 1s var(--ease-out) both; }
 @keyframes ddVal { from { transform: scale(.7); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
 .dd-rang { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; height: 20px; font: 400 16px/1 Anton, Impact, sans-serif; letter-spacing: .24em; text-transform: uppercase; }
 /* The rank name rolls like a counter: one line visible, the others above and below, softly faded at the edges. */
 .dd-rang-okno { display: inline-block; height: 20px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
 .dd-rang-imena { display: flex; flex-direction: column; align-items: center; will-change: transform; }
 .dd-rang-imena > span { display: block; height: 20px; line-height: 20px; }
-.dd-rang-br { font: 500 11px/1 Inter, sans-serif; letter-spacing: .08em; text-transform: none; color: var(--c-tinta2); font-variant-numeric: tabular-nums; }
 
 .dd-naslov { margin: auto 0 0; padding-top: 24px; display: flex; flex-direction: column; font: 400 clamp(44px, 14.6vw, 70px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
 .dd-red { display: block; overflow: hidden; padding: .02em 0 .06em; margin-bottom: -.06em; }
-.dd-red > span { display: block; animation: ddRed 1s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(1.05s + var(--k) * .12s); }
+.dd-red > span { display: block; animation: ddRed 1s var(--ease-out) both; animation-delay: calc(.1s + var(--k) * .09s); }
 @keyframes ddRed { from { transform: translateY(108%); } }
 .dd-zar { color: var(--c-zar); }
-.dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 0 60%; animation: ddPunch .7s cubic-bezier(.2, 1.5, .3, 1) 2s both; }
+.dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 0 60%; animation: ddPunch .7s var(--ease-opruga) .9s both; }
 .dd-punch svg { position: absolute; left: 0; bottom: -9px; width: 100%; height: 12px; overflow: visible; }
-.dd-punch path { fill: none; stroke: var(--c-zar); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s ease-out 2.45s both; }
+.dd-punch path { fill: none; stroke: var(--c-zar); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s var(--ease-out) 1.35s both; }
 @keyframes ddPunch { from { opacity: 0; transform: translateY(10px) rotate(-7deg) scale(.85); } }
 @keyframes ddPotez { from { stroke-dashoffset: 160; } }
-.dd-opis { margin: 22px 0 0; max-width: 36ch; font-size: 15px; line-height: 1.5; color: var(--c-tinta2); text-wrap: pretty; animation: ddUp .7s ease 2.2s both; }
-.dd-dno { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: ddUp .7s ease 2.3s both; }
+.dd-opis { margin: 22px 0 0; max-width: 36ch; font-size: 16px; line-height: 1.5; color: var(--c-tinta2); text-wrap: pretty; animation: ddUp .5s var(--ease-out) .25s both; }
+.dd-dno { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: ddUp .5s var(--ease-out) .25s both; }
 .dd-start { width: 100%; height: 58px; border: 0; border-radius: 16px; background: var(--c-tinta); color: var(--c-bg); cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 10px; font: 400 21px/1 Anton, Impact, sans-serif; letter-spacing: .1em; text-transform: uppercase; transition: transform .15s var(--ease-out); }
 .dd-start svg { transition: transform .2s var(--ease-out); }
 .dd-start:hover svg { transform: translateX(4px); }
 .dd-start:active { transform: scale(.975); }
 .dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 3px; }
-.dd-sitno { font-size: 12.5px; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
+.dd-sitno { font-size: 12px; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
 .dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }
 @keyframes ddDim { to { transform: translate(10vmax, -8vmax) scale(1.12); } }
-@media (max-height: 700px) { .dd-scena { width: 160px; height: 160px; margin-top: 10px; } .dd-scena .dd-grb .rang-ikona { width: 80px !important; height: 80px !important; --vel: 80px !important; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
+@media (max-height: 700px) { .dd-scena { width: 124px; height: 124px; margin-top: 8px; } .dd-scena .dd-grb .rang-ikona { width: 64px !important; height: 64px !important; --vel: 64px !important; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
-.dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .6); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
-:root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .58); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
+.dd, .citat { --c-bg: #F2EDE3; --c-tinta: #1C1712; --c-tinta2: rgba(28, 23, 18, .72); --c-zar: #C2410C; --c-na-zaru: #FFFFFF; }
+:root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .68); --c-zar: #FF6A33; --c-na-zaru: #0B0A09; }
 /* An old Android app: update before anything else (components/NovaVerzija.tsx). */
 .nova-verzija {
   position: fixed; inset: 0; z-index: 110; overflow: hidden auto; display: flex; flex-direction: column; gap: 24px;
-  padding: max(24px, env(safe-area-inset-top)) max(24px, calc(50vw - 220px)) max(20px, env(safe-area-inset-bottom)); background: var(--bg); animation: citatUlaz .3s ease both;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, calc(50vw - 220px)) max(20px, env(safe-area-inset-bottom)); background: var(--bg); animation: citatUlaz .3s var(--ease-out) both;
 }
 .nova-verzija:focus { outline: none; }
 .nova-verzija-sadrzaj { margin: auto 0; display: flex; flex-direction: column; gap: 14px; }
 .nova-verzija-sadrzaj img { border-radius: 22px; margin-bottom: 6px; }
-.nova-verzija h1 { font-size: 34px; line-height: 1.1; }
 .nova-verzija-koraci { list-style: none; counter-reset: korak; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 16px; font-size: 15px; }
 .nova-verzija-koraci li { counter-increment: korak; display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; line-height: 1.4; padding-top: 4px; }
-.nova-verzija-koraci li::before { content: counter(korak); display: grid; place-items: center; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; background: var(--chip); font: 700 15px 'Space Grotesk', sans-serif; }
+.nova-verzija-koraci li::before { content: counter(korak); display: grid; place-items: center; width: 32px; height: 32px; margin-top: -4px; border-radius: 50%; background: var(--chip); font: 700 15px Inter, sans-serif; }
 .nova-verzija-koraci[data-korak='1'] li:nth-child(1)::before, .nova-verzija-koraci[data-korak='2'] li:nth-child(n + 2)::before { background: var(--cta); color: var(--on-cta); }
 .nova-verzija-koraci[data-korak='2'] li:nth-child(1) { opacity: .5; }
 
 .citat {
   position: fixed; inset: 0; z-index: 100; isolation: isolate; overflow: hidden auto; cursor: pointer;
   display: flex; flex-direction: column; padding: max(30px, env(safe-area-inset-top)) 28px max(22px, env(safe-area-inset-bottom));
-  background: var(--c-bg); color: var(--c-tinta); animation: citatUlaz .35s ease both;
+  background: var(--c-bg); color: var(--c-tinta); animation: citatUlaz .35s var(--ease-out) both;
 }
 .citat:focus { outline: none; }
-.citat.odlazi { animation: citatOdlaz .32s ease forwards; pointer-events: none; }
+.citat.odlazi { animation: citatOdlaz .32s var(--ease-out) forwards; pointer-events: none; }
 @keyframes citatUlaz { from { opacity: 0; } }
 @keyframes citatOdlaz { to { opacity: 0; transform: scale(1.04); filter: blur(6px); } }
 .citat-pozadina { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .citat-pozadina .a, .citat-pozadina .b { position: absolute; border-radius: 50%; filter: blur(50px); }
-.citat-pozadina .a { width: 80vmax; height: 80vmax; right: -45vmax; top: -40vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--c-zar) 30%, transparent), transparent); animation: ddDim 18s ease-in-out infinite alternate; }
-.citat-pozadina .b { width: 70vmax; height: 70vmax; left: -40vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(242, 194, 48, .22), transparent); animation: ddDim 23s ease-in-out infinite alternate-reverse; }
+.citat-pozadina .a { width: 80vmax; height: 80vmax; right: -45vmax; top: -40vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--c-zar) 30%, transparent), transparent); animation: ddDim 18s var(--ease-in-out) infinite alternate; }
+.citat-pozadina .b { width: 70vmax; height: 70vmax; left: -40vmax; bottom: -40vmax; background: radial-gradient(closest-side, rgba(242, 194, 48, .22), transparent); }
 :is(.dd, .citat) .dd-zrno { opacity: .16; }
 :root[data-theme='tamna'] :is(.dd, .citat) .dd-zrno { opacity: .1; }
 .citat-sadrzaj { margin: auto 0; display: flex; flex-direction: column; max-width: 560px; }
-.citat-oznaka { font: 400 13px/1 Anton, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--c-tinta2); animation: ddUp .6s ease .05s both; }
+.citat-oznaka { font: 400 13px/1 Anton, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--c-tinta2); animation: ddUp .6s var(--ease-out) .05s both; }
 .citat-datum { color: var(--c-zar); }
-.citat-navodnik { display: block; height: 78px; margin: 22px 0 -6px -8px; font: 400 170px/1 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 30% 30%; animation: citatNavodnik .8s cubic-bezier(.2, 1.4, .3, 1) .15s both; }
+.citat-navodnik { display: block; height: 78px; margin: 22px 0 -6px -8px; font: 400 170px/1 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 30% 30%; animation: citatNavodnik .8s var(--ease-opruga) .15s both; }
 @keyframes citatNavodnik { from { opacity: 0; transform: translateY(-24px) rotate(-14deg) scale(.6); } }
 .citat-tekst { margin: 0; font: 400 clamp(31px, 8.8vw, 44px)/1.1 'Instrument Serif', Georgia, serif; letter-spacing: -.012em; text-wrap: balance; }
-.citat-tekst span { display: inline-block; animation: citatRijec .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(.45s + var(--k) * .045s); }
+.citat-tekst span { display: inline-block; animation: citatRijec .6s var(--ease-out) both; animation-delay: calc(.45s + var(--k) * .045s); }
 @keyframes citatRijec { from { opacity: 0; transform: translateY(.35em); filter: blur(8px); } }
-.citat-autor { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; animation: ddUp .6s ease var(--p) both; }
+.citat-autor { margin-top: 22px; display: flex; flex-direction: column; gap: 6px; animation: ddUp .6s var(--ease-out) var(--p) both; }
 .citat-autor strong { display: flex; align-items: center; gap: 12px; font: 400 16px/1 Anton, sans-serif; letter-spacing: .18em; text-transform: uppercase; font-weight: 400; }
 .citat-autor strong::before { content: ''; width: 28px; height: 2px; background: var(--c-zar); flex: none; }
 .citat-autor span { padding-left: 40px; font: italic 400 18px/1.25 'Instrument Serif', Georgia, serif; color: var(--c-tinta2); }
 .citat-prijevod { align-self: flex-start; margin: 30px 0 0; padding: 13px 16px 15px; border-radius: 14px; background: var(--c-zar); color: var(--c-na-zaru); font: 600 16px/1.35 Inter, sans-serif;
-  transform: rotate(-1.8deg); box-shadow: 0 16px 30px -16px color-mix(in srgb, var(--c-zar) 90%, transparent); animation: citatNaljepnica .65s cubic-bezier(.2, 1.5, .35, 1) var(--p) both; }
+  transform: rotate(-1.8deg); box-shadow: 0 16px 30px -16px color-mix(in srgb, var(--c-zar) 90%, transparent); animation: citatNaljepnica .65s var(--ease-opruga) var(--p) both; }
 .citat-prijevod-oznaka { display: block; margin-bottom: 6px; font: 400 11px/1 Anton, sans-serif; letter-spacing: .24em; text-transform: uppercase; opacity: .78; }
 @keyframes citatNaljepnica { from { opacity: 0; transform: rotate(-9deg) scale(.6) translateY(14px); } }
-.citat-dno { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 26px; width: 100%; max-width: 560px; animation: ddUp .6s ease var(--p) both; }
+.citat-dno { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 26px; width: 100%; max-width: 560px; animation: ddUp .6s var(--ease-out) var(--p) both; }
 .citat-gumb { width: 100%; height: 56px; border: 0; border-radius: 16px; background: var(--c-tinta); color: var(--c-bg); cursor: pointer; font: 400 20px/1 Anton, Impact, sans-serif; letter-spacing: .1em; text-transform: uppercase; transition: transform .15s var(--ease-out); }
 .citat-gumb:active { transform: scale(.975); }
-.citat-dno > span { font-size: 12.5px; color: var(--c-tinta2); }
+.citat-dno > span { font-size: 12px; color: var(--c-tinta2); }
 @media (min-width: 600px) { .citat { align-items: center; } }
 
 /* League ------------------------------------------------------------------------------------------------------ */
-.liga-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius); padding: 22px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
+.liga-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius); padding: 24px 20px 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
   background: radial-gradient(130% 95% at 50% 0%, color-mix(in srgb, var(--liga) 30%, #14110D) 0%, #14110D 72%); border: 1px solid color-mix(in srgb, var(--liga) 38%, var(--border)); }
 .liga-hero::before { content: ''; position: absolute; z-index: -1; left: 50%; top: 70px; width: 560px; height: 560px; margin: -280px 0 0 -280px;
   background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--liga) 16%, transparent) 0deg 7deg, transparent 7deg 22deg);
-  -webkit-mask: radial-gradient(circle, #000 0 18%, transparent 55%); mask: radial-gradient(circle, #000 0 18%, transparent 55%); animation: zrakeOkret 60s linear infinite; }
-.liga-hero-naziv { font-family: 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 13px; color: var(--text2); }
-.liga-hero-mjesto { font-family: 'Space Grotesk', sans-serif; font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
-.liga-hero-mjesto small { font-size: 18px; font-weight: 600; color: var(--text2); letter-spacing: 0; }
+  -webkit-mask: radial-gradient(circle, #000 0 18%, transparent 55%); mask: radial-gradient(circle, #000 0 18%, transparent 55%); }
+.liga-hero-naziv { font-weight: 600; font-size: 14px; color: var(--text2); }
+.liga-hero-mjesto { font: 400 44px/1.1 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
+.liga-hero-mjesto small { font-size: 20px; font-weight: 600; color: var(--text2); letter-spacing: 0; }
 .liga-hero-stat { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-.liga-hero-stat > span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--border); font-size: 13px; color: var(--text2); }
-.liga-hero-stat strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; }
+.liga-hero-stat > span { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--border); font-size: 14px; color: var(--text2); }
+.liga-hero-stat strong { color: var(--text); }
 .liga-hero-stat .gore { color: var(--emerald); border-color: color-mix(in srgb, var(--emerald) 40%, var(--border)); }
 .liga-hero-stat .dolje { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, var(--border)); }
 .grb { overflow: visible; }
-.grb.sjaj { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--grb) 65%, transparent)); animation: grbLebdi 4s ease-in-out infinite; }
+.grb.sjaj { filter: drop-shadow(0 0 16px color-mix(in srgb, var(--grb) 65%, transparent)); animation: grbLebdi 4s var(--ease-in-out) infinite; }
 @keyframes grbLebdi { 50% { transform: translateY(-5px); } }
-.odbrojavanje { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 70%, transparent); border: 1px solid var(--border); font-size: 13px; color: var(--text2); }
-.odbrojavanje strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; }
-.odbrojavanje.hitno, .odbrojavanje.hitno strong { color: var(--danger); }
-.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; font-family: 'Space Grotesk', sans-serif; flex: none; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18); }
-.avatar.ja { color: var(--on-primary); box-shadow: 0 0 0 3px var(--primary-soft); }
-.podij { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; padding-top: 22px; }
+.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; flex: none; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .18); }
+.avatar.ja { color: var(--bg); }
+.podij { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; padding-top: 24px; }
 .podij-stup { display: flex; flex-direction: column; align-items: center; gap: 4px; position: relative; min-width: 0; animation: podijUlaz .7s var(--ease-out) both; }
 .podij-stup.m3 { animation-delay: .05s; } .podij-stup.m2 { animation-delay: .18s; } .podij-stup.m1 { animation-delay: .34s; }
 .podij-ime { font-weight: 600; font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.podij-stup.ja .podij-ime { color: var(--primary); }
-.podij-xp { font-family: 'Space Grotesk', sans-serif; font-size: 13px; color: var(--text2); }
-.podij-stepenica { width: 100%; border-radius: 14px 14px 6px 6px; display: flex; justify-content: center; padding-top: 8px; margin-top: 4px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; color: #fff; position: relative; overflow: hidden; }
+.podij-stup.ja .podij-ime { font-weight: 700; }
+.podij-xp { font-size: 14px; color: var(--text2); }
+.podij-stepenica { width: 100%; border-radius: 12px 12px 0 0; display: flex; justify-content: center; padding-top: 8px; margin-top: 4px; font-weight: 700; font-size: 20px; color: #fff; position: relative; overflow: hidden; }
 .podij-stepenica span { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
-.podij-stepenica::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: medaljaSjaj 3.6s ease-in-out 1.2s infinite; }
+.podij-stepenica::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: medaljaSjaj 1.2s var(--ease-in-out) 1.2s both; }
 .m1 .podij-stepenica { height: 88px; background: linear-gradient(180deg, #F9DA6A, #C08C0C); box-shadow: 0 10px 26px -10px #E3B027; }
 .m2 .podij-stepenica { height: 64px; background: linear-gradient(180deg, #DDE3EA, #8592A2); }
 .m3 .podij-stepenica { height: 48px; background: linear-gradient(180deg, #E9AE80, #A25F30); }
 .m2 .podij-stepenica::after { animation-delay: 1.6s; } .m3 .podij-stepenica::after { animation-delay: 2s; }
 /* Drawn, not an emoji: emoji look different on every phone. */
 .podij .kruna svg { fill: color-mix(in srgb, var(--gold-fill) 55%, transparent); }
-.podij .kruna { position: absolute; top: -26px; color: var(--reward); display: flex; animation: krunaLjulja 3s ease-in-out infinite; }
+.podij .kruna { position: absolute; top: -26px; color: var(--reward); display: flex; }
 @keyframes podijUlaz { from { opacity: 0; transform: translateY(28px); } }
-@keyframes krunaLjulja { 50% { transform: rotate(-9deg) translateY(-2px); } }
-.lista-lige { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.red-lige { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px; border-radius: 14px; }
-.red-lige.ja { background: var(--primary-soft); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 45%, transparent); }
+.lista-lige { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.red-lige { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px; border-radius: 12px; }
+.red-lige.ja { background: var(--chip); box-shadow: inset 0 0 0 2px var(--text); }
 .red-lige.zona-gore:not(.ja) { background: color-mix(in srgb, var(--emerald) 8%, transparent); }
 .red-lige.zona-dolje:not(.ja) { background: color-mix(in srgb, var(--danger) 7%, transparent); }
-.red-lige-mjesto { width: 22px; text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--text2); flex: none; }
+.red-lige-mjesto { width: 22px; text-align: right; font-weight: 700; color: var(--text2); flex: none; }
 .zona-gore .red-lige-mjesto { color: var(--emerald); } .zona-dolje .red-lige-mjesto { color: var(--danger); }
 .red-lige-ime { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.red-lige-traka { display: block; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.red-lige-traka span { display: block; height: 100%; border-radius: 2px; background: color-mix(in srgb, var(--text2) 55%, transparent); animation: trakaRaste .9s var(--ease-out) both; transform-origin: left; }
-.ja .red-lige-traka span { background: var(--primary); }
+.red-lige-traka { display: block; height: 4px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.red-lige-traka span { display: block; height: 100%; border-radius: 999px; background: color-mix(in srgb, var(--text2) 55%, transparent); animation: trakaRaste .9s var(--ease-out) both; transform-origin: left; }
+.ja .red-lige-traka span { background: var(--text); }
 .zona-gore .red-lige-traka span { background: var(--emerald); } .zona-dolje .red-lige-traka span { background: var(--danger); }
 @keyframes trakaRaste { from { transform: scaleX(0); } }
-.zona-oznaka { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 10px 4px; }
+.zona-oznaka { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 12px 12px 4px; }
 .zona-oznaka.gore { color: var(--emerald); }
 .zona-oznaka.dolje { color: var(--danger); border-top: 1px dashed color-mix(in srgb, var(--danger) 45%, transparent); margin-top: 6px; padding-top: 12px; }
 .zona-oznaka.gore + .red-lige { margin-top: 0; }
-.motivacija { gap: 16px; border-color: color-mix(in srgb, var(--primary) 30%, var(--border)); }
-.motivacija-ikona { width: 36px; height: 36px; border-radius: 11px; background: var(--chip); color: var(--text2); display: flex; align-items: center; justify-content: center; flex: none; }
-.motivacija-ikona.jak { background: var(--primary-soft); color: var(--primary); }
-.put-liga { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 4px; padding: 6px 0 0; }
-.put-liga-korak { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; font-size: 13px; color: var(--text2); font-weight: 600; min-width: 0; }
+.put-liga { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 4px; padding: 8px 0 0; }
+.put-liga-korak { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; color: var(--text2); font-weight: 600; min-width: 0; }
 .put-liga-korak.tvoja { color: var(--text); font-weight: 700; }
-.prijatelji-liga { display: flex; flex-direction: column; gap: 12px; color: inherit; text-decoration: none; }
 .mala-liga { display: flex; flex-direction: column; gap: 8px; }
 .mala-liga-ime { color: inherit; text-decoration: none; min-width: 0; }
 .mala-liga-ime h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mala-liga-tablica { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
 .mini-tablica { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.mini-tablica li { display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; border-top: 1px solid var(--border); }
+.mini-tablica li { display: grid; grid-template-columns: 18px 30px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 46px; border-top: 1px solid var(--border); }
 .mini-tablica li:first-child { border-top: 0; }
-.mini-tablica li.ja .mini-xp { color: var(--primary); }
-.mini-mjesto { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--text2); text-align: center; }
+.mini-tablica li.ja .mini-ime strong { font-weight: 700; }
+.mini-mjesto { font-weight: 700; color: var(--text2); text-align: center; }
 .mini-ime { gap: 0; min-width: 0; }
-.mini-ime strong { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mini-xp { font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-variant-numeric: tabular-nums; }
+.mini-ime strong { font-weight: 600; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-xp { font-weight: 700; font-variant-numeric: tabular-nums; }
 .hrpa { display: flex; } .hrpa .avatar { border: 2px solid var(--surface); } .hrpa .avatar + .avatar { margin-left: -10px; }
 .liga-hero.slavi { --sjaj: var(--liga); }
-.liga-hero.slavi .grb { animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both, grbLebdi 4s ease-in-out 1.6s infinite; }
+.liga-hero.slavi .grb { animation: orGrb 1.6s var(--ease-out) both, grbLebdi 4s var(--ease-in-out) 1.6s infinite; }
 /* The league's reveal: the hero goes dark, energy gathers into the crest in shadow, a flash, then the welcome. */
-.liga-hero .or-zatamni { position: absolute; inset: 0; z-index: 2; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
+.liga-hero .or-zatamni { position: absolute; inset: 0; z-index: 2; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s var(--ease-in-out) both; }
 .liga-hero.slavi .grb-gumb, .liga-hero .or-energija, .liga-hero .or-bljesak { position: relative; z-index: 3; }
 .liga-hero .or-energija, .liga-hero .or-bljesak { position: absolute; top: 80px; left: 50%; margin: -3px 0 0 -3px; }
 .liga-hero .or-bljesak { margin: -90px 0 0 -90px; }
-.liga-hero .iskra-lige { position: absolute; z-index: 3; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 2px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
-.oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) 1.3s both; }
-.liga-hero-dobrodoslica { font-size: 24px; animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.25s both; }
+.liga-hero .iskra-lige { position: absolute; z-index: 3; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 999px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
+.oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) 1.3s both; }
+.liga-hero-dobrodoslica { font: 400 28px/1.14 var(--f-naslov); text-transform: uppercase; animation: orIme .8s var(--ease-out) 1.25s both; }
 
 /* Friends: the week's duel on ink, two rings filling with each one's own plan; then what everyone reached lately. */
-.dvoboj { gap: 14px; }
-.dvoboj-ljudi { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 6px; }
+.dvoboj { gap: 16px; }
+.dvoboj-ljudi { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; }
 .dvoboj-ljudi.tri { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dvoboj-strana { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
 .dvoboj-prsten { position: relative; display: grid; place-items: center; margin-bottom: 8px; }
@@ -775,22 +831,22 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .dvoboj-prsten .puni { stroke: #CFC6B8; stroke-linecap: round; stroke-dashoffset: var(--do); animation: dvobojPuni 1s var(--ease-out) both; }
 .dvoboj-strana.ja .puni { stroke: var(--primary); }
 @keyframes dvobojPuni { from { stroke-dashoffset: var(--od); } }
-.dvoboj-ime { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
-.dvoboj-postotak { font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
-.dvoboj-ljudi.tri .dvoboj-postotak { font-size: 22px; }
+.dvoboj-ime { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+.dvoboj-postotak { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.dvoboj-ljudi.tri .dvoboj-postotak { font-size: 20px; }
 .dvoboj-strana.ja .dvoboj-postotak { color: var(--primary); }
-.dvoboj-vs { align-self: start; margin-top: 30px; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-style: italic; font-size: 22px; letter-spacing: .02em; color: var(--text2); }
-.dvoboj-pobjede { margin-top: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--reward); background: color-mix(in srgb, var(--reward) 14%, transparent); }
-.dvoboj-presuda { margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 15px; font-weight: 600; text-align: center; text-wrap: balance; }
+.dvoboj-vs { align-self: start; margin-top: 30px; font-weight: 700; font-style: italic; font-size: 20px; letter-spacing: .02em; color: var(--text2); }
+.dvoboj-pobjede { margin-top: 6px; padding: 4px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--reward); background: color-mix(in srgb, var(--reward) 14%, transparent); }
+.dvoboj-presuda { margin: 0; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .1); font-size: 16px; font-weight: 600; text-align: center; text-wrap: balance; }
 .dvoboj-prosli { flex-direction: row; align-items: center; gap: 12px; }
 .dvoboj-prosli.pobjeda .opcija-ikona { color: var(--reward); background: color-mix(in srgb, var(--reward) 16%, transparent); }
 .vijesti { list-style: none; margin: 0; padding: 0; }
-.vijest { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 6px 0; }
+.vijest { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 8px 0; }
 .vijest + .vijest { border-top: 1px solid var(--border); }
 .vijest-slika { display: grid; place-items: center; }
-.vijest-tekst { font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
+.vijest-tekst { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
 .vijest-tjedan { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--emerald); background: color-mix(in srgb, var(--emerald) 14%, transparent); }
-.saka { min-width: 52px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 600 15px 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .15s var(--ease-out); }
+.saka { min-width: 52px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--chip); color: var(--text); font: 600 15px Inter, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; transition: transform .15s var(--ease-out); }
 .saka:active { transform: scale(.92); }
 .saka[aria-pressed='true'] { background: var(--primary-soft); border-color: transparent; cursor: default; opacity: 1; }
 .saka[aria-pressed='true'] > span { display: inline-block; animation: sakaUdar .5s var(--ease-out); }
@@ -800,16 +856,16 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 
 /* Friend league stats: the leader in each category, then a side-by-side table. */
 .stat-vode { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.stat-vodi { align-items: center; text-align: center; gap: 4px; padding: 12px 6px; min-width: 0; }
+.stat-vodi { align-items: center; text-align: center; gap: 4px; padding: 12px 8px; min-width: 0; }
 .stat-vodi > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stat-vodi.ja { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); }
+.stat-vodi.ja { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .stat-tablica { width: 100%; border-collapse: collapse; font-size: 14px; }
 .stat-tablica th, .stat-tablica td { padding: 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .stat-tablica thead th { font-size: 12px; font-weight: 600; color: var(--text2); }
 .stat-tablica th:first-child { text-align: left; font-weight: 600; max-width: 0; width: 45%; }
 .stat-tablica tbody tr + tr { border-top: 1px solid var(--border); }
-.stat-tablica tr.ja { background: var(--primary-soft); }
-.stat-tablica td.najbolje { color: var(--primary); font-weight: 700; }
+.stat-tablica tr.ja { background: var(--chip); }
+.stat-tablica td.najbolje { font-weight: 700; }
 .stat-ime { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Rank emblems: vector crests. A glow that follows the outline breathes, light sweeps the shield, embers rise, sparks
@@ -821,78 +877,64 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 :root:not([data-theme='tamna']) .rang-ikona.mala .rang-svg { transform: scale(.86); }
 :root:not([data-theme='tamna']) :is(.ploca, .izlog, .dd) .rang-ikona.mala { background: none; }
 :root:not([data-theme='tamna']) :is(.ploca, .izlog, .dd) .rang-ikona.mala .rang-svg { transform: none; }
-.rang-ikona.ziv .ri-zar { animation: riZar 3s ease-in-out infinite; }
-@keyframes riZar { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
-.rang-ikona.ziv .ri-svjetlo { animation: riSvjetlo 3.8s ease-in-out infinite; }
+.rang-ikona.ziv .ri-zar { opacity: .8; }
+.rang-ikona.ziv .ri-svjetlo { animation: riSvjetlo 1.6s var(--ease-in-out) 1.4s both; }
 @keyframes riSvjetlo { 0%, 50% { transform: translateX(-140px) skewX(-18deg); } 100% { transform: translateX(140px) skewX(-18deg); } }
 .ri-plamen { transform-box: fill-box; transform-origin: 50% 100%; }
-.rang-ikona.ziv .ri-plamen { animation: riPlamen .9s ease-in-out infinite alternate; }
-@keyframes riPlamen { 0% { transform: scale(.9, .82); opacity: .8; } 100% { transform: scale(1.05, 1.12); opacity: 1; } }
-.rang-ikona.ziv .ri-munja { animation: riMunja 2.2s steps(1) infinite; }
+.rang-ikona.ziv .ri-munja { animation: riMunja 2.2s steps(1) 1s 2 both; }
 @keyframes riMunja { 0%, 62%, 70%, 76%, 100% { opacity: 0; } 64%, 74% { opacity: 1; } }
-.rang-ikona.velika .rang-svg { animation: riNjihanje 7s ease-in-out infinite; }
+.rang-ikona.velika .rang-svg { animation: riNjihanje 8s ease-in-out infinite; }
+/* In a reveal and in the league hero something else moves already. */
+:is(.otkrivanje-ranga, .liga-hero) .rang-ikona.velika .rang-svg { animation: none; }
 /* Higher tiers: rays and rings of light turning behind, a core that pulses, wings that breathe, a floating crown. */
 .ri-zrake, .ri-aureola, .ri-krilo, .ri-kruna, .ri-dragulj-sjaj { transform-box: fill-box; transform-origin: center; }
-.rang-ikona.ziv .ri-zrake { animation: riOkret 48s linear infinite; }
-.rang-ikona.ziv .ri-zrake-okvir { animation: riZar 4s ease-in-out infinite; }
-.rang-ikona.ziv .ri-aureola { animation: riOkret 16s linear infinite; }
-.rang-ikona.ziv .ri-aureola.obrnuto { animation-direction: reverse; }
-@keyframes riOkret { to { transform: rotate(360deg); } }
 .ri-val { transform-box: fill-box; transform-origin: center; opacity: 0; }
-.rang-ikona.ziv .ri-val { animation: riVal 3.2s cubic-bezier(.2,.6,.3,1) infinite; }
+.rang-ikona.ziv .ri-val { animation: riVal 1.6s var(--ease-out) 1.2s both; }
 @keyframes riVal { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.75); opacity: 0; } }
-.rang-ikona.ziv .ri-jezgra { animation: riJezgra 2.4s ease-in-out infinite; }
-@keyframes riJezgra { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.rang-ikona.ziv .ri-jezgra { opacity: .85; }
 .ri-krilo { transform-origin: 3% 80%; }
-.rang-ikona.ziv .ri-krilo { animation: riKrilo 3.4s ease-in-out infinite; }
-@keyframes riKrilo { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
-.rang-ikona.ziv .ri-kruna { animation: riKruna 3s ease-in-out infinite; }
-@keyframes riKruna { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-.rang-ikona.ziv .ri-dragulj-sjaj { animation: riDragulj 2.2s ease-in-out infinite; }
-@keyframes riDragulj { 0%, 100% { opacity: .5; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 @keyframes riNjihanje { 0%, 100% { transform: rotateY(-16deg); } 50% { transform: rotateY(16deg); } }
 .rang-ikona.klik { cursor: pointer; }
 .rang-ikona.odabran { transform: scale(1.25); filter: drop-shadow(0 0 6px var(--sjaj)); }
 .ljestvica-rangova .rang-ikona:not(.odabran) { opacity: .4; }
 /* A crest up close, over everything. */
-.izlog { position: fixed; inset: 0; z-index: 200; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; gap: 14px;
+.izlog { position: fixed; inset: 0; z-index: 200; overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; align-items: center; gap: 16px;
   padding: calc(env(safe-area-inset-top) + 56px) 20px calc(env(safe-area-inset-bottom) + 32px);
-  background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--sjaj) 24%, #050403) 0%, #050403 55%); color: #F2EEE6; animation: prPojavi .25s ease-out both; }
+  background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--sjaj) 24%, #050403) 0%, #050403 55%); color: #F2EEE6; animation: prPojavi .25s var(--ease-out) both; }
 @keyframes prPojavi { from { opacity: 0; } }
 .izlog-zatvori { position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: 16px; background: rgba(255, 255, 255, .08); color: #F2EEE6; border-color: rgba(255, 255, 255, .14); }
-.izlog-grb { animation: prGrb .9s cubic-bezier(.2, .8, .25, 1) both; flex: none; }
+.izlog-grb { animation: prGrb .9s var(--ease-out) both; flex: none; }
 @keyframes prGrb { from { transform: perspective(700px) rotateY(-540deg) scale(.4); opacity: 0; } 60% { opacity: 1; } }
-.izlog-sadrzaj { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: rankRise .5s ease-out .35s both; }
-.izlog-ime { font-size: 40px; color: var(--sjaj); text-align: center; line-height: 1.05; text-shadow: 0 0 22px color-mix(in srgb, var(--sjaj) 55%, transparent); }
-.izlog-opis { color: #A89E91; font-size: 15px; text-align: center; }
-.izlog-kartica { width: 100%; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); display: flex; flex-direction: column; gap: 10px; }
+.izlog-sadrzaj { width: 100%; max-width: 440px; display: flex; flex-direction: column; align-items: center; gap: 16px; animation: rankRise .5s var(--ease-out) .35s both; }
+.izlog-ime { font: 400 44px/1.1 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; color: var(--sjaj); text-align: center; text-shadow: 0 0 22px color-mix(in srgb, var(--sjaj) 55%, transparent); }
+.izlog-opis { color: #A89E91; font-size: 16px; text-align: center; }
+.izlog-kartica { width: 100%; padding: 16px 16px; border-radius: 12px; background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08); display: flex; flex-direction: column; gap: 12px; }
 .izlog-kartica .sporedno, .izlog .sporedno { color: #A89E91; }
-.izlog-broj { font-family: 'Space Grotesk', sans-serif; font-size: 34px; font-weight: 700; line-height: 1; color: #F2EEE6; }
 .izlog .traka { background: rgba(255, 255, 255, .1); }
-.ljestvica-rangova { display: flex; justify-content: space-between; gap: 2px; }
-.izlog-red { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 10px; font-size: 15px; }
-.grb-gumb { padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; flex: none; border-radius: 16px; -webkit-tap-highlight-color: transparent; }
+.ljestvica-rangova { display: flex; justify-content: space-between; gap: 4px; }
+.izlog-red { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 12px; font-size: 16px; }
+.grb-gumb { padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; flex: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
-.rang-ikona.vrti .rang-svg { animation: riVrti 1.1s cubic-bezier(.2, .8, .25, 1); }
+.rang-ikona.vrti .rang-svg { animation: riVrti 1.1s var(--ease-out); }
 @keyframes riVrti { from { transform: rotateY(0); } to { transform: rotateY(720deg); } }
-.ri-cestica { position: absolute; z-index: 3; width: calc(var(--vel) * .035); height: calc(var(--vel) * .035); min-width: 2px; min-height: 2px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 6px 2px var(--sjaj); opacity: 0; pointer-events: none; animation: riCestica 3s ease-in infinite; }
+.ri-cestica { position: absolute; z-index: 3; width: calc(var(--vel) * .035); height: calc(var(--vel) * .035); min-width: 2px; min-height: 2px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 6px 2px var(--sjaj); opacity: 0; pointer-events: none; animation: riCestica 1.6s var(--ease-out) 2 both; }
 @keyframes riCestica { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--vel) * -.45)); } }
-.ri-iskra { position: absolute; z-index: 3; width: calc(var(--vel) * .09); height: calc(var(--vel) * .09); background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; pointer-events: none; filter: drop-shadow(0 0 4px #fff); animation: rangIskra 2.6s ease-in-out infinite; }
+.ri-iskra { position: absolute; z-index: 3; width: calc(var(--vel) * .09); height: calc(var(--vel) * .09); background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; pointer-events: none; filter: drop-shadow(0 0 4px #fff); animation: rangIskra 1.2s var(--ease-in-out) 2 both; }
 @keyframes rangIskra { 0%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(45deg); } }
 
 /* Rank-up reveal: dark screen, silhouette, energy gathering in, a flash, then the emblem and its name. */
 .otkrivanje-ranga > :not(.or-zatamni):not(.dno) { position: relative; z-index: 31; }
 /* The buttons stay on top: on a short screen the text once lay over Continue and took its taps. They come in with the name. */
-.otkrivanje-ranga > .dno { z-index: 32; animation: orDno .4s ease-out 1.2s both; }
+.otkrivanje-ranga > .dno { z-index: 32; animation: orDno .4s var(--ease-out) 1.2s both; }
 @keyframes orDno { from { opacity: 0; } }
 .otkrivanje-ranga { padding-bottom: calc(env(safe-area-inset-bottom) + 176px); }
 @media (max-height: 760px) {
-  .otkrivanje-ranga { padding-top: calc(env(safe-area-inset-top) + 14px); gap: 6px !important; }
+  .otkrivanje-ranga { padding-top: calc(env(safe-area-inset-top) + 14px); gap: 8px !important; }
   .otkrivanje-ranga .or-scena { zoom: .74; margin-top: -34px; }
 }
-.otkrivanje-ranga > .or-zatamni { position: fixed; inset: 0; z-index: 30; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s ease-in-out both; }
+.otkrivanje-ranga > .or-zatamni { position: fixed; inset: 0; z-index: 30; background: #050403; opacity: 0; pointer-events: none; animation: orZatamni 1.9s var(--ease-in-out) both; }
 @keyframes orZatamni { 0%, 55% { opacity: .94; } 100% { opacity: 0; } }
-.or-grb { position: relative; animation: orGrb 1.6s cubic-bezier(.2, .8, .25, 1) both; }
+.or-grb { position: relative; animation: orGrb 1.6s var(--ease-out) both; }
 @keyframes orGrb {
   0% { transform: perspective(700px) rotateY(-720deg) scale(.82); opacity: 0; filter: brightness(.2) saturate(0); }
   20% { opacity: 1; filter: brightness(.22) saturate(0) drop-shadow(0 0 2px var(--sjaj)); }
@@ -900,37 +942,34 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   68% { transform: perspective(700px) rotateY(0deg) scale(1.12); filter: brightness(2.4) drop-shadow(0 0 24px var(--sjaj)); }
   100% { transform: none; opacity: 1; filter: none; }
 }
-.or-energija { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 10px 3px var(--sjaj); opacity: 0; animation: orEnergija .6s cubic-bezier(.6, 0, .9, .4) both; }
+.or-energija { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 10px 3px var(--sjaj); opacity: 0; animation: orEnergija .6s var(--ease-in-out) both; }
 @keyframes orEnergija { 0% { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(0, 0) scale(1.2); opacity: 0; } }
-.or-bljesak { position: absolute; width: 180px; height: 180px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--sjaj) 70%, transparent) 35%, transparent 70%); opacity: 0; animation: orBljesak .7s ease-out 1.0s both; }
+.or-bljesak { position: absolute; width: 180px; height: 180px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--sjaj) 70%, transparent) 35%, transparent 70%); opacity: 0; animation: orBljesak .7s var(--ease-out) 1.0s both; }
 @keyframes orBljesak { 0% { opacity: 0; transform: scale(.4); } 15% { opacity: 1; } 100% { opacity: 0; transform: scale(2.6); } }
-.or-pozadina { opacity: 0; animation: orPojavi .5s ease-out 1.05s both; }
+.or-pozadina { opacity: 0; animation: orPojavi .5s var(--ease-out) 1.05s both; }
 @keyframes orPojavi { to { opacity: 1; } }
 .or-krug { opacity: 0; }
-.or-ime { animation: orIme .8s cubic-bezier(.2, .8, .25, 1) 1.3s both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
+h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-out) 1.3s both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
 @keyframes orIme { 0% { letter-spacing: .3em; transform: scale(1.25); opacity: 0; } 100% { letter-spacing: normal; transform: none; opacity: 1; } }
 
 /* ---------- Warm-up sets: the one-time window with its looping picture, and the ramp under the first compound lift ---------- */
 .zag-preporuka { font-size: 14px; color: var(--text2); }
 .zag-preporuka .zag-oznaka { margin-right: 4px; }
-.uputa-tekst { margin: 0; font-size: 15px; line-height: 1.45; }
-.zag-preporuka-kutija { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, var(--reward) 45%, transparent); background: var(--reward-soft); }
-.zag-preporuka-kutija strong { font-size: 16px; font-variant-numeric: tabular-nums; }
 .potvrda { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; font-weight: 600; cursor: pointer; }
-.potvrda input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--primary); }
+.potvrda input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--text); }
 
-.zag-demo { --zd: 4.2s; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; border-radius: 16px; background: var(--chip); }
+.zag-demo { --zd: 4.2s; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 16px; border-radius: 12px; background: var(--chip); }
 .zag-demo-glava, .zag-demo-red { display: grid; grid-template-columns: 48px 1fr 1fr 28px; align-items: center; padding: 0 8px; }
-.zag-demo-glava { font-size: 11px; color: var(--text2); }
-.zag-demo-red { height: 46px; border-radius: 10px; background: var(--primary-soft); font-variant-numeric: tabular-nums; }
+.zag-demo-glava { font-size: 12px; color: var(--text2); }
+.zag-demo-red { height: 46px; border-radius: 12px; background: var(--primary-soft); font-variant-numeric: tabular-nums; }
 .zag-demo-prosli { font-size: 14px; color: var(--text2); text-decoration: underline dotted; text-underline-offset: 3px; }
 .zag-demo-danas { font-weight: 600; color: var(--primary); }
 .zag-demo-krug { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); justify-self: end; }
-.zag-demo-broj { position: relative; display: grid; place-items: center; width: 32px; height: 28px; border-radius: 8px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); color: var(--text); font-weight: 700; animation: zdBroj var(--zd) infinite; }
+.zag-demo-broj { position: relative; display: grid; place-items: center; width: 32px; height: 28px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); color: var(--text); font-weight: 700; animation: zdBroj var(--zd) infinite; }
 .zag-demo-broj > .zd-a, .zag-demo-broj > .zd-b, .zag-demo-gumb > span { grid-area: 1 / 1; }
 .zag-demo .zd-a { animation: zdA var(--zd) infinite; }
 .zag-demo .zd-b { opacity: 0; animation: zdB var(--zd) infinite; }
-.zag-demo-gumb { display: grid; place-items: center; height: 46px; margin-top: 6px; border-radius: 14px; background: var(--cta); color: var(--on-cta); font-weight: 700; }
+.zag-demo-gumb { display: grid; place-items: center; height: 46px; margin-top: 6px; border-radius: 12px; background: var(--cta); color: var(--on-cta); font-weight: 700; }
 .zag-demo-prst { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255, 255, 255, .5); box-shadow: 0 0 0 6px rgba(255, 255, 255, .15); opacity: 0; pointer-events: none; animation: zdPrst var(--zd) infinite; }
 @keyframes zdA { 0%, 33% { opacity: 1; } 37%, 86% { opacity: 0; } 91%, 100% { opacity: 1; } }
 @keyframes zdB { 0%, 33% { opacity: 0; } 37%, 86% { opacity: 1; } 91%, 100% { opacity: 0; } }
@@ -953,44 +992,47 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
   .zag-demo-prst { display: none; }
 }
 @media (max-height: 700px) {
-  .uputa-tekst { font-size: 14px; line-height: 1.4; }
-  .zag-demo { padding: 10px 10px 12px; }
+  .zag-demo { padding: 12px 12px 12px; }
   .zag-demo-red, .zag-demo-gumb { height: 40px; }
   .potvrda { min-height: 40px; }
 }
 /* Automatic warm-up sets: tick-off circles as tall as a row, and Skip in the table's header line (no extra height). */
-.zag-krug { width: 44px; height: var(--red, 44px); margin-right: -8px; background: none; border: 0; padding: 0; display: inline-grid; place-items: center; }
-.zag-krug span { display: block; width: 28px; height: 28px; border-radius: 50%; border: 2px dashed var(--reward); }
-.preskoci-zag { position: absolute; right: 0; bottom: 3px; width: max-content; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 600; color: var(--primary); }
+.preskoci-zag { position: absolute; right: 0; bottom: 3px; width: max-content; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--primary); }
 /* Very narrow: a small phone, or a normal one with Android's text size turned up. */
+@media (max-height: 600px) { .sazeto.prije { display: none; } }
 @media (max-width: 345px) {
-  .preskoci-zag { font-size: 10px; }
+  /* The name first: on the narrowest phones the initials give way to it. */
+  .poredak-lice { display: none; }
+  .poredak-red { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .odmor-oznaka { font-size: 0; }
+  .st-set { width: 44px; } .st-prosli { width: 84px; }
+  .preskoci-zag span { display: none; }
   .dani-odabir { gap: 4px; }
   .dani-odabir .cip { font-size: 12px; }
-  .trening .dno .gumb.dvoredni { font-size: 14px; padding-inline: 6px; }
+  .trening .dno .gumb.dvoredni { font-size: 14px; padding-inline: 8px; }
 }
 .preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }
 
 /* Rest day: a cup of coffee with rising steam and the joke of the day. Tapped, the cup tips over and pours out,
    while today's circle in the week fills with coffee and turns into a cup. */
-.kava-dana { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, #8B5E3C 16%, var(--chip)); border: 1px solid color-mix(in srgb, #8B5E3C 35%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.kava-dana { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, #8B5E3C 16%, var(--chip)); border: 1px solid color-mix(in srgb, #8B5E3C 35%, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
 .kava-dana:active { transform: scale(.985); }
-.kava-salica { flex: none; overflow: visible; color: color-mix(in srgb, var(--text2) 80%, transparent); }
-.kava-naslov { font-size: 17px; }
+.kava-salica { flex: none; overflow: visible; color: var(--text2); }
+.kava-naslov { font-size: 16px; }
 .kava-sala { font-size: 14px; line-height: 1.35; color: var(--text2); }
-.kava-dodir { font-size: 12px; font-weight: 700; letter-spacing: .04em; color: #C08A5B; margin-top: 2px; }
-.kava-para path { animation: kavaPara 2.6s ease-in-out infinite; opacity: 0; }
+.kava-dodir { font-size: 12px; font-weight: 700; color: var(--kava); margin-top: 4px; }
+.kava-para path { animation: kavaPara 2.6s var(--ease-in-out) infinite; opacity: 0; }
 .kava-para path:nth-child(2) { animation-delay: .5s; }
 .kava-para path:nth-child(3) { animation-delay: 1s; }
 @keyframes kavaPara { 0% { opacity: 0; transform: translateY(6px); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-6px); } }
 .kava-cup { transform-box: view-box; transform-origin: 43px 55px; }
 .kava-iskre, .kava-slurp { opacity: 0; transform-box: fill-box; transform-origin: center; }
 /* One coffee: lifted for a sip, then the caffeine kicks in (harder with every coffee: --jak). */
-.kd-pije .kava-cup { animation: kavaGutljaj .85s cubic-bezier(.4, 0, .3, 1), kavaTrese .09s .85s linear 9; }
-.kd-pije .kava-slurp { animation: kavaSlurp .9s .15s ease-out; }
-.kd-pije .kava-para { animation: kavaParaGore .5s .85s ease-out; }
-.kd-pije .kava-iskre { animation: kavaIskre .55s .9s ease-out; }
-.kd-pije { animation: kavaSjaj 1s .85s ease-out; }
+.kd-pije .kava-cup { animation: kavaGutljaj .85s var(--ease-in-out), kavaTrese .09s .85s linear 9; }
+.kd-pije .kava-slurp { animation: kavaSlurp .9s .15s var(--ease-out); }
+.kd-pije .kava-para { animation: kavaParaGore .5s .85s var(--ease-out); }
+.kd-pije .kava-iskre { animation: kavaIskre .55s .9s var(--ease-out); }
+.kd-pije { animation: kavaSjaj 1s .85s var(--ease-out); }
 .kd-hiper:not(.kd-pije) .kava-cup { animation: kavaTrese .12s linear infinite; --jak: .5; }
 @keyframes kavaGutljaj { 0% { transform: none; } 35%, 62% { transform: translate(5px, -9px) rotate(26deg); } 100% { transform: none; } }
 @keyframes kavaTrese { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(calc(var(--jak) * 1.6px), calc(var(--jak) * -1px)) rotate(calc(var(--jak) * 2deg)); } 75% { transform: translate(calc(var(--jak) * -1.6px), calc(var(--jak) * 1px)) rotate(calc(var(--jak) * -2deg)); } }
@@ -1000,7 +1042,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 @keyframes kavaSjaj { 0% { box-shadow: 0 0 0 0 rgba(242, 193, 78, 0); } 20% { box-shadow: 0 0 0 4px rgba(242, 193, 78, .35); } 100% { box-shadow: 0 0 0 14px rgba(242, 193, 78, 0); } }
 .dan-kruzic.kava { position: relative; background: #6F4E37; color: #F3E6D3; }
 .dan-kruzic.kava.danas { border-color: #6F4E37; }
-.dan-kruzic.kava-nova svg { animation: kavaPop .5s cubic-bezier(.3, 1.6, .5, 1); }
+.dan-kruzic.kava-nova svg { animation: kavaPop .5s var(--ease-opruga); }
 @keyframes kavaPop { from { opacity: 0; transform: scale(0); } to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) {
   .kava-para path { animation: none; opacity: .7; }
@@ -1008,25 +1050,22 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 }
 
 /* ---------- The league ladder: division, bar, boss, standings ---------- */
-.rang-divizija { font-size: .62em; color: var(--liga); letter-spacing: .02em; }
-.rang-traka-okvir { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.rang-traka-okvir { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .rang-traka { position: relative; height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 65%, var(--track)); border: 1px solid var(--border); overflow: hidden; }
-.rang-traka > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga, var(--primary)) 70%, #000), var(--liga, var(--primary)), color-mix(in srgb, var(--liga, var(--primary)) 55%, #fff)); box-shadow: 0 0 12px color-mix(in srgb, var(--liga, var(--primary)) 60%, transparent); transition: width 1.1s cubic-bezier(.2, .8, .25, 1); }
-.rang-traka > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-100%); animation: rangSjaj 2.8s ease-in-out infinite; }
+.rang-traka > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga, var(--primary)) 70%, #000), var(--liga, var(--primary)), color-mix(in srgb, var(--liga, var(--primary)) 55%, #fff)); box-shadow: 0 0 12px color-mix(in srgb, var(--liga, var(--primary)) 60%, transparent); transition: width 1.1s var(--ease-out); }
+.rang-traka > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-100%); animation: rangSjaj 1.4s var(--ease-in-out) 1s both; }
 @keyframes rangSjaj { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
-.rang-traka-tekst { font-size: 13px; color: var(--text2); }
-.rang-traka-tekst strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 15px; }
-.boss-traka { position: relative; width: 100%; max-width: 340px; padding: 14px 12px 12px; margin-top: 6px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); box-shadow: 0 0 24px color-mix(in srgb, var(--danger) 25%, transparent); animation: bossPuls 2.4s ease-in-out infinite; }
-.boss-oznaka { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 1px 10px; border-radius: 999px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-.boss-zivot { display: flex; gap: 6px; }
-.boss-zivot span { width: 26px; height: 8px; border-radius: 4px; background: var(--danger); box-shadow: 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent); }
+.rang-traka-tekst { font-size: 14px; color: var(--text2); }
+.rang-traka-tekst strong { color: var(--text); font-size: 16px; }
+.boss-traka { position: relative; width: 100%; max-width: 340px; padding: 16px 12px 12px; margin-top: 6px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); }
+.boss-oznaka { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 12px; border-radius: 999px; background: var(--danger); color: #0B0A09; font-size: 12px; font-weight: 700; }
+.boss-zivot { display: flex; gap: 8px; }
+.boss-zivot span { width: 26px; height: 8px; border-radius: 999px; background: var(--danger); box-shadow: 0 0 8px color-mix(in srgb, var(--danger) 60%, transparent); }
 .boss-zivot span.pogoden { background: var(--track); box-shadow: none; }
-@keyframes bossPuls { 0%, 100% { box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 18%, transparent); } 50% { box-shadow: 0 0 30px color-mix(in srgb, var(--danger) 38%, transparent); } }
-.boss-mete { list-style: none; margin: 0; padding: 0; gap: 6px; }
-.boss-mete li { padding: 10px 12px; border-radius: 12px; background: var(--chip); gap: 10px; }
-.rang-plus { font-family: 'Space Grotesk', sans-serif; font-size: 20px; color: var(--reward); }
+.boss-mete { list-style: none; margin: 0; padding: 0; gap: 8px; }
+.boss-mete li { padding: 12px 12px; border-radius: 12px; background: var(--chip); gap: 12px; }
+.rang-plus { font-size: 20px; color: var(--reward); }
 .rang-nakon.slavi { box-shadow: 0 0 0 1.5px var(--liga), 0 0 26px color-mix(in srgb, var(--liga) 35%, transparent); }
-.legende { background: radial-gradient(circle at 15% 0%, color-mix(in srgb, var(--mythic) 16%, transparent), transparent 60%), var(--surface); }
 @media (prefers-reduced-motion: reduce) {
   .rang-traka > span::after, .boss-traka { animation: none; }
   .rang-traka > span { transition: none; }
@@ -1039,61 +1078,60 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .grb-udarac.skriven { visibility: hidden; }
 .liga-hero-gumb { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 
+/* A second look: no dark, no shake, just the crest stepping forward and the details coming in with it. */
+.ot.kratko.faza-ulaz .ot-pozadina { animation: otPojava .25s var(--ease-out) both; }
+.ot.kratko.faza-ulaz .ot-scena { animation: none; }
+.ot.kratko :is(.ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori) { animation-duration: .3s; animation-delay: calc(.08s + var(--k, 0) * 20ms); }
+
 /* League details */
 .rd { display: flex; flex-direction: column; gap: 12px; }
-.rd-vrh { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0 2px; text-align: center; }
-.rd-dio { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: color-mix(in srgb, var(--chip) 65%, transparent); border: 1px solid var(--border); }
-.rd-naslov { margin: 0; font-size: 15px; }
+.rd-dio { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 12px; background: color-mix(in srgb, var(--chip) 65%, transparent); border: 1px solid var(--border); }
+.rd-naslov { margin: 0; font-size: 16px; }
 .rd-put { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .rd-put li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); text-align: center; }
-.rd-put li + li::before { content: ''; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; border-radius: 2px; background: var(--track); }
+.rd-put li + li::before { content: ''; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; border-radius: 999px; background: var(--track); }
 .rd-put li.prosla::before, .rd-put li.sada::before { background: var(--liga); }
-.rd-cvor { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--track); font: 700 12px/1 'Space Grotesk', sans-serif; color: var(--text2); }
+.rd-cvor { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--track); font: 700 12px/1 Inter, sans-serif; color: var(--text2); }
 .rd-put li.prosla .rd-cvor { background: var(--liga); border-color: var(--liga); color: #fff; }
 .rd-put li.sada { color: var(--text); font-weight: 600; }
-.rd-put li.sada .rd-cvor { border-color: var(--liga); color: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--liga) 28%, transparent); animation: rdPuls 2.2s ease-in-out infinite; }
+.rd-put li.sada .rd-cvor { border-color: var(--liga); color: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--liga) 28%, transparent); }
 .rd-put li.boss .rd-cvor { border-style: dashed; }
-@keyframes rdPuls { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--liga) 10%, transparent); } }
 .rd-plocice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.rd-plocica { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
-.rd-plocica strong { font: 700 18px/1.2 'Space Grotesk', sans-serif; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rd-izvori { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; }
-.rd-izvori li { display: flex; flex-direction: column; gap: 5px; }
-.rd-izvor-traka { display: block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.rd-plocica { display: flex; flex-direction: column; gap: 4px; padding: 12px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); min-width: 0; }
+.rd-plocica strong { font-size: 20px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-izvori { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
+.rd-izvori li { display: flex; flex-direction: column; gap: 4px; }
+.rd-izvor-traka { display: block; height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
 .rd-izvor-traka span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga) 70%, #000), var(--liga)); animation: trakaRaste .9s var(--ease-out) .25s both; transform-origin: left; }
 
 /* Season standings */
-.poredak-cip { padding: 5px 12px; border-radius: 999px; background: var(--chip); font-size: 13px; color: var(--text2); }
-.poredak-cip strong { color: var(--text); font-family: 'Space Grotesk', sans-serif; font-size: 15px; }
-.poredak { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.poredak-red { display: grid; grid-template-columns: 26px auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 62px; padding: 8px 12px 8px 8px; border-radius: 16px;
+.poredak-cip { padding: 4px 12px; border-radius: 999px; background: var(--chip); font-size: 14px; color: var(--text2); }
+.poredak-cip strong { color: var(--text); font-size: 16px; }
+.poredak { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.poredak-red { display: grid; grid-template-columns: 26px auto minmax(120px, 1fr) auto; align-items: center; gap: 12px; min-height: 62px; padding: 8px 12px 8px 8px; border-radius: 12px;
   background: color-mix(in srgb, var(--chip) 55%, transparent); border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
   animation: poredakUlaz .5s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes poredakUlaz { from { opacity: 0; transform: translateY(8px); } }
-.poredak-red.ja { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 24%, transparent), color-mix(in srgb, var(--primary) 7%, transparent)); border-color: color-mix(in srgb, var(--primary) 45%, transparent); box-shadow: inset 3px 0 0 var(--primary); }
-.poredak-mjesto { justify-self: center; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; font: 700 14px/1 'Space Grotesk', sans-serif; color: var(--text2); font-variant-numeric: tabular-nums; }
+.poredak-red.ja { background: var(--chip); border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
+.poredak-mjesto { justify-self: center; display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; font: 700 14px/1 Inter, sans-serif; color: var(--text2); font-variant-numeric: tabular-nums; }
 .poredak-red.m1 .poredak-mjesto { color: #4A3300; background: linear-gradient(180deg, #F9DA6A, #C08C0C); }
 .poredak-red.m2 .poredak-mjesto { color: #2B3440; background: linear-gradient(180deg, #E6EBF0, #8E9AAA); }
 .poredak-red.m3 .poredak-mjesto { color: #3A1E0A; background: linear-gradient(180deg, #EDB58A, #A8643A); }
-.poredak-lice { display: grid; padding: 2px; border-radius: 50%; background: conic-gradient(from 210deg, var(--liga), color-mix(in srgb, var(--liga) 40%, #fff), var(--liga)); }
+.poredak-lice { display: grid; padding: 4px; border-radius: 50%; background: conic-gradient(from 210deg, var(--liga), color-mix(in srgb, var(--liga) 40%, #fff), var(--liga)); }
 .poredak-lice .avatar { box-shadow: 0 0 0 2px var(--surface); }
-.poredak-sredina { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.poredak-ime { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; white-space: nowrap; }
+.poredak-sredina { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.poredak-ime { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; white-space: nowrap; }
 .poredak-ime-tekst { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.poredak-ti { flex: none; padding: 2px 6px; border-radius: 999px; background: var(--primary); color: var(--on-primary); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.poredak-liga { display: flex; align-items: center; gap: 8px; }
-.poredak-liga-tekst { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
-.poredak-liga-tekst strong { font-size: 14px; white-space: nowrap; }
-.poredak-traka { display: block; width: 64px; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
-.poredak-traka span { display: block; height: 100%; border-radius: inherit; background: var(--liga); animation: trakaRaste .9s var(--ease-out) .2s both; transform-origin: left; }
-.poredak-xp { font-family: 'Space Grotesk', sans-serif; font-size: 15px; white-space: nowrap; }
-.poredak-razmak { display: flex; justify-content: center; gap: 5px; padding: 2px 0; }
+.poredak-ti { flex: none; padding: 4px 8px; border-radius: 999px; background: var(--text); color: var(--bg); font-size: 12px; font-weight: 700; }
+.poredak-liga { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.poredak-xp { font-size: 16px; white-space: nowrap; }
+.poredak-razmak { display: flex; justify-content: center; gap: 4px; padding: 4px 0; }
 .poredak-razmak span { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); opacity: .6; }
 .podij-xp { display: inline-flex; align-items: center; gap: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
   .rd-put li.sada .rd-cvor, .poredak-red { animation: none; }
-  .ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otPojava .25s ease-out both; animation-delay: 0s; }
+  .ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otPojava .25s var(--ease-out) both; animation-delay: 0s; }
 }
 
 /* League details, full screen. A tap on the crest: it flies out of the hero to the middle (0-0.35 s), the screen goes
@@ -1104,16 +1142,16 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .ot-pozadina { position: absolute; inset: 0; background: var(--bg); }
 .faza-ulaz .ot-pozadina { animation: otPozadina 2.2s linear both; }
 @keyframes otPozadina { 0%, 42% { opacity: 0; } 54%, 100% { opacity: 1; } }
-.faza-izlaz .ot-pozadina { animation: otNestani .34s ease-in .1s both; }
+.faza-izlaz .ot-pozadina { animation: otNestani .34s var(--ease-out) .1s both; }
 @keyframes otNestani { to { opacity: 0; } }
 .ot-ekran { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; }
-.ot-ekran { display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) max(16px, calc(50% - 264px)) calc(env(safe-area-inset-bottom) + 28px); }
-.faza-izlaz .ot-ekran { animation: otRastavi .3s ease-in both; }
+.ot-ekran { display: flex; flex-direction: column; gap: 12px; padding: calc(env(safe-area-inset-top) + 12px) max(20px, calc(50% - 260px)) calc(env(safe-area-inset-bottom) + 24px); }
+.faza-izlaz .ot-ekran { animation: otRastavi .3s var(--ease-out) both; }
 @keyframes otRastavi { to { opacity: 0; transform: translateY(32px); } }
 .ot-traka { display: flex; justify-content: flex-end; }
-.ot-zaglavlje { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; margin-top: -8px; }
+.ot-zaglavlje { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin-top: -8px; }
 .ot-mjesto { width: 104px; height: 104px; display: grid; place-items: center; }
-.ot-naslov { margin: 6px 0 0; font: 700 34px/1.05 'Space Grotesk', sans-serif; letter-spacing: -.02em; }
+.ot-naslov { margin: 8px 0 0; font: 400 44px/1.1 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
 .ot-zatvori { margin-top: 4px; }
 .ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otSlozi .6s var(--ease-out) both; animation-delay: calc(1.45s + var(--k, 0) * 70ms); }
 .ot-zaglavlje > .sporedno { --k: 1; }
@@ -1146,11 +1184,11 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .ot-sjaj { position: absolute; left: -170px; top: -170px; width: 340px; height: 340px; border-radius: 50%; opacity: 0; animation: otSjaj 2.2s linear both;
   background: radial-gradient(circle, color-mix(in srgb, var(--liga) 80%, #fff) 0%, color-mix(in srgb, var(--liga) 40%, transparent) 30%, transparent 66%); }
 @keyframes otSjaj { 0%, 14% { opacity: 0; transform: scale(.5); } 30% { opacity: .35; transform: scale(.75); } 49% { opacity: .8; transform: scale(.9); } 53% { opacity: 1; transform: scale(1.45); } 66% { opacity: .5; transform: scale(1); } 85%, 100% { opacity: 0; } }
-.ot-energija { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--liga) 55%, #fff); box-shadow: 0 0 14px 4px var(--liga); opacity: 0; animation: otEnergija .45s cubic-bezier(.6, 0, .95, .4) both; }
+.ot-energija { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--liga) 55%, #fff); box-shadow: 0 0 14px 4px var(--liga); opacity: 0; animation: otEnergija .45s var(--ease-in-out) both; }
 @keyframes otEnergija { 0% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0) scale(1.5); } }
-.ot-val { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--liga) 65%, #fff); box-shadow: 0 0 30px var(--liga), inset 0 0 20px var(--liga); opacity: 0; animation: otVal .85s cubic-bezier(.1, .7, .3, 1) both; }
+.ot-val { position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%; border: 5px solid color-mix(in srgb, var(--liga) 65%, #fff); box-shadow: 0 0 30px var(--liga), inset 0 0 20px var(--liga); opacity: 0; animation: otVal .85s var(--ease-out) both; }
 @keyframes otVal { 0% { opacity: 0; transform: scale(.3); } 6% { opacity: 1; } 100% { opacity: 0; transform: scale(3.6); } }
-.ot-iskra { position: absolute; left: -7px; top: -2px; width: 14px; height: 4px; border-radius: 2px; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: 0; animation: otIskra 1.15s cubic-bezier(.15, .8, .3, 1) both; }
+.ot-iskra { position: absolute; left: -7px; top: -2px; width: 14px; height: 4px; border-radius: 999px; background: var(--c); box-shadow: 0 0 10px var(--c); opacity: 0; animation: otIskra 1.15s var(--ease-out) both; }
 @keyframes otIskra { 0% { opacity: 0; transform: translate(0, 0) rotate(var(--r)) scale(1); } 4%, 65% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 80px)) rotate(var(--r)) scale(.5); } }
 .ot-bljesak { position: absolute; inset: -24px; background: radial-gradient(circle at 50% 42%, #fff 0%, color-mix(in srgb, var(--liga) 65%, #fff) 25%, transparent 75%); opacity: 0; animation: otBljesak 2.2s linear both; }
 @keyframes otBljesak { 0%, 49% { opacity: 0; } 51.5% { opacity: 1; } 60% { opacity: .15; } 66%, 100% { opacity: 0; } }
@@ -1158,7 +1196,7 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .ot-grb { width: 100%; height: 100%; display: grid; place-items: center; animation: otGrb 1.45s linear both; will-change: transform, filter; }
 @keyframes otGrb {
   0% { transform: perspective(900px) rotateY(0) scale(1); filter: brightness(1) saturate(1) drop-shadow(0 0 0 transparent); }
-  20% { transform: perspective(900px) rotateY(0) scale(1); filter: brightness(.22) saturate(0) drop-shadow(0 0 6px var(--liga)); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
+  20% { transform: perspective(900px) rotateY(0) scale(1); filter: brightness(.22) saturate(0) drop-shadow(0 0 6px var(--liga)); animation-timing-function: var(--ease-in-out); }
   76% { transform: perspective(900px) rotateY(1080deg) scale(.94); filter: brightness(.5) saturate(.3) drop-shadow(0 0 34px var(--liga)); }
   80% { transform: perspective(900px) rotateY(1080deg) scale(1.24); filter: brightness(2.8) saturate(1.2) drop-shadow(0 0 60px var(--liga)); }
   90% { transform: perspective(900px) rotateY(1080deg) scale(.95); filter: brightness(1.15) saturate(1) drop-shadow(0 0 26px var(--liga)); }
@@ -1167,15 +1205,15 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 
 /* Editing the sets of a workout that is over: one line a set. */
 .uredi-serije { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.uredi-serije li { display: flex; align-items: center; gap: 6px; }
-.uredi-broj { width: 18px; flex: none; font-weight: 700; color: var(--text2); font-family: 'Space Grotesk', sans-serif; }
+.uredi-serije li { display: flex; align-items: center; gap: 8px; }
+.uredi-broj { width: 18px; flex: none; font-weight: 700; color: var(--text2); }
 .uredi-serije label { position: relative; flex: 1 1 0; min-width: 0; }
-.uredi-zaglavlje { display: flex; gap: 6px; font-size: 13px; color: var(--text2); margin-bottom: -4px; }
-.uredi-zaglavlje span { flex: 1 1 0; padding-left: 10px; } .uredi-zaglavlje span:first-child { flex: none; width: 18px; padding: 0; } .uredi-zaglavlje i { width: 40px; flex: none; }
+.uredi-zaglavlje { display: flex; gap: 8px; font-size: 14px; color: var(--text2); margin-bottom: -4px; }
+.uredi-zaglavlje span { flex: 1 1 0; padding-left: 12px; } .uredi-zaglavlje span:first-child { flex: none; width: 18px; padding: 0; } .uredi-zaglavlje i { width: 40px; flex: none; }
 .uredi-prazno { flex: 1 1 0; }
-.uredi-serije input { width: 100%; min-height: 46px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 16px; font-variant-numeric: tabular-nums; }
-.uredi-serije select { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 6px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 14px; }
-.uredi-serije input:focus, .uredi-serije select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.uredi-serije input { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 16px; font-variant-numeric: tabular-nums; }
+.uredi-serije select { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 8px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--bg); font-size: 14px; }
+.uredi-serije input:focus, .uredi-serije select:focus { outline: none; border-color: var(--text); box-shadow: inset 0 0 0 .5px var(--text); }
 .uredi-serije li.lose input { border-color: var(--danger); }
 .uredi-brisi { width: 40px; height: 44px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); border-radius: 12px; }
 .greska-tekst { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--text2); }
@@ -1192,66 +1230,77 @@ input[type='checkbox'] { flex: none; accent-color: var(--primary); }
 .otkrivanje-ranga > .stup { margin-bottom: auto; }
 
 /* History: a month to look at, a search over everything, and rows that start with the day. */
-.kalendar { padding: 14px 16px 16px; gap: 8px; }
+.kalendar { padding: 16px 16px 16px; gap: 8px; }
 .kal-mreza { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
-.kal-ime { font-size: 13px; color: var(--text2); padding: 2px 0; }
-.kal-dan { position: relative; width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text2); font-size: 15px; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
-.kal-dan:disabled { opacity: .4; cursor: default; }
-.kal-dan.odraden { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.kal-ime { font-size: 14px; color: var(--text2); padding: 4px 0; }
+.kal-dan { position: relative; width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text2); font-size: 16px; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.kal-dan:disabled { color: var(--muted); cursor: default; }
+.kal-dan.odraden { background: var(--text); color: var(--bg); font-weight: 700; }
 .kal-dan.oporavak { background: color-mix(in srgb, var(--emerald) 20%, transparent); color: var(--emerald); font-weight: 700; }
 .kal-dan.danas:not(.odraden) { box-shadow: inset 0 0 0 2px var(--primary); color: var(--text); font-weight: 700; }
-.kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px color-mix(in srgb, var(--primary) 45%, transparent); }
+.kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
 .kal-dan[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 /* A PR that day: a gold bead on the edge of the day. */
 .kal-dan i { position: absolute; top: -1px; right: -1px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold-fill); border: 2px solid var(--surface); }
-.trazilica { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px 0 14px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
-.trazilica:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.trazilica { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 8px 0 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
+.trazilica:focus-within { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .trazilica input { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text); font-size: 16px; }
 .trazilica input::placeholder { color: var(--text2); opacity: .85; }
 .trazilica button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
-.pov-popis { padding: 2px 16px; }
-.pov-red { gap: 14px; }
-.pov-dan { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; padding: 5px 0; border-radius: 12px; background: var(--chip); font-size: 12px; line-height: 1.2; color: var(--text2); }
-.pov-dan strong { font-family: 'Space Grotesk', sans-serif; font-size: 18px; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
+.pov-popis { padding: 4px 16px; }
+.pov-red { gap: 16px; }
+.pov-dan { flex: none; width: 44px; display: flex; flex-direction: column; align-items: center; padding: 4px 0; border-radius: 12px; background: var(--chip); font-size: 12px; line-height: 1.2; color: var(--text2); }
+.pov-dan strong { font-size: 20px; line-height: 1.1; color: var(--text); font-variant-numeric: tabular-nums; }
 .pov-dan.oporavak strong { color: var(--emerald); }
-.pov-pr { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--reward-soft); color: var(--reward); font-size: 12px; font-weight: 700; }
-.vjezba-red { min-height: 72px; padding: 6px 0; }
+.pov-serija { display: flex; gap: 4px; font-size: 14px; color: var(--text2); white-space: nowrap; }
+.pov-serija > span { overflow: hidden; text-overflow: ellipsis; }
+.pov-serija b { flex: none; font-weight: 600; color: var(--text); }
+.pov-pr { flex: none; padding: 4px 8px; border-radius: 999px; background: var(--reward-soft); color: var(--reward); font-size: 12px; font-weight: 700; }
+.vjezba-red { min-height: 72px; padding: 8px 0; }
 .vjezba-red strong { font-weight: 600; line-height: 1.25; }
 .vjezba-red > svg { color: var(--text2); }
-.slicica { flex: none; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 12px; color: var(--text2); }
-.slicica > svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--chip); box-sizing: border-box; }
+.slicica { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 12px; color: var(--text2); }
+.slicica > svg { width: 40px; height: 40px; padding: 8px; border-radius: 12px; background: var(--chip); box-sizing: border-box; }
 /* An icon button that sits in a list or a header without a box of its own. */
 .ikona-gumb.tihi { border-color: transparent; background: transparent; color: var(--text2); }
 .ikona-gumb:disabled { opacity: .3; }
 
+/* A program's week: seven dots, the training days filled. */
+.tockice { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
+.tockice > span { display: flex; gap: 4px; }
+.tockice i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.tockice i.da { border-color: var(--text); background: var(--text); }
+
 /* Settings: a list to scan, each row with what it is set to now. */
-.postavke-popis { padding: 2px 16px; }
+.postavke-popis { padding: 4px 16px; }
 .postavka { gap: 12px; min-height: 54px; }
-.postavka-ikona { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--chip); color: var(--text); }
+.postavka-ikona { flex: none; width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: var(--chip); color: var(--text); }
 .postavka-naziv { flex: none; max-width: 70%; margin-right: auto; font-weight: 500; }
 .postavka-sada { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .postavka > svg { color: var(--text2); }
-.racun-kartica { flex-direction: row; align-items: center; gap: 12px; }
+.racun-kartica { width: 100%; text-align: left; flex-direction: row; align-items: center; gap: 12px; }
 .racun-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .prekidac-red { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
 .prekidac { appearance: none; -webkit-appearance: none; flex: none; width: 50px; height: 30px; margin: 0; border-radius: 999px; background: var(--muted); position: relative; cursor: pointer; transition: background-color .2s; }
 .prekidac::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .2s var(--ease-out); }
-.prekidac:checked { background: var(--primary); }
-.prekidac:checked::after { transform: translateX(20px); }
+.prekidac:checked { background: var(--text); }
+.prekidac:checked::after { transform: translateX(20px); background: var(--bg); }
 .prekidac:disabled { opacity: .4; cursor: default; }
-.faze > summary { list-style: none; cursor: pointer; min-height: 32px; }
+.faze > summary { list-style: none; cursor: pointer; min-height: 44px; margin: -6px 0; }
 .faze > summary::-webkit-details-marker { display: none; }
 .faze > summary svg { transition: transform .2s var(--ease-out); }
 .faze[open] > summary svg { transform: rotate(180deg); }
 .dva-reda { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-width: 0; }
 /* The smallest phones: a setting's value only where there's room for it, and the workout still fits one screen. */
 @media (max-width: 350px) { .postavka-sada { display: none; } }
-@media (max-width: 380px) { .postavke-popis { padding: 2px 14px; } .postavka { gap: 8px; } .postavka-ikona { width: 32px; height: 32px; } }
-@media (max-height: 700px) { .trening .sporedno { font-size: 13px; } .trening .mali { font-size: 12px; } }
+@media (max-width: 380px) { .postavke-popis { padding: 4px 16px; } .postavka { gap: 8px; } .postavka-ikona { width: 32px; height: 32px; } }
 
 /* The rank over time: crests of the bands down the left side, the line over the bands. */
 .graf-ranga { position: relative; }
-.graf-ranga-grb { position: absolute; left: 0; transform: translateY(-50%); display: flex; }
+.graf-ranga-grb { position: absolute; left: 0; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; }
+b.graf-ranga-grb { font-size: 12px; font-weight: 600; color: var(--text2); }
+.graf-kljuc { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); }
+.graf-kljuc i { width: 10px; height: 10px; border-radius: 50%; background: var(--gold-fill); }
 .rang-ili-liga { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.rang-ili-liga > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; color: var(--text2); }
+.rang-ili-liga > div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; color: var(--text2); }
 .rang-ili-liga strong { color: var(--text); font-size: 16px; }

@@ -20,8 +20,8 @@ export function KakoSeRadi({ vjezbaId }: { vjezbaId: string }) {
   if (!u) return <div className="stup" aria-busy="true" style={{ gap: 8 }}>{[92, 80, 86].map((w) => <span key={w} className="kostur" style={{ width: `${w}%` }} />)}</div>;
   if (!u.opis) return null;
   return (
-    <div className="stup" style={{ gap: 10 }}>
-      <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
+    <div className="stup" style={{ gap: 12 }}>
+      <ol style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
         {u.opis.koraci.map((k) => <li key={k}>{k}</li>)}
       </ol>
       <p style={{ margin: 0 }}><strong>Key point:</strong> {u.opis.savjet}</p>

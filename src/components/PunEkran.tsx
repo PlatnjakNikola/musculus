@@ -35,11 +35,13 @@ export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, presk
   return (
     <div className={`priprema-ekran${odlazi ? ' odlazi' : ''}`} role="dialog" aria-modal="true" aria-label={naslov}>
       <div className="priprema-sadrzaj">
-        {/* An iPhone has no back button of its own, and Finish is easy to tap by accident. */}
-        {onNatrag && <button type="button" className="tekst-gumb red" style={{ alignSelf: 'flex-start', gap: 4 }} onClick={() => zatvori(onNatrag)}><Ikona ime="natrag" velicina={18} />Back to the workout</button>}
-        <div className="stup" style={{ gap: 6 }}>
-          <span className="oznaka plava">{oznaka}</span>
-          <h2 style={{ fontSize: 30 }}>{naslov}</h2>
+        {/* The way back is there because an iPhone has no back button of its own, and Finish is easy to tap by accident. */}
+        <div className="stup" style={{ gap: 8 }}>
+          <span className="oznaka">{oznaka}</span>
+          <div className="red zaglavlje">
+            {onNatrag && <button type="button" className="ikona-gumb" aria-label="Back to the workout" onClick={() => zatvori(onNatrag)}><Ikona ime="natrag" velicina={20} /></button>}
+            <h1>{naslov}</h1>
+          </div>
           <span className="sporedno">{uvod}</span>
         </div>
         {children}

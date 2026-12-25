@@ -18,9 +18,9 @@ const ZAVRSETAK: Record<RezultatPrijave, string> = {
 
 function Stavka({ children }: { children: string }) {
   return (
-    <li className="red" style={{ gap: 10, alignItems: 'flex-start' }}>
-      <span style={{ color: 'var(--primary)', flex: 'none', marginTop: 1 }}><Ikona ime="kvacica" velicina={18} debljina={2.2} /></span>
-      <span style={{ fontSize: 15 }}>{children}</span>
+    <li className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
+      <span style={{ color: 'var(--text)', flex: 'none', marginTop: 1 }}><Ikona ime="kvacica" velicina={18} debljina={2.2} /></span>
+      <span style={{ fontSize: 16 }}>{children}</span>
     </li>
   );
 }
@@ -56,8 +56,8 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   // "Already have an account?" with a Google account that has nothing saved here: that's a new member, not a return.
   if (rezultat === 'nova' && naNovom) {
     return (
-      <div className="stup" style={{ gap: 14 }} role="status">
-        <span className="sporedno" style={{ fontSize: 15 }}>There's nothing saved in this Google account yet, so you're starting fresh. Answer 8 quick questions and get your plan. Everything you log is backed up from the first set.</span>
+      <div className="stup" style={{ gap: 16 }} role="status">
+        <span className="sporedno" style={{ fontSize: 16 }}>There's nothing saved in this Google account yet, so you're starting fresh. Answer 8 quick questions and get your plan. Everything you log is backed up from the first set.</span>
         <button type="button" className="gumb glavni" onClick={() => { onGotovo(); naNovom(); }}>Let's start</button>
       </div>
     );
@@ -67,8 +67,8 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
 
   if (rezultat) {
     return (
-      <div className="stup" style={{ gap: 14 }} role="status">
-        <span className="sporedno" style={{ fontSize: 15 }}>{ZAVRSETAK[rezultat]}</span>
+      <div className="stup" style={{ gap: 16 }} role="status">
+        <span className="sporedno" style={{ fontSize: 16 }}>{ZAVRSETAK[rezultat]}</span>
         <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>
       </div>
     );
@@ -76,8 +76,8 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
 
   return (
     <div className="stup" style={{ gap: 16 }}>
-      {uvod && <span className="sporedno" style={{ fontSize: 15 }}>{uvod}</span>}
-      <ul className="stup" style={{ gap: 10, listStyle: 'none', margin: 0, padding: 0 }}>
+      {uvod && <span className="sporedno" style={{ fontSize: 16 }}>{uvod}</span>}
+      <ul className="stup" style={{ gap: 12, listStyle: 'none', margin: 0, padding: 0 }}>
         <Stavka>Your workouts are backed up on their own and stay the same on every phone you sign in on.</Stavka>
         <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>
       </ul>

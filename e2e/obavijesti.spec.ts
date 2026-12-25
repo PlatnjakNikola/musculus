@@ -28,9 +28,6 @@ async function klupa(page: Page) {
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   await page.getByRole('button', { name: 'Okay' }).click();
-  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-  await zag.getByRole('checkbox', { name: "I've read this" }).check();
-  await zag.getByRole('button', { name: 'Start the workout' }).click();
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
 }
 

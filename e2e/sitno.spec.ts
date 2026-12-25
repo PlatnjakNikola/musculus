@@ -288,3 +288,15 @@ test('small things that must not go wrong: the plan editor, an import in lbs, a 
     expect(await redci(page, 'mjerenja')).toHaveLength(prije + 1);
   });
 });
+
+test('the quote of the day greets only on Today, never over a link opened elsewhere', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('bez')) localStorage.setItem('citat-dana', '2020-01-01'); });
+  await page.addInitScript(() => sessionStorage.setItem('bez', '1'));
+  await prvaPitanja(page);
+  await page.evaluate(() => localStorage.setItem('citat-dana', '2020-01-01'));
+  await page.goto('/povijest');
+  await expect(page.getByRole('heading', { name: 'History' })).toBeVisible();
+  await expect(page.getByText(/quote of the day/i)).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.getByText(/quote of the day/i)).toBeVisible();
+});

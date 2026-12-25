@@ -41,8 +41,8 @@ async function svjeziRang(): Promise<RangServer> {
 }
 
 const Greska = ({ tekst, onPonovo }: { tekst: string; onPonovo: () => void }) => (
-  <section className="kartica uska" role="alert" style={{ gap: 6 }}>
-    <span style={{ fontSize: 15 }}>{tekst}</span>
+  <section className="kartica uska" role="alert" style={{ gap: 8 }}>
+    <span style={{ fontSize: 16 }}>{tekst}</span>
     <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPonovo}>Try again</button>
   </section>
 );
@@ -69,7 +69,7 @@ export default function LigaRacun() {
           </button>
         )}
       </div>
-      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" style={{ color: 'var(--primary)', fontWeight: 600 }}>rank</Link>.</p>
+      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" className="u-recenici">rank</Link>.</p>
       {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your account has a question: what to do with the workouts on this phone</Link>}
       <PozivnicaKartica />
       <div className="segmenti" role="tablist" aria-label="League type">
@@ -93,7 +93,7 @@ export default function LigaRacun() {
 
 function KosturLige() {
   return (
-    <section className="kartica" aria-busy="true" style={{ gap: 10 }}>
+    <section className="kartica" aria-busy="true" style={{ gap: 12 }}>
       <span className="kostur" style={{ width: 140 }} />
       <span className="kostur" style={{ width: '100%', height: 48 }} />
       <span className="kostur" style={{ width: '100%', height: 48 }} />
@@ -110,13 +110,13 @@ function Globalno({ s, greska, onPonovo, onPrikazi }: { s: RangServer | null; gr
     <>
       <RangHero r={r} mjesto={s?.mjesto ? { mjesto: s.mjesto, od: s.od } : null} />
       {s && !s.vidljiv && (
-        <section className="kartica uska" style={{ gap: 6 }}>
-          <span style={{ fontSize: 15 }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>
+        <section className="kartica uska" style={{ gap: 8 }}>
+          <span style={{ fontSize: 16 }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPrikazi}>Show me again</button>
         </section>
       )}
       {s ? <Poredak s={s} /> : greska ? <Greska tekst={greska} onPonovo={onPonovo} /> : <KosturLige />}
-      <PutIPravila liga={r.liga} />
+      <PutIPravila liga={r.liga} legende={s?.legende} />
     </>
   );
 }
@@ -192,8 +192,8 @@ function PozivnicaKartica() {
   if (!p || p.kod !== kod) return <section className="kartica uska"><span className="sporedno">Opening your invite…</span></section>;
   if (!p.pozivnica || p.pozivnica.izbacen) {
     return (
-      <section className="kartica uska" style={{ gap: 6 }}>
-        <span style={{ fontSize: 15 }}>{p.pozivnica ? `You were removed from ${p.pozivnica.ime}, so this link doesn't work for you.` : 'This invite link doesn\'t work anymore. Ask for a new one.'}</span>
+      <section className="kartica uska" style={{ gap: 8 }}>
+        <span style={{ fontSize: 16 }}>{p.pozivnica ? `You were removed from ${p.pozivnica.ime}, so this link doesn't work for you.` : 'This invite link doesn\'t work anymore. Ask for a new one.'}</span>
         <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={zaboraviPozivnicu}>OK</button>
       </section>
     );
@@ -211,9 +211,9 @@ function PozivnicaKartica() {
     }
   };
   return (
-    <section className="kartica" style={{ gap: 10, borderColor: 'var(--primary)' }}>
-      <span className="oznaka plava">You're invited</span>
-      <h2 style={{ fontSize: 20 }}>Join {pz.ime}?</h2>
+    <section className="kartica" style={{ gap: 12, borderColor: 'var(--text)' }}>
+      <span className="oznaka">You're invited</span>
+      <h2>Join {pz.ime}?</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
         {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP, strength and how much of the week is done, never weights or bodyweight.
       </span>
@@ -247,9 +247,9 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
   return (
     <>
       {lige.podaci.length === 0 ? (
-        <section className="liga-hero" style={{ '--liga': 'var(--primary)' } as CSSProperties}>
+        <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
           <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
-          <h2 style={{ fontSize: 22 }}>Train with your friends</h2>
+          <h2>Train with your friends</h2>
           <span className="sporedno" style={{ fontSize: 14 }}>Make a league and send the link. Every week you get a duel with one of them, and you see each other climb.</span>
         </section>
       ) : (
@@ -286,9 +286,9 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
   return (
     <li className="kartica mala-liga">
       <div className="red razmak" style={{ gap: 8 }}>
-        <Link to={`/liga/${m.id}`} className="mala-liga-ime"><h2 style={{ fontSize: 18 }}>{m.ime}</h2></Link>
+        <Link to={`/liga/${m.id}`} className="mala-liga-ime"><h2>{m.ime}</h2></Link>
         {m.detalji && (
-          <button type="button" className="tekst-gumb mali red" style={{ gap: 6, flex: 'none' }} onClick={() => void pozovi()}>
+          <button type="button" className="tekst-gumb mali red" style={{ gap: 8, flex: 'none' }} onClick={() => void pozovi()}>
             <Ikona ime="podijeli" velicina={16} />{kopirano ? 'Link copied' : 'Invite'}
           </button>
         )}
@@ -311,7 +311,7 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
         ) : <span className="sporedno">Open to see the table</span>}
         <span className="red razmak sporedno mali" style={{ gap: 8 }}>
           <span>{sam ? 'Just you so far. Invite friends to climb with them.' : stanjeUMaloj(clanovi)}</span>
-          <span className="red" style={{ gap: 2, flex: 'none' }}>{clanovi.length > prikaz.length ? `All ${clanovi.length}` : 'Open'}<Ikona ime="strelica" velicina={14} /></span>
+          <span className="red" style={{ gap: 4, flex: 'none' }}>{clanovi.length > prikaz.length ? `All ${clanovi.length}` : 'Open'}<Ikona ime="strelica" velicina={14} /></span>
         </span>
       </Link>
     </li>
@@ -362,9 +362,9 @@ function Snaga() {
       {ljestvica.greska && !l && <Greska tekst={ljestvica.greska} onPonovo={ljestvica.osvjezi} />}
       {!l && !ljestvica.greska && <span className="sporedno">Loading the ladder…</span>}
       {l && (
-        <section className="kartica" style={{ gap: 6 }}>
+        <section className="kartica" style={{ gap: 8 }}>
           <div className="red razmak">
-            <h2 style={{ fontSize: 18 }}>Strongest lifters</h2>
+            <h2>Strongest lifters</h2>
             {l.mjesto && <span className="sporedno mali">You're {redni(l.mjesto)} of {l.od}</span>}
           </div>
           {l.lista.length === 0 ? (

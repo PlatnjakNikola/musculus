@@ -36,18 +36,23 @@ interface Odgovori {
   ocjenjivanje: NonNullable<Profil['ocjenjivanje']> | null;
 }
 
-const KORACI = 8;
+const NASLOVI = ['About you', 'What are your goals?', 'How do you want to train?', 'How long is a workout?', 'Where do you train?', 'How long have you been training?', 'How do you want to rate your sets?', 'Anything bothering you?'];
+const KORACI = NASLOVI.length;
 
 /** Big tappable cards: one answer, or several when `vise` is set. */
-function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }: { opcije: { v: T; naziv: string; opis?: string }[]; vrijednost: T | T[] | null; onChange: (v: T) => void; vise?: boolean }) {
+function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }: { opcije: { v: T; naziv: string; opis?: string; dana?: number }[]; vrijednost: T | T[] | null; onChange: (v: T) => void; vise?: boolean }) {
   const odabrana = (v: T) => (Array.isArray(vrijednost) ? vrijednost.includes(v) : vrijednost === v);
   return (
     <div className="stup" role={vise ? 'group' : 'radiogroup'}>
       {opcije.map((o) => (
         <button key={String(o.v)} type="button" role={vise ? 'checkbox' : 'radio'} aria-checked={odabrana(o.v)} onClick={() => onChange(o.v)}
-          className="kartica uska" style={{ textAlign: 'left', borderColor: odabrana(o.v) ? 'var(--primary)' : undefined, boxShadow: odabrana(o.v) ? '0 0 0 3px var(--primary-soft)' : undefined, gap: 2 }}>
-          <span style={{ fontWeight: 600, fontSize: 16 }}>{o.naziv}</span>
-          {o.opis && <span className="sporedno">{o.opis}</span>}
+          className="opcija" aria-label={o.dana ? `${o.naziv}. ${o.opis}` : undefined}>
+          <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+            <strong style={{ fontWeight: 600 }}>{o.dana ? o.naziv.replace(/,? \d days?$/, '') : o.naziv}</strong>
+            {o.opis && <span className="sporedno">{o.opis}</span>}
+          </span>
+          {/* The days are what people compare, so they stand in one line down the right side. */}
+          {o.dana && <span className="opcija-dana"><b>{o.dana}</b>days</span>}
         </button>
       ))}
     </div>
@@ -122,13 +127,16 @@ export function PrvoPokretanje() {
   }
 
   const zadnji = korak === KORACI - 1;
-  const vrh = (natrag: () => void) => (
+  const vrh = (natrag: () => void, naslov: string) => (
     <>
-      <div className="red razmak">
-        <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
+      <div className="red" style={{ gap: 12 }}>
+        <div className="traka" aria-hidden="true" style={{ flex: 1 }}><span style={{ width: `${((korak + 1) / KORACI) * 100}%` }} /></div>
         <span className="sporedno">{korak + 1} of {KORACI}</span>
       </div>
-      <div className="traka" aria-hidden="true"><span style={{ width: `${((korak + 1) / KORACI) * 100}%` }} /></div>
+      <div className="red zaglavlje">
+        <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
+        <h1>{naslov}</h1>
+      </div>
     </>
   );
   // Bringing their own plan is its own step in place of the workout length. It stays mounted (hidden) after,
@@ -146,11 +154,10 @@ export function PrvoPokretanje() {
       {uvozKorak}
       {!(uvozi && korak === 3) && (
         <main className="ekran bez-nav" data-bez-osvjezavanja>
-          {vrh(() => setKorak(korak - 1))}
+          {vrh(() => setKorak(korak - 1), NASLOVI[korak])}
 
           {korak === 0 && (
             <>
-              <h1>About you</h1>
               <p className="sporedno">Your bodyweight, sex and age set how much you need to lift for each rank.</p>
               <label className="polje"><span>Name (optional)</span><input value={o.ime} onChange={(e) => postavi({ ime: odrezi(e.target.value, 30) })} autoComplete="given-name" /></label>
               <div className="polje">
@@ -176,7 +183,6 @@ export function PrvoPokretanje() {
 
           {korak === 1 && (
             <>
-              <h1>What are your goals?</h1>
               <p className="sporedno">Pick one or more.</p>
               <Izbor vise vrijednost={o.ciljevi} onChange={(c) => postavi({ ciljevi: o.ciljevi.includes(c) ? o.ciljevi.filter((x) => x !== c) : [...o.ciljevi, c] })} opcije={[
                 { v: 'snaga', naziv: 'Strength', opis: 'Lift as much as you can, ranks climb fastest' },
@@ -189,10 +195,9 @@ export function PrvoPokretanje() {
 
           {korak === 2 && (
             <>
-              <h1>How do you want to train?</h1>
               <p className="sporedno">Realistic, not ideal. 3 days every week beats 5 days and then nothing. On the next screen you see every day and can change it.</p>
               <Izbor vrijednost={o.splitId} onChange={(splitId) => postavi({ splitId })} opcije={[
-                ...SPLITOVI.map((s) => ({ v: s.id, naziv: s.naziv, opis: s.opis })),
+                ...SPLITOVI.map((s) => ({ v: s.id, naziv: s.naziv, opis: s.opis, dana: s.dani.length })),
                 { v: UVEZENO, naziv: 'I already have my own plan', opis: 'Bring it in from notes, Excel or Sheets, Hevy or Strong, a PDF or a photo' }
               ]} />
             </>
@@ -200,7 +205,6 @@ export function PrvoPokretanje() {
 
           {korak === 3 && (
             <>
-              <h1>How long is a workout?</h1>
               <Izbor vrijednost={o.trajanje} onChange={(trajanje) => postavi({ trajanje })} opcije={[
                 { v: 30, naziv: '30 minutes' },
                 { v: 45, naziv: '45 minutes' },
@@ -212,7 +216,6 @@ export function PrvoPokretanje() {
 
           {korak === 4 && (
             <>
-              <h1>Where do you train?</h1>
               <p className="sporedno">Pick every place you train. Gym and home together works too.</p>
               <Izbor vise vrijednost={o.mjesta} onChange={(m) => postavi({ mjesta: o.mjesta.includes(m) ? o.mjesta.filter((x) => x !== m) : [...o.mjesta, m] })} opcije={[
                 { v: 'teretana', naziv: 'At the gym', opis: 'Barbells, machines, cables' },
@@ -225,7 +228,7 @@ export function PrvoPokretanje() {
               {mozeTrupDoma && (
                 <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <input type="checkbox" checked={o.trupDoma} onChange={(e) => postavi({ trupDoma: e.target.checked })} style={{ width: 22, height: 22, flex: 'none' }} />
-                  <span className="stup" style={{ gap: 2 }}>
+                  <span className="stup" style={{ gap: 4 }}>
                     <strong>I do abs and core at home</strong>
                     <span className="sporedno">Everything else happens at the gym, and core is its own short workout at home, about 10 minutes.</span>
                   </span>
@@ -236,7 +239,6 @@ export function PrvoPokretanje() {
 
           {korak === 5 && (
             <>
-              <h1>How long have you been training?</h1>
               <p className="sporedno">The yearly trophy compares you with people who have trained as long as you.</p>
               <Izbor vrijednost={o.stazPrijeMjeseci} onChange={(m) => postavi({ stazPrijeMjeseci: m })} opcije={[
                 { v: 0, naziv: 'Just starting' },
@@ -250,7 +252,6 @@ export function PrvoPokretanje() {
 
           {korak === 6 && (
             <>
-              <h1>How do you want to rate your sets?</h1>
               <p className="sporedno">With every set you note how hard it was, next to the weight and reps. That's how the app knows when to add weight. You can change this later in Settings.</p>
               <Izbor vrijednost={o.ocjenjivanje} onChange={(ocjenjivanje) => postavi({ ocjenjivanje })} opcije={[
                 { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. The simplest way, good for starting out.' },
@@ -262,16 +263,14 @@ export function PrvoPokretanje() {
 
           {korak === 7 && (
             <>
-              <h1>Anything bothering you?</h1>
-              <p className="sporedno">{uvozi ? 'Exercises in your plan that are hard on that spot get a short tip on how to do them, and you can swap them.' : 'The plan avoids exercises that are hard on that spot. For those with a lighter load you get a short tip on how to do them.'} During a workout there's always a "Something hurts?" button.</p>
+              <p className="sporedno">{uvozi ? 'You get a tip on every exercise that is hard on it.' : 'The plan goes around it. Nothing hurts? Leave it empty.'}</p>
               <div className="cipovi">
                 {PROBLEMI.map(([z, n]) => (
                   <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}
                     onClick={() => postavi({ problemi: o.problemi.includes(z) ? o.problemi.filter((x) => x !== z) : [...o.problemi, z] })}>{n}</button>
                 ))}
               </div>
-              <p className="sporedno">If you pick nothing, the plan has no limits. If the pain is stronger, see a doctor or physiotherapist.</p>
-              <p className="sporedno">With a heart condition, another illness, a fresh injury or a pregnancy, ask your doctor before you start.</p>
+              <p className="sporedno">Strong pain, a heart condition, another illness, a fresh injury or a pregnancy: ask your doctor before you start.</p>
             </>
           )}
 

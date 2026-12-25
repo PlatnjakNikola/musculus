@@ -6,7 +6,7 @@ import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
-import { TjedanTreninga } from '../components/DaniTreninga';
+import { DANI_DUGO, TjedanTreninga } from '../components/DaniTreninga';
 import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
@@ -187,12 +187,12 @@ export function UrediPlan() {
   const otvorenaVjezba = otvoren ? danIz(otvoren.dan)?.vjezbe[otvoren.i] : undefined;
 
   const tjedan = (
-    <section className="kartica" style={{ gap: 10 }}>
+    <section className="kartica" style={{ gap: 12 }}>
       <div className="red razmak">
-        <h2 style={{ fontSize: 18 }}>Your week</h2>
+        <h2>Your week</h2>
         <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
       </div>
-      <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} tjedno={daniPlana(plan)} onChange={mijenjajDane} />
+      <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} tjedno={daniPlana(plan)} popis={false} onChange={mijenjajDane} />
       {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
     </section>
   );
@@ -204,9 +204,9 @@ export function UrediPlan() {
 
   return (
     <main className="ekran bez-nav">
-      <div className="red">
+      <div className="red zaglavlje">
         {!prvi && <Natrag onKlik={nespremljeno ? odlazi : undefined} />}
-        <h1 style={{ fontSize: 26 }}>Your plan</h1>
+        <h1>Your plan</h1>
       </div>
       <p className="sporedno">
         {!prvi && <><strong style={{ color: 'var(--text)' }}>{plan.splitNaziv}.</strong> </>}{prvi ? (plan.splitId === UVEZENO ? 'Here\'s your own plan, brought in. Accept it as it is or adjust it. ' : 'Here\'s what I suggest for you. Accept it as it is or adjust it. ') : ''}
@@ -217,10 +217,10 @@ export function UrediPlan() {
       {novi && faze}
       {prvi && tjedan}
       {dani.map(([k, d]) => (
-        <section key={String(k)} className="kartica" style={{ gap: 6 }}>
+        <section key={String(k)} className="kartica" style={{ gap: 8 }}>
           <div className="red razmak">
-            <h2 style={{ fontSize: 18 }}>{d.naziv}</h2>
-            <span className="sporedno mali">{k === 'trup' ? 'at home, short' : `Day ${Number(k) + 1}`}</span>
+            <h2>{d.naziv}</h2>
+            <span className="sporedno mali">{k === 'trup' ? 'at home, short' : daniTreninga.length === plan.dani.length ? DANI_DUGO[daniTreninga[Number(k)]] : `Day ${Number(k) + 1}`}</span>
           </div>
           <ul className="popis">
             {d.vjezbe.map((x, i) => {
@@ -228,7 +228,7 @@ export function UrediPlan() {
               const pazi = v ? napomenaZaVjezbu(v, prof.problemi) : null;
               const vucem = vuce?.dan === k && vuce.i === i;
               return (
-                <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--primary-soft)' : undefined, borderRadius: vucem ? 10 : undefined }}>
+                <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--chip)' : undefined, borderRadius: vucem ? 12 : undefined }}>
                   <button type="button" className="ikona-gumb tihi" aria-label={`Move ${ime(x.vjezbaId)}, with the up and down arrow keys`}
                     style={{ touchAction: 'none', cursor: 'grab', color: 'var(--text2)', flex: 'none' }}
                     onPointerDown={ruckaDolje(k, i)} onKeyDown={ruckaTipka(k, i)}>
@@ -236,7 +236,7 @@ export function UrediPlan() {
                   </button>
                   <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setOtvoren({ dan: k, i })}>
                     <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                      {x.uz && <span className="mali" style={{ color: 'var(--primary)', fontWeight: 600 }}>↳ superset with previous</span>}
+                      {x.uz && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
                       <span>{ime(x.vjezbaId)}</span>
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
@@ -255,7 +255,7 @@ export function UrediPlan() {
       {!prvi && tjedan}
       {!novi && faze}
       <section className="kartica">
-        <h2 style={{ fontSize: 18 }}>{prvi ? 'Want something else?' : 'Change the whole plan'}</h2>
+        <h2>{prvi ? 'Want something else?' : 'Change the whole plan'}</h2>
         <label className="polje"><span>Weekly schedule</span>
           <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
             {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
@@ -369,7 +369,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
-      <div style={{ display: 'grid', gridTemplateColumns: naVrijeme ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: naVrijeme ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
         <label className="polje"><span>Sets</span><input autoComplete="off" inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
         {!naVrijeme && (
           <>
@@ -380,8 +380,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
       </div>
       {prethodna && (
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
-          <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
-          <span className="stup" style={{ gap: 2 }}>
+          <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} style={{ width: 22, height: 22, marginTop: 4 }} />
+          <span className="stup" style={{ gap: 4 }}>
             <strong>Superset with previous</strong>
             <span className="sporedno mali">{prethodna}, then straight into {naziv}, then rest.</span>
             {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>Both work the same muscle. That rarely makes sense; usually you pair different muscles, like chest and biceps.</span>}
@@ -390,8 +390,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
       )}
       {naKilazu && (
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
-          <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} style={{ width: 22, height: 22, marginTop: 2 }} />
-          <span className="stup" style={{ gap: 2 }}>
+          <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} style={{ width: 22, height: 22, marginTop: 4 }} />
+          <span className="stup" style={{ gap: 4 }}>
             <strong>Drop set at the end</strong>
             <span className="sporedno mali">Right after the last set, one more with about 20% less weight, to failure.</span>
           </span>
@@ -399,7 +399,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
       )}
       <details>
         <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Rest, % of 1RM, RPE</summary>
-        <div className="stup" style={{ gap: 10 }}>
+        <div className="stup" style={{ gap: 12 }}>
           <div className="mreza2">
             <label className="polje"><span>Rest (seconds)</span><input autoComplete="off" inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
             <label className="polje"><span>Target RPE</span><input autoComplete="off" inputMode="decimal" value={rpe} placeholder="none" onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
@@ -443,10 +443,10 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
   return (
     <details className="kartica faze" open={otvoreno} onToggle={(e) => setOtvoreno(e.currentTarget.open)}>
       <summary className="red razmak">
-        <h2 style={{ fontSize: 18 }}>Weeks and phases</h2>
+        <h2>Weeks and phases</h2>
         <span className="sporedno red" style={{ gap: 4 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}` : ''}<Ikona ime="dolje2" velicina={18} /></span>
       </summary>
-      <div className="stup" style={{ gap: 10, paddingTop: 10 }}>
+      <div className="stup" style={{ gap: 12, paddingTop: 12 }}>
       <div className="cipovi" role="group" aria-label="Phase layout">
         {PREDLOSCI_FAZA.map((pr) => (
           <button key={pr.id} type="button" className="cip" title={pr.opis} aria-pressed={JSON.stringify(pr.faze) === JSON.stringify(faze)} onClick={() => onPromijeni(pr.faze.map((f) => ({ ...f })))}>{pr.naziv}</button>
@@ -457,8 +457,8 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
         prije += f.tjedana;
         const sada = f.tjedana > 0 && gdje.tjedanCiklusa >= od && gdje.tjedanCiklusa <= prije;
         return (
-        <div key={i} className="stup" style={{ gap: 6, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-          <span className="sporedno mali" style={sada ? { color: 'var(--primary)', fontWeight: 600 } : undefined}>
+        <div key={i} className="stup" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
+          <span className="sporedno mali" style={sada ? { color: 'var(--text)', fontWeight: 600 } : undefined}>
             {f.tjedana ? (f.tjedana === 1 ? `Week ${od}` : `Weeks ${od} to ${prije}`) : 'No weeks yet'}{sada ? ' · this week' : ''}
           </span>
           {/* Name and delete, then the numbers side by side, then the effort: fits a narrow phone without anything cut off. */}

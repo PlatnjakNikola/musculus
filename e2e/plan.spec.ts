@@ -101,7 +101,8 @@ test('going down to three days takes the fixed days down with it, to the ones tr
 
 test('a workout that arrives while Today is open moves it to the next day of the plan', async ({ page, context }) => {
   await prvaPitanja(page);
-  const naslov = page.locator('main h2').first();
+  // Without a name to greet, the title is the workout itself.
+  const naslov = page.locator('main header h1');
   await expect(naslov).toHaveText('Full body A');
   // Another tab stands in for the other phone: what it writes reaches this one by itself.
   const drugi = await context.newPage();

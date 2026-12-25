@@ -137,9 +137,6 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByRole('button', { name: 'Add exercise' }).first().click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-  await zag.getByRole('checkbox', { name: "I've read this" }).check();
-  await zag.getByRole('button', { name: 'Start the workout' }).click();
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
 
   // This exercise only: the boxes, last time and the plates change over, the rest of the app stays in kilos.

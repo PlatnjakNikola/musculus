@@ -54,13 +54,12 @@ export function VjezbaDetalj() {
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
-  // How it's done comes first only until there are results of your own to look at.
   const kako = (
     <>
       <MisiciVjezbe v={v} />
 
       {!v.vlastita && (
-        <section className="kartica" style={{ gap: 10 }}>
+        <section className="kartica" style={{ gap: 12 }}>
           <span className="oznaka">How to do it</span>
           <KakoSeRadi vjezbaId={v.id} />
         </section>
@@ -70,30 +69,13 @@ export function VjezbaDetalj() {
 
   return (
     <main className="ekran">
-      <div className="red"><Natrag /></div>
       <div className="stup" style={{ gap: 4 }}>
-        <h1>{v.naziv}</h1>
+        <div className="red zaglavlje"><Natrag /><h1>{v.naziv}</h1></div>
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
-      {treninzi.length === 0 && kako}
-
-      {kat && (
-        <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
-          <div className="stup" style={{ gap: 2 }}>
-            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
-            <span className="broj" style={{ fontSize: 20, color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
-            {fali && <span className="sporedno mali">Next: {fali.cilj}. {fali.tekst}</span>}
-          </div>
-        </section>
-      )}
-
-      <section className="kartica">
-        <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj" style={{ fontSize: 24 }}>{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
-        {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
-      </section>
+      {/* How it's done, then what you did, then what it counts for. */}
+      {kako}
 
       {najbolja && (
         <div className="mreza2">
@@ -102,13 +84,19 @@ export function VjezbaDetalj() {
         </div>
       )}
 
+      <section className="kartica">
+        <span className="sporedno mali">{naslovGrafa}</span>
+        <span className="broj velik">{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
+        {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
+      </section>
+
       {v.tip === 'kg' && (() => {
         const rekordi = rekordiPoPonavljanjima(serijeGotovih(p).filter((s) => s.vjezbaId === v.id));
         if (!rekordi.length) return null;
         return (
           <section className="kartica" style={{ gap: 8 }}>
             <span className="oznaka">Best weight by reps</span>
-            <table className="serije" style={{ fontSize: 14 }}>
+            <table className="serije">
               <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
               <tbody>
                 {poSerijama(rekordi).map((r) => (
@@ -128,7 +116,7 @@ export function VjezbaDetalj() {
         <section className="kartica">
           <span className="oznaka">Recent workouts</span>
           {[...treninzi].reverse().slice(0, 8).map((t) => (
-            <Link key={t.tid} to={`/povijest/${t.tid}`} className="stup" style={{ gap: 2, paddingBottom: 6, borderBottom: '1px solid var(--border)' }}>
+            <Link key={t.tid} to={`/povijest/${t.tid}`} className="stup" style={{ gap: 4, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
               <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
               <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
             </Link>
@@ -136,7 +124,16 @@ export function VjezbaDetalj() {
         </section>
       )}
 
-      {treninzi.length > 0 && kako}
+      {kat && (
+        <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
+          <div className="stup" style={{ gap: 4 }}>
+            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
+            <span className="broj" style={{ fontSize: 20, color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
+            {fali && <span className="sporedno mali">Next: {fali.cilj}. {fali.tekst}</span>}
+          </div>
+        </section>
+      )}
 
       {!v.vlastita && (
         <button type="button" className="gumb" onClick={() => void (iskljucena ? vratiVjezbu : iskljuciVjezbu)(v.id)}>

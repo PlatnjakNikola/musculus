@@ -64,7 +64,7 @@ const nijansa = (ime: string) => [...ime].reduce((h, c) => (h * 31 + c.charCodeA
 export function Avatar({ ime, velicina = 36, ja = false }: { ime: string; velicina?: number; ja?: boolean }) {
   return (
     <span className={`avatar${ja ? ' ja' : ''}`} aria-hidden="true"
-      style={{ width: velicina, height: velicina, fontSize: velicina * 0.38, background: ja ? 'var(--primary)' : `hsl(${nijansa(ime)} 42% 46%)` }}>
+      style={{ width: velicina, height: velicina, fontSize: velicina * 0.38, background: ja ? 'var(--text)' : `hsl(${nijansa(ime)} 42% 46%)` }}>
       {pocetna(ime)}
     </span>
   );
@@ -102,12 +102,12 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
     <li className={`red-lige${c.ja ? ' ja' : ''}${zona ? ` zona-${zona}` : ''}`} aria-current={c.ja ? 'true' : undefined}>
       <span className="red-lige-mjesto">{mjesto}</span>
       <Avatar ime={c.ime} velicina={34} ja={c.ja} />
-      <span className="stup" style={{ flex: 1, gap: 3, minWidth: 0 }}>
+      <span className="stup" style={{ flex: 1, gap: 4, minWidth: 0 }}>
         <span className="red-lige-ime">{c.ime}{c.ja && <span className="sporedno" style={{ fontWeight: 500 }}> · you</span>}</span>
         <span className="red-lige-traka" aria-hidden="true"><span style={{ width: `${najvise > 0 ? Math.max(3, (c.vrijednost / najvise) * 100) : 3}%` }} /></span>
         {c.podnaslov && <span className="sporedno mali">{c.podnaslov}</span>}
       </span>
-      <span className="broj" style={{ fontSize: 15 }}>{c.tekst}</span>
+      <span className="broj" style={{ fontSize: 16 }}>{c.tekst}</span>
       {dodatak}
     </li>
   );

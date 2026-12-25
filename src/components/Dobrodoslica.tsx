@@ -84,7 +84,6 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
   const grbovi = useRef<(HTMLSpanElement | null)[]>([]);
   const sjena = useRef<HTMLSpanElement>(null);
   const imena = useRef<HTMLSpanElement>(null);
-  const broj = useRef<HTMLSpanElement>(null);
   const udarci = useRef<(SVGGElement | null)[]>([]);
   const trzaj = useRef<HTMLSpanElement>(null);
   const bljesak = useRef<HTMLSpanElement>(null);
@@ -145,7 +144,6 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       }
       if (sjena.current) sjena.current.style.transform = `scaleX(${Math.max(0.12, 1 - sin * 0.9)})`;
       if (imena.current) imena.current.style.transform = `translateY(${-kotrlja * RED}px)`;
-      if (broj.current) broj.current.textContent = `${rang + 1} of ${RANGOVI.length}`;
     };
     if (mirno) { postavi(1); return; }
     // Restarts a CSS animation on an element (remove the class, let the browser notice, add it back).
@@ -261,7 +259,7 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
         <span ref={trzaj} className="dd-trzaj" aria-hidden="true">
           <span className={`dd-grbovi${gotovo && !mirno ? ' prvak' : ''}`}>
             {RANGOVI.map((r, n) => (
-              <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={100} /></span>
+              <span key={r} ref={(el) => { grbovi.current[n] = el; }} className="dd-grb" style={pocetno(n)}><RankIcon rang={r} size={78} /></span>
             ))}
           </span>
         </span>
@@ -269,10 +267,9 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
       <div className="dd-rang" aria-hidden="true">
         <span className="dd-rang-okno">
           <span ref={imena} className="dd-rang-imena" style={mirno ? { transform: `translateY(${-ZADNJI * RED}px)` } : undefined}>
-            {RANGOVI.map((r) => <span key={r} style={{ color: BOJA_RANGA[r] }}>{RANG_NAZIVI[r]}</span>)}
+            {RANGOVI.map((r) => <span key={r} style={{ color: `color-mix(in srgb, ${BOJA_RANGA[r]} 92%, var(--c-tinta))` }}>{RANG_NAZIVI[r]}</span>)}
           </span>
         </span>
-        <span ref={broj} className="dd-rang-br">{mirno ? RANGOVI.length : 1} of {RANGOVI.length}</span>
       </div>
 
       <h1 className="dd-naslov">

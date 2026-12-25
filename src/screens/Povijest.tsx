@@ -25,13 +25,16 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
   const trazena = upit ? trazenaVjezba(z, upit, p.vjezbe) : undefined;
   const v = trazena ? p.vjezbe.get(trazena) : undefined;
   const najbolja = v && z.vjezbe.get(trazena!)!;
+  // One real number of that day: the heaviest set of its first lift with a weight, or of its first exercise.
+  const glavna = [...z.vjezbe.keys()].map((id) => p.vjezbe.get(id)).filter((x) => !!x).sort((a, b) => Number(b.tip === 'kg') - Number(a.tip === 'kg'))[0];
   return (
     <li>
       <Link to={`/povijest/${z.t.id}`} className="popis-red pov-red">
         <span className={`pov-dan${z.t.vrsta === 'oporavak' ? ' oporavak' : ''}`} aria-hidden="true"><strong>{d.getDate()}</strong>{DANI_KRATKO[(d.getDay() + 6) % 7]}</span>
-        <span className="stup" style={{ gap: 1, flex: 1, minWidth: 0 }}>
+        <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
           <strong>{z.t.danNaziv}</strong>
           <span className="sporedno"><span className="sr">{formatDatum(d, true)}. </span>{v && najbolja ? `${v.naziv}: ${opisSerije(najtezaSerija(najbolja), v)}` : `${trajanje(z.minuta)} · ${mn(z.serija, 'set')}`}</span>
+          {!najbolja && glavna && <span className="pov-serija"><span>{glavna.naziv.replace(/\s*\([^)]*\)$/, '')}</span> <b>{opisSerije(najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
         </span>
         {z.rekord && <span className="pov-pr">PR</span>}
         <Ikona ime="strelica" velicina={18} />
@@ -50,7 +53,7 @@ function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
   return (
     <section className="kartica kalendar" aria-label="Calendar">
       <div className="red razmak">
-        <h2 style={{ fontSize: 19 }} aria-live="polite">{nazivMjeseca(mjesec)}</h2>
+        <h2 aria-live="polite">{nazivMjeseca(mjesec)}</h2>
         <span className="red" style={{ gap: 4 }}>
           <button type="button" className="ikona-gumb tihi" aria-label="Previous month" disabled={mjesec <= prvi} onClick={() => onMjesec(pomakniMjesec(mjesec, -1))}><Ikona ime="natrag" velicina={20} /></button>
           <button type="button" className="ikona-gumb tihi" aria-label="Next month" disabled={mjesec >= danas.slice(0, 7)} onClick={() => onMjesec(pomakniMjesec(mjesec, 1))}><Ikona ime="strelica" velicina={20} /></button>
@@ -176,7 +179,7 @@ export function Povijest() {
           {nadjeneVjezbe.map(({ v, tekst }) => (
             <li key={v.id}>
               <Link to={`/vjezba/${v.id}`} className="popis-red">
-                <span className="stup" style={{ gap: 1, minWidth: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
+                <span className="stup" style={{ gap: 0, minWidth: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
                 <span className="red" style={{ gap: 4 }}><span className="sporedno vrijednost">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
               </Link>
             </li>
@@ -203,9 +206,8 @@ export function TreningDetalj() {
 
   return (
     <main className="ekran">
-      <div className="red"><Natrag /></div>
       <div className="stup" style={{ gap: 4 }}>
-        <h1>{t.danNaziv}</h1>
+        <div className="red zaglavlje"><Natrag /><h1>{t.danNaziv}</h1></div>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)}{new Date(t.datum).getFullYear() !== new Date().getFullYear() ? ` ${new Date(t.datum).getFullYear()}` : ''} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
         <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}{t.naknadno ? ' · added later' : ''}</span>
       </div>
@@ -274,7 +276,7 @@ function OcjenaTreningaKartica({ t }: { t: Trening }) {
   return (
     <section className="kartica red" style={{ gap: 16, flexDirection: 'row', alignItems: 'center' }}>
       <OcjenaKrug bodovi={o.bodovi} velicina={64} />
-      <span className="stup" style={{ gap: 2 }}>
+      <span className="stup" style={{ gap: 4 }}>
         <strong>{o.naziv} workout</strong>
         <span className="sporedno" style={{ fontSize: 14 }}>
           {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}

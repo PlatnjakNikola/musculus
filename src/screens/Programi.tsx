@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { zapocniProgram } from '../akcije';
 import { pitaj } from '../components/Potvrda';
 import { Natrag } from '../components/Natrag';
+import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { MJESTA } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
@@ -10,6 +11,14 @@ import { mn } from '../lib/format';
 import { planIzPrograma, PROGRAMI, type Program, type Razina } from '../lib/programi';
 
 const RAZINE: Razina[] = ['Beginner', 'Intermediate', 'Advanced'];
+
+/** The week in seven dots, Monday first: how many days it asks for, seen before anything is read. */
+function TjedanTockice({ dana }: { dana: number }) {
+  const dani = predlozeniDani(dana);
+  return (
+    <span className="tockice"><span aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={dani.includes(i) ? 'da' : undefined} />)}</span>{dana} days a week</span>
+  );
+}
 
 /**
  * Well-known programs to start from: filter by level and days, look inside, and start one. It becomes the plan,
@@ -38,7 +47,7 @@ export function Programi() {
 
   return (
     <main className="ekran">
-      <div className="red"><Natrag /><h1 style={{ fontSize: 24 }}>Program library</h1></div>
+      <div className="red zaglavlje"><Natrag /><h1>Program library</h1></div>
       <p className="sporedno">Proven programs. Starting one makes it your plan, with each exercise fitted to your equipment and joints.</p>
       <div className="cipovi klizni" role="group" aria-label="Level">
         <button type="button" className="cip" aria-pressed={!razina} onClick={() => setRazina(null)}>All levels</button>
@@ -48,31 +57,33 @@ export function Programi() {
         <button type="button" className="cip" aria-pressed={!dani} onClick={() => setDani(null)}>Any days</button>
         {[3, 4, 5, 6].map((d) => <button key={d} type="button" className="cip" aria-pressed={dani === d} onClick={() => setDani(d)}>{d} days</button>)}
       </div>
-      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 10 }}>
+      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
         {popis.map((pr) => (
           <li key={pr.id}>
-            <button type="button" className="kartica uska" style={{ width: '100%', textAlign: 'left', gap: 4 }} onClick={() => setOtvoren(pr)}>
+            <button type="button" className="kartica uska" style={{ width: '100%', textAlign: 'left', gap: 8, paddingBlock: 16 }} onClick={() => setOtvoren(pr)}>
               <span className="red razmak">
-                <strong style={{ fontSize: 16 }}>{pr.naziv}</strong>
-                {p.plan?.programId === pr.id && <span className="oznaka plava">Current</span>}
+                <h2>{pr.naziv}</h2>
+                {p.plan?.programId === pr.id && <span className="oznaka">Current</span>}
               </span>
-              <span className="sporedno mali">{pr.razina} · {pr.daniTjedno} days a week · {pr.cilj} · {naziv(pr)}{pr.autor ? ` · ${pr.autor}` : ''}</span>
+              <TjedanTockice dana={pr.daniTjedno} />
+              <span className="sporedno mali">{pr.razina} · {pr.cilj} · {naziv(pr)}{pr.autor ? ` · ${pr.autor}` : ''}</span>
               <span className="sporedno" style={{ fontSize: 14 }}>{pr.opis}</span>
             </button>
           </li>
         ))}
       </ul>
       {!popis.length && <p className="sporedno">No program with those filters.</p>}
-      {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more program')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. <Link to="/postavke/plan" style={{ color: 'var(--primary)', fontWeight: 600 }}>Add a gym</Link> to see them.</p>}
+      {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more program')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. <Link to="/postavke/plan" className="u-recenici">Add a gym</Link> to see them.</p>}
 
       {otvoren && (
         <Sheet naslov={otvoren.naziv} onZatvori={() => setOtvoren(null)}>
-          <span className="sporedno">{otvoren.razina} · {otvoren.daniTjedno} days a week · {otvoren.cilj}</span>
-          <p style={{ fontSize: 15 }}>{otvoren.opis}</p>
+          <TjedanTockice dana={otvoren.daniTjedno} />
+          <span className="sporedno">{otvoren.razina} · {otvoren.cilj}</span>
+          <p>{otvoren.opis}</p>
           {otvoren.trebaMaks && <p className="sporedno" style={{ fontSize: 14 }}>Uses percentages of your 1RM. You enter each main lift's 1RM once, in the workout or the plan, and every set gets its weight.</p>}
           {otvoren.dani.length < otvoren.daniTjedno && <p className="sporedno" style={{ fontSize: 14 }}>{mn(otvoren.dani.length, 'workout')} that rotate over {otvoren.daniTjedno} days a week.</p>}
           {otvoren.dani.map((d) => (
-            <section key={d.naziv} className="stup" style={{ gap: 2 }}>
+            <section key={d.naziv} className="stup" style={{ gap: 4 }}>
               <strong style={{ fontSize: 14 }}>{d.naziv}</strong>
               <ul className="popis" style={{ fontSize: 14 }}>
                 {d.vjezbe.map((st, i) => (

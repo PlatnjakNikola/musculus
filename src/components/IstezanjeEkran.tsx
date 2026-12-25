@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import { minutaIstezanja, type Istezanje } from '../lib/istezanje';
+import { vibriraj } from '../lib/vibracija';
+import { Krug } from './Krug';
 import { PunEkran } from './PunEkran';
 
 /** Stretching after the last set, for the muscles that worked today: one flow on the whole screen, then the finish. */
@@ -10,6 +13,12 @@ export function IstezanjeEkran({ istezanja, onGotovo, onPreskoci, onNatrag }: {
   onNatrag: () => void;
 }) {
   const misici = [...new Set(istezanja.flatMap((i) => i.misici.slice(0, 1)))].map((m) => NAZIV_MISICA[m].toLowerCase());
+  const [gotova, setGotova] = useState<ReadonlySet<string>>(new Set());
+  const prebaci = (id: string) => {
+    const nova = new Set(gotova);
+    if (!nova.delete(id)) { nova.add(id); vibriraj(20); }
+    setGotova(nova);
+  };
   return (
     <PunEkran oznaka={`Cool-down · about ${minutaIstezanja(istezanja)} min`} naslov="Stretch"
       uvod={`For what worked today: ${misici.join(', ')}. One after another, no breaks. Breathe out slowly and ease in, never into pain.`}
@@ -17,11 +26,16 @@ export function IstezanjeEkran({ istezanja, onGotovo, onPreskoci, onNatrag }: {
       <ol className="priprema-popis istezanja" aria-label="Stretches">
         {istezanja.map((i, k) => (
           <li key={i.id}>
-            <span className="red razmak" style={{ gap: 10, alignItems: 'baseline' }}>
-              <strong>{k + 1}. {i.naziv}</strong>
-              <span className="istezanje-vrijeme">{i.sekunde} s{i.straneObje ? ' each side' : ''}</span>
-            </span>
-            <span className="sporedno">{i.kako}</span>
+            <button type="button" className="korak-red" role="checkbox" aria-checked={gotova.has(i.id)} onClick={() => prebaci(i.id)}>
+              <span className="stup" style={{ gap: 0 }}>
+                <span className="red razmak" style={{ gap: 12, alignItems: 'baseline' }}>
+                  <strong>{k + 1}. {i.naziv}</strong>
+                  <span className="istezanje-vrijeme">{i.sekunde} s{i.straneObje ? ' each side' : ''}</span>
+                </span>
+                <span className="sporedno">{i.kako}</span>
+              </span>
+              <Krug gotov={gotova.has(i.id)} />
+            </button>
           </li>
         ))}
       </ol>

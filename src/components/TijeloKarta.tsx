@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import type { DioTijela, Tijelo } from '../data/tijelo';
 import { useStanje } from '../kontekst';
-import { LOPATICA, misicDijela, SIRINA_BOCNOG, SIRINA_ROTATORA, type PogledCrteza, type SpolCrteza } from '../lib/kartaMisica';
+import { misicDijela, type PogledCrteza, type SpolCrteza } from '../lib/kartaMisica';
 import { preporukaSerija, stanjeVolumena, type StanjeVolumena } from '../lib/volumen';
 import type { Misic } from '../types';
 
@@ -31,13 +31,13 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
     if (!tijela) void ucitaj().then(() => osvjezi((n) => n + 1));
   }, []);
   return (
-    <div className="stup" style={{ gap: 10 }}>
+    <div className="stup" style={{ gap: 12 }}>
       <div className="red" style={{ gap: 0, alignItems: 'flex-start', justifyContent: 'center', margin: '0 -12px' }}>
         {(['prednji', 'straznji'] as const).map((pogled) => (
           <figure key={pogled} className="stup" style={{ flex: 1, gap: 4, margin: 0, alignItems: 'center', maxWidth: 240 }}>
             {tijela
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
-              : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 16, background: 'var(--chip)' }} />}
+              : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 12, background: 'var(--chip)' }} />}
             <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
           </figure>
         ))}
@@ -51,13 +51,20 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
 export function Legenda({ boje }: { boje: [string, string][] }) {
   if (!boje.length) return null;
   return (
-    <div className="red" style={{ gap: '6px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 13.5, color: 'var(--text2)' }}>
+    <div className="red" style={{ gap: '8px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 14, color: 'var(--text2)' }}>
       {boje.map(([b, n]) => (
-        <span key={n} className="red" style={{ gap: 5 }}><span style={{ width: 10, height: 10, borderRadius: 3, flex: 'none', background: b }} />{n}</span>
+        <span key={n} className="red" style={{ gap: 4 }}><span style={{ width: 10, height: 10, borderRadius: 999, flex: 'none', background: b }} />{n}</span>
       ))}
     </div>
   );
 }
+
+/**
+ * Where one drawn part holds two muscles, the line between them bends the way the fibres run. In the part's own box
+ * (0 to 1), so it fits every drawing: [the outer muscle, the inner one].
+ */
+const REZ_RAMENA = ['M-.2-.2H.66C.42.18.3.5.4 1.2H-.2Z', 'M1.2-.2H.66C.42.18.3.5.4 1.2H1.2Z'];
+const REZ_LOPATICE = ['M-.2-.2H.3C.62.2.66.62.42 1.2H-.2Z', 'M1.2-.2H.3C.62.2.66.62.42 1.2H1.2Z'];
 
 function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pogled: Pogled } & Omit<Svojstva, 'legenda'>) {
   const t = tijela!.TIJELA[spol];
@@ -87,22 +94,17 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
     lijevo.forEach((d, i) => {
       const m = misicDijela(spol, pogled, dio, i);
       const kljuc = `${dio}-l${i}`;
-      const opseg = dio === 'deltoids' ? t.ramena[pogled][`l${i}`] : undefined;
+      const izrezi = (rez: string[], a: string, b: string) => [a, b].forEach((x, n) =>
+        rezovi.push(<clipPath key={`${kljuc}-${x}`} id={`${id}-${kljuc}-${x}`} clipPathUnits="objectBoundingBox"><path d={rez[n]} /></clipPath>));
       // One cap for the whole shoulder: its outer part is the side delt.
-      if (opseg && !(spol === 'zenski' && pogled === 'prednji')) {
-        const [x0, x1] = opseg;
-        const granica = x0 + (x1 - x0) * SIRINA_BOCNOG;
-        rezovi.push(<clipPath key={`${kljuc}-v`} id={`${id}-${kljuc}-v`}><rect x={x0 - 50} y={-200} width={granica - x0 + 50} height={3500} /></clipPath>);
-        rezovi.push(<clipPath key={`${kljuc}-u`} id={`${id}-${kljuc}-u`}><rect x={granica} y={-200} width={x1 - granica + 50} height={3500} /></clipPath>);
+      if (dio === 'deltoids' && t.ramena[pogled][`l${i}`] && !(spol === 'zenski' && pogled === 'prednji')) {
+        izrezi(REZ_RAMENA, 'v', 'u');
         lijeva.push(crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`), crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`));
         return;
       }
       // The shoulder blade: its outer part, toward the shoulder, is the rotator cuff; the rest is the upper back.
       if (pogled === 'straznji' && dio === 'upper-back' && i === 0) {
-        const [x0, x1] = LOPATICA[spol];
-        const granica = x0 + (x1 - x0) * SIRINA_ROTATORA;
-        rezovi.push(<clipPath key={`${kljuc}-r`} id={`${id}-${kljuc}-r`}><rect x={x0 - 50} y={-200} width={granica - x0 + 50} height={3500} /></clipPath>);
-        rezovi.push(<clipPath key={`${kljuc}-g`} id={`${id}-${kljuc}-g`}><rect x={granica} y={-200} width={x1 - granica + 50} height={3500} /></clipPath>);
+        izrezi(REZ_LOPATICE, 'r', 'g');
         lijeva.push(crtaj(d, 'rotatori', `${kljuc}-r`, `${id}-${kljuc}-r`), crtaj(d, m, `${kljuc}-g`, `${id}-${kljuc}-g`));
         return;
       }

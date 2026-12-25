@@ -27,11 +27,8 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   const okay = page.getByRole('button', { name: 'Okay' });
-  const zag = page.getByRole('dialog', { name: /warm-up sets$/i });
-  await expect(okay.or(zag).first()).toBeVisible();
+  await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
   if (await okay.isVisible()) await okay.click();
-  await zag.getByRole('checkbox', { name: "I've read this" }).check();
-  await zag.getByRole('button', { name: 'Start the workout' }).click();
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
 
   const upisi = async (kg: string) => {

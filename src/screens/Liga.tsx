@@ -30,7 +30,7 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
   return (
     <main className="ekran">
       <h1>League</h1>
-      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" style={{ color: 'var(--primary)', fontWeight: 600 }}>rank</Link>.</p>
+      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" className="u-recenici">rank</Link>.</p>
       <div className="segmenti" role="tablist" aria-label="League type">
         <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global league</button>
         <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>
@@ -47,14 +47,14 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
           {pr.dots && (
             <section className="kartica">
               <span className="sporedno mali">Roughly where you stand</span>
-              <span style={{ fontSize: 15 }}>{pr.dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : pr.dots < 300 ? 'A typical recreational lifter who trains regularly.' : pr.dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
+              <span style={{ fontSize: 16 }}>{pr.dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : pr.dots < 300 ? 'A typical recreational lifter who trains regularly.' : pr.dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
             </section>
           )}
           <span className="sporedno mali">Sign in to see where you stand among everyone, and to compare with your friends.</span>
         </>
       )}
-      <section className="kartica" style={{ gap: 10 }}>
-        <h2 style={{ fontSize: 18 }}>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
+      <section className="kartica" style={{ gap: 12 }}>
+        <h2>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
         <span className="sporedno" style={{ fontSize: 14 }}>
           {pozivnica && 'Sign in and you can join it right here. '}
           Your league above counts already. Sign in with Google for the season's standings and friend leagues: others see your name, rank and league, never your weights, bodyweight, age or measurements. It also backs up your workouts.

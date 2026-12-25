@@ -213,10 +213,10 @@ export function PostavkeBrisanja() {
     location.assign('/');
   }
   return (
-    <section className="kartica">
+    <div className="stup" style={{ gap: 12 }}>
       <span>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.{racun.email ? ' You are signed out here first; the cloud copy stays.' : ''}</span>
       {nespremljeno && <span role="alert" style={{ color: 'var(--danger)' }}>Your latest changes aren't in your account yet. Try again when you're online, or delete them for good.</span>}
       <button type="button" className="gumb opasan" disabled={radi} onClick={() => void obrisi()}>{nespremljeno ? 'Delete them too' : sigurno ? 'Really delete everything' : 'Delete all data'}</button>
-    </section>
+    </div>
   );
 }

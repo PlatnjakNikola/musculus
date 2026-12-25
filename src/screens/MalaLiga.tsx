@@ -57,8 +57,8 @@ export default function MalaLiga() {
   if (liga === null) {
     return (
       <main className="ekran">
-        <div className="red"><Natrag /></div>
-        <section className="kartica uska"><span style={{ fontSize: 15 }}>This league is gone, or you're no longer in it.</span></section>
+        <div className="red zaglavlje"><Natrag /><h1>League</h1></div>
+        <section className="kartica uska"><span style={{ fontSize: 16 }}>This league is gone, or you're no longer in it.</span></section>
       </main>
     );
   }
@@ -77,7 +77,7 @@ export default function MalaLiga() {
     <main className="ekran">
       <div className="red" style={{ gap: 12 }}>
         <Natrag />
-        <h1 style={{ fontSize: 26, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
+        <h1 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
         {liga?.vlasnik && (
           <button type="button" className="ikona-gumb" aria-label="Rename league" onClick={() => setPreimenuj(true)} style={{ flexShrink: 0 }}>
             <Ikona ime="olovka" velicina={18} />
@@ -89,8 +89,8 @@ export default function MalaLiga() {
           onSpremi={async (ime) => { const novo = await preimenujMaluLigu(liga.id, ime); setLiga({ ...liga, ime: novo }); setPreimenuj(false); }} />
       )}
       {greska && (
-        <section className="kartica uska" role="alert" style={{ gap: 6 }}>
-          <span style={{ fontSize: 15 }}>{greska}</span>
+        <section className="kartica uska" role="alert" style={{ gap: 8 }}>
+          <span style={{ fontSize: 16 }}>{greska}</span>
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => { setGreska(null); setVerzija((v) => v + 1); }}>Try again</button>
         </section>
       )}
@@ -98,11 +98,11 @@ export default function MalaLiga() {
       {liga && (
         <>
           {liga.clanovi.length > 1 && (
-            <section className="liga-hero" style={{ '--liga': 'var(--primary)', gap: 10 } as CSSProperties}>
+            <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
               <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
               <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
               <div className="liga-hero-stat">
-                {ja && <span className="red" style={{ gap: 6 }}><GrbLige liga={ja.liga} velicina={20} /><strong><Mjesto liga={ja.liga} divizija={ja.divizija} velicina={7} /></strong></span>}
+                {ja && <span className="red" style={{ gap: 8 }}><GrbLige liga={ja.liga} velicina={20} /><strong><Mjesto liga={ja.liga} divizija={ja.divizija} velicina={7} /></strong></span>}
                 <span>{stanjeUMaloj(liga.clanovi)}</span>
               </div>
             </section>
@@ -114,7 +114,7 @@ export default function MalaLiga() {
             <button type="button" role="tab" aria-selected={prikaz === 'stat'} onClick={() => setPrikaz('stat')}>Stats</button>
           </div>
           {prikaz === 'stat' ? <Statistika clanovi={liga.clanovi} /> : (
-          <section className="kartica" style={{ gap: 6 }}>
+          <section className="kartica" style={{ gap: 8 }}>
             <span className="sporedno mali">{prikaz === 'liga' ? 'Everyone\'s league and division this season, the same as in the global standings.' : 'DOTS: strength for bodyweight. People without bench, squat and deadlift results have none yet.'}</span>
             {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
             <ol className="lista-lige">
@@ -173,10 +173,10 @@ function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
   // Neither sharing nor copying works in an old browser: the link is on screen to copy by hand.
   const podijeli = async () => setKopirano((await podijeliPozivnicu(liga.ime, liga.kod)) === 'kopirano');
   return (
-    <section className="kartica" style={{ gap: 8, ...(nova ? { borderColor: 'var(--primary)' } : {}) }}>
+    <section className="kartica" style={{ gap: 8, ...(nova ? { borderColor: 'var(--text)' } : {}) }}>
       {nova && <strong>Now invite your friends</strong>}
       <span className="sporedno" style={{ fontSize: 14 }}>Anyone with this link can join, up to 50 people.</span>
-      <span className="broj" style={{ fontSize: 13, color: 'var(--text2)', wordBreak: 'break-all', userSelect: 'all' }}>{link}</span>
+      <span className="broj" style={{ fontSize: 14, color: 'var(--text2)', wordBreak: 'break-all', userSelect: 'all' }}>{link}</span>
       <button type="button" className={`gumb ${nova ? 'glavni' : ''}`} onClick={() => void podijeli()}>
         <Ikona ime="podijeli" velicina={18} />{kopirano ? 'Link copied' : 'Share invite link'}
       </button>

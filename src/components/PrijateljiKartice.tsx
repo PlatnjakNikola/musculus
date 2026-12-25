@@ -133,14 +133,14 @@ export function PrijateljiKartice({ p }: { p: Prijatelji }) {
       {bezDuplih(p.prosli).map((d, i) => <Prosli key={i} d={d} />)}
       {dvoboji.map((d, i) => <DvobojKartica key={i} d={d} sada={sada} />)}
       {dvoboji.length === 0 && p.ceka && (
-        <section className="kartica uska" style={{ gap: 2 }}>
+        <section className="kartica uska" style={{ gap: 4 }}>
           <strong>Your first duel starts on Monday</strong>
           <span className="sporedno mali">Every week you get an opponent from your league. Whoever does more of their own plan wins, so 3 of 3 beats 4 of 5.</span>
         </section>
       )}
       {vijesti.length > 0 && (
-        <section className="kartica" style={{ gap: 4, padding: '14px 16px 8px' }}>
-          <h2 style={{ fontSize: 17 }}>Lately</h2>
+        <section className="kartica" style={{ gap: 4, padding: '16px 16px 8px' }}>
+          <h2 style={{ fontSize: 16 }}>Lately</h2>
           <ul className="vijesti">
             {(sve ? vijesti : vijesti.slice(0, PRVIH)).map((v) => <RedVijesti key={v.id} v={v} sada={sada} onSaka={saka} />)}
           </ul>
@@ -162,7 +162,7 @@ export function PrijateljiPostavke({ p, onPromjena }: { p: Prijatelji; onPromjen
     setRadi(false);
   };
   return (
-    <section className="kartica" style={{ gap: 6 }}>
+    <section className="kartica" style={{ gap: 8 }}>
       <Prekidac naziv="Duels and news" opis="Friends see how much of your week you've done and when you move up. Never your weights." vrijednost={p.dijeli} onemogucen={radi}
         onChange={(da) => void uz(async () => { await postaviDijeljenje(da); onPromjena(); return null; })} />
       {p.dijeli && podrska() === 'moze' && (

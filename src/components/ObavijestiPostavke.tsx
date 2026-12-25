@@ -104,10 +104,10 @@ export function PonudaObavijesti() {
   const nudi = podrska() === 'moze' && Notification.permission === 'default' && !o.odmor && !o.odbijeno;
   if (!nudi && !poruka) return null;
   return (
-    <section className="kartica uska" style={{ gap: 10 }}>
+    <section className="kartica uska" style={{ gap: 12 }}>
       <span className="red" style={{ gap: 12 }}>
         <span className="opcija-ikona"><Ikona ime="zvono" velicina={18} /></span>
-        <span className="stup" style={{ gap: 2, flex: 1 }}>
+        <span className="stup" style={{ gap: 4, flex: 1 }}>
           <strong>Know when your rest is over</strong>
           <span className="sporedno mali">{poruka ?? `A notification when the timer ends, even with your phone locked${uAppu && sam ? ', and when there\'s a new version of the app' : ''}.`}</span>
         </span>

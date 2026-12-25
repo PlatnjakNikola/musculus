@@ -6,25 +6,25 @@ import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { DANI_KRATKO } from '../lib/vrijeme';
 
-const DANI_DUGO = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DANI_DUGO = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /**
  * The week: seven day chips (Monday first), then what each day holds. With as many days as the plan has workouts,
  * every workout gets its own weekday; the rest are rest days. Some programs take turns instead: `tjedno` is how many
- * days a week theirs asks for.
+ * days a week theirs asks for. `popis: false` where the workouts are listed on the same screen, each with its day.
  */
-export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, onChange }: { dani: number[]; nazivi: string[]; tjedno?: number; onChange: (dani: number[]) => void }) {
+export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, popis = true, onChange }: { dani: number[]; nazivi: string[]; tjedno?: number; popis?: boolean; onChange: (dani: number[]) => void }) {
   const stalni = dani.length > 0 && dani.length === nazivi.length;
   const naSmjenu = tjedno > nazivi.length;
   return (
-    <div className="stup" style={{ gap: 10 }}>
+    <div className="stup" style={{ gap: 12 }}>
       <div className="dani-odabir" role="group" aria-label="Training days">
         {DANI_KRATKO.map((d, i) => (
           <button key={d} type="button" className="cip" aria-pressed={dani.includes(i)} aria-label={DANI_DUGO[i]}
             onClick={() => onChange(dani.includes(i) ? dani.filter((x) => x !== i) : [...dani, i].sort((a, b) => a - b))}>{d}</button>
         ))}
       </div>
-      {dani.length > 0 && (
+      {popis && dani.length > 0 && (
         <ul className="tjedan-pregled" aria-label="Your week">
           {DANI_DUGO.map((d, i) => {
             const k = dani.indexOf(i);
@@ -68,8 +68,8 @@ export function PitanjeDana() {
     await azurirajProfil({ daniTreninga: novi });
   };
   return (
-    <section className="kartica uska" style={{ gap: 10 }}>
-      <span className="stup" style={{ gap: 2 }}>
+    <section className="kartica uska" style={{ gap: 12 }}>
+      <span className="stup" style={{ gap: 4 }}>
         <strong>Which days do you train?</strong>
         <span className="sporedno mali">Each workout gets its own day, and the others become rest days.</span>
       </span>

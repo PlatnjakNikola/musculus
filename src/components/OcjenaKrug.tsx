@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react';
 export function OcjenaKrug({ bodovi, velicina = 76 }: { bodovi: number; velicina?: number }) {
   const r = 30;
   const opseg = 2 * Math.PI * r;
-  const boja = bodovi >= 90 ? 'var(--reward)' : bodovi >= 62 ? 'var(--primary)' : 'var(--text2)';
+  const boja = bodovi >= 90 ? 'var(--reward)' : bodovi >= 62 ? 'var(--text)' : 'var(--text2)';
   return (
     <div className="ocjena-krug" role="img" aria-label={`Score ${bodovi} of 100`} style={{ width: velicina, height: velicina, fontSize: (velicina * 22) / 76 }}>
       <svg width={velicina} height={velicina} viewBox="0 0 76 76" aria-hidden="true">
