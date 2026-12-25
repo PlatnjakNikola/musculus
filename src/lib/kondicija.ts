@@ -37,6 +37,12 @@ function dobniFaktorSklekova(dob: number): number {
   return Math.max(0.5, 1 - 0.012 * (dob - 30));
 }
 
+/** The result a rank starts at, for the person's age: seconds for a run, reps for push-ups. Rookie is 1. */
+export function granicaTesta(tip: TipTesta, spol: Spol, dob: number, rang: number): number {
+  const p = PRAGOVI[spol][tip][rang - 1];
+  return tip === 'sklekovi' ? Math.ceil(p * dobniFaktorSklekova(dob)) : Math.floor(p * dobniFaktorTrcanja(dob));
+}
+
 export function bodoviTesta(tip: TipTesta, vrijednost: number, spol: Spol, dob: number): number {
   if (!(vrijednost > 0)) return 0;
   if (tip === 'sklekovi') {

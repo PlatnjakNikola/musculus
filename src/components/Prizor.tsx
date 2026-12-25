@@ -78,6 +78,8 @@ export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, 
     const odakle = izvor();
     if (!el || !cilj || !odakle) { if (faza === 'ulaz') setFaza('otvoreno'); else onZatvori(); return; }
     let a: Animation;
+    // If the phone never says the flight is over, the screen must not hang in the show: this opens it anyway.
+    let rezerva: ReturnType<typeof setTimeout>;
     if (faza === 'ulaz') {
       vibriraj(VIBRACIJA_OTKRIVANJA);
       const sredina = { x: window.innerWidth / 2 - VEL_LETA / 2, y: window.innerHeight * 0.42 - VEL_LETA / 2, w: VEL_LETA };
@@ -87,12 +89,15 @@ export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, 
         { transform: preko(sredina), offset: 0.66, easing: 'cubic-bezier(.6, 0, .25, 1)' },
         { transform: preko(kvadrat(cilj)) }
       ], { duration: TRAJANJE, fill: 'both' });
-      a.onfinish = () => setFaza('otvoreno');
+      const otvori = () => setFaza('otvoreno');
+      a.onfinish = otvori;
+      rezerva = setTimeout(otvori, TRAJANJE + 1500);
     } else {
       a = el.animate([{ transform: preko(kvadrat(cilj)) }, { transform: preko(kvadrat(odakle)) }], { duration: 440, easing: 'cubic-bezier(.5, 0, .2, 1)', fill: 'both' });
       a.onfinish = () => onZatvori();
+      rezerva = setTimeout(onZatvori, 1500);
     }
-    return () => a.cancel();
+    return () => { clearTimeout(rezerva); a.cancel(); };
   }, [faza]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return createPortal(

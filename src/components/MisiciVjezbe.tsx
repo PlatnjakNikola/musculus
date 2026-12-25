@@ -33,7 +33,7 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
     ...(pomocni.length ? [[POMOCNI, pomocni.map((m) => NAZIV_MISICA[m]).join(', ')] as [string, string]] : [])
   ];
   const karta = {
-    boja: (m: Misic) => (m === glavni ? 'var(--primary)' : pomocni.includes(m) ? POMOCNI : 'var(--track)'),
+    boja: (m: Misic) => (m === glavni ? 'var(--primary)' : pomocni.includes(m) ? POMOCNI : 'var(--tijelo)'),
     opis: (m: Misic) => `${NAZIV_MISICA[m]}${m === glavni ? ': main' : pomocni.includes(m) ? ': helping' : ''}`
   };
 

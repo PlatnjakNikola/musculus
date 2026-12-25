@@ -20,7 +20,7 @@ import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
 import { padoviRanga } from '../lib/rangCilj';
 import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
 import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
-import { parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
+import { granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { danasKljuc, dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
@@ -43,12 +43,12 @@ function Misici() {
 function RangoviMisica() {
   const { p, pr } = useStanje();
   const rangovi = useMemo(() => rangoviMisica(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
-  const legenda: [string, string][] = [...RANGOVI.map((r) => [ISPUNA_RANGA[r], RANG_NAZIVI[r]] as [string, string]), ['var(--track)', 'No result']];
+  const legenda: [string, string][] = [...RANGOVI.map((r) => [ISPUNA_RANGA[r], RANG_NAZIVI[r]] as [string, string]), ['var(--tijelo)', 'No result']];
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
         <TijeloKarta
-          boja={(m: Misic) => (rangovi[m] ? ISPUNA_RANGA[rangovi[m]!.info.rang] : 'var(--track)')}
+          boja={(m: Misic) => (rangovi[m] ? ISPUNA_RANGA[rangovi[m]!.info.rang] : 'var(--tijelo)')}
           opis={(m: Misic) => `${NAZIV_MISICA[m]}: ${rangovi[m]?.info.naziv ?? 'no result yet'}`}
           legenda={legenda}
         />
@@ -307,6 +307,10 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
   );
 }
 
+const TESTOVI: TipTesta[] = ['milja', '5km', 'sklekovi'];
+/** The steps shown before the first test: Rookie, Athlete and Elite. */
+const RAZINE_TESTA = [1, 2, 3];
+
 function Kondicija() {
   const { p, pr } = useStanje();
   const [otvoreno, setOtvoreno] = useState(false);
@@ -322,10 +326,20 @@ function Kondicija() {
   return (
     <>
       {prazno ? (
-        <section className="kartica poziv">
-          <Ikona ime="trcanje" velicina={44} />
+        <section className="kartica">
           <h2>How fit are you?</h2>
-          <span className="sporedno">Run a mile or 5 km, or do as many push-ups as you can. 50 XP, once a week.</span>
+          <span className="sporedno">What a rank takes at your age.</span>
+          <table className="trofej granice">
+            <thead><tr><th scope="col"><span className="sr">Test</span></th>{RAZINE_TESTA.map((r) => <th key={r} scope="col" style={{ color: BOJA_RANGA[RANGOVI[r]] }}>{RANG_NAZIVI[RANGOVI[r]]}</th>)}</tr></thead>
+            <tbody>
+              {TESTOVI.map((t) => (
+                <tr key={t}>
+                  <td><strong>{t === 'milja' ? '1 mile' : t === '5km' ? '5 km' : 'Push-ups'}</strong></td>
+                  {RAZINE_TESTA.map((r) => <td key={r}>{prikaz({ tip: t, vrijednost: granicaTesta(t, p.profil.spol, pr.dob, r) })}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
         </section>
       ) : (<>
@@ -440,10 +454,11 @@ function Tijelo() {
       </section>
       {/* Nothing measured yet: one thing to do instead of three cards of dashes. */}
       {!struk && !vrat ? (
-        <section className="kartica poziv">
-          <Ikona ime="metar" velicina={44} />
-          <h2>Measure your waist and neck</h2>
-          <span className="sporedno">For your waist to height ratio and a body fat estimate.</span>
+        <section className="kartica">
+          <ul className="popis mjere">
+            <li><strong>Waist</strong><span className="sporedno">Goal: under {br(p.profil.visina / 2, 0)} cm, half your height</span></li>
+            <li><strong>Neck</strong><span className="sporedno">With the waist, gives your body fat</span></li>
+          </ul>
           <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
         </section>
       ) : (<>

@@ -263,8 +263,8 @@ export function UrediPlan() {
           </select>
         </label>
         <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <Link to="/programi" className="gumb mekan" style={{ flex: '1 1 160px' }}>Program library</Link>
-          <Link to={prvi ? '/uvoz?prvi=1' : '/uvoz'} className="gumb mekan" style={{ flex: '1 1 160px' }}>Import your own</Link>
+          <Link to="/programi" className="gumb" style={{ flex: '1 1 160px' }}>Program library</Link>
+          <Link to={prvi ? '/uvoz?prvi=1' : '/uvoz'} className="gumb" style={{ flex: '1 1 160px' }}>Import your own</Link>
         </div>
         {!prvi && (
           <Link to="/postavke/plan" className="popis-red">

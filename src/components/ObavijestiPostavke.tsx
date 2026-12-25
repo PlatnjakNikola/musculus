@@ -113,7 +113,7 @@ export function PonudaObavijesti() {
       </span>
       {!poruka && (
         <span className="red" style={{ gap: 8 }}>
-          <button type="button" className="gumb mekan mali" style={{ flex: 1 }} onClick={async () => {
+          <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={async () => {
             const ishod = await dopusti();
             if (ishod === 'da') zapisiObavijesti({ odmor: true });
             else { setPoruka(ishod === 'odbijeno' ? 'All right, no notifications. You can turn them on later in Settings.' : NIJE_USPJELO); zapisiObavijesti({ odbijeno: true }); }

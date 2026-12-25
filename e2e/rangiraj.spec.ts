@@ -612,13 +612,16 @@ test('superset, finished sets move on, and the last one opens the finish', async
 
   await expect(naslov).toHaveText('Incline Press (Smith Machine)');
   // Sets change during the workout, for today only: one more, then two fewer.
-  const broj = page.getByLabel(/^\d+ sets$/);
-  await expect(broj).toHaveText('3');
-  await page.getByRole('button', { name: 'Add a set' }).click();
-  await expect(broj).toHaveText('4');
-  await page.getByRole('button', { name: 'Remove a set' }).click();
-  await page.getByRole('button', { name: 'Remove a set' }).click();
-  await expect(broj).toHaveText('2');
+  const promijeniSerije = async (naziv: string) => {
+    await page.getByRole('button', { name: 'More for this exercise' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: naziv }).click();
+  };
+  await expect(page.getByText(/^3 sets · /)).toBeVisible();
+  await promijeniSerije('One more set today');
+  await expect(page.getByText(/^4 sets · /)).toBeVisible();
+  await promijeniSerije('One set fewer today');
+  await promijeniSerije('One set fewer today');
+  await expect(page.getByText(/^2 sets · /)).toBeVisible();
   // Smith machine: plates, bar and reps side by side. No bar in Settings yet, so the bar box is empty with a hint;
   // the first bar typed goes to Settings, and the set is saved as the total.
   const ploce = page.getByLabel('Plates (kg)');
@@ -641,10 +644,13 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await expect(sipka).toHaveValue('10');
   await page.getByRole('button', { name: 'Cancel editing' }).click();
   // Short on time: one fewer and the exercise is done. A set already done can't be taken away.
-  await page.getByRole('button', { name: 'Remove a set' }).click();
-  await expect(broj).toHaveText('1');
-  await expect(page.getByRole('button', { name: 'Remove a set' })).toBeDisabled();
+  await promijeniSerije('One set fewer today');
+  await expect(page.getByText(/^1 set · /)).toBeVisible();
   await expect(page.getByText('All sets done.')).toBeVisible();
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
+  await expect(page.getByRole('button', { name: 'One more set today' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'One set fewer today' })).toHaveCount(0);
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
   await page.getByRole('button', { name: 'Next exercise' }).click();
   await expect(naslov, 'on to the next exercise').toHaveText('Lateral Raise (Machine)');
   expect.soft((await tablica(page, 'treninzi'))[0].vjezbe[0].serije, 'only this workout changed').toBe(1);

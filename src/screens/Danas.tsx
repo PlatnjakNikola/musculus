@@ -238,10 +238,10 @@ export function Danas() {
               <span className="oznaka danas">Today's workout</span>
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Other day</button>
             </div>
-            {!naslovnaVjezba && <h2>{planDan.naziv}</h2>}
+            {!naslovnaVjezba && <h2 className="danas-naziv">{planDan.naziv}</h2>}
             {naslovnaVjezba
               ? <h2>About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</h2>
-              : <span className="sporedno">about {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</span>}
+              : <span className="sporedno">About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</span>}
             {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span className="sporedno" style={{ fontSize: 14 }}>Week {TJEDANA_DO_ODMORA} of {TJEDANA_DO_ODMORA} · next week is your rest week</span>}
             {gdje && <span className="sporedno" style={{ fontSize: 14 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}${gdje.faza.napor ? ` · ${gdje.faza.napor}` : ''}` : ''}</span>}
           </div>
@@ -261,23 +261,7 @@ export function Danas() {
               <button type="button" className="cip" disabled={krece} onClick={() => { setBiraDan(false); setIpakDanas(false); void azurirajProfil({ danOporavka: kljucDana(new Date()) }); }}>Recovery day</button>
             </div>
           )}
-          <ol className="popis" style={{ fontSize: 16 }}>
-            {[
-              ['Warm-up', '5 min', true],
-              ['Joint mobility', '4 min', true],
-              [ukratko(glavne.map((v) => kratkoIme(ime(v.vjezbaId)))), `${glavne.length * 8} min`, false],
-              ...(trup.length ? [[`Core: ${ukratko(trup.map((v) => kratkoIme(ime(v.vjezbaId))))}`, `${trup.length * 3} min`, false]] : []),
-              ['Stretching', '5 min', false]
-            ].map(([n, t, prvi]) => (
-              <li key={String(n)} className="red razmak" style={{ padding: '8px 0', borderTop: 0, alignItems: 'baseline', gap: 12 }}>
-                <span className="red" style={{ gap: 12, minWidth: 0, alignItems: 'baseline' }}>
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', flex: 'none', background: prvi ? 'var(--text)' : 'transparent', border: prvi ? 0 : '1.5px solid var(--muted)' }} />
-                  <span className="dva-reda">{n}</span>
-                </span>
-                <span className="sporedno" style={{ whiteSpace: 'nowrap', flex: 'none' }}>{t}</span>
-              </li>
-            ))}
-          </ol>
+          <span className="danas-vjezbe">{ukratko([...glavne, ...trup].map((v) => kratkoIme(ime(v.vjezbaId))))}</span>
           <button type="button" className="gumb glavni" disabled={krece} onClick={() => setPregled(true)}><Ikona ime="igraj" velicina={18} />Start</button>
           {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </section>
@@ -353,7 +337,7 @@ export function Danas() {
         </div>
         <Link to="/plan" className="kartica-dno">
           <strong>Your plan</strong>
-          <span className="sporedno">{p.plan?.splitNaziv ?? 'None yet'}</span>
+          <span className="sporedno">{p.plan ? `${p.profil.daniTjedno} days a week` : 'None yet'}</span>
           <Ikona ime="strelica" velicina={16} />
         </Link>
       </section>

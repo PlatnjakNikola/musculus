@@ -129,7 +129,7 @@ export function Povijest() {
     <main className="ekran">
       <div className="red razmak">
         <h1>History</h1>
-        <Link to="/povijest/novi" className="gumb mekan mali"><Ikona ime="plus" velicina={16} />Past workout</Link>
+        <Link to="/povijest/novi" className="gumb mali"><Ikona ime="plus" velicina={16} />Past workout</Link>
       </div>
       <div className="segmenti" role="tablist">
         <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => postavi({ t: null })}>Workouts</button>
@@ -140,7 +140,14 @@ export function Povijest() {
       )}
 
       {kartica === 'treninzi' && (sve.length === 0 ? (
-        <p className="prazno">No workouts yet. Start your first one from Today.</p>
+        <>
+          <Kalendar mjesec={ovaj} prvi={ovaj} svi={poDanu} odabran={null} onMjesec={() => {}} onDan={(k) => navigate(`/povijest/novi?dan=${k}`)} />
+          <section className="kartica">
+            <h2>No workouts yet</h2>
+            <span className="sporedno">Every workout fills its day. Did one before you got here? Tap the day and write it in.</span>
+            <Link to="/" className="gumb glavni">Go to today's workout</Link>
+          </section>
+        </>
       ) : nadjeni ? (
         <>
           <span className="sporedno" role="status">{nadjeni.length ? `${mn(nadjeni.length, 'workout')} found` : `Nothing for "${upit.trim()}". Try an exercise, like bench, or a month.`}</span>
@@ -165,7 +172,7 @@ export function Povijest() {
           ) : (
             <section className="kartica" style={{ alignItems: 'flex-start' }}>
               <span>{dan ? 'Nothing logged that day.' : 'Nothing logged this month.'}</span>
-              {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mekan mali"><Ikona ime="plus" velicina={16} />Add a workout for it</Link>}
+              {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mali"><Ikona ime="plus" velicina={16} />Add a workout for it</Link>}
             </section>
           )}
         </>
@@ -187,7 +194,7 @@ export function Povijest() {
           ))}
         </ul>
       ))}
-      {kartica === 'vjezbe' && <Link to={`/vjezbe${upit.trim() && !nadjeneVjezbe.length ? `?q=${encodeURIComponent(upit.trim())}` : ''}`} className="gumb mekan">Browse all exercises</Link>}
+      {kartica === 'vjezbe' && <Link to={`/vjezbe${upit.trim() && !nadjeneVjezbe.length ? `?q=${encodeURIComponent(upit.trim())}` : ''}`} className="gumb">Browse all exercises</Link>}
     </main>
   );
 }

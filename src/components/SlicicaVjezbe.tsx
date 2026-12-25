@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { misicVjezbe } from '../data/vjezbe';
+import { misicVjezbe, SKUPINE_MISICA } from '../data/vjezbe';
 import { boje } from '../lib/pokret/boje';
 import { kontekst2d } from '../lib/platno';
 import { mozdaPokret } from '../lib/pokret/ima';
@@ -8,6 +8,7 @@ import type { Vjezba } from '../types';
 import { Ikona, type ImeIkone } from './Ikona';
 
 const VELICINA = 64, RUB = 2;
+const NOGE = new Set<string>(SKUPINE_MISICA.find((g) => g.naziv === 'Legs')!.misici.map(([m]) => m));
 /** Waiting to be drawn: one a frame, the newest first, so a fast scroll stays smooth and what is on screen isn't behind what was passed. */
 const red = new Set<() => void>();
 let radi = false;
@@ -29,7 +30,7 @@ export function SlicicaVjezbe({ v }: { v: Vjezba }) {
     if (bez || !el) return;
     let modul: typeof import('../lib/pokret/prikaz') | undefined, blizu = false;
     const nacrtaj = () => {
-      const s = modul!.slicica(v.id), c = kontekst2d(el, true);
+      const s = modul!.slicica(v.id, NOGE.has(misicVjezbe(v))), c = kontekst2d(el, true);
       io.disconnect();
       if (!s || !c) return setBez(true);
       const gustoca = Math.min(3, window.devicePixelRatio || 1), { x0, x1, y0, y1 } = s.okvir;

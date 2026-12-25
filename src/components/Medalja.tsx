@@ -4,7 +4,7 @@ import { putIkone } from './Ikona';
 
 /** Flat metal, no shine: the relief comes from a light edge and a dark one, the way a struck coin shows it. */
 interface Kov { rub: string; polje: string; vrh: string; svijetlo: string; tamno: string }
-const KOV: Record<Razina, Kov> = {
+export const KOV: Record<Razina, Kov> = {
   bronca: { rub: '#8A4B22', polje: '#A9622F', vrh: '#CB8851', svijetlo: '#F0C49A', tamno: '#552B10' },
   srebro: { rub: '#6F7983', polje: '#8B949D', vrh: '#B9C0C7', svijetlo: '#F4F6F8', tamno: '#424A53' },
   zlato: { rub: '#97700F', polje: '#BC8D1E', vrh: '#E0B54A', svijetlo: '#FFF0BC', tamno: '#614305' },
@@ -140,21 +140,24 @@ function Lice({ k, prazan, sitan, natpis, children }: { k: Kov; prazan?: boolean
 /**
  * A badge as a struck coin in the metal of its rarity. A locked one is a blank with the motif only marked on it, and a
  * ring around it fills with the progress towards unlocking. Up close it carries the mint's name and the year it was won.
+ * Diamond has a rainbow rim and a star. They stand still, and move only when the badge is won or the coin is spun.
  */
 export function Medalja({ z, velicina = 56, zakljucana = false, napredak, sjaj = false, godina }: {
   z: Znacka; velicina?: number; zakljucana?: boolean; napredak?: number; sjaj?: boolean; godina?: number;
 }) {
+  const razina = razinaZnacke(z.id);
   return (
-    <span className={`medalja${sjaj ? ' sjaj' : ''}`} style={{ width: velicina, height: velicina }} aria-hidden="true">
+    <span className={`medalja${sjaj ? ' sjaj' : ''}${razina === 'dijamant' && !zakljucana ? ' dijamant' : ''}`} style={{ width: velicina, height: velicina }} aria-hidden="true">
       {zakljucana && napredak !== undefined && napredak > 0 && (
         <span className="medalja-napredak" style={{ '--p': `${Math.min(1, napredak) * 360}deg` } as CSSProperties} />
       )}
-      <Lice k={KOV[razinaZnacke(z.id)]} prazan={zakljucana} sitan={velicina < 50} natpis={velicina >= 90 && godina ? ['MUSCULUS', String(godina)] : undefined}>{motiv(z)}</Lice>
+      <Lice k={KOV[razina]} prazan={zakljucana} sitan={velicina < 50} natpis={velicina >= 90 && godina ? ['MUSCULUS', String(godina)] : undefined}>{motiv(z)}</Lice>
+      {razina === 'dijamant' && !zakljucana && <span className="medalja-zvijezda" />}
     </span>
   );
 }
 
 /** The other side of every coin: the app's mark. */
 export function Nalicje({ z, velicina }: { z: Znacka; velicina: number }) {
-  return <span className="medalja" style={{ width: velicina, height: velicina }} aria-hidden="true"><Lice k={KOV[razinaZnacke(z.id)]} sitan={false}><Mis /></Lice></span>;
+  return <span className={`medalja${razinaZnacke(z.id) === 'dijamant' ? ' dijamant' : ''}`} style={{ width: velicina, height: velicina }} aria-hidden="true"><Lice k={KOV[razinaZnacke(z.id)]} sitan={false}><Mis /></Lice></span>;
 }

@@ -3,6 +3,8 @@
      Two typefaces: Anton for titles and big numbers, Inter for the rest (the quote of the day keeps its serif).
      Sizes 12, 14, 16, 20, 28, 44; gaps 4, 8, 12, 16, 24 with 20 at the edges; corners 12, 20 and round. */
   --bg: #EFF0EE; --surface: #FFFFFF; --border: #D9DBD8; --chip: #E4E6E3; --track: #DCDEDB; --nav: #FFFFFF;
+  /* A body without a result on it: seen whole, never louder than a muscle that has one. */
+  --tijelo: #BFC3BE; --tijelo-tiho: #D0D3CF;
   --text: #131514; --text2: #4F5350; --muted: #666A67;
   --primary: #A8330F; --primary-soft: #F7E6E0; --primary-mid: #D58A70; --on-primary: #FFFFFF;
   --cta: #131514; --on-cta: #FFFFFF;
@@ -24,6 +26,7 @@
 /* Dark, and also the ink card (.ploca) that carries the one thing that matters on a screen, in either theme. */
 :root[data-theme='tamna'], .ploca {
   --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
+  --tijelo: #5B5348; --tijelo-tiho: #433D34;
   --text: #F2EEE6; --text2: #A89E91; --muted: #8C8274;
   --primary: #FF6A33; --primary-soft: rgba(255, 106, 51, 0.14); --primary-mid: #A9563A; --on-primary: #0B0A09;
   --cta: #F2EEE6; --on-cta: #0B0A09;
@@ -104,7 +107,7 @@ p { margin: 0; text-wrap: pretty; }
 /* A whole part that opens something is a button without a button's box. */
 button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: inherit; padding-inline: 0; padding-bottom: 0; }
 /* A part of a screen: a thick rule and what's under it. No box, so nothing looks like a button that isn't one. */
-.kartica { border-top: 2px solid var(--text); padding-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+.kartica { border-top: 1px solid var(--border); padding-top: 20px; display: flex; flex-direction: column; gap: 12px; }
 .ploca { color: var(--text); }
 .ploca :is(h2, h3) { font: 700 20px/1.25 'Inter', sans-serif; letter-spacing: -.01em; text-transform: none; }
 /* The one box: today's workout and the duel, on ink. */
@@ -113,7 +116,9 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 /* The way forward on an ink card is ember: the one loud button of the screen. */
 .ploca .gumb.glavni { background: var(--primary); color: var(--on-primary); }
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
-.kartica.uska { padding-top: 12px; }
+.kartica.uska { padding-top: 16px; }
+/* The strong line opens the content, once a screen; below it sections are told apart by space and a thin one. */
+main.ekran:not(:has(> .ploca)) > .kartica:not(.ploca, .kartica ~ *, section ~ *) { border-top: 2px solid var(--text); }
 .kartica.ploca.uska { padding-block: 12px; }
 /* A link along the bottom of a part. */
 .kartica-dno { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 4px; border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); color: var(--text); font-size: 16px; }
@@ -137,7 +142,6 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 
 .gumb { min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .gumb.glavni { background: var(--cta); color: var(--on-cta); border-color: transparent; font-weight: 700; font-size: 16px; min-height: 56px; }
-.gumb.mekan { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
 .gumb.opasan { color: var(--danger); }
 /* Hold to confirm: fills while held, acts only when full, drains back if let go early. */
 .drzi-gumb { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
@@ -147,7 +151,6 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .gumb.mali { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
 /* Waiting for something else to be filled in first: said in full, and a tap leads there. Never a button that looks dead. */
-.gumb.glavni.ceka { background: var(--primary-soft); color: var(--text); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent); }
 /* Buttons give under the finger. */
 .gumb, .cip, .ikona-gumb { transition: transform .12s var(--ease-out), background-color .2s, opacity .2s; }
 .gumb:not(:disabled):active, .cip:active, .ikona-gumb:active { transform: scale(0.96); }
@@ -255,7 +258,7 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
   --kontrola: 44px;
   --red: 44px;
   --naslov: 28px;
-  --unos-font: 28px;
+  --unos-font: clamp(32px, 5.6dvh, 48px);
   --glavni: clamp(52px, 6.5dvh, 60px);
 }
 .ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); }
@@ -287,9 +290,8 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .vjezba-naslov h1 { flex: 1; min-width: 0; font-size: var(--naslov); text-wrap: balance; overflow-wrap: anywhere; }
 .ikona-gumb.mali { width: 44px; height: 44px; border-radius: 12px; }
 /* Where it hurts, in a word and a joint; the figure next to the name opens how the exercise is done. */
-.bol-cip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 12px 0 8px; margin-left: auto; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight: 600; }
-.bol-cip svg { color: var(--danger); }
-.bol-cip::after { content: ''; position: absolute; inset: -5px 0; }
+.bol-cip { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+.bol-cip::after { content: ''; position: absolute; inset: -12px -16px; }
 .kako-gumb { flex: none; width: 64px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip); overflow: hidden; display: grid; place-items: center; }
 .kako-gumb .slicica { width: 60px; height: 56px; }
 .vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--text2); }
@@ -326,7 +328,10 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .trening .serije td button:not(.za-krug button, .sazeto button, .set-prekidac)::after { content: ''; position: absolute; inset: -12px -8px; }
 .trening .unos { padding: 4px 12px 8px; border-radius: 12px; }
 .trening .unos span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.trening .unos input { font-size: var(--unos-font); min-height: 0; line-height: 1.2; }
+.trening .unos input { font: 400 var(--unos-font)/1.15 var(--f-naslov); letter-spacing: .01em; min-height: 0; }
+.trening .unos input::placeholder { color: var(--text2); font-weight: 400; }
+.trening .unos-tri .unos input { font-size: min(var(--unos-font), 36px); }
+.ispod-unosa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
 .trening .napor-kutija { padding: 8px 12px 8px; gap: 8px; border-radius: 12px; }
 .trening .napor-kutija .cip { min-height: 44px; }
 .trening label.red { min-height: 36px !important; }
@@ -349,11 +354,12 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
   .kako-gumb, .kako-gumb .slicica { width: 48px; height: 44px; }
   .kako-gumb canvas { width: 44px !important; height: 44px !important; }
   /* One row of facts, one line of advice, and the question is on the main button. */
-  .bol-cip { padding: 0 8px; } .bol-cip span { display: none; }
-  .trening .cilj-cip:not(.pali, .dosegnut) { display: none; }
   .savjet-red { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .napor-kutija > span { display: none; }
-  .trening .unos input { font-size: 20px; }
+  .trening .unos input { font-size: 28px; }
+  /* The plates and the goal share a line, so the question under them stays above the rest bar. */
+  .ispod-unosa { flex-wrap: nowrap; }
+  .ispod-unosa > .sporedno { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .trening .napor-kutija { padding: 8px 12px 8px; gap: 4px; }
   .trening .vjezba-glava { gap: 4px; }
   /* On a small screen the advice for the working sets waits until the warm-up sets are done. */
@@ -497,46 +503,75 @@ input[type='checkbox'] { flex: none; accent-color: var(--text); }
 .znacka-razina.razina-srebro { color: var(--silver); } .znacka-razina.razina-zlato { color: var(--gold); } .znacka-razina.razina-dijamant { color: var(--diamond); }
 .medalja-napredak { position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--text) var(--p), transparent 0);
   -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%); }
-.medalja.sjaj::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .5) 50%, transparent 65%) no-repeat -160% 0 / 100% 100%; animation: medaljaSjaj 1.1s var(--ease-in-out) 1.5s both; }
-@keyframes medaljaSjaj { to { background-position: 160% 0; } }
+/* Diamond: a rainbow rim and a star. Still in the lists; the rim turns when the badge is won and while the coin spins. */
+.medalja.dijamant::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#FF7EB3, #FFD36E, #7AFCFF, #A98BFF, #FF7EB3); -webkit-mask: radial-gradient(closest-side, transparent 91%, #000 92%); mask: radial-gradient(closest-side, transparent 91%, #000 92%); }
+.medalja-zvijezda { position: absolute; top: -3%; right: 3%; width: 24%; height: 24%; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+:root:not([data-theme='tamna']) :not(.ploca *) > .medalja > .medalja-zvijezda { background: #30469A; }
+.otkrivanje .medalja.dijamant::before { animation: zrakeOkret 6s linear infinite; }
+.otkrivanje .medalja-zvijezda { animation: ozZvijezda 2.4s ease-in-out infinite; }
+.novcic.ponovno .medalja.dijamant::before { animation: zrakeOkret 1.1s linear; }
+.novcic.ponovno .medalja-zvijezda { animation: ozZvijezda 1.1s ease-in-out; }
+@keyframes ozZvijezda { 50% { transform: scale(1.35) rotate(45deg); } }
+.medalja.sjaj::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .7) 50%, transparent 80%) no-repeat -110% 0 / 50% 100%; animation: medaljaSjaj 1.1s var(--ease-in-out) 2s both; }
+.novcic.ponovno .medalja.sjaj::after { animation-delay: .7s; }
+@keyframes medaljaSjaj { to { background-position: 210% 0; } }
 @keyframes podijSjaj { to { transform: translateX(120%); } }
 
-/* Badge reveal: rays behind, the coin drops in spinning, lands face up, sparks burst. */
+/* Badge reveal: light gathers, the coin is tossed up spinning, comes down hard and everything bursts out of it. `--pad` is the
+   moment it hits, set in OtkrivanjeZnacke.tsx. */
 .otkrivanje-scena { position: relative; width: 300px; height: 300px; display: grid; place-items: center; perspective: 900px; }
 .na-pozornici, .na-pozornici body { background: #0B0A09; }
 .ekran.ploca { background: radial-gradient(90% 60% at 50% 34%, #1D1813, #0B0A09 70%); box-shadow: none !important; }
 .zrake { position: absolute; width: 520px; height: 520px; border-radius: 50%; opacity: 0;
   background: repeating-conic-gradient(from 0deg, var(--zraka, rgba(227, 176, 39, .22)) 0deg 9deg, transparent 9deg 24deg);
   -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%);
-  animation: zrakeUlaz .6s var(--ease-out) 1.1s forwards, zrakeOkret 40s linear 1.1s infinite; }
+  animation: zrakeUlaz .6s ease-out var(--pad, 1.1s) forwards, zrakeOkret 18s linear var(--pad, 1.1s) infinite; }
 .zrake.bronca { --zraka: rgba(217, 146, 90, .25); }
 .zrake.srebro { --zraka: rgba(200, 210, 225, .25); }
 .zrake.dijamant { --zraka: rgba(127, 200, 255, .28); }
 @keyframes zrakeUlaz { to { opacity: 1; } }
 @keyframes zrakeOkret { to { rotate: 360deg; } }
-.otkrivanje-sjaj { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); opacity: 0; animation: bljesak .7s var(--ease-out) 1.15s; }
+.otkrivanje-sjaj { position: absolute; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .55), transparent 70%); opacity: 0; animation: bljesak .7s ease-out var(--pad, 1.15s); }
 @keyframes bljesak { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scale(2.2); } }
-.iskra { position: absolute; border-radius: 50%; background: var(--gold-fill); opacity: 0; box-shadow: 0 0 10px currentColor; animation: iskra .9s var(--ease-out) both; }
-.iskra.bronca { background: #E0A46E; } .iskra.srebro { background: #FFFFFF; } .iskra.dijamant { background: #9FD8FF; }
-@keyframes iskra { 0% { transform: translate(0, 0) scale(.3); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 0; } }
+.iskra { position: absolute; width: var(--vel); height: var(--vel); border-radius: 50%; background: var(--boja); box-shadow: 0 0 10px var(--boja); opacity: 0; pointer-events: none; animation: iskra 1.25s cubic-bezier(.12, .75, .3, 1) both; }
+.iskra.zvijezda { width: calc(var(--vel) * 1.7); height: calc(var(--vel) * 1.7); border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+/* Out fast, then they lose speed and fall. */
+@keyframes iskra {
+  0% { transform: translate(0, 0) scale(.3); opacity: 0; } 8% { opacity: 1; }
+  60% { transform: translate(var(--dx), var(--dy)) scale(1) rotate(120deg); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.12), calc(var(--dy) + 64px)) scale(.4) rotate(200deg); opacity: 0; }
+}
+.oz-aureola { position: absolute; width: 300px; height: 300px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sjaj) 55%, transparent), transparent 66%); opacity: 0; animation: ozAureola .8s ease-out var(--pad) forwards, ozDise 3.2s ease-in-out calc(var(--pad) + .8s) infinite; }
+@keyframes ozAureola { 0% { opacity: 0; transform: scale(.4); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: .6; transform: none; } }
+@keyframes ozDise { 50% { opacity: .9; transform: scale(1.07); } }
+/* The hit itself: white for an instant, then the metal's colour. */
+.oz-bljesak { position: absolute; z-index: 2; width: 380px; height: 380px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, #fff 0%, color-mix(in srgb, var(--sjaj) 70%, transparent) 35%, transparent 70%); opacity: 0; animation: orBljesak .6s ease-out calc(var(--pad) - .05s) both; }
+.oz-prsten { position: absolute; width: 170px; height: 170px; border-radius: 50%; border: 3px solid; opacity: 0; pointer-events: none; animation: ozPrsten 1s cubic-bezier(.15, .7, .3, 1) both; }
+@keyframes ozPrsten { 0% { transform: scale(.7); opacity: 0; } 10% { opacity: 1; } 100% { transform: scale(2.7); opacity: 0; } }
+.oz-odsjaj { position: absolute; z-index: 2; width: var(--vel); height: var(--vel); margin: 0; translate: var(--dx) var(--dy); background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); opacity: 0; pointer-events: none; animation: rangIskra 2.4s ease-in-out infinite; }
+.otkrivanje .otkrivanje-scena { animation: ozTresi .45s linear var(--pad) both; }
+@keyframes ozTresi { 0%, 100% { transform: none; } 12% { transform: translate(-7px, 5px); } 28% { transform: translate(6px, -4px); } 46% { transform: translate(-5px, -3px); } 64% { transform: translate(3px, 3px); } 82% { transform: translate(-2px, 1px); } }
 .novcic-gumb { background: none; border: 0; padding: 0; position: relative; width: 176px; height: 176px; border-radius: 50%; perspective: 900px; }
-.novcic { position: absolute; inset: 0; transform-style: preserve-3d; animation: novcicPad 1.2s var(--ease-out) both; }
+.novcic { position: absolute; inset: 0; transform-style: preserve-3d; animation: novcicBacen 2.2s linear both; }
 .novcic.ponovno { animation: novcicOkret 1.1s var(--ease-out) both; }
 .novcic-strana { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 /* Chrome draws layered children (filters, the shine) even when their face is turned away, so hide them too. */
 .novcic-strana, .novcic-strana * { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .novcic-strana.straznja { transform: rotateY(180deg); }
 /* No opacity here: it would flatten the 3D and the back of the coin would never show. The button fades in instead. */
-@keyframes novcicPad {
-  0% { transform: translateY(-240px) scale(.35) rotateY(0deg); }
-  70% { transform: translateY(14px) scale(1.06) rotateY(1620deg); }
-  85% { transform: translateY(-6px) scale(.98) rotateY(1800deg); }
-  100% { transform: none; }
+@keyframes novcicBacen {
+  0% { transform: translateY(300px) scale(.3) rotateY(0deg); animation-timing-function: cubic-bezier(.1, .7, .35, 1); }
+  36% { transform: translateY(-150px) scale(.82) rotateY(1080deg); animation-timing-function: cubic-bezier(.65, 0, .9, .45); }
+  60% { transform: translateY(6px) scale(1.24) rotateY(2160deg); animation-timing-function: ease-out; }
+  68% { transform: translateY(0) scale(.9) rotateY(2160deg); animation-timing-function: ease-in-out; }
+  80% { transform: scale(1.05) rotateY(2160deg); animation-timing-function: ease-in-out; }
+  100% { transform: scale(1) rotateY(2160deg); }
 }
 .otkrivanje .novcic-gumb { z-index: 1; animation: novcicUlaz .3s var(--ease-out) both; transform-style: preserve-3d; }
 @keyframes novcicUlaz { from { opacity: 0; } to { opacity: 1; } }
 @keyframes novcicOkret { from { transform: rotateY(0deg) scale(.92); } 60% { transform: rotateY(700deg) scale(1.06); } to { transform: rotateY(720deg); } }
-.otkrivanje-tekst { animation: rankRise .5s var(--ease-out) 1.25s both; }
+.otkrivanje-tekst { animation: rankRise .5s ease-out calc(var(--pad) + .18s) both; }
+.otkrivanje .oz-ime { animation: orIme .8s cubic-bezier(.2, .8, .25, 1) calc(var(--pad) + .18s) both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
 /* The coin, its name and what it was for stand together in the middle. */
 .otkrivanje { min-height: 100dvh; justify-content: center; }
 .oznaka.razina-bronca { color: var(--bronze); } .oznaka.razina-srebro { color: var(--silver); } .oznaka.razina-zlato { color: var(--gold); } .oznaka.razina-dijamant { color: #3BA7FF; }
@@ -740,14 +775,15 @@ input[type='checkbox'] { flex: none; accent-color: var(--text); }
 .podij-xp { font-size: 14px; color: var(--text2); }
 .podij-stepenica { width: 100%; border-radius: 12px 12px 0 0; display: flex; justify-content: center; padding-top: 8px; margin-top: 4px; font-weight: 700; font-size: 20px; color: #fff; position: relative; overflow: hidden; }
 .podij-stepenica span { text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
-.podij-stepenica::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: podijSjaj 1.2s var(--ease-in-out) 1.2s both; }
+.podij-stepenica::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); animation: podijSjaj 3.6s ease-in-out 1.2s infinite; }
 .m1 .podij-stepenica { height: 88px; background: linear-gradient(180deg, #F9DA6A, #C08C0C); }
 .m2 .podij-stepenica { height: 64px; background: linear-gradient(180deg, #DDE3EA, #8592A2); }
 .m3 .podij-stepenica { height: 48px; background: linear-gradient(180deg, #E9AE80, #A25F30); }
 .m2 .podij-stepenica::after { animation-delay: 1.6s; } .m3 .podij-stepenica::after { animation-delay: 2s; }
 /* Drawn, not an emoji: emoji look different on every phone. */
 .podij .kruna svg { fill: color-mix(in srgb, var(--gold-fill) 55%, transparent); }
-.podij .kruna { position: absolute; top: -26px; color: var(--reward); display: flex; }
+.podij .kruna { position: absolute; top: -26px; color: var(--reward); display: flex; animation: krunaLjulja 3s ease-in-out infinite; }
+@keyframes krunaLjulja { 50% { transform: rotate(-9deg) translateY(-2px); } }
 @keyframes podijUlaz { from { opacity: 0; transform: translateY(28px); } }
 .lista-lige { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .red-lige { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 0; border-top: 1px solid var(--border); }
@@ -1055,7 +1091,8 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 
 /* League details */
 .rd { display: flex; flex-direction: column; gap: 12px; }
-.rd-dio { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 2px solid var(--text); }
+.rd-dio { display: flex; flex-direction: column; gap: 12px; padding-top: 20px; border-top: 1px solid var(--border); }
+.rd { gap: 20px; }
 .rd-put { list-style: none; margin: 0 0 4px; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .rd-put li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text2); text-align: center; }
 .rd-put li + li::before { content: ''; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; border-radius: 999px; background: var(--track); }
@@ -1286,7 +1323,7 @@ b.graf-ranga-grb { font-size: 12px; font-weight: 600; color: var(--text2); }
 .popis.kartica { padding-top: 0; }
 :is(.popis-red, .popis > li > a, .kartica-dno, a.kartica:not(.ploca), button.kartica:not(.ploca), .opcija-odmora, .rang-glavni:is(button)):active { background: var(--chip); box-shadow: -10px 0 0 var(--chip), 10px 0 0 var(--chip); }
 /* Rank and league side by side, a hairline between them. */
-.dva-ranga { gap: 0; border-top: 2px solid var(--text); padding-top: 16px; }
+.dva-ranga { gap: 0; border-top: 1px solid var(--border); padding-top: 20px; }
 .dva-ranga > .kartica { border-top: 0; padding: 0 20px 0 0; }
 .dva-ranga > .kartica + .kartica { border-left: 1px solid var(--border); padding: 0 0 0 20px; }
 /* The overall rank, as big as the screen allows. */
@@ -1308,3 +1345,11 @@ b.graf-ranga-grb { font-size: 12px; font-weight: 600; color: var(--text2); }
 .raspis > summary svg { transform: rotate(90deg); }
 .raspis[open] > summary svg { transform: rotate(-90deg); }
 .trofej-red { border-top: 1px solid var(--border); width: 100%; }
+
+/* Today's workout: its name, how long, what's in it, and one button. */
+.danas-naziv, .ploca .danas-naziv { font: 400 44px/1.05 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
+.danas-vjezbe { font-size: 16px; line-height: 1.4; }
+.granice th { font-weight: 600; }
+.granice td { padding: 12px 0; font-size: 16px; }
+.mjere > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; }
+.mjere .sporedno { font-size: 14px; text-align: right; }

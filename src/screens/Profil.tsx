@@ -84,7 +84,7 @@ export function Profil() {
             const ima = osvojene.has(z.id);
             return (
               <li key={z.id}>
-                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(0); }} aria-label={`${z.naziv}${ima ? ', earned' : ', locked'}`}>
+                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(ima ? 1 : 0); }} aria-label={`${z.naziv}${ima ? ', earned' : ', locked'}`}>
                   <Medalja z={z} velicina={54} zakljucana={!ima} napredak={ima ? undefined : udio(z)} />
                   <span>{z.naziv}</span>
                   <span className={`znacka-razina razina-${razinaZnacke(z.id)}`}>{NAZIV_RAZINE[razinaZnacke(z.id)]}</span>

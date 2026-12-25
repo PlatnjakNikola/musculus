@@ -142,7 +142,8 @@ test('one more set today changes neither the advice nor the suggested weight', a
   const prije = await savjet.innerText();
   expect(prije).toContain('every set hit 12');
   await page.getByRole('button', { name: /^Last time .*, show all$/ }).click();
-  await page.getByRole('button', { name: 'Add a set' }).click();
+  await page.getByRole('button', { name: 'More for this exercise' }).click();
+  await page.getByRole('button', { name: 'One more set today' }).click();
   await expect(page.locator('table.serije tbody tr')).toHaveCount(4);
   await expect(savjet).toHaveText(prije);
 });

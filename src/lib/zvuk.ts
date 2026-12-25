@@ -55,9 +55,9 @@ export function zvukZnacke(): void {
   [1046.5, 1568, 2093].forEach((f) => ton(f, 0.26, 1.4, 0.1));
 }
 
-/** A new rank: one deep hit that falls away, a low chord over it. A badge rings; a rank lands. */
-export function zvukRanga(): void {
-  if (!smijeSvirati() || !kontekst) return;
+/** One deep hit that falls away. */
+function udarac(jacina: number): void {
+  if (!kontekst) return;
   const t = kontekst.currentTime;
   const osc = kontekst.createOscillator();
   const g = kontekst.createGain();
@@ -65,11 +65,23 @@ export function zvukRanga(): void {
   osc.frequency.setValueAtTime(150, t);
   osc.frequency.exponentialRampToValueAtTime(42, t + 0.35);
   g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.55, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(jacina, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9);
   osc.connect(g).connect(kontekst.destination);
   osc.start(t);
   osc.stop(t + 0.95);
+}
+
+/** A badge won: the coin hits the ground, then rings. */
+export function zvukNovcica(): void {
+  if (smijeSvirati()) udarac(0.35);
+  zvukZnacke();
+}
+
+/** A new rank: the hit with a low chord over it. A badge rings; a rank lands. */
+export function zvukRanga(): void {
+  if (!smijeSvirati() || !kontekst) return;
+  udarac(0.55);
   // A phone's speaker barely plays 42 Hz: these are what is heard on it.
   [130.8, 196, 261.6, 392].forEach((f, i) => ton(f, 0.02 + i * 0.04, 1.5, 0.12));
 }

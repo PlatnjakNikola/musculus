@@ -70,7 +70,7 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
   const t = tijela!.TIJELA[spol];
   const okvir = tijela!.OKVIRI[spol][pogled];
   const id = `tk-${spol}-${pogled}`;
-  const ostalo = 'color-mix(in srgb, var(--track) 55%, var(--surface))';
+  const ostalo = 'var(--tijelo-tiho)';
   const rezovi: ReactElement[] = [];
 
   const prikazani = new Set<Misic>();
@@ -80,7 +80,7 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
     return (
       <path key={kljuc} d={d} clipPath={clip ? `url(#${clip})` : undefined}
         fill={m ? boja(m) : ostalo}
-        stroke={m && odabran === m ? 'var(--text)' : 'var(--surface)'} strokeWidth={m && odabran === m ? 5 : 3} strokeLinejoin="round"
+        stroke={m && odabran === m ? 'var(--text)' : 'var(--bg)'} strokeWidth={m && odabran === m ? 5 : 3} strokeLinejoin="round"
         style={{ cursor: aktivan ? 'pointer' : undefined, transition: 'fill .25s' }}
         onClick={aktivan ? () => onMisic(m) : undefined}>
         {m && <title>{opis(m)}</title>}
@@ -126,8 +126,8 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
 }
 
 export const BOJA_VOLUMENA: Record<StanjeVolumena, string> = {
-  nista: 'var(--track)',
-  malo: 'color-mix(in srgb, var(--primary) 40%, var(--track))',
+  nista: 'var(--tijelo)',
+  malo: 'color-mix(in srgb, var(--primary) 45%, var(--tijelo))',
   taman: 'var(--primary)',
   puno: 'var(--reward)'
 };
@@ -140,8 +140,8 @@ export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
     if (st === 'nista' || st === 'puno') return BOJA_VOLUMENA[st];
     const [od] = preporukaSerija(m);
     const udio = od > 0 ? Math.min(1, n / od) : 1;
-    return `color-mix(in srgb, var(--primary) ${Math.round(25 + 75 * udio)}%, var(--track))`;
+    return `color-mix(in srgb, var(--primary) ${Math.round(35 + 65 * udio)}%, var(--tijelo))`;
   },
   opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: [['var(--track)', 'None'], ['color-mix(in srgb, var(--primary) 45%, var(--track))', 'Under'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
+  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--primary) 55%, var(--tijelo))', 'Under'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
 });

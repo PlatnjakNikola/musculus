@@ -112,7 +112,7 @@ export function PostavkeVjezbi() {
         {nova ? (
           <NovaVjezba onOdustani={() => setNova(false)} onSpremljena={() => { setNova(false); setPoruka('Exercise added. You can put it in your plan or add it to any workout.'); }} />
         ) : (
-          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />New exercise</button>
+          <button type="button" className="gumb" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />New exercise</button>
         )}
       </section>
       <section className="kartica">

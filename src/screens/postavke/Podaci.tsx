@@ -160,7 +160,7 @@ export function PostavkeUvoza() {
             </div>
           </div>
         ) : (
-          <button type="button" className="gumb mekan" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose CSV</button>
+          <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose CSV</button>
         )}
       </section>
       <section className="kartica">

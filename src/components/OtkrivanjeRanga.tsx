@@ -38,7 +38,7 @@ function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori,
     const sat = setTimeout(() => { zvukRanga(); vibriraj([30, 40, 30, 40, 220]); }, mirnije() ? 0 : 1050);
     return () => clearTimeout(sat);
   }, []);
-  const iskrice = [[-118, -92, sjaj, 18], [110, -104, '#fff', 14], [128, 18, sjaj, 16], [-126, 34, '#fff', 12], [-70, 118, '#fff', 14], [80, 112, sjaj, 18]] as const;
+  const iskrice = [[-118, -92, sjaj, 18], [110, -104, 'var(--primary)', 14], [128, 18, sjaj, 16], [-126, 34, 'var(--primary)', 12], [-70, 118, '#fff', 14], [80, 112, sjaj, 18]] as const;
   return (
     <main className="ekran bez-nav ploca otkrivanje-ranga" style={{ alignItems: 'center', gap: 20, '--sjaj': sjaj } as CSSProperties}>
       <span className="or-zatamni" aria-hidden="true" />
@@ -49,8 +49,8 @@ function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori,
         <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${sjaj} 30%, transparent)`, animationDelay: '1.05s, 1.05s' } as CSSProperties} />
         <span className="otkrivanje-sjaj" style={{ animationDelay: '1.05s' }} />
         <span className="or-pozadina" style={{ position: 'absolute', width: 220, height: 220, borderRadius: '50%', background: `color-mix(in srgb, ${ispuna} 18%, transparent)` }} />
-        <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${sjaj}`, animation: 'rankRing 1.8s var(--ease-out) 1.1s both' }} />
-        <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid #fff', animation: 'rankRing 1.8s var(--ease-out) 1.5s both' }} />
+        <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: `2px solid ${sjaj}`, animation: 'rankRing 1.8s ease-out 1.1s infinite' }} />
+        <span className="or-krug" style={{ position: 'absolute', width: 170, height: 170, borderRadius: '50%', border: '2px solid var(--primary)', animation: 'rankRing 1.8s ease-out 2s infinite' }} />
         {Array.from({ length: 12 }, (_, i) => {
           const kut = (i / 12) * Math.PI * 2;
           const d = 120 + (i % 3) * 18;

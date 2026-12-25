@@ -39,7 +39,8 @@ const oznaka = (d: Date) => `${d.toLocaleDateString('en-GB', { weekday: 'long' }
 test('history: a month at a glance, a day opens its workout, and a search finds the rest', async ({ page }) => {
   await prvaPitanja(page);
   await page.goto('/povijest');
-  await expect(page.getByText('No workouts yet.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No workouts yet' })).toBeVisible();
+  await expect(page.getByRole('link', { name: "Go to today's workout" })).toBeVisible();
   await upisi(page, [
     { prije: 70, naziv: 'Old Push', vjezba: 'bench', kg: 60, biljeska: 'Left shoulder tight' },
     { prije: 40, naziv: 'Legs', vjezba: 'cucanj', kg: 90 },

@@ -152,8 +152,13 @@ export function prikaz(id: string): Prikaz | null {
   return { pogledi, pocetni, oznake: oznake(id, pogledi[pocetni]!.length) };
 }
 
-/** The one picture for a list: the end of the exercise. */
-export function slicica(id: string): Slika | null {
-  const p = prikaz(id);
-  return p?.pogledi[p.pocetni]?.at(-1) ?? null;
+/** How much of a standing body the small picture shows, in metres: half of one, with what the exercise works. */
+const POLA = 1.15;
+/** The one picture for a list: the end of the exercise. `noge`: what to come closer to when the body stands tall and thin. */
+export function slicica(id: string, noge = false): Slika | null {
+  const p = prikaz(id), s = p?.pogledi[p.pocetni]?.at(-1);
+  if (!s) return null;
+  const { x0, x1, y0, y1 } = s.okvir;
+  if (y1 - y0 <= POLA || (x1 - x0) / (y1 - y0) > 0.42) return s;
+  return { ...s, okvir: noge ? { ...s.okvir, y1: y0 + POLA } : { ...s.okvir, y0: y1 - POLA } };
 }

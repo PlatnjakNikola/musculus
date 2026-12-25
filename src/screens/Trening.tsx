@@ -798,18 +798,11 @@ export function Trening() {
               {!v.vlastita && <button type="button" className="kako-gumb" aria-label="How to do it" onClick={() => setSheet('kako')}><SlicicaVjezbe v={v} /></button>}
             </div>
             <div className="vjezba-meta">
-              {/* Sets for today only: one more when there's time and energy, one fewer when there isn't. The plan stays the same. */}
-              <span className="serije-broj" title="Only this workout, the plan stays the same">
-                <button type="button" className="mini-gumb" aria-label="Remove a set" disabled={pv.serije <= najmanjeSerija} onClick={() => promijeniBrojSerija(-1)}><Ikona ime="minus" velicina={16} /></button>
-                <span className="red" style={{ gap: 4 }}><span className="broj" aria-live="polite" aria-label={`${pv.serije} sets`}>{pv.serije}</span>{pv.serije === 1 ? 'set' : 'sets'}</span>
-                <button type="button" className="mini-gumb" aria-label="Add a set" disabled={pv.serije >= 12} onClick={() => promijeniBrojSerija(1)}><Ikona ime="plus" velicina={16} /></button>
-              </span>
               <span>
-                {v.tip === 'vrijeme' ? ciljVremena(v) : pv.repMin === pv.repMax ? `${pv.repMin} reps` : `${pv.repMin}–${pv.repMax} reps`}
+                {pv.serije} {pv.serije === 1 ? 'set' : 'sets'} · {v.tip === 'vrijeme' ? ciljVremena(v) : pv.repMin === pv.repMax ? `${pv.repMin} reps` : `${pv.repMin}–${pv.repMax} reps`}
                 {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
               </span>
-              {kat && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
-              <button type="button" className="bol-cip" aria-label="Something hurts?" onClick={() => { setBolZglob(null); setSheet('bol'); }}><Ikona ime="bol" velicina={18} /><span>Hurts?</span></button>
+              <button type="button" className="bol-cip" aria-label="Something hurts?" onClick={() => { setBolZglob(null); setSheet('bol'); }}>Hurts?</button>
             </div>
             {t.tjedan && (
               <span className="sporedno" style={{ fontSize: 14 }}>
@@ -947,7 +940,7 @@ export function Trening() {
                   <input type="text" inputMode={minute ? 'decimal' : 'numeric'} autoComplete="off" value={stoperica ? (minute ? formatVrijeme(sekundeStoperice()) : String(sekundeStoperice())) : unos.sek} readOnly={!!stoperica} placeholder={naslov.sek || '0'}
                     onChange={(e) => setUnos({ ...unos, sek: minute ? e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5) : e.target.value.replace(/\D/g, '').slice(0, 4) })} />
                 </label>
-                <button type="button" className="gumb mekan" style={{ minWidth: 110 }} onClick={() => {
+                <button type="button" className="gumb" style={{ minWidth: 110 }} onClick={() => {
                   if (stoperica) { setUnos({ ...unos, sek: minute ? br(sekundeStoperice() / 60, 2) : String(sekundeStoperice()) }); setStoperica(null); } else setStoperica(Date.now());
                 }}>{stoperica ? 'Stop' : 'Stopwatch'}</button>
               </div>
@@ -966,8 +959,11 @@ export function Trening() {
             <span className="sporedno" style={{ fontSize: 14 }}>A {tezina(sipkaUnosa, v)} bar for this workout only. Settings keep {tezina(p.profil.smithSipka, v)}.</span>
           )}
           {greskaUnosa && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greskaUnosa}</p>}
-          {!greskaUnosa && sipkaVjezbe !== null && (kgUnosa ?? uKile(sivo.kg) ?? 0) > 0 && (
-            <span className="sporedno" style={{ fontSize: 14 }}>{opisPloca((kgUnosa ?? uKile(sivo.kg))!, sipkaVjezbe, jed)}</span>
+          {!greskaUnosa && (kat || sipkaVjezbe !== null) && (
+            <div className="ispod-unosa">
+              {sipkaVjezbe !== null && (kgUnosa ?? uKile(sivo.kg) ?? 0) > 0 && <span className="sporedno">{opisPloca((kgUnosa ?? uKile(sivo.kg))!, sipkaVjezbe, jed)}</span>}
+              {kat && !naZagrijavanju && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
+            </div>
           )}
           {v.tip !== 'vrijeme' && !zag && !naZagrijavanju && (
             <div className={`napor-kutija${faliSamoNapor ? ' fali' : ''}`} role="group" aria-label={pitanjeNapora}>
@@ -1015,7 +1011,7 @@ export function Trening() {
                 <span>Finish warm-up set</span>{podnaslov}
               </button>
             ) : unosVidljiv && ceka ? (
-              <button type="button" className="gumb glavni dvoredni ceka" aria-describedby="dalje-opis" onClick={pokaziStoFali}>
+              <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" onClick={pokaziStoFali}>
                 <span>{ceka === 'napor' ? traziNapor : traziUnos}</span>{podnaslov}
               </button>
             ) : unosVidljiv ? (
@@ -1097,6 +1093,8 @@ export function Trening() {
             {([
               idx > 0 && ['Previous exercise', () => { setIdx(idx - 1); setSheet(null); }],
               ['How to do it', () => setSheet('kako')],
+              pv.serije < 12 && ['One more set today', () => { void promijeniBrojSerija(1); setSheet(null); }],
+              pv.serije > najmanjeSerija && ['One set fewer today', () => { void promijeniBrojSerija(-1); setSheet(null); }],
               ['Swap exercise', () => setSheet('zamijeni')],
               [p.profil.biljeske?.[v.id] ? 'Edit note' : 'Add note', () => setSheet('biljeska')],
               v.tip === 'kg' && normalne.length === 0 && zagRedovi.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg

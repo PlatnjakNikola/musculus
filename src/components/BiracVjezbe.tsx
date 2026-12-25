@@ -122,7 +122,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
         <NovaVjezba naziv={noviNaziv} vjezbe={sveVjezbe} misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
       ) : (
         <>
-          <button type="button" className="gumb mekan" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>
+          <button type="button" className="gumb" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>
           <label className="polje"><span>Search</span><input type="text" enterKeyHint="search" autoComplete="off" value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. single arm cable row" /></label>
           <div className="cipovi klizni" role="group" aria-label="Muscle group">
             <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>All</button>

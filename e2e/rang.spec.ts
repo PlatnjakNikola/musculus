@@ -95,11 +95,37 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
       await page.getByRole('button', { name: gumb }).click();
       // The flash and the sparks are there while it plays; then the details stand with the crest in its place.
       await expect(page.locator('.ot .ot-bljesak'), `the show, time ${puta}`).toHaveCount(1);
-      await expect(page.locator('.ot.faza-otvoreno .ot-mjesto .rang-ikona')).toBeVisible();
+      // A machine that draws it without a graphics card takes several times longer than a phone.
+      await expect(page.locator('.ot.faza-otvoreno .ot-mjesto .rang-ikona')).toBeVisible({ timeout: 20_000 });
       await expect(page.locator('.ot-bljesak')).toHaveCount(0);
       await page.keyboard.press('Escape');
       await expect(page.locator('.ot')).toHaveCount(0);
       await expect(page.locator('.grb-udarac.skriven')).toHaveCount(0);
     }
   }
+});
+
+test('badges stand still in the profile, and a tap spins the coin once', async ({ page }) => {
+  await prvaPitanja(page);
+  await odradjen(page, 2, 80);
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const tx = db.transaction('znacke', 'readwrite');
+    tx.objectStore('znacke').put({ id: 'hibrid', datum: new Date().toISOString() });
+    await new Promise<void>((r) => { tx.oncomplete = () => r(); });
+    db.close();
+  });
+  await page.goto('/profil');
+  const dijamant = page.locator('.medalja.dijamant');
+  await expect(dijamant).toHaveCount(1);
+  await expect(dijamant.locator('.medalja-zvijezda')).toBeVisible();
+  // What moves inside a coin, its rim and star included.
+  const mice = (gdje: string) => page.evaluate((g) => document.getAnimations().filter((a) => a.playState === 'running' && (a.effect as KeyframeEffect).target?.closest(g)).length, gdje);
+  expect(await mice('.znacka')).toBe(0);
+  await page.getByRole('button', { name: 'Hybrid, earned' }).click();
+  expect(await mice('.novcic-gumb'), 'the coin spins as it opens').toBeGreaterThan(2);
+  await expect.poll(() => mice('.novcic-gumb'), 'and then stands').toBe(0);
+  await page.getByRole('button', { name: 'Spin the badge' }).click();
+  expect(await mice('.novcic-gumb')).toBeGreaterThan(2);
+  await expect.poll(() => mice('.novcic-gumb')).toBe(0);
 });
