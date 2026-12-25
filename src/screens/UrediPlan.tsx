@@ -380,7 +380,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
       </div>
       {prethodna && (
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
-          <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} style={{ width: 22, height: 22, marginTop: 4 }} />
+          <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} />
           <span className="stup" style={{ gap: 4 }}>
             <strong>Superset with previous</strong>
             <span className="sporedno mali">{prethodna}, then straight into {naziv}, then rest.</span>
@@ -390,7 +390,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
       )}
       {naKilazu && (
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
-          <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} style={{ width: 22, height: 22, marginTop: 4 }} />
+          <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} />
           <span className="stup" style={{ gap: 4 }}>
             <strong>Drop set at the end</strong>
             <span className="sporedno mali">Right after the last set, one more with about 20% less weight, to failure.</span>
@@ -398,7 +398,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
         </label>
       )}
       <details>
-        <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600, color: 'var(--primary)' }}>Rest, % of 1RM, RPE</summary>
+        <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600 }}>Rest, % of 1RM, RPE</summary>
         <div className="stup" style={{ gap: 12 }}>
           <div className="mreza2">
             <label className="polje"><span>Rest (seconds)</span><input autoComplete="off" inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
@@ -412,7 +412,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           )}
           {!naVrijeme && (
             <label className="red" style={{ minHeight: 44 }}>
-              <input type="checkbox" checked={amrap} onChange={(e) => setAmrap(e.target.checked)} style={{ width: 22, height: 22 }} />
+              <input type="checkbox" checked={amrap} onChange={(e) => setAmrap(e.target.checked)} />
               <span>Last set as many reps as possible</span>
             </label>
           )}

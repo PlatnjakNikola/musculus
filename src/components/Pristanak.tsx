@@ -7,7 +7,7 @@ import { Sheet } from './Sheet';
 function Kvacica({ da, onChange, children }: { da: boolean; onChange: (da: boolean) => void; children: React.ReactNode }) {
   return (
     <label className="red" style={{ gap: 12, alignItems: 'flex-start', minHeight: 44, padding: '4px 0', fontSize: 16, lineHeight: 1.4 }}>
-      <input type="checkbox" checked={da} onChange={(e) => onChange(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', margin: 0 }} />
+      <input type="checkbox" checked={da} onChange={(e) => onChange(e.target.checked)} />
       <span>{children}</span>
     </label>
   );

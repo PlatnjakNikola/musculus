@@ -64,9 +64,13 @@ function opisRanga(t: number): OpisGrba {
   return { ...OPISI[t], oblik: STITOVI[t], mjerilo: MJERILO[t], zivotinja: SIMBOLI_RANGOVA[t] };
 }
 
+/** Under 40 px the same shield, metal and symbol, without the blades and wings: they only blur the shape at that size. */
+const mali = (t: number): OpisGrba => ({ oblik: STITOVI[t], mjerilo: 1.24, zivotinja: SIMBOLI_RANGOVA[t], sitan: true });
+
 /** The emblem on its own, as an SVG (the share card draws it to a canvas). */
 export function RankSvg({ rang, stupanj, detalji }: { rang: Rang; stupanj?: number; detalji: boolean }) {
-  return <Grb opis={opisRanga(RED.indexOf(rang))} m={METALI[rang]} stupanj={stupanj} detalji={detalji} />;
+  const t = RED.indexOf(rang);
+  return <Grb opis={detalji ? opisRanga(t) : mali(t)} m={METALI[rang]} stupanj={stupanj} detalji={detalji} />;
 }
 
 /** Where the rising embers start, as % of the emblem. */
@@ -89,6 +93,7 @@ export function Iskre({ razina }: { razina: number }) {
 /**
  * A rank emblem. From 40 px up it is alive: a glow that follows its outline breathes, light sweeps across the shield,
  * embers rise and sparks flash (more up the ranks), Titan burns, and big ones sway in 3D.
+ * Smaller ones are the plain shield with its symbol.
  * `klik`: 'vrti' spins it when tapped; a function makes it a button for something else.
  */
 export function RankIcon({ rang, size = 48, stupanj, ziv, klik, odabran }: {
@@ -105,7 +110,7 @@ export function RankIcon({ rang, size = 48, stupanj, ziv, klik, odabran }: {
     else klik();
   };
   return (
-    <span aria-hidden="true" className={`rang-ikona${size < 40 ? ' mala' : ''}${animirano ? ' ziv' : ''}${veliko ? ' velika' : ''}${vrti ? ' vrti' : ''}${naKlik ? ' klik' : ''}${odabran ? ' odabran' : ''}`}
+    <span aria-hidden="true" className={`rang-ikona${animirano ? ' ziv' : ''}${veliko ? ' velika' : ''}${vrti ? ' vrti' : ''}${naKlik ? ' klik' : ''}${odabran ? ' odabran' : ''}`}
       style={{ width: size, height: size, '--sjaj': METALI[rang].sjaj, '--vel': `${size}px` } as CSSProperties}
       onClick={naKlik} onAnimationEnd={(e) => { if (e.animationName === 'riVrti') setVrti(false); }}>
       <RankSvg rang={rang} stupanj={size >= 40 ? stupanj : undefined} detalji={size >= 40} />

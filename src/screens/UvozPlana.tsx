@@ -255,7 +255,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         {povijest && (
           <section className="kartica" style={{ gap: 8 }}>
             <label className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
-              <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} style={{ width: 22, height: 22, flex: 'none', marginTop: 4 }} />
+              <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} />
               <span className="stup" style={{ gap: 4 }}>
                 <span>Bring in my history too</span>
                 <span className="sporedno mali">

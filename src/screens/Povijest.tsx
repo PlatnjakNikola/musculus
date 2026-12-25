@@ -186,7 +186,7 @@ export function Povijest() {
         <ul className="popis kartica">
           {nadjeneVjezbe.map(({ v, tekst }) => (
             <li key={v.id}>
-              <Link to={`/vjezba/${v.id}`} className="popis-red">
+              <Link to={`/vjezba/${v.id}?dio=rezultati`} className="popis-red">
                 <span className="stup" style={{ gap: 0, minWidth: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
                 <span className="red" style={{ gap: 4 }}><span className="sporedno vrijednost">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
               </Link>
@@ -226,7 +226,7 @@ export function TreningDetalj() {
         const radne = ove.filter((s) => !s.zagrijavanje);
         return (
           <section key={vid} className="kartica">
-            <Link to={`/vjezba/${vid}`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
+            <Link to={`/vjezba/${vid}?dio=rezultati`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">

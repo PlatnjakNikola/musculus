@@ -15,7 +15,7 @@ export function ZagDemo() {
         <span className="zag-demo-danas">40 × 10</span>
         <span className="zag-demo-krug" />
       </div>
-      <div className="zag-demo-gumb"><span className="zd-a">Finish set</span><span className="zd-b">Save warm-up set</span></div>
+      <div className="zag-demo-gumb"><span className="zd-a">Save 40 × 10</span><span className="zd-b">Save warm-up set</span></div>
     </div>
   );
 }

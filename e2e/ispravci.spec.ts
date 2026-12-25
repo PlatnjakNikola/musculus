@@ -35,7 +35,7 @@ test('a typo asks before it is saved, and a short workout says it does not count
     await page.getByLabel(/^Weight/).fill(kg);
     await page.getByLabel('Reps', { exact: true }).fill('8');
     await page.locator('.napor-kutija .cip').nth(1).click();
-    await page.getByRole('button', { name: 'Finish set' }).click();
+    await page.getByRole('button', { name: /^Save \d/ }).click();
   };
   await upisi('735');
   const pitanje = page.getByRole('dialog', { name: '735 kg?' });
@@ -44,7 +44,7 @@ test('a typo asks before it is saved, and a short workout says it does not count
   // Fix it: back to the numbers as typed, nothing saved.
   await pitanje.getByRole('button', { name: 'Fix it' }).click();
   await expect(page.getByLabel(/^Weight/)).toHaveValue('735');
-  await page.getByRole('button', { name: 'Finish set' }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await pitanje.getByRole('button', { name: 'I meant 73.5 kg × 8' }).click();
   await expect(pitanje).toHaveCount(0);
   await expect(page.getByText('735 × 8')).toHaveCount(0);

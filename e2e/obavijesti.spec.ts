@@ -60,7 +60,7 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
   await page.getByLabel(/^Weight/).fill('60');
   await page.getByLabel('Reps', { exact: true }).fill('8');
   await page.locator('.napor-kutija .cip').nth(1).click();
-  await page.getByRole('button', { name: 'Finish set' }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const sakrij = (da: boolean) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (s ? 'hidden' : 'visible') });
@@ -90,7 +90,7 @@ test('a rest is announced from any screen, once, and ends with the workout', asy
   await page.getByLabel(/^Weight/).fill('60');
   await page.getByLabel('Reps', { exact: true }).fill('8');
   await page.locator('.napor-kutija .cip').nth(1).click();
-  await page.getByRole('button', { name: 'Finish set' }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const zakljucaj = () => page.evaluate(() => {
     for (const s of ['hidden', 'visible']) {

@@ -127,8 +127,8 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
 
 export const BOJA_VOLUMENA: Record<StanjeVolumena, string> = {
   nista: 'var(--tijelo)',
-  malo: 'color-mix(in srgb, var(--primary) 45%, var(--tijelo))',
-  taman: 'var(--primary)',
+  malo: 'color-mix(in srgb, var(--misic) 45%, var(--tijelo))',
+  taman: 'var(--misic)',
   puno: 'var(--reward)'
 };
 
@@ -140,8 +140,8 @@ export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
     if (st === 'nista' || st === 'puno') return BOJA_VOLUMENA[st];
     const [od] = preporukaSerija(m);
     const udio = od > 0 ? Math.min(1, n / od) : 1;
-    return `color-mix(in srgb, var(--primary) ${Math.round(35 + 65 * udio)}%, var(--tijelo))`;
+    return `color-mix(in srgb, var(--misic) ${Math.round(35 + 65 * udio)}%, var(--tijelo))`;
   },
   opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--primary) 55%, var(--tijelo))', 'Under'], ['var(--primary)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
+  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--misic) 55%, var(--tijelo))', 'Under'], ['var(--misic)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
 });

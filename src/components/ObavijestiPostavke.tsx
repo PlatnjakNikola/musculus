@@ -78,7 +78,7 @@ export function ObavijestiPostavke() {
       ) : (
         <>
           <Prekidac naziv="End of a rest" opis="For rests up to 4:45" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
-          <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days' : <>Needs an account: <Link to="/postavke/racun" style={{ color: 'var(--primary)', fontWeight: 600 }}>sign in</Link> first</>}
+          <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days' : <>Needs an account: <Link to="/postavke/racun" className="poveznica" style={{ color: 'var(--text)', fontWeight: 600 }}>sign in</Link> first</>}
             vrijednost={o.trening && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('trening', da)} />
           {o.trening && prijavljen && (
             <label className="polje"><span>Remind me at</span>

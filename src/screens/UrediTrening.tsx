@@ -210,7 +210,11 @@ export function UrediTrening() {
       {t ? <p className="sporedno">{t.danNaziv}, {formatDatum(new Date(t.datum), true)}. Points, ranks and PRs are worked out again.</p> : (
         <section className="kartica" style={{ gap: 16 }}>
           <label className="polje"><span>When</span>
-            <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={!!krivDan} />
+            <span className="datum-polje">
+              <span aria-hidden="true">{dan ? new Date(`${dan}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(dan.slice(0, 4) === danas.slice(0, 4) ? {} : { year: 'numeric' }) }) : 'Pick a day'}</span>
+              <Ikona ime="kalendar" velicina={20} />
+              <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={!!krivDan} />
+            </span>
           </label>
           <div className="stup" style={{ gap: 8 }}>
             <span className="sporedno mali">How long</span>
@@ -223,7 +227,7 @@ export function UrediTrening() {
               <button type="button" className="cip" aria-pressed={planDan === null} onClick={() => odaberiDan(null)}>Free workout</button>
             </div>
           </div>
-          <label className="red" style={{ gap: 12, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} style={{ width: 22, height: 22 }} />I warmed up, joints too</label>
+          <label className="red" style={{ gap: 12, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} />I warmed up, joints too</label>
           {!krivDan && <span className="sporedno mali">{starije
             ? `Older than ${DANA_ZA_NAKNADNO} days: it goes into your history, ranks and PRs, but earns no XP.`
             : 'Counts for that day like any other.'}</span>}

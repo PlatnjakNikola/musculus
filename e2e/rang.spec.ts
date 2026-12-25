@@ -38,7 +38,17 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await page.goto('/napredak');
     await expect(page.getByText(/Drops \d+ \w{3}/)).toBeVisible();
     const graf = page.locator('section', { has: page.getByRole('heading', { name: 'Rank over time' }) });
-    await expect(graf.locator('svg').first()).toBeVisible();
+    await expect(graf.getByRole('img', { name: /^Overall: .+ since / }).or(graf.getByRole('img').first()).first()).toBeVisible();
+    // From Progress an exercise opens on your results, from the list of exercises on how it's done.
+    await page.locator('main a[href^="/vjezba/bench"]').first().click();
+    await expect(page.getByRole('tab', { name: 'Your results' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByText('Best set')).toBeVisible();
+    await page.getByRole('tab', { name: 'How to do it' }).click();
+    await expect(page.getByText('Best set')).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'How to do it' })).toBeVisible();
+    await idi(page, '/vjezba/bench');
+    await expect(page.getByRole('tab', { name: 'How to do it' })).toHaveAttribute('aria-selected', 'true');
+    await idi(page, '/napredak');
     await graf.scrollIntoViewIfNeeded();
     await slika('graf');
   });
@@ -75,7 +85,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await expect(page.getByLabel('Reps', { exact: true })).not.toBeFocused();
     await expect(cip).toContainText('This set = ');
     await page.locator('.napor-kutija .cip').nth(1).click();
-    await page.getByRole('button', { name: /^Finish set/ }).click();
+    await page.getByRole('button', { name: /^Save \d/ }).click();
     const jesi = page.getByRole('dialog').locator('.gumb').first();
     if (await jesi.isVisible().catch(() => false)) await jesi.click();
     await expect(cip).toContainText(`${obecano} reached`);

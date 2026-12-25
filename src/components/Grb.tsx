@@ -39,6 +39,8 @@ export interface OpisGrba {
   zivotinja: string;
   /** Leagues: a bright face with the animal in black ink. Ranks: a dark recess with the symbol in light metal. */
   svijetloLice?: boolean;
+  /** Under 40 px: a bigger symbol, so it still reads. */
+  sitan?: boolean;
 }
 
 export const ZLATO: Metal = { svijetla: '#FFF3C4', srednja: '#FFB01E', tamna: '#8A3000', sjaj: '#FF8A2A', dubina: '#260A00' };
@@ -339,7 +341,7 @@ export function Grb({ opis, m, stupanj, detalji }: { opis: OpisGrba; m: Metal; s
         <path d={oblik} fill={u('d')} stroke={m.tamna} strokeWidth="2" transform="translate(0 3) scale(.8)" />
         {jezgra && <circle className="ri-jezgra" cx="0" cy="2" r="44" fill={u('j')} clipPath={u('clip')} />}
         <path d={oblik} fill="none" stroke={svijetlo ? '#fff' : jezgra ? m.sjaj : m.svijetla} strokeOpacity={svijetlo ? 0.7 : jezgra ? 0.9 : 0.5} strokeWidth="1.3" transform="translate(0 3) scale(.76)" />
-        <g transform="translate(-42 -46) scale(.164)">
+        <g transform={opis.sitan ? 'translate(-49 -54) scale(.192)' : 'translate(-42 -46) scale(.164)'}>
           {svijetlo ? (
             <>
               <path d={opis.zivotinja} fill="#fff" fillOpacity=".5" transform="translate(0 14)" />

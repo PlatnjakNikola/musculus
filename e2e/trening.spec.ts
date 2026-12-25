@@ -56,7 +56,7 @@ test('on a Smith machine, last time\'s total goes into the boxes as plates and b
   await page.getByRole('button', { name: /^Use last time/ }).click();
   await expect(page.getByLabel(/^Plates/)).toHaveValue('30');
   await page.getByRole('button', { name: 'Just right' }).click();
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[50, 20]]);
 });
 
@@ -70,7 +70,7 @@ test('an exercise skipped today isn\'t asked for again, unless a set of it is do
     await page.getByLabel(/^Weight/).fill('10');
     await page.getByLabel('Reps', { exact: true }).fill('10');
     await page.getByRole('button', { name: 'Just right' }).click();
-    await page.getByRole('button', { name: /^Finish set/ }).click();
+    await page.getByRole('button', { name: /^Save \d/ }).click();
   };
   await preskoci();
   await expect(naslov(page)).toHaveText(/^Biceps Curl/);
@@ -141,7 +141,7 @@ test('stretching opened by accident goes back to the workout', async ({ page }) 
   await expect(page.getByRole('dialog', { name: 'Stretch' })).toBeVisible();
   await page.getByRole('button', { name: 'Back to the workout' }).click();
   await expect(page.getByRole('dialog', { name: 'Stretch' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^(Finish set|Type your set|Pick how it felt)/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Save \d|Type your set|Pick how it felt)/ })).toBeVisible();
 });
 
 test('swapped after two sets, the exercise keeps them and the new one takes the rest', async ({ page }) => {
@@ -176,7 +176,7 @@ test('warm-up sets: a quick double tap logs one, and a circle ticks its own row'
 test('a workout of cardio only goes straight to the finish, without an empty stretching screen', async ({ page }) => {
   await otvori(page, [{ vjezbaId: 'treadmill_running', serije: 1, repMin: 1200, repMax: 3600 }]);
   await page.getByLabel('Minutes').fill('25');
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect(page.getByRole('dialog', { name: 'Finish workout?' })).toBeVisible();
 });
 
@@ -204,7 +204,7 @@ test('impossible numbers say why, also in a warm-up set, and a rating can be tak
   await expect(page.getByRole('alert')).toHaveText('Up to 100 reps in one set.');
   await page.getByLabel('Reps', { exact: true }).fill('12');
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => s.ocjena)).toEqual(['tesko']);
   await page.getByRole('button', { name: 'Edit set 1' }).click();
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
@@ -228,7 +228,7 @@ test('a workout opened days ago and trained today is today\'s, and as long as it
   await page.getByLabel(/^Weight/).fill('10');
   await page.getByLabel('Reps', { exact: true }).fill('10');
   await page.getByRole('button', { name: 'Just right' }).click();
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();
   await expect(page.getByText(/^1 working set in \d+:\d\d\.$/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
@@ -249,7 +249,7 @@ test('last time\'s weight taken over after a change to pounds is the same weight
   await page.getByRole('button', { name: /^Use last time/ }).click();
   await expect(page.getByLabel(/^Weight/)).toHaveValue('132.3');
   await page.getByRole('button', { name: 'Hard', exact: true }).click();
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([60]);
 });
 
@@ -287,7 +287,7 @@ test('after a deleted or corrected set the grey suggestion is for the set that c
     await kg.fill(tezina);
     await page.getByLabel('Reps', { exact: true }).fill('5');
     await page.getByRole('button', { name: 'Just right' }).click();
-    await page.getByRole('button', { name: /^Finish set/ }).click();
+    await page.getByRole('button', { name: /^Save \d/ }).click();
   };
   await expect(kg).toHaveAttribute('placeholder', '77.5');
   await odradi('77.5');
@@ -354,14 +354,13 @@ test('a warm-up written in Settings is kept when the screen closes with the curs
 
 test('the rest can be stretched or cut by 15 seconds, and the main button says what is still missing', async ({ page }) => {
   await otvori(page, [pv('lateralno', 3)]);
-  await page.getByRole('button', { name: /^Type your set/ }).click();
-  await expect(page.getByLabel(/^Weight/)).toBeFocused();
+  await expect(page.getByRole('button', { name: /^Type your set/ })).toBeDisabled();
   await page.getByLabel(/^Weight/).fill('10');
   await page.getByLabel('Reps', { exact: true }).fill('12');
-  await page.getByRole('button', { name: /^Pick how it felt/ }).click();
+  await expect(page.getByRole('button', { name: /^Pick how it felt/ })).toBeDisabled();
   expect(await zapisano(page), 'nothing is saved without a rating').toEqual([]);
   await page.getByRole('button', { name: 'Just right' }).click();
-  await page.getByRole('button', { name: /^Finish set/ }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect.poll(async () => (await zapisano(page)).length).toBe(1);
   const sekundi = async () => { const [m, s] = (await page.locator('.odmor-broj').innerText()).split(':').map(Number); return m * 60 + s; };
   const prije = await sekundi();
@@ -369,4 +368,36 @@ test('the rest can be stretched or cut by 15 seconds, and the main button says w
   await expect.poll(sekundi).toBeGreaterThan(prije + 8);
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: '15 seconds less' }).click();
   await expect.poll(sekundi).toBeLessThan(prije - 25);
+});
+
+test('a set better than every one before it turns gold and gets its stamp, one that only matches it doesn\'t', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  await otvori(page, [pv('lateralno', 4)], [], [serija('lateralno', 10, 10)]);
+  const gumb = page.locator('.dno .glavni');
+  const upisi = async (kg: string, rep: string) => {
+    await page.getByLabel(/^Weight/).fill(kg);
+    await page.getByLabel('Reps', { exact: true }).fill(rep);
+    await expect(gumb).toBeDisabled();
+    await page.getByRole('button', { name: 'Just right' }).click();
+    await expect(gumb).toHaveText(new RegExp(`^Save ${kg} × ${rep}`));
+    const prije = (await zapisano(page)).length;
+    await gumb.click();
+    await expect.poll(async () => (await zapisano(page)).length).toBe(prije + 1);
+  };
+  const zlatni = page.locator('.serije tr.rekord');
+  await upisi('10', '10');
+  await expect(zlatni).toHaveCount(0);
+  await upisi('12', '10');
+  await expect(zlatni).toHaveCount(1);
+  await expect(zlatni).toContainText('12 × 10');
+  await expect(zlatni.locator('.pr-pecat')).toHaveText('PR');
+  await expect(page.getByRole('status').filter({ hasText: 'New personal record' })).toHaveCount(1);
+  await upisi('12', '10');
+  await expect(zlatni).toHaveCount(1);
+  // The stamp fits beside the set and its rating on the narrowest phone, and a short one keeps it on the folded row.
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(page.locator('.sazeto .pr-pecat')).toBeVisible();
+  await page.getByRole('button', { name: /done, show all$/ }).click();
+  await expect(zlatni.locator('.pr-pecat')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });

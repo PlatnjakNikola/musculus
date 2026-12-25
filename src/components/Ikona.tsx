@@ -1,7 +1,5 @@
-// One picture, one meaning: the five tabs keep theirs to themselves, and nothing here stands for two things.
+// One picture, one meaning: the five tabs have their own (TabBar.tsx), and nothing here stands for two things.
 const PUTEVI = {
-  danas: 'M3.5 10.5 12 3.5l8.5 7V20a.5.5 0 0 1-.5.5h-5v-6h-6v6H4a.5.5 0 0 1-.5-.5z',
-  napredak: 'M3.5 20.5h17M6.5 20.5v-6M11.5 20.5v-13M16.5 20.5v-9',
   povijest: 'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4',
   liga: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20.5h6',
   profil: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0',

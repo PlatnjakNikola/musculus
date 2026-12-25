@@ -213,17 +213,12 @@ function Snaga() {
             const r = pr.kategorije[k];
             const najslabija = slaba?.kategorija === k;
             const pad = padovi.find((x) => x.kategorija === k);
-            const red = { display: 'grid', gridTemplateColumns: 'clamp(62px, 21vw, 92px) minmax(16px, 1fr) 28px 88px 16px', alignItems: 'center', gap: 'clamp(4px, 2vw, 8px)', minHeight: najslabija || pad ? 56 : 48 } as const;
-            const naziv = (
-              <span className="stup" style={{ gap: 0 }}>
-                <span>{KATEGORIJE_NAZIVI[k]}</span>
-                {najslabija && <span className="mali" style={{ fontWeight: 600, color: 'var(--reward)' }}>Weakest</span>}
-              </span>
-            );
+            const red = { display: 'grid', gridTemplateColumns: 'clamp(62px, 21vw, 92px) minmax(16px, 1fr) 28px 88px 16px', alignItems: 'center', gap: 'clamp(4px, 2vw, 8px)', minHeight: pad ? 56 : 48 } as const;
+            const naziv = <span>{KATEGORIJE_NAZIVI[k]}</span>;
             return (
               <li key={k}>
                 {r ? (
-                  <Link to={`/vjezba/${r.vjezbaId}`} style={red}>
+                  <Link to={`/vjezba/${r.vjezbaId}?dio=rezultati`} style={red}>
                     {naziv}
                     <div className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></div>
                     <RankIcon rang={r.info.rang} size={28} />
@@ -240,7 +235,7 @@ function Snaga() {
                   </div>
                 )}
                 {najslabija && fali && vSlaba && (
-                  <Link to={`/vjezba/${slaba!.vjezbaId}`} className="put-gore">
+                  <Link to={`/vjezba/${slaba!.vjezbaId}?dio=rezultati`} className="put-gore">
                     <span>{vSlaba.naziv.replace(/\s*\([^)]*\)$/, '')} <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
                     <span>for {fali.cilj}</span>
                   </Link>
@@ -483,7 +478,7 @@ function Tijelo() {
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
       </>)}
       {zadnja.length > 0 && (
-        <section className="kartica" style={{ gap: 0 }}>
+        <section className="kartica" style={{ gap: 4 }}>
           <h2>Recent measurements</h2>
           <ul className="popis">
             {zadnja.map((m) => (

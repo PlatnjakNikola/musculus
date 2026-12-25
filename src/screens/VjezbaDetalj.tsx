@@ -1,6 +1,6 @@
 import { KakoSeRadi } from '../components/KakoSeRadi';
 import { useMemo } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { iskljuciVjezbu, vratiVjezbu } from '../akcije';
 import { Graf } from '../components/Graf';
 import { MisiciVjezbe } from '../components/MisiciVjezbe';
@@ -20,6 +20,8 @@ import type { RangKategorija, Serija } from '../types';
 export function VjezbaDetalj() {
   const { id } = useParams();
   const { p, pr } = useStanje();
+  // From Progress and History you come for your numbers, from everywhere else to see how it's done.
+  const [upit, setUpit] = useSearchParams();
   const v = id ? p.vjezbe.get(id) : undefined;
 
   const podaci = useMemo(() => {
@@ -55,6 +57,8 @@ export function VjezbaDetalj() {
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
+  const rezultati = !!najbolja && upit.get('dio') === 'rezultati';
+
   const kako = (
     <>
       <MisiciVjezbe v={v} />
@@ -73,64 +77,72 @@ export function VjezbaDetalj() {
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
-      {/* How it's done, then what you did, then what it counts for. */}
-      {kako}
-
       {najbolja && (
-        <div className="mreza2">
-          <section className="kartica uska"><span className="sporedno mali">Best set</span><span className="broj" style={{ fontSize: 20 }}>{opisSerije(najbolja, v)}</span></section>
-          <section className="kartica uska"><span className="sporedno mali">Total working sets</span><span className="broj" style={{ fontSize: 20 }}>{ukupnoSerija}</span></section>
+        <div className="segmenti" role="tablist" aria-label="Exercise">
+          {([['kako', 'How to do it'], ['rezultati', 'Your results']] as const).map(([d, naziv]) => (
+            <button key={d} type="button" role="tab" aria-selected={rezultati === (d === 'rezultati')} onClick={() => setUpit(d === 'rezultati' ? { dio: d } : {}, { replace: true })}>{naziv}</button>
+          ))}
         </div>
       )}
+      {!rezultati && kako}
 
-      <section className="kartica">
-        <span className="sporedno mali">{naslovGrafa}</span>
-        <span className="broj velik">{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
-        {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
-      </section>
+      {rezultati && najbolja && (
+        <>
+          <dl className="mreza2 vjezba-brojke">
+            <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>
+            <div><dt className="sporedno mali">Total working sets</dt><dd>{ukupnoSerija}</dd></div>
+          </dl>
 
-      {v.tip === 'kg' && (() => {
-        const rekordi = rekordiPoPonavljanjima(serijeGotovih(p).filter((s) => s.vjezbaId === v.id));
-        if (!rekordi.length) return null;
-        return (
-          <section className="kartica" style={{ gap: 8 }}>
-            <h2>Best weight by reps</h2>
-            <table className="serije">
-              <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
-              <tbody>
-                {poSerijama(rekordi).map((r) => (
-                  <tr key={r.od}>
-                    <td>{r.od === r.do ? r.od : `${r.od}–${r.do}`}</td>
-                    <td style={{ fontWeight: 600 }}>{tezina(r.kg, v)}</td>
-                    <td className="sporedno">{formatDatum(new Date(r.datum))}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <section className="kartica">
+            <span className="sporedno mali">{naslovGrafa}</span>
+            <span className="broj velik">{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
+            {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
           </section>
-        );
-      })()}
 
-      {treninzi.length > 0 && (
-        <section className="kartica">
-          <h2>Recent workouts</h2>
-          <ul className="popis">
-            {[...treninzi].reverse().slice(0, 8).map((t) => (
-              <li key={t.tid}>
-                <Link to={`/povijest/${t.tid}`} className="popis-red">
-                  <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                    <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
-                    <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
-                  </span>
-                  <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+          {v.tip === 'kg' && (() => {
+            const rekordi = rekordiPoPonavljanjima(serijeGotovih(p).filter((s) => s.vjezbaId === v.id));
+            if (!rekordi.length) return null;
+            return (
+              <section className="kartica" style={{ gap: 8 }}>
+                <h2>Best weight by reps</h2>
+                <table className="serije">
+                  <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
+                  <tbody>
+                    {poSerijama(rekordi).map((r) => (
+                      <tr key={r.od}>
+                        <td>{r.od === r.do ? r.od : `${r.od}–${r.do}`}</td>
+                        <td style={{ fontWeight: 600 }}>{tezina(r.kg, v)}</td>
+                        <td className="sporedno">{formatDatum(new Date(r.datum))}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            );
+          })()}
+
+          {treninzi.length > 0 && (
+            <section className="kartica">
+              <h2>Recent workouts</h2>
+              <ul className="popis">
+                {[...treninzi].reverse().slice(0, 8).map((t) => (
+                  <li key={t.tid}>
+                    <Link to={`/povijest/${t.tid}`} className="popis-red">
+                      <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                        <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
+                        <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
+                      </span>
+                      <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </>
       )}
 
-      {kat && (
+      {(rezultati || !najbolja) && kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 4 }}>

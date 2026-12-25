@@ -93,7 +93,7 @@ export function PostavkeVjezbi() {
   return (
     <>
       <section className="kartica">
-        <h3>Your own ({p.vlastite.length})</h3>
+        <h3>Your own{p.vlastite.length > 0 && ` (${p.vlastite.length})`}</h3>
         {p.vlastite.length > 0 && (
           <ul className="popis">
             {p.vlastite.map((v) => (
@@ -116,7 +116,7 @@ export function PostavkeVjezbi() {
         )}
       </section>
       <section className="kartica">
-        <h3>Excluded ({prof.iskljuceneVjezbe.length})</h3>
+        <h3>Excluded{prof.iskljuceneVjezbe.length > 0 && ` (${prof.iskljuceneVjezbe.length})`}</h3>
         {prof.iskljuceneVjezbe.length === 0 ? <span className="sporedno">None. You can exclude an exercise from its page in History.</span> : (
           <ul className="popis">
             {prof.iskljuceneVjezbe.map((id) => (

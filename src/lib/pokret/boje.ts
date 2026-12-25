@@ -6,5 +6,5 @@ const TAMNA: typeof SVIJETLA = { pod: '#2B2620', dalje: '#211D18', misic: '#6A61
 /** The theme's colours as the canvas needs them. */
 export function boje(el: Element): Boje {
   const s = getComputedStyle(el), v = (ime: string) => s.getPropertyValue(ime).trim();
-  return { ...(s.colorScheme.includes('dark') ? TAMNA : SVIJETLA), glavni: v('--primary') || '#A8330F', pomocni: v('--primary-mid') || '#D58A70' };
+  return { ...(s.colorScheme.includes('dark') ? TAMNA : SVIJETLA), glavni: v('--misic') || '#A8330F', pomocni: v('--misic2') || '#D58A70' };
 }

@@ -40,8 +40,8 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
 
   // The content scrolls inside the app, not the page, so the browser has no bar to draw; the next screen starts at the top.
   const pomak = () => page.evaluate(() => ({ stranica: window.scrollY, app: document.getElementById('root')!.scrollTop }));
-  await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 400));
-  expect(await pomak()).toEqual({ stranica: 0, app: 400 });
+  await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 200));
+  expect(await pomak()).toEqual({ stranica: 0, app: 200 });
   await page.goto('/profil');
   await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 300));
   await page.locator('a[href="/postavke"]').click();
@@ -81,7 +81,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByLabel(/^Weight/).fill('90');
   await page.getByLabel('Reps').fill('8');
   await page.locator('.napor-kutija .cip').nth(1).click();
-  await page.getByRole('button', { name: 'Finish set' }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();
   await page.getByRole('button', { name: 'Finish and see points' }).click();

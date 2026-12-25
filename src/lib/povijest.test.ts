@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { mapaVjezbi } from '../stanje';
 import type { Serija, Trening } from '../types';
-import { rekordiUTreningu, treninziSRekordom } from './analiza';
+import { pomak } from '../components/GrafRanga';
+import { rekordiUTreningu, rekordneSerije, treninziSRekordom } from './analiza';
 import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi } from './povijest';
 
 const vjezbe = mapaVjezbi([]);
@@ -20,6 +21,21 @@ describe('history', () => {
     const rekordni = treninziSRekordom(serije, vjezbe);
     expect(rekordni.size).toBeGreaterThan(3);
     expect(ids.filter((id) => rekordni.has(id))).toEqual(ids.filter((id) => rekordiUTreningu(id, serije, vjezbe).length > 0));
+  });
+
+  it('stamps the sets that were a record the moment they were done, in the workouts whose summary names one', () => {
+    const u = (id: number, treningId: number, min: number, kg: number, x: Partial<Serija> = {}) => ({ ...serija(treningId, 'bench', false, kg), id, datum: `2026-1${treningId}-03T17:${10 + min}:00`, ...x }) as Serija;
+    const sve = [u(1, 1, 0, 60), u(2, 2, 0, 80, { zagrijavanje: true }), u(3, 2, 1, 60), u(4, 2, 2, 62.5), u(5, 2, 3, 62.5), u(6, 2, 4, 65), u(7, 2, 5, 40, { vjezbaId: 'cucanj' })];
+    // Not a warm-up, not a tie, and not an exercise done for the first time: there is nothing to beat yet.
+    expect([...rekordneSerije(2, sve, vjezbe)]).toEqual([4, 6]);
+    expect(rekordiUTreningu(2, sve, vjezbe)).toHaveLength(1);
+    expect(rekordneSerije(1, sve, vjezbe).size).toBe(0);
+    expect(rekordneSerije(3, sve, vjezbe).size).toBe(0);
+  });
+
+  it('says how far a rank moved in steps, or in a share of the next one', () => {
+    expect([pomak(3.1, 3.37).kratko, pomak(3, 4).kratko, pomak(3.2, 5.9).kratko, pomak(5, 4.4).kratko, pomak(5, 2.5).kratko, pomak(3, 3.004).kratko]).toEqual(['+27%', '+1 step', '+2 steps', '−60%', '−2 steps', 'same']);
+    expect(pomak(3.1, 3.37).recenica).toBe('up 27% of a step');
   });
 
   it('lays a month out in whole weeks from Monday', () => {

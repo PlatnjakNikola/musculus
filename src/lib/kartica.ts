@@ -33,7 +33,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   // Ink, ember and bone, like the app.
   g.fillStyle = '#0B0A09';
   g.fillRect(0, 0, 1080, 1920);
-  g.fillStyle = 'rgba(255,106,51,0.14)';
+  g.fillStyle = 'rgba(201,67,26,0.2)';
   g.beginPath(); g.arc(540, 820, 420, 0, Math.PI * 2); g.fill();
   g.strokeStyle = 'rgba(233,190,74,0.5)'; g.lineWidth = 6;
   g.beginPath(); g.arc(540, 820, 330, 0, Math.PI * 2); g.stroke();
@@ -49,14 +49,14 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
       .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace('width="100%" height="100%"', 'width="560" height="560"');
     g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
-    g.fillStyle = '#FF6A33';
+    g.fillStyle = '#E8602F';
     g.font = '400 260px Anton, Impact, sans-serif';
     g.textAlign = 'center';
     g.fillText('PR', 540, 910);
   }
 
   g.textAlign = 'center';
-  g.fillStyle = '#FF6A33';
+  g.fillStyle = '#E8602F';
   g.font = '700 44px Inter, sans-serif';
   g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
   g.fillStyle = '#F2EEE6';

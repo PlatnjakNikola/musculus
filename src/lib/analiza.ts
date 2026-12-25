@@ -169,6 +169,24 @@ export function rekordiUTreningu(treningId: number, sveSerije: Serija[], vjezbe:
   return r.sort((a, b) => b.novo / (b.staro || 1) - a.novo / (a.staro || 1));
 }
 
+/** The sets of one workout that were a personal record the moment they were done: better than all before, that day too. */
+export function rekordneSerije(treningId: number, sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Set<number> {
+  const ove = sveSerije.filter((s) => s.treningId === treningId).sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.id ?? 0) - (b.id ?? 0)));
+  const r = new Set<number>();
+  if (!ove.length) return r;
+  const najbolje = najboljePoVjezbi(sveSerije.filter((s) => s.treningId !== treningId), vjezbe, undefined, new Date(ove[0].datum), kilaza);
+  const granica = new Map([...najbolje].map(([id, n]) => [id, n.vrijednost]));
+  for (const s of ove) {
+    const v = vjezbe.get(s.vjezbaId);
+    const vrijednost = v ? vrijednostSerije(v, s, kilaza) : null;
+    const staro = granica.get(s.vjezbaId);
+    if (vrijednost === null || staro === undefined || vrijednost <= staro + 1e-9) continue;
+    granica.set(s.vjezbaId, vrijednost);
+    if (s.id !== undefined) r.add(s.id);
+  }
+  return r;
+}
+
 /** The workouts that set a personal record, by the same rule as `rekordiUTreningu`, in one pass over the whole history. */
 export function treninziSRekordom(sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Set<number> {
   const poTreningu = new Map<number, Serija[]>();

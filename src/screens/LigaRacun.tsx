@@ -150,7 +150,7 @@ function UrediIme({ liga, onGotovo }: { liga: { ime: string; vidljiv: boolean };
           <span>Show me in the standings</span>
           <span className="sporedno mali">and on the DOTS ladder. Friend leagues show you either way.</span>
         </span>
-        <input type="checkbox" checked={vidljiv} onChange={(e) => setVidljiv(e.target.checked)} style={{ width: 22, height: 22 }} />
+        <input type="checkbox" checked={vidljiv} onChange={(e) => setVidljiv(e.target.checked)} />
       </label>
       <span className="sporedno mali">Others see your name, rank, league and DOTS score. Never your weights, bodyweight, age or measurements.</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}

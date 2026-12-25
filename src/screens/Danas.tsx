@@ -43,7 +43,8 @@ import { DANI_KRATKO, formatDatum } from '../lib/vrijeme';
 const kratkoIme = (n: string) => n.replace(/\s*\([^)]*\)$/, '');
 
 /** The first two, and how many more: the whole list is one tap away, behind Start. */
-const ukratko = (imena: string[]) => (imena.length <= 3 ? imena.join(', ') : `${imena.slice(0, 2).join(', ')} +${imena.length - 2}`);
+/** The number stays on the line of the last name, never alone on one of its own. */
+const ukratko = (imena: string[]) => (imena.length <= 3 ? imena.join(', ') : `${imena.slice(0, 2).join(', ')}\u00A0+${imena.length - 2}`);
 
 export function Danas() {
   const lokacija = useLocation();

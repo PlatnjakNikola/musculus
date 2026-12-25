@@ -150,7 +150,7 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByLabel('Reps', { exact: true }).fill('8');
   await page.locator('.napor-kutija .cip').nth(1).click();
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/lbs-trening.png` });
-  await page.getByRole('button', { name: 'Finish set' }).click();
+  await page.getByRole('button', { name: /^Save \d/ }).click();
   await expect.poll(async () => (await tablica(page, 'serije')).map((s) => s.kg)).toEqual([62.5, 62.5, 63.5029]);
   expect((await tablica(page, 'profil'))[0]).toMatchObject({ jedinicaVjezbi: { bench: 'lbs' } });
 

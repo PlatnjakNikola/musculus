@@ -7,7 +7,7 @@ import type { Misic, Vjezba } from '../types';
 import { PolozajiVjezbe } from './PolozajiVjezbe';
 import { Legenda, TijeloKarta } from './TijeloKarta';
 
-const POMOCNI = 'var(--primary-mid)';
+const POMOCNI = 'var(--misic2)';
 /** The muscles an exercise works, on a body at the start and the end of it; on the muscle map when it isn't drawn. */
 export function MisiciVjezbe({ v }: { v: Vjezba }) {
   const [ucitano, setUcitano] = useState<{ id: string; prikaz: Prikaz | null } | null>(null);
@@ -29,11 +29,11 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
 
   const naslov = v.istezanje ? 'What it stretches' : 'Muscles worked';
   const legenda: [string, string][] = [
-    ...(glavni ? [['var(--primary)', NAZIV_MISICA[glavni]] as [string, string]] : []),
+    ...(glavni ? [['var(--misic)', NAZIV_MISICA[glavni]] as [string, string]] : []),
     ...(pomocni.length ? [[POMOCNI, pomocni.map((m) => NAZIV_MISICA[m]).join(', ')] as [string, string]] : [])
   ];
   const karta = {
-    boja: (m: Misic) => (m === glavni ? 'var(--primary)' : pomocni.includes(m) ? POMOCNI : 'var(--tijelo)'),
+    boja: (m: Misic) => (m === glavni ? 'var(--misic)' : pomocni.includes(m) ? POMOCNI : 'var(--tijelo)'),
     opis: (m: Misic) => `${NAZIV_MISICA[m]}${m === glavni ? ': main' : pomocni.includes(m) ? ': helping' : ''}`
   };
 
