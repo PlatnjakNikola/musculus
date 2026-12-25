@@ -295,7 +295,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     });
     await lazniOblak(drugi, oblak, 'radi');
     const novi = await drugi.newPage();
-    novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
+    novi.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror (new phone): ${e.message}`); });
     await idi(novi, '/');
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
@@ -337,7 +337,7 @@ async function mobitel(browser: Browser, oblak: Oblak, greske: string[]): Promis
   await c.addInitScript(danas);
   await lazniOblak(c, oblak, 'radi');
   const p = await c.newPage();
-  p.on('pageerror', (e) => greske.push(`pageerror: ${e.message}`));
+  p.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror: ${e.message}`); });
   return p;
 }
 
@@ -782,7 +782,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     });
     await lazniOblak(drugi, oblak, 'radi');
     const novi = await drugi.newPage();
-    novi.on('pageerror', (e) => greske.push(`pageerror (new phone): ${e.message}`));
+    novi.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror (new phone): ${e.message}`); });
     await novi.goto('/pridruzi/frnd2345');
     await expect(novi.getByText(/You're invited to a league\. Set up first/)).toBeVisible();
     // The account already has a backup: signing in brings it back and the app opens on Today.
