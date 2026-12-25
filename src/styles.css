@@ -1230,10 +1230,12 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .otkrivanje-ranga > .stup { margin-bottom: auto; }
 
 /* History: a month to look at, a search over everything, and rows that start with the day. */
-.kalendar { padding: 16px 16px 16px; gap: 8px; }
+.kalendar { padding: 16px; gap: 8px; }
+.kalendar h2 { padding-left: 4px; }
 .kal-mreza { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; justify-items: center; }
 .kal-ime { font-size: 14px; color: var(--text2); padding: 4px 0; }
 .kal-dan { position: relative; width: 100%; max-width: 44px; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text2); font-size: 16px; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.kal-dan::after { content: ''; position: absolute; inset: -2px; }
 .kal-dan:disabled { color: var(--muted); cursor: default; }
 .kal-dan.odraden { background: var(--text); color: var(--bg); font-weight: 700; }
 .kal-dan.oporavak { background: color-mix(in srgb, var(--emerald) 20%, transparent); color: var(--emerald); font-weight: 700; }
