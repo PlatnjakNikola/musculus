@@ -24,7 +24,7 @@ fi
 # When public/ holds a newer APK than the live site, the update to it is walked through too: from the live one, and from
 # the very first one (1.1), which someone may still have.
 curl -sfL -o /tmp/objavljeni.apk https://musculus-psi.vercel.app/Musculus.apk
-curl -sfL -o /tmp/prvi.apk https://raw.githubusercontent.com/PlatnjakNikola/musculus/c45d9f780bc386896afa7adc57824023dd0a9c3c/public/Musculus.apk
+curl -sfL -o /tmp/prvi.apk https://raw.githubusercontent.com/PlatnjakNikola/musculus/99862fbccece154e51e3830a5fc715a6ad6de620/public/Musculus.apk
 if ! cmp -s /tmp/objavljeni.apk public/Musculus.apk; then
   timeout 800 node android/proba/nadogradnja.mjs "$1" /tmp/objavljeni.apk n 2>&1 | tee out/nadogradnja.txt
   timeout 800 node android/proba/nadogradnja.mjs "$1" /tmp/prvi.apk p 2>&1 | tee out/nadogradnja-prvi.txt

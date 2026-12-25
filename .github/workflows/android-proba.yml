@@ -100,5 +100,5 @@ jobs:
         run: |
           git init -q -b android-slike
           git add .
-          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -q -m "Android proba from ${GITHUB_SHA::7}"
+          git -c user.name="Nikola Platnjak" -c user.email=102035430+PlatnjakNikola@users.noreply.github.com commit -q -m "Android proba from ${GITHUB_SHA::7}"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" android-slike

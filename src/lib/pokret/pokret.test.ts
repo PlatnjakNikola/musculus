@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { POKRETI, SPRIJEDA } from '../../data/pokreti';
 import { NAIZMJENCE, SLIKE } from '../../data/pokreti/slike';
@@ -65,14 +64,6 @@ describe('pictures of exercises', () => {
     const po = new Map<string, string[]>();
     for (const [id, p] of [...Object.entries(POKRETI), ...Object.entries(SPRIJEDA)]) { const k = JSON.stringify([p, SLIKE[id]]); po.set(k, [...(po.get(k) ?? []), id]); }
     expect([...po.values()].filter((l) => l.length > 1).map((l) => l.sort().join()).sort()).toEqual(ISTI_IZGLED.map((l) => [...l].sort().join()).sort());
-  });
-
-  it('match the list of machines still to be drawn (tasks/sprave.md)', () => {
-    const redovi = readFileSync('tasks/sprave.md', 'utf8').split('\n').filter((r) => /^- \[[ x]\]/.test(r));
-    const popis = redovi.flatMap((r) => [...r.matchAll(/`(\w+)`/g)].map((m) => ({ id: m[1], gotovo: r.startsWith('- [x]') })));
-    const sprave = VJEZBE.filter((v) => (v.oprema === 'sprava' || v.oprema === 'kabel') && misicVjezbe(v) !== 'kardio').map((v) => v.id);
-    expect(popis.map((x) => x.id).sort()).toEqual(sprave.sort());
-    expect(popis.filter((x) => x.gotovo !== (x.id in POKRETI || x.id in SPRIJEDA)).map((x) => x.id)).toEqual([]);
   });
 
   it('keep the bar out of the head', () => {

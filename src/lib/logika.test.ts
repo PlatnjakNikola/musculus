@@ -269,7 +269,7 @@ describe('plan', () => {
       for (const pv of d.vjezbe) expect(mapa.has(pv.vjezbaId)).toBe(true);
       expect(d.vjezbe.filter((x) => v(x.vjezbaId).kategorija === 'trup').length).toBeGreaterThan(0);
     }
-    // The full body start is Nikola's own first plan: goblet squat, dumbbell press, one-arm row.
+    // The full body start is my own first plan: goblet squat, dumbbell press, one-arm row.
     expect(p.dani[0].vjezbe.slice(0, 3).map((x) => x.vjezbaId)).toEqual(['goblet_cucanj', 'bucice_ravna', 'veslanje_bucica']);
   });
   it('weak knees pick the box squat over the regular one, and a left knee counts as a knee', () => {

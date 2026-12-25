@@ -75,7 +75,7 @@ interface PredlozakDana {
   trup: Slot[];
 }
 
-// Full body, 2 or 3 days: the plan Nikola started with. Goblet squat and dumbbells first, easy to learn.
+// Full body, 2 or 3 days: the plan I started with. Goblet squat and dumbbells first, easy to learn.
 const FB_A: PredlozakDana = {
   naziv: 'Full body A',
   slotovi: [gl(GOBLET), po(BUCICE_RAVNA), po(VESLANJE_BUCICA), po(RDL_BUCICE), po(ODRUCENJE), po(LIST)],
@@ -92,7 +92,7 @@ const FB_C: PredlozakDana = {
   trup: [tr(['mcgill', 'dead_bug']), tr(['obrnuti_trbusnjaci', 'plank'])]
 };
 
-// Push, Pull, Legs, Upper and Lower: Nikola's own split. A heavy first lift for 4 sets, the rest 2 hard sets,
+// Push, Pull, Legs, Upper and Lower: my own split. A heavy first lift for 4 sets, the rest 2 hard sets,
 // side delts 3 sets with many reps, calves between sets, core on leg days.
 const BICEPS_SPRAVA = ['pregib_sprava', 'biceps', 'cekic'];
 const PUSH: PredlozakDana = {
@@ -279,7 +279,7 @@ export function napraviPlan(p: ProfilPlana, vlastite: Vjezba[] = [], splitId?: s
   return { ...plan, trup: { naziv: 'Home core', vjezbe } };
 }
 
-/** The plan's home core session: Nikola's own, about 12 minutes. */
+/** The plan's home core session: my own, about 12 minutes. */
 const TRUP_DOMA: Slot[] = [tr(['mcgill', 'dead_bug', 'plank']), tr(['bird_dog', 'dead_bug']), tr(['bocni_plank', 'plank'])];
 
 /** The same days for the second place, core included: a day at home is a whole workout. */

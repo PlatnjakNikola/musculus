@@ -7,7 +7,7 @@ import { procjena1RM } from './rang';
 import { odrezi } from './tekst';
 
 /**
- * One workout as plain text, written to be pasted into an AI chat for analysis: every set, the plan's target,
+ * One workout as plain text, easy to paste anywhere: every set, the plan's target,
  * last time's numbers for each exercise, and the basics about the lifter that the numbers depend on.
  */
 

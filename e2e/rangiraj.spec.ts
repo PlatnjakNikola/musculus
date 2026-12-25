@@ -372,7 +372,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     expect.soft(brojevi).toEqual(['W', 'W', '1', '2', '3']);
   });
 
-  await test.step('a workout exports as text for an AI to analyse', async () => {
+  await test.step('a workout exports as text', async () => {
     await medjuspremnik(page);
     await page.getByRole('button', { name: 'Copy as text' }).click();
     await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();

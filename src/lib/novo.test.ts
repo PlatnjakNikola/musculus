@@ -142,7 +142,7 @@ describe('phases, waves and percentages', () => {
     expect(vjezbaUTjednu({ vjezbaId: 'bench', serije: 4, repMin: 6, repMax: 8 }, 1, { naziv: 'Rest', tjedana: 1, serije: 0 }).serije).toBe(1);
   });
   it('"this week is week 12" lines the phases up from a Monday, rest weeks not counted', () => {
-    // Nikola's own plan: foundation 4, build 6, strength and size 6, deload 1, cut 6. Friday 11 Dec 2026 is week 12.
+    // My own plan: foundation 4, build 6, strength and size 6, deload 1, cut 6. Friday 11 Dec 2026 is week 12.
     const faze = [
       { naziv: 'Foundation', tjedana: 4 }, { naziv: 'Build', tjedana: 6 }, { naziv: 'Strength and size', tjedana: 6 },
       { naziv: 'Deload', tjedana: 1, serije: 0.5 }, { naziv: 'Cut', tjedana: 6 }
