@@ -118,7 +118,7 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
 .kartica.uska { padding-top: 16px; }
 /* The strong line opens the content, once a screen; below it sections are told apart by space and a thin one. */
-main.ekran:not(:has(> .ploca)) > .kartica:not(.ploca, .kartica ~ *, section ~ *) { border-top: 2px solid var(--text); }
+main.ekran:not(:has(> :is(.ploca, .danas-kartica))) > .kartica:not(.ploca, .kartica ~ *, section ~ *) { border-top: 2px solid var(--text); }
 .kartica.ploca.uska { padding-block: 12px; }
 /* A link along the bottom of a part. */
 .kartica-dno { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-top: 4px; border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); color: var(--text); font-size: 16px; }
@@ -1345,6 +1345,23 @@ b.graf-ranga-grb { font-size: 12px; font-weight: 600; color: var(--text2); }
 .trofej-red { border-top: 1px solid var(--border); width: 100%; }
 
 /* Today's workout: its name, how long, what's in it, and one button. */
+.danas-kartica {
+  --u-rub: #E3E7E2; --u-polje: #F1F3F0; --u-celik: #D6DBD6; --u-rupa: #FFFFFF; --u-tamno: #C5CBC4; --u-svijetlo: #FFFFFF; --u-slova: #FF6A33;
+  position: relative; overflow: hidden; padding: 16px 20px; border: 1px solid #D3D6D2; border-radius: var(--radius); background: #FFFFFF;
+}
+:root[data-theme='tamna'] .danas-kartica {
+  --u-rub: #3B3129; --u-polje: #2A231D; --u-celik: #51453A; --u-rupa: #0B0A09; --u-tamno: #14100D; --u-svijetlo: #66574A;
+  border-color: #2E2822; background: #1A1613;
+}
+/* Orange only for the button and the weight on the plate, the same orange in either theme. */
+.danas-kartica .gumb.glavni { background: #FF6A33; color: #0B0A09; }
+.danas-kartica .tekst-gumb { color: var(--text); white-space: nowrap; }
+.danas-kartica .oznaka-red { display: flex; align-items: center; min-height: 44px; }
+.danas-kartica > :not(.uteg-u-kutu) { position: relative; }
+/* Its hub and its weight stand above the name, so the name covers only the plain part of the plate. */
+.uteg-u-kutu { position: absolute; top: -58px; right: -50px; width: 186px; height: 186px; opacity: .45; pointer-events: none; }
+.uteg-u-kutu > g { opacity: .21; }
+@media (max-width: 350px) { .uteg-u-kutu { right: -68px; } }
 .danas-naziv, .ploca .danas-naziv { font: 400 44px/1.05 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
 .danas-vjezbe { font-size: 16px; line-height: 1.4; }
 .granice th { font-weight: 600; }

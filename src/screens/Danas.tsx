@@ -9,6 +9,7 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI, MJESTA, misicVjezbe } from '../data/vjezbe';
+import { UtegUKutu } from '../components/UtegUKutu';
 import { Sheet } from '../components/Sheet';
 import { PregledTreninga } from '../components/PregledTreninga';
 import { SveSpremno } from '../components/SveSpremno';
@@ -210,8 +211,9 @@ export function Danas() {
       )}
 
       {p.aktivni ? (
-        <section className="kartica ploca">
-          <span className="oznaka danas">Workout in progress</span>
+        <section className="kartica danas-kartica">
+          <UtegUKutu />
+          <span className="oznaka">Workout in progress</span>
           <h2>{p.profil.ime ? p.aktivni.danNaziv : 'Pick up where you left off'}</h2>
           <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={18} />Continue</Link>
         </section>
@@ -232,16 +234,17 @@ export function Danas() {
           }}
           kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
-        <section className="kartica ploca" style={{ gap: 16 }}>
+        <section className="kartica danas-kartica" style={{ gap: 16 }}>
+          <UtegUKutu />
           <div className="stup" style={{ gap: 4 }}>
+            <span className="oznaka oznaka-red">Today's workout</span>
+            {!naslovnaVjezba && <h2 className="danas-naziv">{planDan.naziv}</h2>}
             <div className="red razmak">
-              <span className="oznaka danas">Today's workout</span>
+              {naslovnaVjezba
+                ? <h2>About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</h2>
+                : <span className="sporedno">About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</span>}
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Other day</button>
             </div>
-            {!naslovnaVjezba && <h2 className="danas-naziv">{planDan.naziv}</h2>}
-            {naslovnaVjezba
-              ? <h2>About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</h2>
-              : <span className="sporedno">About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</span>}
             {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span className="sporedno" style={{ fontSize: 14 }}>Week {TJEDANA_DO_ODMORA} of {TJEDANA_DO_ODMORA} · next week is your rest week</span>}
             {gdje && <span className="sporedno" style={{ fontSize: 14 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}${gdje.faza.napor ? ` · ${gdje.faza.napor}` : ''}` : ''}</span>}
           </div>
@@ -610,7 +613,7 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
   const o = useMemo(() => ocijeniTrening(t, p.serije, p.vjezbe, pr.kilaza), [t, p.serije, p.vjezbe, pr.kilaza]);
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
   return (
-    <section className="kartica ploca" style={{ gap: 16 }}>
+    <section className="kartica danas-kartica" style={{ gap: 16 }}>
       <div className="red razmak" style={{ flexWrap: 'wrap', gap: '4px 12px' }}>
         <span className="oznaka red vrijednost" style={{ gap: 8, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Done for today</span>
         <span className="sporedno mali vrijednost">{trajanje(min)}</span>
