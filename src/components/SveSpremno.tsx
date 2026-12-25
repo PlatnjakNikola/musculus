@@ -34,7 +34,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
         {prvi && <li><span>First up</span><strong>{prvi.naziv} · {mn(prvi.vjezbe.length, 'exercise')}</strong></li>}
       </ul>
       <p className="sporedno" style={{ textAlign: 'center', maxWidth: 320 }}>
-        In your first workout you pick the weights. From then on the app fills them in and raises them as you get stronger.
+        You pick the first weights. After that the app does.
       </p>
       </div>
       <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch' }} onClick={onZatvori}>Let&apos;s go</button>

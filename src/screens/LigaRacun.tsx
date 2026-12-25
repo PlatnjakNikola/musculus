@@ -212,7 +212,6 @@ function PozivnicaKartica() {
   };
   return (
     <section className="kartica" style={{ gap: 12, borderColor: 'var(--text)' }}>
-      <span className="oznaka">You're invited</span>
       <h2>Join {pz.ime}?</h2>
       <span className="sporedno" style={{ fontSize: 14 }}>
         {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP, strength and how much of the week is done, never weights or bodyweight.
@@ -247,7 +246,7 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
   return (
     <>
       {lige.podaci.length === 0 ? (
-        <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
+        <section className="liga-hero ploca" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
           <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
           <h2>Train with your friends</h2>
           <span className="sporedno" style={{ fontSize: 14 }}>Make a league and send the link. Every week you get a duel with one of them, and you see each other climb.</span>

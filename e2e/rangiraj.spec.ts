@@ -153,7 +153,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(uputa).toHaveCount(0);
     await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaPrvogTreninga).toBe(true);
     // Then no second window: one line under the first warm-up set, until one is done or skipped.
-    await expect(page.locator('.red-uputa')).toHaveText('Lighter sets to get you ready. Tap the circle when one is done.');
+    await expect(page.locator('.red-uputa')).toHaveText('Tap the circle when a set is done.');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     const odbaci = page.getByRole('button', { name: 'Hold to discard workout' });
@@ -313,7 +313,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(liga).toContainText(/XP to Mouse 2 of 3|Another light on/);
     if (process.env.SNIMKE) { await liga.scrollIntoViewIfNeeded(); await page.clock.fastForward(1500); await liga.screenshot({ path: `${process.env.SNIMKE}/rang-nakon.png` }); }
     // With a workout to lose, sign-in is offered once; "Not now" is remembered.
-    const ponuda = page.getByText('Keep your workouts safe and join the league');
+    const ponuda = page.getByText('Your workouts are only on this phone');
     await expect(ponuda).toBeVisible();
     await page.getByRole('button', { name: 'Not now' }).click();
     await expect(ponuda).toHaveCount(0);
@@ -367,8 +367,8 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('navigation').getByRole('link', { name: 'History' }).click();
     await page.locator('a.popis-red').first().click();
     await page.waitForURL('**/povijest/*');
-    await page.locator('section.kartica', { has: page.locator('h3') }).first().locator('li').first().waitFor();
-    const brojevi = await page.locator('section.kartica', { has: page.locator('h3') }).first().locator('li > span:first-child').allInnerTexts();
+    await page.locator('section.kartica', { has: page.locator('h2') }).first().locator('li').first().waitFor();
+    const brojevi = await page.locator('section.kartica', { has: page.locator('h2') }).first().locator('li > span:first-child').allInnerTexts();
     expect.soft(brojevi).toEqual(['W', 'W', '1', '2', '3']);
   });
 
@@ -483,15 +483,15 @@ test('from the first launch to the second workout', async ({ page, context }, in
     // No gym today: a recovery day swaps the workout for the rest-day options, and stays after a reload.
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
-    await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Easy walk/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Something else/ })).toBeVisible();
     await expect(page.getByText(/15 minutes of cardio today and the league takes no XP/)).toBeVisible();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].danOporavka).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    if (process.env.SNIMKE) await page.locator('section.kartica', { hasText: 'Recover today' }).screenshot({ path: `${process.env.SNIMKE}/dan-oporavka.png` });
+    if (process.env.SNIMKE) await page.locator('section.kartica', { has: page.locator('.kava-dana') }).screenshot({ path: `${process.env.SNIMKE}/dan-oporavka.png` });
     await page.reload();
     await page.getByRole('button', { name: 'Train again today' }).click();
-    await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
+    await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
     await page.getByRole('button', { name: "Back to today's workout" }).click();
     await expect(page.getByText("Today's workout")).toBeVisible();
     expect.soft((await tablica(page, 'profil'))[0].danOporavka).toBeUndefined();
@@ -925,7 +925,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   for (const k of [1, 3, 5]) await tjedan.getByRole('button', { name: DANI[(danas + k) % 7], exact: true }).click();
   await expect(page.locator('main')).toContainText(/Full body A\s*(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day/);
   await page.getByRole('button', { name: 'Save and start' }).click();
-  await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
+  await expect(page.locator('main').getByRole('heading', { name: 'Rest day' })).toBeVisible();
   // A rest day is coffee day: a cup and the joke of the day, above the optional activities.
   await expect(page.locator('.kava-dana')).toBeVisible();
   await expect(page.locator('.kava-naslov')).not.toBeEmpty();
@@ -960,7 +960,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.locator('main header h1')).toHaveText(sljedeci);
   // And back: the rest day is one tap away, with an activity of your own besides mobility and a walk.
   await page.getByRole('button', { name: 'Back to rest day' }).click();
-  await expect(page.getByRole('heading', { name: 'Recover today' })).toBeVisible();
+  await expect(page.locator('main').getByRole('heading', { name: 'Rest day' })).toBeVisible();
   await page.getByRole('button', { name: /^Something else/ }).click();
   const aktivnosti = page.getByRole('dialog', { name: 'Your own activity' });
   await aktivnosti.getByLabel('Search').fill('tread');
@@ -1049,7 +1049,7 @@ Sandbag carry 3x40m`);
 
   await test.step('the app opens on that plan', async () => {
     await page.waitForURL('**/plan?prvi=1');
-    await expect(page.getByText(/Here's your own plan, brought in/)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
     await expect(page.getByLabel('Weekly schedule')).toHaveValue('uvezeno');
     await expect(page.getByRole('link', { name: 'Import your own' })).toBeVisible();
     const dan = (n: string) => page.locator('section.kartica', { has: page.getByRole('heading', { name: n }) });

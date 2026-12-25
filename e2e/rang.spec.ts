@@ -37,7 +37,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
   await test.step('Progress: the day it drops, and the rank over time', async () => {
     await page.goto('/napredak');
     await expect(page.getByText(/Drops \d+ \w{3}/)).toBeVisible();
-    const graf = page.locator('section', { has: page.getByRole('heading', { name: 'Your rank over time' }) });
+    const graf = page.locator('section', { has: page.getByRole('heading', { name: 'Rank over time' }) });
     await expect(graf.locator('svg').first()).toBeVisible();
     await graf.scrollIntoViewIfNeeded();
     await slika('graf');

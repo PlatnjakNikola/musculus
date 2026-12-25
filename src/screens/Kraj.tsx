@@ -2,7 +2,7 @@ import { RangNakonTreninga } from '../components/RangLige';
 import { rangLige } from '../lib/rangLiga';
 import { ulazRanga } from '../stanje';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { kljucTjedna } from '../lib/vrijeme';
+import { kljucTjedna, kratkiDatum } from '../lib/vrijeme';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
@@ -20,7 +20,7 @@ import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
 import { posteniBodovi, radZa } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
-import { nadjiZnacku, razinaZnacke } from '../lib/znacke';
+import { nadjiZnacku, razinaZnacke, zaBrojTreninga, type Znacka } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
 import { RAD, XP } from '../lib/xp';
@@ -181,6 +181,8 @@ export function Kraj() {
     setOverlay(false);
   }
 
+  const opisNove = (z: Znacka) => (zaBrojTreninga(z.id) ? `${kratkiDatum(new Date(t.datum))}, ${t.danNaziv}` : z.opis);
+
   if (overlay && velika === 'liga') {
     // Seen here, so the League tab doesn't play its own promotion again.
     const zatvoriLigu = () => {
@@ -202,7 +204,7 @@ export function Kraj() {
 
   if (overlay && velika === 'znacka') {
     const najrjedja = [...noveZnacke].sort((a, b) => RED_RAZINA.indexOf(razinaZnacke(b.id)) - RED_RAZINA.indexOf(razinaZnacke(a.id)))[0];
-    return <OtkrivanjeZnacke z={najrjedja} onDalje={zatvoriOverlay} />;
+    return <OtkrivanjeZnacke z={najrjedja} opis={opisNove(najrjedja)} onDalje={zatvoriOverlay} />;
   }
 
   const danZavrsetka = new Date(t.zavrseno!).toDateString();
@@ -216,7 +218,7 @@ export function Kraj() {
   // The week's points count up together with this workout's, when it belongs to this week: a forgotten one can end in the last.
   const xpTjedna = pr.xpOvajTjedan + (kljucTjedna(new Date(t.zavrseno!)) === kljucTjedna(new Date()) ? brojXp - ukupnoXp : 0);
   return (
-    <main className="ekran bez-nav" style={{ gap: 12 }}>
+    <main className="ekran bez-nav">
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
         <h1>Workout done</h1>
         <span className="sporedno">{t.danNaziv}</span>
@@ -231,7 +233,7 @@ export function Kraj() {
 
       {rekordi.length > 0 && (
         <section className="kartica">
-          <span className="oznaka nagrada">{rekordi.length === 1 ? 'New PR' : `New PRs (${rekordi.length})`}</span>
+          <h2 style={{ color: 'var(--reward)' }}>{rekordi.length === 1 ? 'New PR' : `New PRs (${rekordi.length})`}</h2>
           {rekordi.slice(0, 4).map((r) => {
             const v = p.vjezbe.get(r.vjezbaId)!;
             return (
@@ -245,7 +247,7 @@ export function Kraj() {
         </section>
       )}
 
-      <section className="kartica" style={{ padding: 20, gap: 12 }}>
+      <section className="kartica">
         <span style={{ position: 'relative', alignSelf: 'flex-start' }}>
           <span className={`broj najveci xp-ukupno${xpGotov && ukupnoXp > 0 ? ' gotovo' : ''}`} style={{ color: 'var(--reward)' }} aria-label={`+${ukupnoXp} XP`}>+{brojXp} XP</span>
           {ukupnoXp > 0 && CESTICE.map((c, i) => <span key={i} className="xp-cestica" style={{ '--dx': `${c.dx}px`, left: '45%', animationDelay: `${pomak + 0.6 + c.kasni}s` } as CSSProperties} />)}
@@ -261,8 +263,9 @@ export function Kraj() {
           </ul>
         ) : <p className="sporedno">{bezBodova}</p>}
         <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
-          <span className="red" style={{ gap: 8 }}>
+          <span className="red razmak">
             This week {xpTjedna} XP · {pr.ovajTjedan} of {p.profil.daniTjedno} workouts
+            <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
           </span>
           <div className="traka xp-traka"><span style={{ width: `${Math.min(100, (xpTjedna / ciljTjedna) * 100)}%` }} /></div>
         </Link>
@@ -276,7 +279,7 @@ export function Kraj() {
 
       {(pomaci.length > 0 || ukupniPomak) && (
         <section className="kartica">
-          <span className="oznaka">Rank</span>
+          <h2>Rank</h2>
           {[...(ukupniPomak ? [ukupniPomak] : []), ...pomaci].map((m) => (
             <div key={m.naziv} className="stup" style={{ gap: 4 }}>
               <span className="sporedno mali">{m.naziv}</span>
@@ -292,7 +295,7 @@ export function Kraj() {
 
       {misici.length > 0 && (
         <section className="kartica">
-          <span className="oznaka">{misici.length === 1 ? 'Muscle ranked up' : `Muscles ranked up (${misici.length})`}</span>
+          <h2>{misici.length === 1 ? 'Muscle ranked up' : `Muscles ranked up (${misici.length})`}</h2>
           {misici.slice(0, 6).map((m) => (
             <div key={m.naziv} className="red razmak" style={{ gap: 8 }}>
               <span style={{ fontWeight: 600 }}>{m.naziv}</span>
@@ -309,11 +312,11 @@ export function Kraj() {
 
       {noveZnacke.length > 0 && (
         <section className="kartica" style={{ gap: 12 }}>
-          <span className="oznaka">{noveZnacke.length === 1 ? 'New badge' : `New badges (${noveZnacke.length})`}</span>
+          <h2>{noveZnacke.length === 1 ? 'New badge' : `New badges (${noveZnacke.length})`}</h2>
           {noveZnacke.map((d) => (
             <div key={d.id} className="red" style={{ gap: 16 }}>
               <span className="pop"><Medalja z={d} velicina={44} /></span>
-              <div className="stup" style={{ gap: 0 }}><strong>{d.naziv}</strong><span className="sporedno mali">{d.opis}</span></div>
+              <div className="stup" style={{ gap: 0 }}><strong>{d.naziv}</strong><span className="sporedno mali">{opisNove(d)}</span></div>
             </div>
           ))}
         </section>
@@ -363,8 +366,8 @@ function PonudaPrijave() {
   if (racun.email || odbijeno) return null;
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <strong>Keep your workouts safe and join the league</strong>
-      <span className="sporedno" style={{ fontSize: 14 }}>Right now they're only on this phone. Sign in and they're backed up on their own, come back on any phone, and you see where you stand in the league.</span>
+      <strong>Your workouts are only on this phone</strong>
+      <span className="sporedno" style={{ fontSize: 14 }}>Sign in to back them up and join the standings.</span>
       <PrijavaGumb />
       <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
         try {

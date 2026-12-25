@@ -33,10 +33,11 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
         <span className={`pov-dan${z.t.vrsta === 'oporavak' ? ' oporavak' : ''}`} aria-hidden="true"><strong>{d.getDate()}</strong>{DANI_KRATKO[(d.getDay() + 6) % 7]}</span>
         <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
           <strong>{z.t.danNaziv}</strong>
-          <span className="sporedno"><span className="sr">{formatDatum(d, true)}. </span>{v && najbolja ? `${v.naziv}: ${opisSerije(najtezaSerija(najbolja), v)}` : `${trajanje(z.minuta)} · ${mn(z.serija, 'set')}`}</span>
+          <span className="sr">{formatDatum(d, true)}. </span>
+          {v && najbolja && <span className="sporedno">{v.naziv}: {opisSerije(najtezaSerija(najbolja), v)}</span>}
           {!najbolja && glavna && <span className="pov-serija"><span>{glavna.naziv.replace(/\s*\([^)]*\)$/, '')}</span> <b>{opisSerije(najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
         </span>
-        {z.rekord && <span className="pov-pr">PR</span>}
+        <span className="pov-desno">{z.rekord && <span className="pov-pr">PR</span>}<span className="sporedno tablicni">{trajanje(z.minuta)}</span></span>
         <Ikona ime="strelica" velicina={18} />
       </Link>
     </li>
@@ -145,8 +146,8 @@ export function Povijest() {
           <span className="sporedno" role="status">{nadjeni.length ? `${mn(nadjeni.length, 'workout')} found` : `Nothing for "${upit.trim()}". Try an exercise, like bench, or a month.`}</span>
           {[...poMjesecu].map(([m, lista]) => (
             <section key={m} className="stup">
-              <span className="oznaka">{nazivMjeseca(m)}</span>
-              <ul className="popis kartica pov-popis">{lista.map((z) => <RedTreninga key={z.t.id} z={z} upit={upit} />)}</ul>
+              <h2>{nazivMjeseca(m)}</h2>
+              <ul className="popis kartica">{lista.map((z) => <RedTreninga key={z.t.id} z={z} upit={upit} />)}</ul>
             </section>
           ))}
           {nadjeni.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>Show more</button>}
@@ -155,12 +156,12 @@ export function Povijest() {
         <>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />
           <div className="red razmak">
-            <span className="oznaka">{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : `${mn(treninga.length, 'workout')} this month`.replace('this month', mjesec === ovaj ? 'this month' : `in ${nazivMjeseca(mjesec).split(' ')[0]}`)}</span>
+            <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : `${mn(treninga.length, 'workout')} this month`.replace('this month', mjesec === ovaj ? 'this month' : `in ${nazivMjeseca(mjesec).split(' ')[0]}`)}</h2>
             {dan ? <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>
               : treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}</span>}
           </div>
           {prikazani.length > 0 ? (
-            <ul className="popis kartica pov-popis">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>
+            <ul className="popis kartica">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>
           ) : (
             <section className="kartica" style={{ alignItems: 'flex-start' }}>
               <span>{dan ? 'Nothing logged that day.' : 'Nothing logged this month.'}</span>
@@ -175,7 +176,7 @@ export function Povijest() {
       ) : nadjeneVjezbe.length === 0 ? (
         <p className="sporedno" role="status">You haven't done anything called "{upit.trim()}" yet.</p>
       ) : (
-        <ul className="popis kartica pov-popis">
+        <ul className="popis kartica">
           {nadjeneVjezbe.map(({ v, tekst }) => (
             <li key={v.id}>
               <Link to={`/vjezba/${v.id}`} className="popis-red">
@@ -218,7 +219,7 @@ export function TreningDetalj() {
         const radne = ove.filter((s) => !s.zagrijavanje);
         return (
           <section key={vid} className="kartica">
-            <Link to={`/vjezba/${vid}`} className="red razmak"><h3>{v?.naziv ?? vid}</h3><Ikona ime="strelica" velicina={18} /></Link>
+            <Link to={`/vjezba/${vid}`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">
@@ -247,7 +248,7 @@ export function TreningDetalj() {
   );
 }
 
-/** The workout as a text file (or copied text) to give to an AI for analysis, or to keep. */
+/** The workout as a text file, or copied as text. */
 function Izvoz({ t }: { t: Trening }) {
   const { p } = useStanje();
   const [kopirano, setKopirano] = useState(false);
@@ -264,7 +265,7 @@ function Izvoz({ t }: { t: Trening }) {
           {kopirano ? 'Copied' : 'Copy as text'}
         </button>
       </div>
-      <span className="sporedno mali">Every set, your plan's target and last time's numbers, plus the basics about you. Ready to give to an AI to analyse.</span>
+      <span className="sporedno mali">All sets as a text file, plus the basics about you.</span>
     </section>
   );
 }

@@ -11,7 +11,7 @@ import { Sheet } from '../components/Sheet';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
-import { NAJVISE_BODOVA, RANG_NAZIVI, RANGOVI, rangIzBodova, type RangInfo } from '../lib/rang';
+import { NAJVISE_BODOVA, RANG_NAZIVI, RANGOVI, sljedeciNaziv, type RangInfo } from '../lib/rang';
 import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
@@ -54,11 +54,11 @@ function RangoviMisica() {
           legenda={legenda}
         />
         <span className="sporedno mali">
-          {pr.kilaza ? 'Each muscle\'s best set of the last 12 weeks, against standards for your bodyweight, sex and age.' : 'Enter your bodyweight on the Body tab: most muscle ranks compare to it.'}
+          {pr.kilaza ? 'Best sets of the last 12 weeks, for your bodyweight, sex and age.' : 'Enter your bodyweight on the Body tab: most muscle ranks compare to it.'}
         </span>
       </section>
       {SKUPINE_MISICA.map((g) => (
-        <section key={g.naziv} className="kartica" style={{ padding: '16px 20px 8px', gap: 0 }}>
+        <section key={g.naziv} className="kartica" style={{ gap: 4 }}>
           <h3>{g.naziv}</h3>
           <ul className="popis">
             {g.misici.map(([m, naziv]) => {
@@ -184,31 +184,35 @@ function Snaga() {
           kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
           sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} />
       )}
-      <section className="kartica ploca red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {u ? (
-          <button type="button" className="grb-gumb" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setIzlog(true)}>
-            <RankIcon rang={u.rang} size={60} stupanj={u.stupanj} />
-          </button>
-        ) : <span style={{ color: 'var(--muted)' }}><Ikona ime="rang" velicina={44} /></span>}
-        <div className="stup" style={{ flex: 1, gap: 8 }}>
-          <span className="sporedno mali">Strength rank: how strong you are</span>
-          <span className="broj velik" style={{ color: u ? BOJA_RANGA[u.rang] : 'var(--text2)' }}>{u?.naziv ?? 'No rank yet'}</span>
-          {u ? (
-            <>
-              <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: ISPUNA_RANGA[u.rang] }} /></div>
-              <span className="sporedno mali">{sljedeciNaziv(u) ? `${sljedeciNaziv(u)} is next` : 'The top of the top'}</span>
-            </>
-          ) : <span className="sporedno mali">{pr.kilaza ? 'Your overall rank shows up once you have results in at least three groups.' : 'Enter your bodyweight on the Body tab.'}</span>}
+      {u ? (
+        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setIzlog(true)}>
+          <RankIcon rang={u.rang} size={96} stupanj={u.stupanj} />
+          <span className="stup">
+            <span className="sporedno">Strength rank</span>
+            <span className="broj" style={{ color: BOJA_RANGA[u.rang] }}>{u.naziv}</span>
+            <span className="traka"><span style={{ width: `${u.napredak * 100}%`, background: ISPUNA_RANGA[u.rang] }} /></span>
+            <span className="sporedno">{sljedeciNaziv(u) ? `Next: ${sljedeciNaziv(u)}` : 'The top'}</span>
+          </span>
+          <span className="strelica-reda"><Ikona ime="strelica" velicina={18} /></span>
+        </button>
+      ) : (
+        <div className="rang-glavni">
+          <span style={{ color: 'var(--muted)' }}><Ikona ime="rang" velicina={64} /></span>
+          <span className="stup">
+            <span className="sporedno">Strength rank</span>
+            <span className="broj" style={{ color: 'var(--text2)' }}>No rank yet</span>
+            <span className="sporedno">{pr.kilaza ? 'Needs results in three groups.' : 'Enter your bodyweight on the Body tab.'}</span>
+          </span>
         </div>
-      </section>
+      )}
 
-      <section className="kartica" style={{ padding: '8px 20px' }}>
-        <ul className="popis">
+      <section>
+        <ul className="popis kartica">
           {RANG_KATEGORIJE.map((k) => {
             const r = pr.kategorije[k];
             const najslabija = slaba?.kategorija === k;
             const pad = padovi.find((x) => x.kategorija === k);
-            const red = { display: 'grid', gridTemplateColumns: 'clamp(66px, 23vw, 96px) minmax(16px, 1fr) 28px 92px', alignItems: 'center', gap: 'clamp(4px, 2vw, 8px)', minHeight: najslabija || pad ? 56 : 48 } as const;
+            const red = { display: 'grid', gridTemplateColumns: 'clamp(62px, 21vw, 92px) minmax(16px, 1fr) 28px 88px 16px', alignItems: 'center', gap: 'clamp(4px, 2vw, 8px)', minHeight: najslabija || pad ? 56 : 48 } as const;
             const naziv = (
               <span className="stup" style={{ gap: 0 }}>
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
@@ -226,6 +230,7 @@ function Snaga() {
                       <span style={{ fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[r.info.rang] }}>{r.info.naziv}</span>
                       {pad && <span className="mali" style={{ fontWeight: 600, color: 'var(--danger)' }}>Drops {kratkiDatum(pad.dan)}</span>}
                     </span>
+                    <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
                   </Link>
                 ) : (
                   <div style={red}>
@@ -233,22 +238,21 @@ function Snaga() {
                     <span className="sporedno mali" style={{ gridColumn: 'span 3' }}>Do {PRIMJER[k]}</span>
                   </div>
                 )}
+                {najslabija && fali && vSlaba && (
+                  <Link to={`/vjezba/${slaba!.vjezbaId}`} className="put-gore">
+                    <span>{vSlaba.naziv.replace(/\s*\([^)]*\)$/, '')} <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
+                    <span>for {fali.cilj}</span>
+                  </Link>
+                )}
               </li>
             );
           })}
         </ul>
       </section>
 
-      {fali && (
-        <section className="kartica">
-          <span className="oznaka">Fastest way up</span>
-          <h2>{KATEGORIJE_NAZIVI[slaba!.kategorija]} to {fali.cilj}</h2>
-          <p>{fali.tekst}</p>
-        </section>
-      )}
       <GrafRanga />
       <GodisnjiTrofej />
-      <p className="sporedno mali">Rank uses your best result in the last 12 weeks, divided by your bodyweight{pr.dob > 40 ? ' and adjusted for age' : ''}. Warm-up sets and sets over 10 reps don't count.</p>
+      <p className="sporedno mali">Best sets of the last 12 weeks, for your bodyweight{pr.dob > 40 ? ' and age' : ''}.</p>
     </>
   );
 }
@@ -274,10 +278,10 @@ function GodisnjiTrofej() {
   return (
       <section className="kartica">
         <div className="red razmak">
-          <span className="oznaka nagrada">Yearly trophy · year {godina}</span>
+          <h2>Year {godina} trophy</h2>
           <Zvijezde n={tr.zvjezdice} />
         </div>
-        <span style={{ fontWeight: 600 }}>{tr.zvjezdice ? OPIS_ZVJEZDICA[tr.zvjezdice] : 'No stars yet'}</span>
+        {tr.zvjezdice > 0 && <span style={{ fontWeight: 600 }}>{OPIS_ZVJEZDICA[tr.zvjezdice]}</span>}
         <table className="trofej">
           <thead><tr><th scope="col"><span className="sr">Lift</span></th><th scope="col">Now</th><th scope="col">Solid</th><th scope="col">Brutal</th></tr></thead>
           <tbody>
@@ -304,15 +308,9 @@ function GodisnjiTrofej() {
             })}
           </tbody>
         </table>
-        <span className="sporedno mali">In {mn(Math.max(1, Math.ceil(12 * godina - pr.staz)), 'month')} of training it becomes your Year {godina} badge, with the stars you have then. It uses your best estimated 1RM so far, and pull-ups in reps.</span>
+        <span className="sporedno mali">A badge in {mn(Math.max(1, Math.ceil(12 * godina - pr.staz)), 'month')}, with the stars you have then.</span>
       </section>
   );
-}
-
-/** The step above this one, as in "Elite II"; null at the very top. */
-function sljedeciNaziv(u: RangInfo): string | null {
-  const korak = Math.floor(u.bodovi) + 1;
-  return korak < NAJVISE_BODOVA ? rangIzBodova(korak).naziv : null;
 }
 
 /** The overall rank up close: how far the next step is, where it sits among the seven, and the groups it is made of. */
@@ -362,7 +360,7 @@ function IzlogRanga({ u, kategorije, sljedece, onZatvori }: {
 
       {sljedece && (
         <div className="izlog-kartica">
-          <span className="oznaka" style={{ color: 'var(--sjaj)' }}>Fastest way up</span>
+          <h3 style={{ color: 'var(--sjaj)' }}>Fastest way up</h3>
           <span style={{ fontSize: 16 }}>{sljedece}</span>
         </div>
       )}
@@ -388,7 +386,7 @@ function Kondicija() {
         <section className="kartica poziv">
           <Ikona ime="trcanje" velicina={44} />
           <h2>How fit are you?</h2>
-          <span className="sporedno">Run a mile or 5 km, or do as many push-ups as you can. Each result gets a rank, and a test earns 50 XP, at most once a week.</span>
+          <span className="sporedno">Run a mile or 5 km, or do as many push-ups as you can. 50 XP, once a week.</span>
           <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
         </section>
       ) : (<>
@@ -397,11 +395,11 @@ function Kondicija() {
         <div className="stup" style={{ gap: 4 }}>
           <span className="sporedno mali">Conditioning rank</span>
           <span className="broj" style={{ fontSize: 20, color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--text2)' }}>{k.ukupno?.naziv ?? 'No test yet'}</span>
-          <span className="sporedno mali">Test every 6 to 8 weeks. A test earns 50 XP, at most once a week.</span>
+          <span className="sporedno mali">Test every 6 to 8 weeks. 50 XP, once a week.</span>
         </div>
       </section>
-      <section className="kartica" style={{ padding: '8px 20px' }}>
-        <ul className="popis">
+      <section>
+        <ul className="popis kartica">
           {(['milja', '5km', 'sklekovi'] as TipTesta[]).map((t) => {
             const r = k.testovi[t];
             return (
@@ -418,7 +416,7 @@ function Kondicija() {
       </>)}
       {zadnji.length > 0 && (
         <section className="kartica" style={{ gap: 0 }}>
-          <span className="oznaka">Recent tests</span>
+          <h2>Recent tests</h2>
           <ul className="popis">
             {zadnji.map((t) => (
               <li key={t.id} className="red razmak" style={{ minHeight: 48 }}>
@@ -506,7 +504,7 @@ function Tijelo() {
         <section className="kartica poziv">
           <Ikona ime="metar" velicina={44} />
           <h2>Measure your waist and neck</h2>
-          <span className="sporedno">You get your waist to height ratio and a body fat estimate, and see them change.</span>
+          <span className="sporedno">For your waist to height ratio and a body fat estimate.</span>
           <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
         </section>
       ) : (<>
@@ -531,7 +529,7 @@ function Tijelo() {
       </>)}
       {zadnja.length > 0 && (
         <section className="kartica" style={{ gap: 0 }}>
-          <span className="oznaka">Recent measurements</span>
+          <h2>Recent measurements</h2>
           <ul className="popis">
             {zadnja.map((m) => (
               <li key={m.id} className="red razmak" style={{ minHeight: 48 }}>

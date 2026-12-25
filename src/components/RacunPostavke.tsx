@@ -61,7 +61,7 @@ export function RacunPostavke() {
         <span className="sporedno" style={{ fontSize: 14 }}>
           {r.prekinuto
             ? 'You were signed out, so your workouts are no longer backed up. Sign in again to carry on.'
-            : 'Sign in to keep a copy of your workouts in the cloud and get them back on any phone. Your weights, bodyweight and measurements are never shown to anyone.'}
+            : 'Optional. Keeps a copy of your workouts in the cloud. Your weights, bodyweight and measurements are never shown to anyone.'}
         </span>
         <PrijavaGumb tekst={r.prekinuto ? 'Sign in again' : 'Sign in with Google'} />
       </>

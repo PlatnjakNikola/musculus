@@ -108,8 +108,7 @@ export function PonudaObavijesti() {
       <span className="red" style={{ gap: 12 }}>
         <span className="opcija-ikona"><Ikona ime="zvono" velicina={18} /></span>
         <span className="stup" style={{ gap: 4, flex: 1 }}>
-          <strong>Know when your rest is over</strong>
-          <span className="sporedno mali">{poruka ?? `A notification when the timer ends, even with your phone locked${uAppu && sam ? ', and when there\'s a new version of the app' : ''}.`}</span>
+          <strong>{poruka ?? `Get a notification when your rest is over${uAppu && sam ? ', and when there\'s a new version of the app' : ''}.`}</strong>
         </span>
       </span>
       {!poruka && (

@@ -11,7 +11,7 @@ import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
-import { KARDIO_UMJESTO_TRENINGA, POCETAK_POSTENIH_BODOVA, posteniBodovi } from '../lib/rad';
+import { KARDIO_UMJESTO_TRENINGA, posteniBodovi } from '../lib/rad';
 import { RAD, XP } from '../lib/xp';
 import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
@@ -447,7 +447,7 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
           <ul className="pravila-popis">
             <li>Every league has three divisions, shown as three lights. Your XP fills the bar; a full bar lights the next one.</li>
             <li>Bars get longer as you climb: {VELICINA_DIVIZIJE[0]} XP a division in Mouse, {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
-            <li>With all three lights on and the bar full, the next league's boss waits: new PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} different exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75% for a rematch.</li>
+            <li>Three lights and a full bar bring the boss: PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75%.</li>
             <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 with one light a 7-day shield holds before you drop a league.</li>
             <li>Seasons end on 1 January and 1 July. Everyone keeps half their league, rounded up: Dragon goes back to Eagle.</li>
             <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
@@ -457,9 +457,9 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
                 <li>One muscle earns in full for 20 sets a week, half up to 30, then hardly anything: past that you only get more tired, not stronger.</li>
                 <li>Finishing your own plan is {XP.tjedniCilj} XP a week for everyone, and up to {RAD.rekordaTjedno} new PRs a week earn {XP.rekord} each.</li>
               </>
-            ) : <li>Most XP comes from effective sets: hard sets close to failure count in full, a heavier load a little more, and past about 6 sets one muscle earns less and less. From {formatDatum(POCETAK_POSTENIH_BODOVA)} only the work counts, however many days a week you train.</li>}
+            ) : <li>XP comes from hard sets, close to failure. Past about 6 sets one muscle earns less and less.</li>}
           </ul>
-          <a className="sporedno mali" href={`mailto:${KONTAKT}?subject=${encodeURIComponent('Musculus league report')}`}>Report a name or a result</a>
+          <a className="sporedno mali red" style={{ minHeight: 44 }} href={`mailto:${KONTAKT}?subject=${encodeURIComponent('Musculus league report')}`}>Report a name or a result</a>
           <button type="button" className="gumb" onClick={() => setOtvoreno(null)}>Got it</button>
         </Sheet>
       )}
@@ -542,7 +542,7 @@ export function RangKratko({ r }: { r: StanjeRanga }) {
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   return (
     <>
-      <span className="sporedno mali">How much you train</span>
+      <span className="sporedno mali red razmak">How much you train<span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span></span>
       <span className="red broj" style={{ fontSize: 'clamp(16px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 8 }}><GrbLige liga={r.liga} velicina={28} /><Mjesto liga={r.liga} divizija={r.divizija} velicina={9} /></span>
       <div className="traka"><span style={{ width: `${vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100)}%`, background: bojaLige(r.liga) }} /></div>
       <span className="sporedno mali">
@@ -579,7 +579,7 @@ export function RangNakonTreninga({ prije, poslije, xp }: { prije: StanjeRanga; 
             <strong style={{ fontSize: 20 }}><Mjesto liga={poslije.liga} divizija={poslije.divizija} velicina={9} /></strong>
           </span>
         </span>
-        {xp > 0 && !prije.boss && <strong className="rang-plus">+{xp} XP</strong>}
+        <span className="red">{xp > 0 && !prije.boss && <strong className="rang-plus">+{xp} XP</strong>}<span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span></span>
       </div>
       <div className="rang-traka"><span style={{ width: `${puni ? do_ : od}%` }} /></div>
       <span style={{ fontSize: 14 }}>{poruka}</span>

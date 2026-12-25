@@ -9,7 +9,7 @@ import { Ikona } from './Ikona';
 export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, preskoci, onGotovo, onPreskoci, onNatrag }: {
   oznaka: string;
   naslov: string;
-  uvod: string;
+  uvod?: string;
   children: ReactNode;
   gumb: string;
   napomena?: string;
@@ -42,7 +42,7 @@ export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, presk
             {onNatrag && <button type="button" className="ikona-gumb" aria-label="Back to the workout" onClick={() => zatvori(onNatrag)}><Ikona ime="natrag" velicina={20} /></button>}
             <h1>{naslov}</h1>
           </div>
-          <span className="sporedno">{uvod}</span>
+          {uvod && <span className="sporedno">{uvod}</span>}
         </div>
         {children}
       </div>

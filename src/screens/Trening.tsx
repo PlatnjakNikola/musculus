@@ -633,12 +633,12 @@ export function Trening() {
   })() : null;
   const opisPoslije = !poslije ? null
     : poslije.idx === 'kraj' ? 'Last set of the workout.'
-    : poslije.idx === idx ? (poslije.drop ? 'Then the drop set, straight away.' : 'Then rest, and the next set.')
+    : poslije.idx === idx ? (poslije.drop ? 'Then the drop set, straight away.' : null)
     : `Up next: ${oznakaUSuperseriji(poslije.idx) ? `${oznakaUSuperseriji(poslije.idx)} ` : ''}${p.vjezbe.get(t.vjezbe[poslije.idx].vjezbaId)?.naziv}${poslije.odmor ? ', after rest' : ', no rest'}`;
   // What comes after this set, shown small inside the main button so it needs no line of its own.
   const daljeOpis = uredi ? null
     : naZagrijavanju ? (zagRedovi[1] ? `Next warm-up: ${broj(zagRedovi[1].kg, jed)} × ${zagRedovi[1].ponavljanja}` : 'Then your first working set')
-      : opisPoslije ?? (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
+      : poslije ? opisPoslije : (sljedeca ? `Up next: ${sljedeca.naziv}` : 'Last exercise of the workout');
   const podnaslov = daljeOpis ? <span className="gumb-pod" aria-hidden="true">{daljeOpis}</span> : null;
   // Before the very first workout, once: how logging works. Read (Okay or closed), it never comes back.
   const uputaVidljiva = !p.profil.uputaPrvogTreninga && !uputaProcitana && t.vrsta !== 'oporavak' && t.vjezbe.length > 0
@@ -891,7 +891,7 @@ export function Trening() {
                     <button type="button" aria-label={`Done: warm-up ${broj(z.kg, jed)} × ${z.ponavljanja}`} disabled={zauzeto} onClick={() => odradiZagrijavanje(z)}><Krug zag /></button>
                   </td>
                 </tr>
-                {i === 0 && !p.profil.uputaZagrijavanja && <tr className="red-uputa"><td colSpan={4}>Lighter sets to get you ready. Tap the circle when one is done.</td></tr>}
+                {i === 0 && !p.profil.uputaZagrijavanja && <tr className="red-uputa"><td colSpan={4}>Tap the circle when a set is done.</td></tr>}
               </Fragment>))}
               {naZagrijavanju && redUkratko}
               {Array.from({ length: brojRedova }, (_, i) => sazeto && !(jednaGotova && i === 0) && (naZagrijavanju || i !== normalne.length) ? null : redSerije(normalne[i], prosliNormalne[i], String(i + 1), `Edit set ${i + 1}`, iduca === 'radna' && i === normalne.length && !naZagrijavanju, ciljReda(i)))}
@@ -1044,7 +1044,7 @@ export function Trening() {
             const neOpterecuje = !v.opterecuje.includes(bolZglob);
             return opcije.length ? (<>
               {neOpterecuje && <p className="sporedno">{v.naziv} doesn't usually load that spot much. If it hurts here too, lower the weight or skip the exercise.</p>}
-              <ul className="popis kartica" style={{ padding: '4px 16px' }}>
+              <ul className="popis kartica">
                 {opcije.map((o) => (
                   <li key={o.id}>
                     <button type="button" className="popis-red" onClick={async () => { setIdx(await zamijeniVjezbu(t.id!, idx, v.id, o.id)); setSheet(null); }}>
@@ -1063,7 +1063,7 @@ export function Trening() {
 
       {sheet === 'popis' && (
         <Sheet naslov="Exercises in this workout" onZatvori={() => setSheet(null)}>
-          <ul className="popis kartica" style={{ padding: '4px 16px' }}>
+          <ul className="popis kartica">
             {t.vjezbe.map((x, i) => {
               const gotove = ove.filter((s) => s.vjezbaId === x.vjezbaId && !s.zagrijavanje).length;
               return (
@@ -1093,7 +1093,7 @@ export function Trening() {
 
       {sheet === 'vise' && v && pv && (
         <Sheet naslov={v.naziv} onZatvori={() => setSheet(null)}>
-          <ul className="popis kartica" style={{ padding: '4px 16px' }}>
+          <ul className="popis kartica">
             {([
               idx > 0 && ['Previous exercise', () => { setIdx(idx - 1); setSheet(null); }],
               !v.vlastita && ['How to do it', () => setSheet('kako')],
@@ -1151,7 +1151,7 @@ export function Trening() {
                 <PoljeKojePamti kao="textarea" rows={2} maxLength={300} pocetno={t.biljeska ?? ''} onSpremi={(s) => azurirajTrening(t.id!, { biljeska: odrezi(s.trim(), 300) || undefined })} placeholder="How it went, what to change next time" />
               </label>
               {!t.vrsta && ove.some((s) => !s.zagrijavanje) && minutaTreninga({ datum: pocetak.toISOString(), zavrseno: krajTreninga(ove, new Date(sada)).toISOString() }) < XP.minMinuta && (
-                <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes it earns no XP and doesn't count for your week, streak or league. The sets still count for ranks and PRs.</p>
+                <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes: no XP, and it doesn't count for your week, streak or league. Ranks and PRs still count.</p>
               )}
               <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Finish and see points</button>
               <DrziGumb onPotvrdi={obrisi}>Hold to delete workout</DrziGumb>

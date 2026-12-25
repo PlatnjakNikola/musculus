@@ -16,7 +16,7 @@ const ISKRE = Array.from({ length: 16 }, (_, i) => {
  * The moment a badge is won, on the same dark stage as a new rank: the coin drops in spinning, lands face up with a
  * chime and a burst, then light sweeps over it once. Tapping the coin spins it again.
  */
-export function OtkrivanjeZnacke({ z, onDalje }: { z: Znacka; onDalje: () => void }) {
+export function OtkrivanjeZnacke({ z, opis, onDalje }: { z: Znacka; opis: string; onDalje: () => void }) {
   const razina = razinaZnacke(z.id);
   const [okret, setOkret] = useState(0);
   useNatrag(true, onDalje);
@@ -49,7 +49,7 @@ export function OtkrivanjeZnacke({ z, onDalje }: { z: Znacka; onDalje: () => voi
       <div className="stup otkrivanje-tekst" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
         <span className={`oznaka razina-${razina}`}>{NAZIV_RAZINE[razina]} badge</span>
         <h1>{z.naziv}</h1>
-        <span className="sporedno" style={{ maxWidth: 300 }}>{z.opis}</span>
+        <span className="sporedno" style={{ maxWidth: 300 }}>{opis}</span>
       </div>
       <div className="dno">
         <button type="button" className="gumb glavni" onClick={onDalje}>Continue</button>

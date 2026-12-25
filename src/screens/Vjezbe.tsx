@@ -95,8 +95,8 @@ export function Vjezbe() {
         if (!u.length) return null;
         return (
           <section key={o.naslov} className="stup" style={{ gap: 8 }}>
-            <h2 className="oznaka" style={{ margin: 0 }}>{o.naslov}</h2>
-            <ul className="popis kartica" style={{ padding: '4px 16px 4px 12px' }}>
+            <h2>{o.naslov}</h2>
+            <ul className="popis kartica">
               {u.map((v) => (
                 <li key={v.id}>
                   <Link to={`/vjezba/${v.id}`} className="popis-red vjezba-red" onClick={zapamti}>

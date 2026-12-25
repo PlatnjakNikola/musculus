@@ -8,7 +8,7 @@ test('left open overnight, the app wakes up on the new day', async ({ page }) =>
   await expect(page.getByText('Tuesday, 22 December')).toBeVisible();
   await page.getByRole('button', { name: 'Other day' }).click();
   await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
-  await expect(page.locator('main .oznaka', { hasText: 'Recovery day' })).toBeVisible();
+  await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
 
   await page.clock.setSystemTime(new Date('2026-12-23T07:30:00'));
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

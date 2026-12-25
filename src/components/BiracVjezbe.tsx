@@ -138,8 +138,8 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
             if (!u.length) return null;
             return (
               <div key={kljuc} className="stup" style={{ gap: 4 }}>
-                <span className="sporedno mali">{n}</span>
-                <ul className="popis kartica" style={{ padding: '4px 16px' }}>
+                <h2>{n}</h2>
+                <ul className="popis kartica">
                   {u.map((x) => (
                     <li key={x.id}>
                       <button type="button" className="popis-red" onClick={() => onOdaberi(x)}>

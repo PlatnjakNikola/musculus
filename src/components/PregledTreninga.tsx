@@ -34,7 +34,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'Ready?
       <span className="sporedno" style={{ marginTop: -8 }}>{opis ?? `about ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>
       {biljeska && (
         <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
-          <span className="oznaka">Note from last time</span>
+          <h2>Note from last time</h2>
           <span style={{ whiteSpace: 'pre-wrap' }}>{biljeska}</span>
         </section>
       )}

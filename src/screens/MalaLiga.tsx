@@ -98,7 +98,7 @@ export default function MalaLiga() {
       {liga && (
         <>
           {liga.clanovi.length > 1 && (
-            <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
+            <section className="liga-hero ploca" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
               <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
               <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
               <div className="liga-hero-stat">
@@ -200,9 +200,9 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
   const snaga = najbolji((c) => (c.dots === null ? null : Number(c.dots)), (a, b) => a > b);
   const rang = najbolji((c) => (vrijednostRanga(c.rang) < 0 ? null : vrijednostRanga(c.rang)), (a, b) => a > b);
   const vode: [string, ClanMale | null, ReactNode][] = [
-    ['Highest league', xp, xp ? <Mjesto liga={xp.liga} divizija={xp.divizija} velicina={7} /> : ''],
+    ['Top league', xp, xp ? <Mjesto liga={xp.liga} divizija={xp.divizija} velicina={7} /> : ''],
     ['Strongest', snaga, snaga?.dots != null ? `${Math.round(Number(snaga.dots))} DOTS` : ''],
-    ['Highest rank', rang, rang?.rang ?? '']
+    ['Top rank', rang, rang?.rang ?? '']
   ];
   return (
     <>
@@ -220,7 +220,7 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
           </section>
         ))}
       </div>
-      <section className="kartica" style={{ gap: 4, padding: '12px 8px' }}>
+      <section className="kartica" style={{ gap: 4 }}>
         <table className="stat-tablica">
           <thead><tr><th scope="col">Name</th><th scope="col">League</th><th scope="col">Rank</th><th scope="col">DOTS</th></tr></thead>
           <tbody>
@@ -237,7 +237,7 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
             })}
           </tbody>
         </table>
-        <span className="sporedno mali" style={{ padding: '4px 8px 0' }}>League is this season's. Rank and DOTS come from each person's best lifts, never their weights.</span>
+        <span className="sporedno mali" style={{ paddingTop: 4 }}>League is this season's. Rank and DOTS come from each person's best lifts, never their weights.</span>
       </section>
     </>
   );

@@ -88,7 +88,7 @@ export function PostavkeKopije() {
     <section className="kartica">
       <span className="sporedno">{racun.email
         ? 'Your account keeps a copy in the cloud. A backup file is an extra copy you hold yourself: save it to Drive or send it to yourself.'
-        : 'Everything is saved only on this device. A backup is one file: save it to Drive or send it to yourself, and it brings everything back on a new phone.'}</span>
+        : 'Your data is only on this phone. Keep this file and it brings everything back on a new one.'}</span>
       <span className="sporedno mali">{p.profil.zadnjaKopija ? `Last backup: ${formatDatum(new Date(p.profil.zadnjaKopija))}` : 'No backup yet.'}</span>
       <button type="button" className="gumb glavni" onClick={kopiraj}>Create backup</button>
       <button type="button" className="gumb" onClick={() => datoteka.current?.click()}>Restore from backup</button>

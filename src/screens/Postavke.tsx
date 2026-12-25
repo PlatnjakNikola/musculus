@@ -27,7 +27,7 @@ function PostavkeRacuna() {
         <Suspense fallback={<span className="sporedno mali">Loading…</span>}><RacunPostavke /></Suspense>
       ) : (
         <>
-          <span className="sporedno">Optional. Sign in to keep a copy of your workouts in the cloud and get them back on any phone. Your weights, bodyweight and measurements are never shown to anyone.</span>
+          <span className="sporedno">Optional. Keeps a copy of your workouts in the cloud. Your weights, bodyweight and measurements are never shown to anyone.</span>
           <PrijavaGumb />
         </>
       )}
@@ -116,13 +116,13 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
         <span className="postavka-ikona"><Ikona ime="oblak" velicina={22} /></span>
         <span className="stup" style={{ gap: 4, flex: 1, minWidth: 0 }}>
           <strong>{racun.email ? 'Account' : 'Sign in to back up'}</strong>
-          <span className="sporedno racun-email">{racun.email ?? 'Only on this phone for now'}</span>
+          <span className="sporedno racun-email">{racun.email ?? 'Only on this phone'}</span>
         </span>
         <Ikona ime="strelica" velicina={18} />
       </button>
 
       <section className="stup">
-        <h2 className="oznaka">Training</h2>
+        <h2>Training</h2>
         <ul className="popis kartica postavke-popis">
           <Redak put="/postavke/plan" ikona="zastava" naziv="Goal, places and joints" sada={ciljevi} />
           <Redak put="/postavke/upis" ikona="metar" naziv="Units, bars and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
@@ -132,7 +132,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
       </section>
 
       <section className="stup">
-        <h2 className="oznaka">App</h2>
+        <h2>App</h2>
         <ul className="popis kartica postavke-popis">
           <Redak put="/postavke/obavijesti" ikona="zvono" naziv="Notifications" sada={javlja || 'Off'} />
           <Redak put="/postavke/izgled" ikona="izgled" naziv="Look and sound" sada={TEME.find(([t]) => t === prof.tema)?.[1]} />
@@ -142,7 +142,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
       </section>
 
       <section className="stup">
-        <h2 className="oznaka">Your data</h2>
+        <h2>Your data</h2>
         <ul className="popis kartica postavke-popis">
           <Redak put="/postavke/kopija" ikona="spremnik" naziv="Backup file" sada={prof.zadnjaKopija ? formatDatum(new Date(prof.zadnjaKopija)) : 'None yet'} />
           <Redak put="/postavke/uvoz" ikona="uvoz" naziv="Import and export" sada={mn(p.treninzi.length, 'workout')} />
@@ -156,7 +156,6 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
           </li>
         </ul>
       </section>
-      <p className="sporedno mali" style={{ textAlign: 'center' }}>Musculus · Latin for muscle, literally "little mouse"</p>
       {prozor && (() => {
         const [naslov, Sadrzaj] = PROZORI[prozor];
         return <Sheet naslov={naslov} onZatvori={zatvori}><Sadrzaj /></Sheet>;

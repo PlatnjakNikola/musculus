@@ -4,6 +4,7 @@ import { azurirajProfil, odbijManjiSplit, zapocniGotovTrening, zapocniOporavak, 
 import { planIzPrograma, PROGRAMI } from '../lib/programi';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
+import { sljedeciNaziv } from '../lib/rang';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
@@ -219,14 +220,13 @@ export function Danas() {
         <DanasGotovo t={danasnji} sljedeci={sljedeci} kada={kadaSljedeci} onJos={() => setJos(true)} />
       ) : odmor ? (
         <section className="kartica" style={{ gap: 12 }}>
-          <span className="oznaka">Rest week</span>
-          <h2 className="naslov">Your body recovers this week</h2>
+          {p.profil.ime && <h2>Rest week</h2>}
           <span className="sporedno">{TJEDANA_DO_ODMORA} weeks of training are done. Muscles, joints and tendons catch up now, so you come back stronger. Walk, stretch and sleep well.</span>
           <span className="sporedno">Training starts again on {formatDatum(dodajDane(pocetakTjedna(danas), 7), true)}. Your streak stays.</span>
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
       ) : danOdmora ? (
-        <DanOdmora odabran={odabranOporavak && !odmorPoRasporedu} kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje}
+        <DanOdmora naslov={p.profil.ime ? (odabranOporavak && !odmorPoRasporedu ? 'Recovery day' : 'Rest day') : null} odabran={odabranOporavak && !odmorPoRasporedu} kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje}
           onIpak={() => {
             if (odabranOporavak) void azurirajProfil({ danOporavka: undefined });
             if (odmorPoRasporedu) { setDan(idxSljedeceg); setIpakDanas(true); }
@@ -239,7 +239,7 @@ export function Danas() {
               <span className="oznaka danas">Today's workout</span>
               <button type="button" className="tekst-gumb mali" onClick={() => setBiraDan(!biraDan)} aria-expanded={biraDan}>Other day</button>
             </div>
-            {!naslovnaVjezba && <h2 className="naslov">{planDan.naziv}</h2>}
+            {!naslovnaVjezba && <h2>{planDan.naziv}</h2>}
             {naslovnaVjezba
               ? <h2>About {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</h2>
               : <span className="sporedno">about {procjena} min · {mn(glavne.length + trup.length, 'exercise')}</span>}
@@ -328,7 +328,7 @@ export function Danas() {
 
       <section className="kartica">
         <div className="red razmak">
-          <h3 style={{ whiteSpace: 'nowrap' }}>This week</h3>
+          <h2 style={{ whiteSpace: 'nowrap' }}>This week</h2>
           <span className="sporedno" style={{ textAlign: 'right' }}>{pr.odmor.uOdmoru ? 'Rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno}`} · streak <strong style={{ color: 'var(--reward)' }}>{mn(pr.niz, 'week')}</strong></span>
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', textAlign: 'center', fontSize: 12, color: 'var(--text2)' }}>
@@ -361,7 +361,7 @@ export function Danas() {
 
       {pad && (
         <section className="kartica" style={{ gap: 8 }}>
-          <span className="oznaka" style={{ color: 'var(--danger)' }}>Your {KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase()} rank is about to drop</span>
+          <h2 style={{ color: 'var(--danger)' }}>Your {KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase()} rank is about to drop</h2>
           <div className="red" style={{ gap: 12 }}>
             <RankIcon rang={pad.sada.rang} size={44} stupanj={pad.sada.stupanj} />
             <p style={{ fontSize: 16 }}>
@@ -375,20 +375,20 @@ export function Danas() {
         </section>
       )}
 
-      <div className="mreza2">
-        <Link to="/napredak" className="kartica uska" style={{ gap: 8 }}>
-          <span className="sporedno mali">How strong you are</span>
+      <div className="mreza2 dva-ranga">
+        <Link to="/napredak" className="kartica" style={{ gap: 8 }}>
+          <span className="sporedno mali red razmak">How strong you are<span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span></span>
           {pr.ukupno ? (
             <>
               <span className="red broj" style={{ fontSize: 'clamp(16px, 4.6vw, 20px)', whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang], gap: 8 }}><RankIcon rang={pr.ukupno.rang} size={26} />{pr.ukupno.naziv}</span>
               <div className="traka"><span style={{ width: `${pr.ukupno.napredak * 100}%`, background: ISPUNA_RANGA[pr.ukupno.rang] }} /></div>
-              <span className="sporedno mali">{pr.najslabija ? `Weakest: ${KATEGORIJE_NAZIVI[pr.najslabija.kategorija].toLowerCase()}` : 'Train more categories'}</span>
+              <span className="sporedno mali">{sljedeciNaziv(pr.ukupno) ? `Next: ${sljedeciNaziv(pr.ukupno)}` : 'The top'}</span>
             </>
           ) : (
-            <span className="sporedno">{pr.kilaza ? 'Shows up once you have results in at least three groups.' : 'Enter your bodyweight in Progress.'}</span>
+            <span className="sporedno">{pr.kilaza ? 'Needs results in three groups.' : 'Enter your bodyweight in Progress.'}</span>
           )}
         </Link>
-        <Link to="/liga" className="kartica uska" style={{ gap: 8 }}>
+        <Link to="/liga" className="kartica" style={{ gap: 8 }}>
           <RangKratko r={pr.rangLige} />
         </Link>
       </div>
@@ -434,8 +434,8 @@ export function Danas() {
       {podsjetnikKopije && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>Keep your workouts safe</strong>
-            <span className="sporedno mali">{danaOdKopije === null ? 'They\'re only on this phone.' : `Your last backup file is ${mn(danaOdKopije, 'day')} old.`} Sign in with Google and they're backed up on their own, or save a backup file.</span>
+            <strong>Back up your workouts</strong>
+            <span className="sporedno mali">{danaOdKopije === null ? 'They\'re only on this phone.' : `Last backup ${mn(danaOdKopije, 'day')} ago.`}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -550,7 +550,9 @@ function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
   );
 }
 
-function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
+function DanOdmora({ naslov, odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
+  /** What kind of day it is, when the top of the screen says hello instead. */
+  naslov: string | null;
   /** A training day the person turned into a recovery day, not a planned rest day. */
   odabran: boolean;
   kada: string; naziv?: string; gotov?: Trening; krece: boolean; onKreni: (o: Oporavak) => void; onSvoje: (vjezbaId: string) => void; onIpak: () => void;
@@ -566,8 +568,7 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
   ];
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <span className="oznaka" style={{ color: 'var(--emerald)' }}>{odabran ? 'Recovery day' : 'Rest day'}</span>
-      <h2 className="naslov">Recover today</h2>
+      {naslov && <h2>{naslov}</h2>}
       <span className="sporedno" style={{ fontSize: 14 }}>
         Muscles grow between workouts, not during them.{naziv ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong>{kada ? ` ${kada}` : ''}.</> : null}
         {odabran && !gotov && <> {KARDIO_UMJESTO_TRENINGA} minutes of cardio today and the league takes no XP for the workout you skip.</>}

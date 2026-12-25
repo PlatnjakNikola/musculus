@@ -158,7 +158,7 @@ export function PrvoPokretanje() {
 
           {korak === 0 && (
             <>
-              <p className="sporedno">Your bodyweight, sex and age set how much you need to lift for each rank.</p>
+              <p className="sporedno">Your ranks depend on these.</p>
               <label className="polje"><span>Name (optional)</span><input value={o.ime} onChange={(e) => postavi({ ime: odrezi(e.target.value, 30) })} autoComplete="given-name" /></label>
               <div className="polje">
                 <span>Sex</span>
@@ -195,7 +195,7 @@ export function PrvoPokretanje() {
 
           {korak === 2 && (
             <>
-              <p className="sporedno">Realistic, not ideal. 3 days every week beats 5 days and then nothing. On the next screen you see every day and can change it.</p>
+              <p className="sporedno">Pick what you'll keep up every week.</p>
               <Izbor vrijednost={o.splitId} onChange={(splitId) => postavi({ splitId })} opcije={[
                 ...SPLITOVI.map((s) => ({ v: s.id, naziv: s.naziv, opis: s.opis, dana: s.dani.length })),
                 { v: UVEZENO, naziv: 'I already have my own plan', opis: 'Bring it in from notes, Excel or Sheets, Hevy or Strong, a PDF or a photo' }
@@ -216,7 +216,7 @@ export function PrvoPokretanje() {
 
           {korak === 4 && (
             <>
-              <p className="sporedno">Pick every place you train. Gym and home together works too.</p>
+              <p className="sporedno">Pick every place you train.</p>
               <Izbor vise vrijednost={o.mjesta} onChange={(m) => postavi({ mjesta: o.mjesta.includes(m) ? o.mjesta.filter((x) => x !== m) : [...o.mjesta, m] })} opcije={[
                 { v: 'teretana', naziv: 'At the gym', opis: 'Barbells, machines, cables' },
                 { v: 'doma', naziv: 'At home with dumbbells', opis: 'Dumbbells, kettlebell, ab roller' },
@@ -239,7 +239,6 @@ export function PrvoPokretanje() {
 
           {korak === 5 && (
             <>
-              <p className="sporedno">The yearly trophy compares you with people who have trained as long as you.</p>
               <Izbor vrijednost={o.stazPrijeMjeseci} onChange={(m) => postavi({ stazPrijeMjeseci: m })} opcije={[
                 { v: 0, naziv: 'Just starting' },
                 { v: 6, naziv: 'About half a year' },
@@ -263,7 +262,7 @@ export function PrvoPokretanje() {
 
           {korak === 7 && (
             <>
-              <p className="sporedno">{uvozi ? 'You get a tip on every exercise that is hard on it.' : 'The plan goes around it. Nothing hurts? Leave it empty.'}</p>
+              <p className="sporedno">{uvozi ? 'You get a tip on every exercise that is hard on it.' : 'The plan goes around it.'}</p>
               <div className="cipovi">
                 {PROBLEMI.map(([z, n]) => (
                   <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}

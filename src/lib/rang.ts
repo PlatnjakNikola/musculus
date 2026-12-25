@@ -161,3 +161,9 @@ export function dots(zbrojKg: number, kilaza: number, spol: Spol): number {
   const nazivnik = k.a * t ** 4 + k.b * t ** 3 + k.c * t ** 2 + k.d * t + k.e;
   return (zbrojKg * 500) / nazivnik;
 }
+
+/** The step above this one, as in "Elite II"; null at the very top. */
+export function sljedeciNaziv(u: RangInfo): string | null {
+  const korak = Math.floor(u.bodovi) + 1;
+  return korak < NAJVISE_BODOVA ? rangIzBodova(korak).naziv : null;
+}

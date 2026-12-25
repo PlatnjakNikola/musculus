@@ -139,8 +139,8 @@ export function PrijateljiKartice({ p }: { p: Prijatelji }) {
         </section>
       )}
       {vijesti.length > 0 && (
-        <section className="kartica" style={{ gap: 4, padding: '16px 16px 8px' }}>
-          <h2 style={{ fontSize: 16 }}>Lately</h2>
+        <section className="kartica" style={{ gap: 4 }}>
+          <h2>Lately</h2>
           <ul className="vijesti">
             {(sve ? vijesti : vijesti.slice(0, PRVIH)).map((v) => <RedVijesti key={v.id} v={v} sada={sada} onSaka={saka} />)}
           </ul>

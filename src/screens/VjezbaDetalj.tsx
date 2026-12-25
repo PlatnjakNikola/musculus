@@ -4,6 +4,7 @@ import { Link, Navigate, useParams } from 'react-router-dom';
 import { iskljuciVjezbu, vratiVjezbu } from '../akcije';
 import { Graf } from '../components/Graf';
 import { MisiciVjezbe } from '../components/MisiciVjezbe';
+import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
@@ -60,7 +61,7 @@ export function VjezbaDetalj() {
 
       {!v.vlastita && (
         <section className="kartica" style={{ gap: 12 }}>
-          <span className="oznaka">How to do it</span>
+          <h2>How to do it</h2>
           <KakoSeRadi vjezbaId={v.id} />
         </section>
       )}
@@ -95,7 +96,7 @@ export function VjezbaDetalj() {
         if (!rekordi.length) return null;
         return (
           <section className="kartica" style={{ gap: 8 }}>
-            <span className="oznaka">Best weight by reps</span>
+            <h2>Best weight by reps</h2>
             <table className="serije">
               <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
               <tbody>
@@ -114,13 +115,20 @@ export function VjezbaDetalj() {
 
       {treninzi.length > 0 && (
         <section className="kartica">
-          <span className="oznaka">Recent workouts</span>
-          {[...treninzi].reverse().slice(0, 8).map((t) => (
-            <Link key={t.tid} to={`/povijest/${t.tid}`} className="stup" style={{ gap: 4, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
-              <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
-              <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
-            </Link>
-          ))}
+          <h2>Recent workouts</h2>
+          <ul className="popis">
+            {[...treninzi].reverse().slice(0, 8).map((t) => (
+              <li key={t.tid}>
+                <Link to={`/povijest/${t.tid}`} className="popis-red">
+                  <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+                    <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
+                    <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
+                  </span>
+                  <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
@@ -140,7 +148,7 @@ export function VjezbaDetalj() {
           {iskljucena ? 'Bring back to my plans' : 'I don\'t want this exercise'}
         </button>
       )}
-      {!iskljucena && !v.vlastita && <p className="sporedno mali">"I don't want this exercise" removes it from your plan for good and puts in a swap from the same group.</p>}
+      {!iskljucena && !v.vlastita && <p className="sporedno mali">Swaps it for another one from the same group, for good.</p>}
     </main>
   );
 }

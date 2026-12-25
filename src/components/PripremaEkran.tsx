@@ -47,7 +47,7 @@ export function PripremaEkran({ zagrijavanje, razgibavanje, onGotovo, onPreskoci
   };
 
   return (
-    <PunEkran oznaka="Before your first set · about 9 min" naslov="Warm up" uvod="One flow, no breaks. Tick off each step as you go."
+    <PunEkran oznaka="Before your first set · about 9 min" naslov="Warm up"
       gumb="Done, start the workout" napomena={posteniBodovi() ? `Warming up adds ${RAD.zagrijavanje * 100}% to this workout's XP.` : `Warming up earns +${XP.zagrijavanje} XP.`} preskoci="Skip warm-up" onGotovo={onGotovo} onPreskoci={onPreskoci}>
       <section className="priprema-korak">
         <div className="red razmak">

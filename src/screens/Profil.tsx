@@ -7,7 +7,7 @@ import { Medalja } from '../components/Medalja';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
-import { nadjiZnacku, NAZIV_RAZINE, razinaZnacke, ZNACKE, type Znacka } from '../lib/znacke';
+import { nadjiZnacku, NAZIV_RAZINE, razinaZnacke, zaBrojTreninga, ZNACKE, type Znacka } from '../lib/znacke';
 
 /** Badges whose numbers are a multiple of bodyweight, so they would give it away. */
 const ZNACKE_S_KILAZOM = ['kilaza_na_klupi', 'dvostruko_mrtvo'];
@@ -52,10 +52,10 @@ export function Profil() {
         {pr.ukupno && <span className="red" style={{ flex: 'none', gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
       </header>
 
-      <dl className="kartica" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', margin: 0, padding: '16px 8px', textAlign: 'center' }}>
+      <dl className="kartica brojevi">
         {([[p.treninzi.length, 'workout', 'workouts'], [pr.niz, 'week in a row', 'weeks in a row'], [p.znacke.length, 'badge', 'badges']] as const).map(([n, a, b]) => {
           const [broj, ...rijeci] = mn(n, a, b).split(' ');
-          return <div key={b}><dd className="broj velik" style={{ margin: 0 }}>{broj}</dd><dt className="sporedno mali">{rijeci.join(' ')}</dt></div>;
+          return <div key={b}><dd>{broj}</dd><dt className="sporedno">{rijeci.join(' ')}</dt></div>;
         })}
       </dl>
 
@@ -63,7 +63,7 @@ export function Profil() {
         <li>
           <Link to="/vjezbe" className="popis-red postavka">
             <span className="postavka-ikona"><Ikona ime="sipka" velicina={19} /></span>
-            <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}><strong>All exercises</strong><span className="sporedno">See how each one is done</span></span>
+            <strong style={{ flex: 1 }}>All exercises</strong>
             <Ikona ime="strelica" velicina={18} />
           </Link>
         </li>
@@ -76,8 +76,8 @@ export function Profil() {
         </li>
       </ul>
 
-      <section className="stup">
-        <h2>Badges <span className="sporedno" style={{ fontWeight: 500 }}>{zaradene.length} earned</span></h2>
+      <section className="kartica">
+        <h2 className="red razmak">Badges <span className="sporedno">{zaradene.length} earned</span></h2>
         <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px 8px' }}>
           {prikazane.map((z) => {
             const ima = osvojene.has(z.id);
@@ -108,7 +108,7 @@ export function Profil() {
               </button>
               <div className="stup" style={{ gap: 4 }}>
                 <span className={`oznaka razina-${razinaZnacke(znacka.id)}`}>{NAZIV_RAZINE[razinaZnacke(znacka.id)]}</span>
-                <span>{znacka.opis}</span>
+                {!(o && zaBrojTreninga(znacka.id)) && <span>{znacka.opis}</span>}
                 <span className="sporedno mali">{o ? `Earned ${formatDatum(new Date(o.datum))}` : 'Not earned yet'}</span>
               </div>
             </div>

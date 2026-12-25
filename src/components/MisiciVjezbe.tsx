@@ -38,7 +38,7 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   };
 
   const stiglo = ucitano?.id === v.id;
-  if (trazi && !stiglo) return <section className="kartica" aria-busy="true" style={{ gap: 12 }}><span className="oznaka">{naslov}</span><div style={{ height: 380 }} /></section>;
+  if (trazi && !stiglo) return <section className="kartica" aria-busy="true" style={{ gap: 12 }}><h2>{naslov}</h2><div style={{ height: 380 }} /></section>;
   if (trazi && ucitano?.prikaz) {
     return (
       <PolozajiVjezbe key={v.id} prikaz={ucitano.prikaz} glavni={glavni} pomocni={pomocni} naziv={v.naziv} naslov={v.istezanje ? 'Stretch' : 'Exercise'}
@@ -47,7 +47,7 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   }
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <span className="oznaka">{naslov}</span>
+      <h2>{naslov}</h2>
       <TijeloKarta {...karta} legenda={legenda} />
     </section>
   );

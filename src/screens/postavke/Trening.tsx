@@ -39,7 +39,7 @@ export function PostavkePlana() {
   const skriveni = prof.skriveniSavjeti ?? [];
   return (
     <>
-      <p className="sporedno">Goal, length, places and joints rebuild the plan from scratch. History and ranks stay.</p>
+      <p className="sporedno">Changes here rebuild your plan. History and ranks stay.</p>
       <section className="kartica">
         <h3>Goal</h3>
         <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.ciljevi ?? [prof.cilj]} onChange={(c) => {
@@ -63,7 +63,7 @@ export function PostavkePlana() {
           const nova = mjesta.includes(m) ? mjesta.filter((x) => x !== m) : [...mjesta, m];
           if (nova.length) plan(glavnoIDrugo(nova));
         }} />
-        <span className="sporedno mali">The plan is for the best-equipped place, and you pick the other one on Today.</span>
+        <span className="sporedno mali">Pick the other place on Today.</span>
         {prof.oprema === 'teretana' && prof.drugoMjesto && (
           <Prekidac naziv="Abs and core at home" opis="A separate short workout" vrijednost={!!prof.trupDoma} onChange={(trupDoma) => plan({ trupDoma })} />
         )}
@@ -71,7 +71,7 @@ export function PostavkePlana() {
       <section className="kartica">
         <h3>What bothers you?</h3>
         <Cipovi oznaka="What bothers you" opcije={PROBLEMI} vrijednost={problemi} onChange={(z) => plan({ problemi: problemi.includes(z) ? problemi.filter((x) => x !== z) : [...problemi, z] })} />
-        <span className="sporedno mali">The plan avoids exercises that are hard on it. For the rest you get a tip during the workout.</span>
+        <span className="sporedno mali">The plan avoids exercises that are hard on it.</span>
         {skriveni.length > 0 && (
           <div className="red razmak">
             <span className="sporedno">Hidden tips: {skriveni.length}</span>
@@ -165,7 +165,7 @@ function SmithSipka({ kg }: { kg?: number }) {
       <label className="polje"><span>Other weight ({jed})</span>
         <PoljeKojePamti key={kg ?? 'nema'} inputMode="decimal" pocetno={sada !== undefined && !OBICNE.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onSpremi={spremi} />
       </label>
-      <span className="sporedno mali">{kg === undefined ? 'Not set yet. It is often on a sticker on the machine, or ask at the gym.' : `Your Smith bar weighs ${tezina(kg)}.`} Changing it leaves finished workouts as they are.</span>
+      <span className="sporedno mali">{kg === undefined ? 'Not set. Look for a sticker on the machine.' : `Your Smith bar weighs ${tezina(kg)}.`} Old workouts stay as they are.</span>
     </section>
   );
 }
@@ -183,7 +183,7 @@ export function PostavkeUpisa() {
         <h3>Weights in</h3>
         <Cipovi oznaka="Weights in" opcije={[['kg', 'Kilos (kg)'], ['lbs', 'Pounds (lbs)']] as [Jedinica, string][]} vrijednost={jed}
           onChange={(j) => azurirajProfil({ jedinica: j === 'kg' ? undefined : j, jedinicaVjezbi: Object.fromEntries(Object.entries(prof.jedinicaVjezbi ?? {}).filter(([, x]) => x !== j)) })} />
-        <span className="sporedno mali">Your history switches with it, nothing is lost. Only one machine is in {jed === 'kg' ? 'lbs' : 'kg'}? Open ••• on that exercise during a workout.</span>
+        <span className="sporedno mali">Only one machine in {jed === 'kg' ? 'lbs' : 'kg'}? Set it in that exercise's menu.</span>
         {drugacije.length > 0 && (
           <ul className="popis" aria-label={`Exercises in ${jed === 'kg' ? 'lbs' : 'kg'}`}>
             {drugacije.map(([id, j]) => (
@@ -203,11 +203,11 @@ export function PostavkeUpisa() {
       <section className="kartica">
         <h3>Barbell</h3>
         <Cipovi oznaka="Barbell weight" opcije={sipke.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={izKg(prof.sipka ?? obicnaSipka(jed), jed)} onChange={(n) => azurirajProfil({ sipka: uKg(n, jed) })} />
-        <span className="sporedno mali">Write every barbell and Smith set as the total, bar plus plates. The plates per side are worked out for you.</span>
+        <span className="sporedno mali">Type the total, bar included.</span>
       </section>
       <SmithSipka key={jed} kg={prof.smithSipka} />
       <section className="kartica">
-        <Prekidac naziv="Rest week after 8 weeks" opis="After 8 weeks of training in a row you get a week off. Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
+        <Prekidac naziv="Rest week after 8 weeks" opis="A week off after 8 weeks. Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
       </section>
     </>
   );
@@ -220,7 +220,7 @@ export function PostavkeZagrijavanja() {
   return (
     <>
       <section className="kartica">
-        <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets ready to tick off: 40%, 60% and 80% of the working weight, for 10, 5 and 3 reps" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
+        <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets: 40%, 60% and 80%" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
       </section>
       <section className="kartica">
         <h3>Any set can be a warm-up</h3>

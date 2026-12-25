@@ -191,8 +191,8 @@ test('a workout opened days ago and trained today is today\'s, and as long as it
   await page.goto('/povijest');
   // Not the 72 hours since it was opened.
   await expect(page.locator('.pov-red')).toHaveCount(1);
-  await expect(page.locator('.pov-red .sporedno')).toHaveText(/· 1 set$/);
-  await expect(page.locator('.pov-red .sporedno')).not.toHaveText(/ h /);
+  await expect(page.locator('.pov-desno')).toHaveText(/min$/);
+  await expect(page.locator('.pov-desno')).not.toHaveText(/ h /);
   await expect(page.locator('.kal-dan.danas.odraden')).toHaveCount(1);
 });
 

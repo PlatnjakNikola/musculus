@@ -209,8 +209,8 @@ export function UrediPlan() {
         <h1>Your plan</h1>
       </div>
       <p className="sporedno">
-        {!prvi && <><strong style={{ color: 'var(--text)' }}>{plan.splitNaziv}.</strong> </>}{prvi ? (plan.splitId === UVEZENO ? 'Here\'s your own plan, brought in. Accept it as it is or adjust it. ' : 'Here\'s what I suggest for you. Accept it as it is or adjust it. ') : ''}
-        Tap an exercise to change it, drag the handle to move it.
+        {!prvi && <><strong style={{ color: 'var(--text)' }}>{plan.splitNaziv}.</strong> </>}
+        Tap an exercise to change it, drag to move it.
       </p>
 
       {/* What you do comes first; what it's made of, and the calendar around it, after. A program just started asks for its week before anything else. */}
@@ -241,7 +241,7 @@ export function UrediPlan() {
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
-                    <span className="sporedno mali" style={{ flex: 'none' }}>{x.tjedni ? `${x.tjedni.length}-week wave` : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span>
+                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? `${x.tjedni.length}-week wave` : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
                   </button>
                 </li>
               );
@@ -490,9 +490,9 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
           }} />
       </label>
       {obavezan && <span className="sporedno mali">Already doing this program? Write which week you're in. Starting now: 1.</span>}
-      <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'No phases: every week is the same and the weights climb with progression.'}</span>
+      <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'Weights climb week by week.'}</span>
       {!imaDeload && (p.profil.tjedanOdmora !== false
-        ? <span className="sporedno mali"><strong style={{ color: 'var(--text)' }}>Every 9th week is a rest week:</strong> after 8 weeks of training you skip the gym for a week so joints, tendons and muscles catch up. Today tells you when. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
+        ? <span className="sporedno mali">After 8 weeks you rest for one. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
         : <span className="sporedno mali">Rest weeks are off in Settings.</span>)}
       {imaDeload && p.profil.tjedanOdmora !== false && (
         <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke/upis">Turn it off in Settings</Link> if you go by the phases.</span>

@@ -274,7 +274,7 @@ export function UrediTrening() {
               })}
             </ol>
             <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="tekst-gumb mali" onClick={() => dodajRed(v.id)}><Ikona ime="plus" velicina={16} />Add set</button>
+              <button type="button" className="tekst-gumb mali red" style={{ gap: 4 }} onClick={() => dodajRed(v.id)}><Ikona ime="plus" velicina={16} />Add set</button>
               {prosli && praznina && <button type="button" className="tekst-gumb mali" onClick={() => istoKaoZadnji(v.id)}>Same as last time</button>}
             </div>
           </section>

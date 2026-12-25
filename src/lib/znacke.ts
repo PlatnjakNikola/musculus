@@ -114,5 +114,7 @@ const RAZINE: Record<string, Razina> = {
 };
 
 const RAZINA_GODINE: Razina[] = ['bronca', 'srebro', 'zlato', 'dijamant'];
+/** A badge for a number of workouts says it all in its name, so there's nothing to add under it. */
+export const zaBrojTreninga = (id: string) => id === 'prvi_trening' || id.startsWith('treninga_');
 export const razinaZnacke = (id: string): Razina => (id.startsWith('godina_') ? RAZINA_GODINE[Number(id.at(-1))] : RAZINE[id]) ?? 'bronca';
 export const NAZIV_RAZINE: Record<Razina, string> = { bronca: 'Bronze', srebro: 'Silver', zlato: 'Gold', dijamant: 'Diamond' };

@@ -64,7 +64,7 @@ const nijansa = (ime: string) => [...ime].reduce((h, c) => (h * 31 + c.charCodeA
 export function Avatar({ ime, velicina = 36, ja = false }: { ime: string; velicina?: number; ja?: boolean }) {
   return (
     <span className={`avatar${ja ? ' ja' : ''}`} aria-hidden="true"
-      style={{ width: velicina, height: velicina, fontSize: velicina * 0.38, background: ja ? 'var(--text)' : `hsl(${nijansa(ime)} 42% 46%)` }}>
+      style={{ width: velicina, height: velicina, fontSize: velicina * 0.38, background: ja ? 'var(--text)' : `hsl(${nijansa(ime.replace(/ ★$/, ''))} 42% 38%)` }}>
       {pocetna(ime)}
     </span>
   );

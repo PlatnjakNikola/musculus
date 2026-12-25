@@ -21,7 +21,7 @@ export function IstezanjeEkran({ istezanja, onGotovo, onPreskoci, onNatrag }: {
   };
   return (
     <PunEkran oznaka={`Cool-down · about ${minutaIstezanja(istezanja)} min`} naslov="Stretch"
-      uvod={`For what worked today: ${misici.join(', ')}. One after another, no breaks. Breathe out slowly and ease in, never into pain.`}
+      uvod={`${misici.join(', ').replace(/^./, (c) => c.toUpperCase())}. Breathe out slowly and ease in, never into pain.`}
       gumb="Done, finish the workout" preskoci="Skip stretching" onGotovo={onGotovo} onPreskoci={onPreskoci} onNatrag={onNatrag}>
       <ol className="priprema-popis istezanja" aria-label="Stretches">
         {istezanja.map((i, k) => (

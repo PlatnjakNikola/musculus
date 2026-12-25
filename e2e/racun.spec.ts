@@ -218,7 +218,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await expect(page.getByRole('heading', { name: 'See where you stand among everyone' })).toBeVisible();
     await expect(page.getByText(/never your weights, bodyweight, age or measurements/i)).toBeVisible();
     await page.goto('/postavke/racun');
-    await expect(racun(page).getByText(/Optional\. Sign in to keep a copy/)).toBeVisible();
+    await expect(racun(page).getByText(/Optional\. Keeps a copy/)).toBeVisible();
     expect(google).toBe(0);
     await racun(page).getByRole('button', { name: 'Sign in with Google' }).click();
     // The sheet says what signing in does before Google's button.
@@ -797,7 +797,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(novi.getByText(/XP passes Ivan H\./)).toBeVisible();
     // Stats: who leads what, side by side.
     await novi.getByRole('tab', { name: 'Stats' }).click();
-    await expect(novi.locator('.stat-vodi', { hasText: 'Highest league' })).toContainText('Ivan H.');
+    await expect(novi.locator('.stat-vodi', { hasText: 'Top league' })).toContainText('Ivan H.');
     await expect(novi.locator('.stat-tablica tr.ja')).toContainText('Mouse 1 of 3');
     await novi.getByRole('tab', { name: 'League' }).click();
     expect(await novi.evaluate(() => localStorage.getItem('musculus-pozivnica'))).toBeNull();

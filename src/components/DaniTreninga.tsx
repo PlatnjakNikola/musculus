@@ -43,7 +43,7 @@ export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, popis = t
           : naSmjenu && dani.length !== tjedno
             ? `This program is done ${tjedno} days a week${nazivi.length > 1 ? `, its ${nazivi.length} workouts taking turns` : ''}. You have ${mn(dani.length, 'day')} picked.`
             : stalni || naSmjenu
-              ? 'Rest days need nothing at all. If you feel like moving, Today offers 12 minutes of mobility or an easy walk.'
+              ? 'Rest days: nothing, or 12 minutes of mobility.'
               : `Your plan has ${mn(nazivi.length, 'workout')}. Pick ${mn(nazivi.length, 'day')} to give each its own day; with ${dani.length} they rotate in order.`}
       </span>
     </div>

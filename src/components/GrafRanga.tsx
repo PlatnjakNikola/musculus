@@ -36,13 +36,13 @@ export function GrafRanga() {
   };
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <h2>Your rank over time</h2>
+      <h2>Rank over time</h2>
       <div className="cipovi klizni" role="group" aria-label="Which rank">
         {imaUkupno && <button type="button" className="cip" aria-pressed={sto === 'ukupno'} onClick={() => setSto('ukupno')}>Overall</button>}
         {skupine.map((k) => <button key={k} type="button" className="cip" aria-pressed={sto === k} onClick={() => setSto(k)}>{KATEGORIJE_NAZIVI[k]}</button>)}
       </div>
       {tocke.length > 1 && <Crta tocke={tocke} opis={opis()} />}
-      <span className="sporedno">{opis()}</span>
+      {tocke.length < 2 && <span className="sporedno">{opis()}</span>}
     </section>
   );
 }

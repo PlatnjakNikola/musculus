@@ -57,7 +57,7 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
         <h2>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
         <span className="sporedno" style={{ fontSize: 14 }}>
           {pozivnica && 'Sign in and you can join it right here. '}
-          Your league above counts already. Sign in with Google for the season's standings and friend leagues: others see your name, rank and league, never your weights, bodyweight, age or measurements. It also backs up your workouts.
+          Others see your name, rank and league. Never your weights, bodyweight, age or measurements.
         </span>
         <PrijavaGumb />
       </section>

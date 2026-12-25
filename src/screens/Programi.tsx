@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { zapocniProgram } from '../akcije';
 import { pitaj } from '../components/Potvrda';
+import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
@@ -48,7 +49,7 @@ export function Programi() {
   return (
     <main className="ekran">
       <div className="red zaglavlje"><Natrag /><h1>Program library</h1></div>
-      <p className="sporedno">Proven programs. Starting one makes it your plan, with each exercise fitted to your equipment and joints.</p>
+      <p className="sporedno">Starting one makes it your plan, fitted to your equipment and joints.</p>
       <div className="cipovi klizni" role="group" aria-label="Level">
         <button type="button" className="cip" aria-pressed={!razina} onClick={() => setRazina(null)}>All levels</button>
         {RAZINE.map((r) => <button key={r} type="button" className="cip" aria-pressed={razina === r} onClick={() => setRazina(r)}>{r}</button>)}
@@ -57,13 +58,13 @@ export function Programi() {
         <button type="button" className="cip" aria-pressed={!dani} onClick={() => setDani(null)}>Any days</button>
         {[3, 4, 5, 6].map((d) => <button key={d} type="button" className="cip" aria-pressed={dani === d} onClick={() => setDani(d)}>{d} days</button>)}
       </div>
-      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
+      <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 24 }}>
         {popis.map((pr) => (
           <li key={pr.id}>
-            <button type="button" className="kartica uska" style={{ width: '100%', textAlign: 'left', gap: 8, paddingBlock: 16 }} onClick={() => setOtvoren(pr)}>
+            <button type="button" className="kartica uska" style={{ width: '100%', textAlign: 'left', gap: 8 }} onClick={() => setOtvoren(pr)}>
               <span className="red razmak">
                 <h2>{pr.naziv}</h2>
-                {p.plan?.programId === pr.id && <span className="oznaka">Current</span>}
+                <span className="red" style={{ flex: 'none' }}>{p.plan?.programId === pr.id && <span className="sporedno">Current</span>}<span className="strelica-reda"><Ikona ime="strelica" velicina={18} /></span></span>
               </span>
               <TjedanTockice dana={pr.daniTjedno} />
               <span className="sporedno mali">{pr.razina} · {pr.cilj} · {naziv(pr)}{pr.autor ? ` · ${pr.autor}` : ''}</span>

@@ -154,7 +154,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     const prve = ranije.map((ss) => ss.filter((s) => s.kg === kg)[0].ponavljanja!);
     if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
       const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize'))));
-      return { kg: novo, ponavljanja: pv.repMax, poruka: `Three workouts at ${tezina(kg, v)} without a rep more: ${tezina(novo, v)} for a few weeks, then build back up. That usually breaks a plateau.` };
+      return { kg: novo, ponavljanja: pv.repMax, poruka: `Stuck at ${tezina(kg, v)}. Do ${tezina(novo, v)} for a few weeks, then build back up.` };
     }
   }
 

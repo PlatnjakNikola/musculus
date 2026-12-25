@@ -18,7 +18,7 @@ type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
 const IZVORI: [Izvor, string][] = [['biljeske', 'Notes or a message'], ['tablica', 'Excel or Sheets'], ['aplikacija', 'Another app'], ['slika', 'PDF or photo']];
 
 const SAVJETI: Record<Izvor, string> = {
-  biljeske: 'Copy it from Notes, WhatsApp, an email or a doc and paste it below. One exercise per line reads best, like "Squat 4x6-8", with each day\'s name on its own line.',
+  biljeske: 'One exercise per line, like "Squat 4x6-8". Each day\'s name on its own line.',
   tablica: 'Select the cells with the exercises, the header row too if there is one, then copy and paste them below. Or download the sheet as CSV and choose the file.',
   aplikacija: 'Hevy or Strong: export your data as CSV in that app\'s settings and choose the file. Your latest workouts become the plan, and your history can come along. Other apps: share a workout as text and paste it, or try their CSV.',
   slika: 'iPhone: open the photo or PDF, press and hold on the text, tap Select All, then Copy. Android: open it with Google Lens, tap Text, select all and copy. Then paste it below.'
@@ -206,7 +206,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         <label className="polje"><span>Plan name</span><input autoComplete="off" value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
 
         {(procitan.samoPrviTjedan || procitan.skraceno) && (
-          <p className="sporedno mali kartica" style={{ padding: 12 }}>
+          <p className="sporedno mali kartica">
             {procitan.samoPrviTjedan ? 'Your plan has more than one week written out. I took the first; how it changes week to week can be set under Phases. ' : ''}
             {procitan.skraceno ? 'A plan here has at most 7 days and 15 exercises a day, so the rest was left out.' : ''}
           </p>
@@ -217,8 +217,8 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
             <div className="red razmak">
               <input autoComplete="off" aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
                 onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
-                style={{ fontSize: 20, fontWeight: 700, border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
-              <span className="sporedno mali" style={{ flex: 'none' }}>Day {di + 1}</span>
+                style={{ font: '400 20px/1.2 var(--f-naslov)', textTransform: 'uppercase', border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
+              <span className="sporedno" style={{ flex: 'none', display: 'inline-flex' }} aria-hidden="true"><Ikona ime="olovka" velicina={16} /></span>
             </div>
             <ul className="popis">
               {d.redovi.map((r, ri) => {
@@ -275,7 +275,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         )}
 
         {procitan.preskoceno.length > 0 && (
-          <details className="kartica" style={{ padding: '12px 16px' }}>
+          <details className="kartica">
             <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines I left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
             <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {procitan.preskoceno.map((l, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{l}</li>)}
@@ -311,7 +311,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
   return (
     <main className="ekran bez-nav">
       {zaglavlje(onNatrag, 'Import your workout')}
-      <p className="sporedno">Already have a plan? Bring it here. I read the days, exercises, sets and reps, and you check it all before it becomes your plan.</p>
+      <p className="sporedno">Paste your plan or choose a file. You check it before it's saved.</p>
 
       <span className="sporedno mali">Where is it now?</span>
       <div className="cipovi" role="group" aria-label="Where it is now">
