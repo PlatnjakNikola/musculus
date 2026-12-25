@@ -57,7 +57,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   if (rezultat === 'nova' && naNovom) {
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
-        <span className="sporedno" style={{ fontSize: 16 }}>There's nothing saved in this Google account yet, so you're starting fresh. Answer 8 quick questions and get your plan. Everything you log is backed up from the first set.</span>
+        <span className="sporedno" style={{ fontSize: 16 }}>Nothing is saved in this Google account yet. Answer 8 quick questions and get your plan.</span>
         <button type="button" className="gumb glavni" onClick={() => { onGotovo(); naNovom(); }}>Let's start</button>
       </div>
     );

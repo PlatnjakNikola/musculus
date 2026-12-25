@@ -249,7 +249,7 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
         <section className="liga-hero ploca" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
           <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
           <h2>Train with your friends</h2>
-          <span className="sporedno" style={{ fontSize: 14 }}>Make a league and send the link. Every week you get a duel with one of them, and you see each other climb.</span>
+          <span className="sporedno" style={{ fontSize: 14 }}>Every week you get a duel with one of them.</span>
         </section>
       ) : (
         <>
@@ -260,7 +260,7 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
         </>
       )}
       <button type="button" className={`gumb ${lige.podaci.length === 0 ? 'glavni' : ''}`} onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Create a league</button>
-      <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it and you can join from here.</span>
+      <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it to join.</span>
       {lige.podaci.length > 0 && druzenje.podaci && <PrijateljiPostavke p={druzenje.podaci} onPromjena={druzenje.osvjezi} />}
       {nova && <NovaLiga onZatvori={() => setNova(false)} />}
     </>
@@ -367,7 +367,7 @@ function Snaga() {
             {l.mjesto && <span className="sporedno mali">You're {redni(l.mjesto)} of {l.od}</span>}
           </div>
           {l.lista.length === 0 ? (
-            <span className="sporedno" style={{ fontSize: 14 }}>Nobody on the ladder yet. It fills in as people log the bench, squat and deadlift.</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>Nobody on the ladder yet.</span>
           ) : (
             <>
               {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}

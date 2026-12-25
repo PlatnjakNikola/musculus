@@ -835,7 +835,7 @@ export function Trening() {
                 </div>
               ) : (
                 <>
-                  <span style={{ fontSize: 14 }}>{jedanRM ? 'Your 1RM for this exercise' : 'This plan works from your 1RM. Enter the most you can lift once (or a good guess) and every set gets its weight.'}</span>
+                  <span style={{ fontSize: 14 }}>{jedanRM ? 'Your 1RM for this exercise' : 'This plan works from your 1RM. Enter the most you can lift once, or a good guess.'}</span>
                   <div className="red" style={{ gap: 8 }}>
                     <label className="polje" style={{ flex: 1 }}><span>1RM ({jed})</span><input autoComplete="off" inputMode="decimal" value={rmUnos} onChange={(e) => setRmUnos(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} placeholder="100" /></label>
                     <button type="button" className="gumb mali" style={{ alignSelf: 'flex-end' }} disabled={!parseBroj(rmUnos)} onClick={async () => {
@@ -960,7 +960,7 @@ export function Trening() {
             </div>
           )}
           {smith && !sipkaTekst && (
-            <span className="sporedno" style={{ fontSize: 14 }}>Type your Smith bar's weight once. It's saved in Settings and filled in next time.</span>
+            <span className="sporedno" style={{ fontSize: 14 }}>Type your Smith bar's weight once.</span>
           )}
           {smith && !uredi && sipkaTekst && p.profil.smithSipka !== undefined && sipkaUnosa !== p.profil.smithSipka && (
             <span className="sporedno" style={{ fontSize: 14 }}>A {tezina(sipkaUnosa, v)} bar for this workout only. Settings keep {tezina(p.profil.smithSipka, v)}.</span>
@@ -1121,7 +1121,7 @@ export function Trening() {
 
       {sheet === 'biljeska' && v && (
         <Sheet naslov={`Note: ${v.naziv}`} onZatvori={() => setSheet(null)}>
-          <p className="sporedno">Shows with this exercise in every workout. For example seat height, grip, or which machine.</p>
+          <p className="sporedno">For example seat height, grip or machine.</p>
           <form className="stup" style={{ gap: 12 }} onSubmit={async (e) => {
             e.preventDefault();
             await spremiBiljesku(v.id, String(new FormData(e.currentTarget).get('biljeska') ?? ''));
@@ -1151,7 +1151,7 @@ export function Trening() {
                 <PoljeKojePamti kao="textarea" rows={2} maxLength={300} pocetno={t.biljeska ?? ''} onSpremi={(s) => azurirajTrening(t.id!, { biljeska: odrezi(s.trim(), 300) || undefined })} placeholder="How it went, what to change next time" />
               </label>
               {!t.vrsta && ove.some((s) => !s.zagrijavanje) && minutaTreninga({ datum: pocetak.toISOString(), zavrseno: krajTreninga(ove, new Date(sada)).toISOString() }) < XP.minMinuta && (
-                <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes: no XP, and it doesn't count for your week, streak or league. Ranks and PRs still count.</p>
+                <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes: no XP. Only ranks and PRs count it.</p>
               )}
               <button type="button" className="gumb glavni" disabled={spremam} onClick={zavrsi}>Finish and see points</button>
               <DrziGumb onPotvrdi={obrisi}>Hold to delete workout</DrziGumb>

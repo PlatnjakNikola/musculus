@@ -58,7 +58,7 @@ export function PripremaEkran({ zagrijavanje, razgibavanje, onGotovo, onPreskoci
           </button>
         </div>
         <button type="button" className="korak-red" role="checkbox" aria-checked={ugrijan} onClick={() => setUgrijan(!ugrijan)}>
-          <span className="stup" style={{ gap: 0 }}><strong>{zagrijavanje}</strong><span className="sporedno">Easy pace: warm and breathing a bit faster, not tired.</span></span>
+          <span className="stup" style={{ gap: 0 }}><strong>{zagrijavanje}</strong><span className="sporedno">Easy pace, breathing a bit faster.</span></span>
           <Krug gotov={ugrijan} />
         </button>
       </section>
@@ -68,7 +68,7 @@ export function PripremaEkran({ zagrijavanje, razgibavanje, onGotovo, onPreskoci
           <h3>Joint mobility</h3>
           <span className="sporedno" role="status">{gotovi.size} of {razgibavanje.length}</span>
         </div>
-        <span className="sporedno">Top to bottom, slow and controlled, never into pain.</span>
+        <span className="sporedno">Slow and controlled, never into pain.</span>
         <ol className="priprema-popis" aria-label="Joint mobility moves">
           {razgibavanje.map((k, i) => {
             const [dio, ...ostatak] = k.split(':');

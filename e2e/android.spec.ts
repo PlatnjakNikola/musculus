@@ -304,7 +304,7 @@ test.describe('an Android app older than the one on the site', () => {
     await expect(app.getByRole('button', { name: 'Turn on notifications' })).toBeVisible();
     await context.grantPermissions(['notifications']);
     await app.getByRole('button', { name: 'Turn on notifications' }).click();
-    await expect(app.getByText('a notification tells you', { exact: false })).toBeVisible();
+    await expect(app.getByText('New versions come as a notification.')).toBeVisible();
   });
 
   test('a workout forgotten in the morning doesn\'t hold the update back', async ({ page, context }) => {

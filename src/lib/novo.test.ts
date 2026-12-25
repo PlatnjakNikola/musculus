@@ -423,15 +423,17 @@ describe('rating a set', () => {
 });
 
 describe('quote of the day', () => {
-  it('every quote has an author, a source and a gym line, with no long dashes', async () => {
+  it('every quote has an author and a source, most a gym line, with no long dashes', async () => {
     const { CITATI } = await import('../data/citati');
-    expect(CITATI.length, 'one for each day of the year').toBe(365);
+    expect(CITATI.length).toBe(100);
+    expect(CITATI.filter((c) => !c.prijevod).length, 'some speak for themselves').toBeGreaterThan(20);
+    expect(CITATI.filter((c, i) => c.autor === CITATI[(i + 1) % CITATI.length].autor), 'never the same author two days running').toEqual([]);
     for (const c of CITATI) {
       expect(c.tekst.length, c.tekst).toBeLessThanOrEqual(170);
-      expect(c.prijevod.length, c.prijevod).toBeLessThanOrEqual(70);
+      expect(c.prijevod?.length ?? 0, c.prijevod).toBeLessThanOrEqual(70);
     }
     for (const c of CITATI) {
-      for (const polje of [c.tekst, c.autor, c.izvor, c.prijevod]) {
+      for (const polje of [c.tekst, c.autor, c.izvor, ...('prijevod' in c ? [c.prijevod!] : [])]) {
         expect(polje.trim().length, c.tekst).toBeGreaterThan(0);
         expect(polje, c.tekst).not.toMatch(/[–—]/);
       }
@@ -446,10 +448,10 @@ describe('quote of the day', () => {
     expect(citatDana(new Date(2026, 11, 11, 23, 59))).toBe(jutro);
     const sutra = citatDana(new Date(2026, 11, 12, 0, 1));
     expect(CITATI.indexOf(sutra)).toBe((CITATI.indexOf(jutro) + 1) % CITATI.length);
-    // Every date of a year gets a different quote, and the same date next year the same one.
-    const godina = new Set(Array.from({ length: 365 }, (_, d) => citatDana(new Date(2027, 0, 1 + d))));
-    expect(godina.size).toBe(365);
-    expect(citatDana(new Date(2028, 6, 4))).toBe(citatDana(new Date(2027, 6, 4)));
+    // A hundred days without a repeat, over New Year and the clock changes too.
+    const sto = new Set(Array.from({ length: 100 }, (_, d) => citatDana(new Date(2026, 11, 1 + d))));
+    expect(sto.size).toBe(100);
+    expect(new Set(Array.from({ length: 100 }, (_, d) => citatDana(new Date(2027, 8, 1 + d)))).size).toBe(100);
   });
 });
 

@@ -7,7 +7,7 @@ const DAN = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric',
 /**
  * The first opening of the day starts with today's quote: a real line from a philosopher, then the same idea in gym
  * terms a beat later. A tap anywhere (or Enter, or Escape) goes on into the app.
- * The 365 quotes load only now (they are the bulk of it), so they don't slow down every other start of the app.
+ * The quotes load only now (they are the bulk of it), so they don't slow down every other start of the app.
  */
 export function CitatDana({ onDalje }: { onDalje: () => void }) {
   const [c, setC] = useState<Citat | null>(null);
@@ -42,7 +42,6 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
 
   return (
     <div ref={okvir} tabIndex={-1} className={`citat${odlazi ? ' odlazi' : ''}`} role="dialog" aria-modal="true" aria-labelledby="citat-oznaka" onClick={dalje}>
-      <div className="citat-pozadina" aria-hidden="true"><span className="a" /><span className="b" /><span className="dd-zrno" /></div>
       {/* The paper is up at once; the words follow as soon as the quotes are in (from the phone's own cache). */}
       {c && (<>
       <div className="citat-sadrzaj">
@@ -55,10 +54,12 @@ export function CitatDana({ onDalje }: { onDalje: () => void }) {
           <strong>{c.autor}</strong>
           <span>{c.izvor}</span>
         </div>
-        <p className="citat-prijevod" style={{ '--p': `${poslije}s` } as CSSProperties}>
-          <span className="citat-prijevod-oznaka">In plain gym</span>
-          {c.prijevod}
-        </p>
+        {c.prijevod && (
+          <p className="citat-prijevod" style={{ '--p': `${poslije}s` } as CSSProperties}>
+            <span className="citat-prijevod-oznaka">In plain gym</span>
+            {c.prijevod}
+          </p>
+        )}
       </div>
       <div className="citat-dno" style={{ '--p': `${poslije + 0.3}s` } as CSSProperties}>
         <button type="button" className="citat-gumb" onClick={(e) => { e.stopPropagation(); dalje(); }}>Let&apos;s go</button>

@@ -201,7 +201,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         {zaglavlje(() => setProcitan(null), 'Check your plan')}
         <p className="sporedno">
           {dani.length} {dani.length === 1 ? 'day' : 'days'}, {redova} {redova === 1 ? 'exercise' : 'exercises'}.
-          {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it. Sets, reps and order can be changed on the next screen too.
+          {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it.
         </p>
         <label className="polje"><span>Plan name</span><input autoComplete="off" value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
 

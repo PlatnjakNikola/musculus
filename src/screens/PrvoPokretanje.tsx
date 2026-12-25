@@ -185,10 +185,10 @@ export function PrvoPokretanje() {
             <>
               <p className="sporedno">Pick one or more.</p>
               <Izbor vise vrijednost={o.ciljevi} onChange={(c) => postavi({ ciljevi: o.ciljevi.includes(c) ? o.ciljevi.filter((x) => x !== c) : [...o.ciljevi, c] })} opcije={[
-                { v: 'snaga', naziv: 'Strength', opis: 'Lift as much as you can, ranks climb fastest' },
-                { v: 'misici', naziv: 'Muscle', opis: 'Bigger, firmer muscles and a better shape' },
-                { v: 'mrsavljenje', naziv: 'Weight loss', opis: 'Lose kilos and get fitter' },
-                { v: 'zdravlje', naziv: 'Health and fitness', opis: 'A stronger body without pain, and better posture' }
+                { v: 'snaga', naziv: 'Strength' },
+                { v: 'misici', naziv: 'Muscle' },
+                { v: 'mrsavljenje', naziv: 'Weight loss' },
+                { v: 'zdravlje', naziv: 'Health and fitness' }
               ]} />
             </>
           )}
@@ -230,7 +230,7 @@ export function PrvoPokretanje() {
                   <input type="checkbox" checked={o.trupDoma} onChange={(e) => postavi({ trupDoma: e.target.checked })} style={{ width: 22, height: 22, flex: 'none' }} />
                   <span className="stup" style={{ gap: 4 }}>
                     <strong>I do abs and core at home</strong>
-                    <span className="sporedno">Everything else happens at the gym, and core is its own short workout at home, about 10 minutes.</span>
+                    <span className="sporedno">Core becomes its own 10-minute workout at home.</span>
                   </span>
                 </label>
               )}
@@ -251,11 +251,11 @@ export function PrvoPokretanje() {
 
           {korak === 6 && (
             <>
-              <p className="sporedno">With every set you note how hard it was, next to the weight and reps. That's how the app knows when to add weight. You can change this later in Settings.</p>
+              <p className="sporedno">That's how the app knows when to add weight.</p>
               <Izbor vrijednost={o.ocjenjivanje} onChange={(ocjenjivanje) => postavi({ ocjenjivanje })} opcije={[
-                { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. The simplest way, good for starting out.' },
-                { v: 'rir', naziv: 'Reps in reserve (RIR)', opis: 'How many more reps you could have done: 0, 1, 2, 3 or 4+.' },
-                { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two. Working sets land between 6 and 10, so you pick from those.' }
+                { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. Good for starting out.' },
+                { v: 'rir', naziv: 'Reps in reserve (RIR)', opis: 'How many more reps you could have done.' },
+                { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two.' }
               ]} />
             </>
           )}

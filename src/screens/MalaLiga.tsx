@@ -115,7 +115,7 @@ export default function MalaLiga() {
           </div>
           {prikaz === 'stat' ? <Statistika clanovi={liga.clanovi} /> : (
           <section className="kartica" style={{ gap: 8 }}>
-            <span className="sporedno mali">{prikaz === 'liga' ? 'Everyone\'s league and division this season, the same as in the global standings.' : 'DOTS: strength for bodyweight. People without bench, squat and deadlift results have none yet.'}</span>
+            {prikaz !== 'liga' && <span className="sporedno mali">DOTS: strength for bodyweight.</span>}
             {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
             <ol className="lista-lige">
               {clanovi.map((c, i) => (i < odPodija && !liga.vlasnik ? null : (
@@ -237,7 +237,7 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
             })}
           </tbody>
         </table>
-        <span className="sporedno mali" style={{ paddingTop: 4 }}>League is this season's. Rank and DOTS come from each person's best lifts, never their weights.</span>
+        <span className="sporedno mali" style={{ paddingTop: 4 }}>Nobody sees anyone's weights.</span>
       </section>
     </>
   );

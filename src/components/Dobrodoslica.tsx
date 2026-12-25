@@ -198,7 +198,6 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
 
   return (
     <main className="dd">
-      <div className="citat-pozadina" aria-hidden="true"><span className="a" /><span className="b" /><span className="dd-zrno" /></div>
 
       <header className="dd-vrh">
         <span className="dd-ime"><img src="/favicon.svg" alt="" width="34" height="34" />Musculus</span>

@@ -60,7 +60,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       {novaSezona && (
         <div className="red" style={{ gap: 12, padding: '12px 12px', borderRadius: 12, background: 'var(--reward-soft)' }} role="status">
           <Ikona ime="kalendar" velicina={18} />
-          <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light. Climb back.</span>
+          <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light.</span>
         </div>
       )}
       <section className={`liga-hero ploca rang-hero${promaknut ? ' slavi' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
@@ -70,7 +70,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
         })}
         <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
-          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj /></span>
+          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj={promaknut} /></span>
         </button>
         {promaknut && <span className="or-bljesak" aria-hidden="true" />}
         {promaknut && <span className="oznaka-promaknut"><Ikona ime="gore" velicina={14} />Promoted</span>}
@@ -283,12 +283,12 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
         <span style={{ fontSize: 16 }}>
           {r.boss
             ? <>The {LIGE[r.boss.liga][0]} boss: <strong>{r.boss.pr.length} of {r.boss.potrebno}</strong> PRs, {TRENINGA_ZA_BOSSA - r.boss.treninga} {TRENINGA_ZA_BOSSA - r.boss.treninga === 1 ? 'workout' : 'workouts'} left.</>
-            : vrh ? <>The top of the ladder. Every XP now counts toward the Legends.</>
+            : vrh ? <>Every XP now counts toward the Legends.</>
               : sljedece ? <><strong>{tisuce(fali)} XP</strong> to {sljedece}</>
                 : <><strong>{tisuce(fali)} XP</strong> to the {LIGE[r.liga + 1][0]} boss: then {PR_ZA_BOSSA[r.liga + 1] === 1 ? 'a new PR' : `${PR_ZA_BOSSA[r.liga + 1]} new PRs`} within {TRENINGA_ZA_BOSSA} workouts takes you up.</>}
         </span>
         {!r.boss && !vrh && sezona.prosjek > 0 && (
-          <span className="sporedno mali">At your average of {sezona.prosjek} XP a workout, that's about {Math.max(1, Math.ceil(fali / sezona.prosjek))} {Math.ceil(fali / sezona.prosjek) <= 1 ? 'workout' : 'workouts'}.</span>
+          <span className="sporedno mali">At your average, about {Math.max(1, Math.ceil(fali / sezona.prosjek))} {Math.ceil(fali / sezona.prosjek) <= 1 ? 'workout' : 'workouts'}.</span>
         )}
       </section>
 
@@ -319,7 +319,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
       <section className="rd-dio">
         <h3 className="rd-naslov">Missed workouts</h3>
         {r.kazne.length === 0
-          ? <span className="sporedno" style={{ fontSize: 14 }}>None this season. Keep it that way: each one costs {KAZNA} XP, rest weeks never do.</span>
+          ? <span className="sporedno" style={{ fontSize: 14 }}>None this season. Each one costs {KAZNA} XP.</span>
           : (
             <span className="sporedno" style={{ fontSize: 14 }}>
               {kaznaUkupno > 0 ? <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> : 'Nothing lost, the bar was at 0,'} from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
@@ -445,17 +445,17 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
             <div><strong>League</strong><span>How much you train: points for every hard set you do.</span></div>
           </div>
           <ul className="pravila-popis">
-            <li>Every league has three divisions, shown as three lights. Your XP fills the bar; a full bar lights the next one.</li>
-            <li>Bars get longer as you climb: {VELICINA_DIVIZIJE[0]} XP a division in Mouse, {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
+            <li>Every league has three lights. A full bar of XP lights the next one.</li>
+            <li>A bar takes {VELICINA_DIVIZIJE[0]} XP in Mouse and {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
             <li>Three lights and a full bar bring the boss: PRs on {PR_ZA_BOSSA[1]} to {PR_ZA_BOSSA[ZADNJA_LIGA]} exercises within {TRENINGA_ZA_BOSSA} workouts. Lose, and the bar drops to 75%.</li>
-            <li>A missed planned workout costs {KAZNA} XP off the bar. Rest weeks never do, and {KARDIO_UMJESTO_TRENINGA} minutes of cardio on that day covers it. At 0 with one light a 7-day shield holds before you drop a league.</li>
-            <li>Seasons end on 1 January and 1 July. Everyone keeps half their league, rounded up: Dragon goes back to Eagle.</li>
+            <li>A missed planned workout costs {KAZNA} XP, unless you do {KARDIO_UMJESTO_TRENINGA} minutes of cardio that day. Rest weeks are free. At 0 with one light, a 7-day shield holds before you drop a league.</li>
+            <li>Seasons end on 1 January and 1 July, and everyone keeps half their league: Dragon goes back to Eagle.</li>
             <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
             {posteniBodovi() ? (
               <>
-                <li><strong>Points come from work, not from visits.</strong> A hard set is {RAD.poSeriji} XP, whether you train twice a week or five times. Closer to failure and heavier counts more, a warm-up adds {RAD.zagrijavanje * 100}%.</li>
-                <li>One muscle earns in full for 20 sets a week, half up to 30, then hardly anything: past that you only get more tired, not stronger.</li>
-                <li>Finishing your own plan is {XP.tjedniCilj} XP a week for everyone, and up to {RAD.rekordaTjedno} new PRs a week earn {XP.rekord} each.</li>
+                <li>A hard set is {RAD.poSeriji} XP. Heavier and closer to failure counts more, and a warm-up adds {RAD.zagrijavanje * 100}%.</li>
+                <li>One muscle earns in full for 20 sets a week, half up to 30, then hardly anything.</li>
+                <li>Finishing your own plan is {XP.tjedniCilj} XP a week, and up to {RAD.rekordaTjedno} new PRs a week earn {XP.rekord} each.</li>
               </>
             ) : <li>XP comes from hard sets, close to failure. Past about 6 sets one muscle earns less and less.</li>}
           </ul>

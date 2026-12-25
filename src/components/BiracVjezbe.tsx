@@ -44,7 +44,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
           {Object.entries(OPREMA_NAZIVI).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
         </select>
       </label>
-      <span className="sporedno mali">Custom exercises are tracked and get a chart, but they don't count for rank, since there's no fair comparison for them.</span>
+      <span className="sporedno mali">Your own exercises get a chart, but no rank.</span>
       {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
       <div className="red">
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {

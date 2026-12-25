@@ -13,12 +13,12 @@ export function AplikacijaPostavke() {
       <div className="stup" style={{ gap: 4 }}>
         <h3>{!ima ? 'You\'re in the browser' : verzija ? `You have version ${verzija}` : mozda ? 'This may be an older app' : 'You have an older version'}</h3>
         <span className="sporedno">{!ima
-          ? 'It\'s always up to date and works the same. The app adds its own icon and opens without the address bar.'
+          ? 'It works the same and is always up to date.'
           : mozda
             ? `If you installed it from a file, update it to ${APK_VERZIJA} over this one: your workouts, rank and league stay. If you added it from your browser's menu, it's always up to date.`
           : star
             ? `The newest is ${APK_VERZIJA}. Update it over this one, don't uninstall first: your workouts, rank and league stay.`
-            : 'It\'s the newest one. Everything inside the app updates by itself when you open it.'}</span>
+            : 'It\'s the newest one.'}</span>
       </div>
       {(star || !ima) && (
         <>
@@ -27,7 +27,7 @@ export function AplikacijaPostavke() {
         </>
       )}
       {uAppu && sam && dozvola !== null && (dozvola === 'granted'
-        ? <span className="sporedno mali">When there's a new version, a notification tells you.</span>
+        ? <span className="sporedno mali">New versions come as a notification.</span>
         : (
           <div className="stup" style={{ gap: 8 }}>
             <span className="sporedno mali">{dozvola === 'denied'

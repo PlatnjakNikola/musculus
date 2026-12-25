@@ -51,6 +51,9 @@ const PUTEVI = {
 
 export type ImeIkone = keyof typeof PUTEVI | 'igraj' | 'zvijezda';
 
+/** The bare path of an icon, for a drawing that uses it (Medalja.tsx). */
+export const putIkone = (ime: string): string | undefined => (PUTEVI as Record<string, string>)[ime];
+
 /** Decorative icon; the button or text next to it carries the meaning. */
 export function Ikona({ ime, velicina = 22, debljina = 1.8 }: { ime: ImeIkone; velicina?: number; debljina?: number }) {
   if (ime === 'igraj') {

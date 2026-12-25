@@ -816,7 +816,6 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   // The sets map counts this week, from Monday; last week had nothing yet.
   await expect(page.getByRole('button', { name: 'This week', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('img', { name: /Front delts: 1 set,/ }).first()).toBeVisible();
-  await expect(page.getByText('The week starts again every Monday.', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Last week', exact: true }).click();
   await expect(page.getByText('No working sets last week.')).toBeVisible();
   await page.getByRole('button', { name: 'Month', exact: true }).click();
@@ -897,7 +896,6 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.goto('/');
   const citat = page.getByRole('dialog', { name: /Quote of the day/ });
   await expect(citat.locator('.citat-autor strong')).not.toBeEmpty();
-  await expect(citat.locator('.citat-prijevod')).toContainText('In plain gym');
   await citat.getByRole('button', { name: "Let's go" }).click();
   await expect(citat).toHaveCount(0);
   await page.reload();

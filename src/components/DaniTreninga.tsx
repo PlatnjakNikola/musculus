@@ -37,15 +37,15 @@ export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, popis = t
           })}
         </ul>
       )}
-      <span className="sporedno mali">
-        {dani.length === 0
-          ? 'No fixed days: Today always shows the next workout in order.'
-          : naSmjenu && dani.length !== tjedno
-            ? `This program is done ${tjedno} days a week${nazivi.length > 1 ? `, its ${nazivi.length} workouts taking turns` : ''}. You have ${mn(dani.length, 'day')} picked.`
-            : stalni || naSmjenu
-              ? 'Rest days: nothing, or 12 minutes of mobility.'
+      {(dani.length === 0 || !(stalni || naSmjenu) || (naSmjenu && dani.length !== tjedno)) && (
+        <span className="sporedno mali">
+          {dani.length === 0
+            ? 'No fixed days: Today shows the next workout in order.'
+            : naSmjenu
+              ? `This program is done ${tjedno} days a week${nazivi.length > 1 ? `, its ${nazivi.length} workouts taking turns` : ''}. You have ${mn(dani.length, 'day')} picked.`
               : `Your plan has ${mn(nazivi.length, 'workout')}. Pick ${mn(nazivi.length, 'day')} to give each its own day; with ${dani.length} they rotate in order.`}
-      </span>
+        </span>
+      )}
     </div>
   );
 }
@@ -71,7 +71,6 @@ export function PitanjeDana() {
     <section className="kartica uska" style={{ gap: 12 }}>
       <span className="stup" style={{ gap: 4 }}>
         <strong>Which days do you train?</strong>
-        <span className="sporedno mali">Each workout gets its own day, and the others become rest days.</span>
       </span>
       <TjedanTreninga dani={dani} nazivi={nazivi} tjedno={tjedno} onChange={setDani} />
       <div className="red" style={{ gap: 8 }}>

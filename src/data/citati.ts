@@ -1,76 +1,122 @@
 /**
- * Quote of the day: real lines from philosophers and writers (old enough to be public domain, with the author and
- * the work they come from), each with a short line that says the same thing in gym terms. 365 of them, checked one by
- * one against the author and the work. Nothing here is invented and nothing is attributed to someone who didn't say it.
+ * Quote of the day: a hundred real lines from philosophers and writers, old enough to be public domain, each with its
+ * author and the work it comes from, checked one by one. Most have a short line that says the same thing in gym terms;
+ * some are better left alone. The order mixes the eras, so the same author never comes two days running.
  */
-import { CITATI_1 } from './citati-1';
-import { CITATI_2 } from './citati-2';
-import { CITATI_3 } from './citati-3';
-import { CITATI_4 } from './citati-4';
-import { CITATI_5 } from './citati-5';
-
 export interface Citat {
   tekst: string;
   autor: string;
   /** Where it comes from. */
   izvor: string;
   /** The same idea in plain gym language. */
-  prijevod: string;
+  prijevod?: string;
 }
 
-const PRVI: Citat[] = [
+export const CITATI: Citat[] = [
   { tekst: 'It is not that we have a short time to live, but that we waste a lot of it.', autor: 'Seneca', izvor: 'On the Shortness of Life', prijevod: 'Put the phone down between sets.' },
-  { tekst: 'We suffer more often in imagination than in reality.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: 'The first set is never as heavy as the thought of it.' },
+  { tekst: 'For the things we have to learn before we can do them, we learn by doing them.', autor: 'Aristotle', izvor: 'Nicomachean Ethics', prijevod: 'Nobody ever read their way to a good squat.' },
+  { tekst: 'When I dance, I dance; when I sleep, I sleep.', autor: 'Montaigne', izvor: 'Essays', prijevod: 'When you squat, squat.' },
+  { tekst: 'If a thing is worth doing, it is worth doing badly.', autor: 'G. K. Chesterton', izvor: "What's Wrong with the World", prijevod: 'Clumsy first push-ups count.' },
+  { tekst: 'We suffer more often in imagination than in reality.', autor: 'Seneca', izvor: 'Letters to Lucilius' },
+  { tekst: 'Without music, life would be a mistake.', autor: 'Friedrich Nietzsche', izvor: 'Twilight of the Idols', prijevod: 'Forgot your headphones? Brave session ahead.' },
   { tekst: 'While we are postponing, life speeds by.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: '"From Monday" was three Mondays ago.' },
-  { tekst: 'As long as you live, keep learning how to live.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: "Today's lesson: one more rep than last time." },
-  { tekst: "In the morning, when you rise unwillingly, let this thought be present: I am rising to the work of a human being.", autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: 'A Roman emperor wanted to hit snooze too. He got up anyway.' },
-  { tekst: 'What stands in the way becomes the way.', autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: "The bar in front of you isn't the problem. It's the workout." },
-  { tekst: 'First say to yourself what you would be; and then do what you have to do.', autor: 'Epictetus', izvor: 'Discourses', prijevod: 'Step one: decide. Step two: the sets.' },
-  { tekst: 'If you want to improve, be content to be thought foolish and stupid.', autor: 'Epictetus', izvor: 'Enchiridion', prijevod: 'Ask how the machine works. Nobody minds. Really.' },
+  { tekst: 'There is more reason in your body than in your best wisdom.', autor: 'Friedrich Nietzsche', izvor: 'Thus Spoke Zarathustra', prijevod: 'Your knees know things. Listen to them.' },
+  { tekst: 'You need a change of soul rather than a change of climate.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: "A new gym won't fix skipping the old one." },
+  { tekst: 'The essential thing in heaven and earth is that there should be long obedience in the same direction.', autor: 'Friedrich Nietzsche', izvor: 'Beyond Good and Evil' },
+  { tekst: 'In the morning, when you rise unwillingly, let this thought be present: I am rising to the work of a human being.', autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: 'A Roman emperor wanted to hit snooze too. He got up anyway.' },
+  { tekst: 'When a man does not know what harbour he is making for, no wind is the right wind.', autor: 'Seneca', izvor: 'Letters to Lucilius' },
+  { tekst: 'What stands in the way becomes the way.', autor: 'Marcus Aurelius', izvor: 'Meditations' },
+  { tekst: 'Philosophy calls for plain living, but not for penance.', autor: 'Seneca', izvor: 'Letters to Lucilius', prijevod: 'Eat sensibly. Nobody said eat sadly.' },
+  { tekst: 'First say to yourself what you would be; and then do what you have to do.', autor: 'Epictetus', izvor: 'Discourses' },
+  { tekst: 'Bodily exercise, when compulsory, does no harm to the body; but knowledge which is acquired under compulsion obtains no hold on the mind.', autor: 'Plato', izvor: 'Republic', prijevod: 'Grumpy workouts still count.' },
+  { tekst: 'Houses are built to live in, and not to look on.', autor: 'Francis Bacon', izvor: 'Essays', prijevod: 'Same with muscles. Carry the shopping with them.' },
   { tekst: 'It is a disgrace to grow old without ever seeing the strength and beauty your body is capable of.', autor: 'Socrates', izvor: 'as told by Xenophon, Memorabilia', prijevod: 'The original gym bro had a beard and no gym.' },
-  { tekst: 'The unexamined life is not worth living.', autor: 'Socrates', izvor: "Plato's Apology", prijevod: 'An unlogged set still counts. Log it anyway.' },
+  { tekst: 'The true creator is necessity, who is the mother of our invention.', autor: 'Plato', izvor: 'Republic', prijevod: 'Bench taken? Floor press.' },
   { tekst: 'One swallow does not make a summer, nor does one day.', autor: 'Aristotle', izvor: 'Nicomachean Ethics', prijevod: "And one workout doesn't make abs. Fifty start to." },
-  { tekst: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', autor: 'Will Durant', izvor: 'summing up Aristotle in The Story of Philosophy', prijevod: 'Skipping is a habit too. Pick the other one.' },
+  { tekst: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit.', autor: 'Will Durant', izvor: 'summing up Aristotle in The Story of Philosophy' },
+  { tekst: 'The mathematician, or anyone else whose thoughts are much absorbed in some intellectual pursuit, must allow his body also to have due exercise.', autor: 'Plato', izvor: 'Timaeus', prijevod: 'Desk job? Plato wrote this one for you.' },
   { tekst: 'A journey of a thousand miles begins with a single step.', autor: 'Lao Tzu', izvor: 'Tao Te Ching', prijevod: 'Or a single rep. Less walking.' },
-  { tekst: 'No man ever steps in the same river twice.', autor: 'Heraclitus', izvor: 'as quoted by Plato', prijevod: 'Nobody does the same set twice either. Next time: one more rep.' },
-  { tekst: 'What does not kill me makes me stronger.', autor: 'Friedrich Nietzsche', izvor: 'Twilight of the Idols', prijevod: 'Within reason. Listen to your knees.' },
+  { tekst: 'Confine thyself to the present.', autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: 'This set.' },
+  { tekst: 'No man ever steps in the same river twice.', autor: 'Heraclitus', izvor: 'as quoted by Plato', prijevod: 'Nobody does the same set twice either.' },
+  { tekst: 'Perfect valour is to do without witnesses what one would do before all the world.', autor: 'La Rochefoucauld', izvor: 'Maxims', prijevod: 'Full range of motion, even when nobody is watching.' },
+  { tekst: 'What does not kill me makes me stronger.', autor: 'Friedrich Nietzsche', izvor: 'Twilight of the Idols', prijevod: 'Within reason.' },
+  { tekst: 'The first wealth is health.', autor: 'Ralph Waldo Emerson', izvor: 'The Conduct of Life' },
   { tekst: 'All truly great thoughts are conceived while walking.', autor: 'Friedrich Nietzsche', izvor: 'Twilight of the Idols', prijevod: 'The incline walk is basically philosophy.' },
+  { tekst: 'Be like the promontory against which the waves continually break, but it stands firm and tames the fury of the water around it.', autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: 'Today we plank.' },
   { tekst: 'Sit as little as possible; trust no thought that was not born outdoors, while moving freely.', autor: 'Friedrich Nietzsche', izvor: 'Ecce Homo', prijevod: 'Nietzsche would have fought your office chair. And won.' },
+  { tekst: 'The way up and the way down are one and the same.', autor: 'Heraclitus', izvor: 'Fragments' },
+  { tekst: 'Our life is frittered away by detail. Simplify, simplify.', autor: 'Henry David Thoreau', izvor: 'Walden' },
   { tekst: 'I think, therefore I am.', autor: 'René Descartes', izvor: 'Discourse on the Method', prijevod: 'I lift, therefore I am sore.' },
+  { tekst: 'Hypocrisy is the homage that vice pays to virtue.', autor: 'La Rochefoucauld', izvor: 'Maxims', prijevod: 'Buying gym clothes: the homage the sofa pays to the squat rack.' },
   { tekst: "All of humanity's problems stem from man's inability to sit quietly in a room alone.", autor: 'Blaise Pascal', izvor: 'Pensées', prijevod: 'The rest timer says 2:30. Sit. Quietly.' },
+  { tekst: 'It is sickness that makes health pleasant; hunger, plenty; weariness, rest.', autor: 'Heraclitus', izvor: 'Fragments', prijevod: 'After leg day, the sofa feels like a five-star hotel.' },
   { tekst: 'I have made this longer than usual because I have not had time to make it shorter.', autor: 'Blaise Pascal', izvor: 'Provincial Letters', prijevod: 'Same reason the workout took 90 minutes.' },
+  { tekst: 'The hidden harmony is better than the obvious.', autor: 'Heraclitus', izvor: 'Fragments', prijevod: 'The core does the real work. Nobody claps for it.' },
+  { tekst: 'I say, beware of all enterprises that require new clothes.', autor: 'Henry David Thoreau', izvor: 'Walden', prijevod: 'No new leggings needed.' },
   { tekst: 'Well done is better than well said.', autor: 'Benjamin Franklin', izvor: "Poor Richard's Almanack", prijevod: 'Less talking between sets.' },
-  { tekst: 'Early to bed and early to rise makes a man healthy, wealthy, and wise.', autor: 'Benjamin Franklin', izvor: "Poor Richard's Almanack", prijevod: 'Healthy is a solid start. The other two are on you.' },
+  { tekst: 'A cucumber is bitter? Throw it away. There are briars in the road? Turn aside from them. That is enough.', autor: 'Marcus Aurelius', izvor: 'Meditations', prijevod: 'Machine taken? Grab dumbbells.' },
+  { tekst: 'Even those who sleep are workers and collaborators in what goes on in the world.', autor: 'Heraclitus', izvor: 'as quoted by Marcus Aurelius, Meditations', prijevod: 'Sleep is training. Officially.' },
+  { tekst: 'Things do not change; we change.', autor: 'Henry David Thoreau', izvor: 'Walden', prijevod: 'The dumbbells weigh the same.' },
+  { tekst: 'Nothing great is produced suddenly, since not even the grape or the fig is.', autor: 'Epictetus', izvor: 'Discourses', prijevod: 'Abs are like figs. They need a whole season.' },
   { tekst: "The only way to keep your health is to eat what you don't want, drink what you don't like, and do what you'd druther not.", autor: 'Mark Twain', izvor: 'Following the Equator', prijevod: 'Twain clearly had a coach.' },
-  { tekst: 'Courage is resistance to fear, mastery of fear, not absence of fear.', autor: 'Mark Twain', izvor: "Pudd'nhead Wilson", prijevod: 'The squat rack is allowed to look scary. Go anyway.' },
+  { tekst: 'Men are disturbed not by the things which happen, but by the opinions about the things.', autor: 'Epictetus', izvor: 'Enchiridion', prijevod: "The bar isn't mean. It's just heavy." },
+  { tekst: 'Stand out of my light.', autor: 'Diogenes of Sinope', izvor: 'to Alexander, as told by Diogenes Laertius', prijevod: 'Also works on people parked in front of the dumbbells.' },
+  { tekst: 'The credit belongs to the man who is actually in the arena, whose face is marred by dust and sweat and blood.', autor: 'Theodore Roosevelt', izvor: 'Citizenship in a Republic' },
+  { tekst: 'Courage is resistance to fear, mastery of fear, not absence of fear.', autor: 'Mark Twain', izvor: "Pudd'nhead Wilson" },
+  { tekst: 'Of things some are in our power, and others are not.', autor: 'Epictetus', izvor: 'Enchiridion' },
+  { tekst: 'Training is everything. The peach was once a bitter almond; cauliflower is nothing but cabbage with a college education.', autor: 'Mark Twain', izvor: "Pudd'nhead Wilson", prijevod: "You're the cabbage. This is college." },
   { tekst: 'To get back my youth I would do anything in the world, except take exercise, get up early, or be respectable.', autor: 'Oscar Wilde', izvor: 'The Picture of Dorian Gray', prijevod: 'Lord Henry would have deleted this app.' },
+  { tekst: 'It is hard to fail, but it is worse never to have tried to succeed.', autor: 'Theodore Roosevelt', izvor: 'The Strenuous Life' },
   { tekst: 'I can resist everything except temptation.', autor: 'Oscar Wilde', izvor: "Lady Windermere's Fan", prijevod: 'Which is why the biscuits stay at the shop.' },
+  { tekst: 'Few things are harder to put up with than the annoyance of a good example.', autor: 'Mark Twain', izvor: "Pudd'nhead Wilson", prijevod: 'The 6 a.m. regulars. We see you. We are working on it.' },
   { tekst: 'He who has begun has half done.', autor: 'Horace', izvor: 'Epistles', prijevod: "Shoes on? That's half." },
-  { tekst: 'The best is the enemy of the good.', autor: 'Voltaire', izvor: 'La Bégueule', prijevod: 'A so-so workout beats the perfect one you skipped.' },
-  { tekst: 'Life can only be understood backwards; but it must be lived forwards.', autor: 'Søren Kierkegaard', izvor: 'Journals', prijevod: 'Same with your progress chart.' },
-  { tekst: 'The greatest of follies is to sacrifice health for any other kind of happiness.', autor: 'Arthur Schopenhauer', izvor: 'The Wisdom of Life', prijevod: 'He was grumpy about everything. On this one he was right.' },
+  { tekst: 'Always do right. This will gratify some people and astonish the rest.', autor: 'Mark Twain', izvor: "note to the Young People's Society, 1901", prijevod: 'Re-rack your weights. Astonish the room.' },
+  { tekst: 'The best is the enemy of the good.', autor: 'Voltaire', izvor: 'La Bégueule' },
+  { tekst: 'No one has yet determined what the body can do.', autor: 'Baruch Spinoza', izvor: 'Ethics' },
+  { tekst: 'We are all in the gutter, but some of us are looking at the stars.', autor: 'Oscar Wilde', izvor: "Lady Windermere's Fan", prijevod: 'Lying on the floor after leg day. Stars included.' },
+  { tekst: 'If you accomplish something good with hard work, the labour passes quickly, but the good endures.', autor: 'Musonius Rufus', izvor: 'as quoted by Aulus Gellius' },
   { tekst: 'Slow and steady wins the race.', autor: 'Aesop', izvor: 'The Tortoise and the Hare', prijevod: 'The tortoise never skipped leg day.' },
-  { tekst: 'Dripping water hollows out a stone.', autor: 'Ovid', izvor: 'Letters from Pontus', prijevod: 'Small sets, every week. Same physics.' },
-  { tekst: 'Methinks that the moment my legs begin to move, my thoughts begin to flow.', autor: 'Henry David Thoreau', izvor: 'Journal', prijevod: 'Leg day: officially brain training.' },
-  { tekst: 'Knowing is not enough; we must apply. Willing is not enough; we must do.', autor: 'Johann Wolfgang von Goethe', izvor: "Wilhelm Meister's Journeyman Years", prijevod: "You've read the plan. The plan is waiting." },
-  { tekst: 'Life is like riding a bicycle. To keep your balance you must keep moving.', autor: 'Albert Einstein', izvor: 'letter to his son Eduard', prijevod: 'Einstein, cardio enjoyer.' }
+  { tekst: 'I can believe anything, provided that it is quite incredible.', autor: 'Oscar Wilde', izvor: 'The Picture of Dorian Gray', prijevod: 'Like a six-pack in seven days.' },
+  { tekst: 'Dripping water hollows out a stone.', autor: 'Ovid', izvor: 'Letters from Pontus' },
+  { tekst: 'Life is short, the art long, opportunity fleeting, experience treacherous, judgment difficult.', autor: 'Hippocrates', izvor: 'Aphorisms', prijevod: 'And your rest timer just ran out.' },
+  { tekst: 'Man is a creature that can get accustomed to anything, and I think that is the best definition of him.', autor: 'Fyodor Dostoevsky', izvor: 'The House of the Dead', prijevod: 'Even burpees. Give it three weeks.' },
+  { tekst: 'Seize the day, and trust as little as possible in tomorrow.', autor: 'Horace', izvor: 'Odes', prijevod: 'Carpe diem. Carpe dumbbell.' },
+  { tekst: "Above all, don't lie to yourself.", autor: 'Fyodor Dostoevsky', izvor: 'The Brothers Karamazov', prijevod: 'That was eight reps. The log knows.' },
+  { tekst: 'Life is like riding a bicycle. To keep your balance you must keep moving.', autor: 'Albert Einstein', izvor: 'letter to his son Eduard', prijevod: 'Einstein, cardio enjoyer.' },
+  { tekst: 'The mountains will go into labour, and a ridiculous mouse will be born.', autor: 'Horace', izvor: 'Ars Poetica', prijevod: 'Musculus means little mouse. We took this personally.' },
+  { tekst: 'The strongest of all warriors are these two: Time and Patience.', autor: 'Leo Tolstoy', izvor: 'War and Peace', prijevod: 'The only two supplements that always work.' },
+  { tekst: 'It is easy to despise what you cannot get.', autor: 'Aesop', izvor: 'The Fox and the Grapes', prijevod: '"Pull-ups are overrated," said everyone before their first one.' },
+  { tekst: 'Blessings on him who invented sleep, the cloak that covers all human thoughts.', autor: 'Miguel de Cervantes', izvor: 'Don Quixote' },
+  { tekst: 'It was the best of times, it was the worst of times.', autor: 'Charles Dickens', izvor: 'A Tale of Two Cities', prijevod: 'Leg day, basically.' },
+  { tekst: 'I see the better way and approve it; I follow the worse.', autor: 'Ovid', izvor: 'Metamorphoses', prijevod: 'Knows the plan by heart. Hits snooze anyway.' },
+  { tekst: 'Please, sir, I want some more.', autor: 'Charles Dickens', izvor: 'Oliver Twist', prijevod: 'Every lifter, two days into a deload week.' },
+  { tekst: 'We know what we are, but know not what we may be.', autor: 'Shakespeare', izvor: 'Hamlet' },
+  { tekst: 'You should pray for a sound mind in a sound body.', autor: 'Juvenal', izvor: 'Satires', prijevod: 'Juvenal, the original wellness account.' },
+  { tekst: 'The fault, dear Brutus, is not in our stars, but in ourselves.', autor: 'Shakespeare', izvor: 'Julius Caesar', prijevod: 'The stars never skipped a Thursday.' },
+  { tekst: 'But who will guard the guards themselves?', autor: 'Juvenal', izvor: 'Satires', prijevod: 'And who spots the spotter?' },
+  { tekst: 'Make haste slowly.', autor: 'Erasmus', izvor: 'Adagia' },
+  { tekst: 'Perhaps one day it will be a pleasure to remember even these things.', autor: 'Virgil', izvor: 'Aeneid' },
+  { tekst: 'He calls a fig a fig, and a spade a spade.', autor: 'Erasmus', izvor: 'Adagia', prijevod: 'A half rep is a half rep.' },
+  { tekst: 'Man only plays when he is in the full sense of the word a human being, and he is only fully a human being when he plays.', autor: 'Friedrich Schiller', izvor: 'On the Aesthetic Education of Man' },
+  { tekst: "One must never place a loaded rifle on the stage if it isn't going to go off.", autor: 'Anton Chekhov', izvor: 'letter to Lazarev-Gruzinsky, 1889', prijevod: 'If you bought the kettlebell, it has to be swung.' },
+  { tekst: 'Do not interfere with an army that is returning home.', autor: 'Sun Tzu', izvor: 'The Art of War', prijevod: 'Never stand between a lifter and post-workout food.' },
+  { tekst: 'The descent to Avernus is easy; but to retrace your steps and come out to the upper air, that is the task, that is the toil.', autor: 'Virgil', izvor: 'Aeneid', prijevod: 'Going down is easy. Standing back up is the actual squat.' },
+  { tekst: 'I like work: it fascinates me. I can sit and look at it for hours.', autor: 'Jerome K. Jerome', izvor: 'Three Men in a Boat', prijevod: 'Watching other people lift is not a workout.' },
+  { tekst: 'I fear the Greeks, even when they bring gifts.', autor: 'Virgil', izvor: 'Aeneid', prijevod: 'Beware of strangers offering free pre-workout.' },
+  { tekst: 'A man of Sung, grieved that his corn grew so slowly, pulled at it to help it along. His son ran to look, and the corn was all withered.', autor: 'Mencius', izvor: 'Book of Mencius' },
+  { tekst: 'If one man conquer in battle a thousand times thousand men, and if another conquer himself, he is the greatest of conquerors.', autor: 'The Buddha', izvor: 'Dhammapada' },
+  { tekst: 'It is a hard task, fellow citizens, to argue with the belly, since it has no ears.', autor: 'Cato the Elder', izvor: 'as quoted by Plutarch, Life of Cato', prijevod: 'No point arguing with hunger.' },
+  { tekst: 'You yourself must make the effort. The Buddhas only show the way.', autor: 'The Buddha', izvor: 'Dhammapada', prijevod: "The app can't lift for you. Sorry." },
+  { tekst: 'Begin at the beginning, and go on till you come to the end: then stop.', autor: 'Lewis Carroll', izvor: "Alice's Adventures in Wonderland", prijevod: 'The whole secret of a good set.' },
+  { tekst: 'He said that in all his life he had repented of three things only, and one was paying ship fare to a place he could have walked to.', autor: 'Cato the Elder', izvor: 'as told by Plutarch, Life of Cato', prijevod: 'Cato would have taken the stairs.' },
+  { tekst: 'It takes all the running you can do, to keep in the same place.', autor: 'Lewis Carroll', izvor: 'Through the Looking-Glass', prijevod: 'The treadmill, explained.' },
+  { tekst: 'The Way is in training.', autor: 'Miyamoto Musashi', izvor: 'The Book of Five Rings', prijevod: "That's it. That's the whole app." },
+  { tekst: "Why, sometimes I've believed as many as six impossible things before breakfast.", autor: 'Lewis Carroll', izvor: 'Through the Looking-Glass', prijevod: "Like 'I'll definitely go after work'." },
+  { tekst: 'Make your everyday stance your combat stance, and your combat stance your everyday stance.', autor: 'Miyamoto Musashi', izvor: 'The Book of Five Rings', prijevod: 'Brace for the laundry basket like it is a deadlift.' }
 ];
 
-/**
- * All 365, one for each day of the year. The collections are by era (Stoics and Romans, Greek and Eastern,
- * Renaissance and Enlightenment, 19th century, early 20th century); taking one from each in turn means the same
- * author or era doesn't come several days running.
- */
-const ZBIRKE = [PRVI, CITATI_1, CITATI_2, CITATI_3, CITATI_4, CITATI_5];
-export const CITATI: Citat[] = Array.from({ length: Math.max(...ZBIRKE.map((z) => z.length)) }, (_, i) => ZBIRKE.flatMap((z) => (i < z.length ? [z[i]] : []))).flat();
-
-/**
- * Day of the year by date, 0 for 1 January, counted as in a year without 29 February (local time), so a date has the
- * same quote every year. 29 February borrows 1 March's.
- */
-const danUGodini = (d: Date) => Math.round((Date.UTC(2001, d.getMonth(), d.getDate()) - Date.UTC(2001, 0, 1)) / 864e5);
-
-/** Each date of the year has its own quote, the same all day and the same every year. */
+/** Each day has its own quote, the same all day (local time); after a hundred days they come around again. */
 export function citatDana(datum = new Date()): Citat {
-  return CITATI[danUGodini(datum) % CITATI.length];
+  const dan = Math.round(Date.UTC(datum.getFullYear(), datum.getMonth(), datum.getDate()) / 864e5);
+  return CITATI[dan % CITATI.length];
 }

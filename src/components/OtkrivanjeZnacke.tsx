@@ -3,7 +3,7 @@ import { NAZIV_RAZINE, razinaZnacke, type Znacka } from '../lib/znacke';
 import { useNatrag } from '../lib/android';
 import { usePozornica } from '../lib/pozornica';
 import { zvukZnacke } from '../lib/zvuk';
-import { Medalja } from './Medalja';
+import { Medalja, Nalicje } from './Medalja';
 
 /** Sparks that burst from the coin when it lands, at fixed angles so every reveal looks the same. */
 const ISKRE = Array.from({ length: 16 }, (_, i) => {
@@ -38,11 +38,9 @@ export function OtkrivanjeZnacke({ z, opis, onDalje }: { z: Znacka; opis: string
         <button type="button" className="novcic-gumb" aria-label="Spin the badge" onClick={() => setOkret((o) => o + 1)}>
           <span key={okret} className={`novcic${okret ? ' ponovno' : ''}`}>
             <span className="novcic-strana">
-              <Medalja z={z} velicina={176} sjaj />
+              <Medalja z={z} velicina={176} sjaj godina={new Date().getFullYear()} />
             </span>
-            <span className={`novcic-strana straznja medalja ${razina}`} style={{ width: 176, height: 176 }}>
-              <span className="medalja-lice novcic-upitnik">?</span>
-            </span>
+            <span className="novcic-strana straznja"><Nalicje z={z} velicina={176} /></span>
           </span>
         </button>
       </div>

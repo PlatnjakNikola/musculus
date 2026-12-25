@@ -39,8 +39,8 @@ const METALI_LIGA: Metal[] = [
 const NAJVISA = METALI_LIGA.length - 1;
 
 /**
- * A league's medallion (Medaljon.tsx draws it). From 40 px it glows and catches the light; with `sjaj` it floats, embers
- * rise, and big ones sway in 3D. From 90 px the division's lights burn on it.
+ * A league's medallion (Medaljon.tsx draws it), still. With `sjaj`, for the moment it is won or opened up close, it glows,
+ * embers rise, and big ones sway once in 3D. From 90 px the division's lights burn on it.
  */
 export function GrbLige({ liga, divizija, velicina = 96, zakljucan = false, sjaj = false, vrti = false }: { liga: number; divizija?: number; velicina?: number; zakljucan?: boolean; sjaj?: boolean; vrti?: boolean }) {
   const l = Math.max(0, Math.min(NAJVISA, liga));
@@ -138,7 +138,7 @@ export function PutLiga({ liga }: { liga: number }) {
     <div className="put-liga" role="img" aria-label={`Leagues from lowest: ${LIGE.map(([n]) => n).join(', ')}. You're in ${LIGE[liga][0]}.`}>
       {LIGE.map(([n], i) => (
         <div key={n} className={`put-liga-korak${i === liga ? ' tvoja' : ''}`}>
-          <GrbLige liga={i} velicina={i === liga ? 60 : 48} zakljucan={i > liga} sjaj={i === liga} />
+          <GrbLige liga={i} velicina={i === liga ? 60 : 48} zakljucan={i > liga} />
           <span>{n}</span>
         </div>
       ))}

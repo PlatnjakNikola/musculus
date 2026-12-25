@@ -618,7 +618,7 @@ test('"Already have an account?" with nothing saved in it greets a new member an
   await prijaviSe(sheet);
   // Not "Welcome back" or "You're signed in": they're new here.
   const novi = page.getByRole('dialog', { name: 'Welcome to Musculus' });
-  await expect(novi.getByText(/nothing saved in this Google account yet/)).toBeVisible();
+  await expect(novi.getByText(/Nothing is saved in this Google account yet/)).toBeVisible();
   await expect(page.getByText('Welcome back')).toHaveCount(0);
   await novi.getByRole('button', { name: 'Let\'s start' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

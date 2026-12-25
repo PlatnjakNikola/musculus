@@ -39,7 +39,7 @@ export function PostavkeOsobe() {
       </div>
       <Poruka tekst={poruka} />
       <button type="button" className="gumb glavni" onClick={spremi}>Save</button>
-      <span className="sporedno mali">Ranks compare you with people of your age and bodyweight. Log your weight on Progress, under Body.</span>
+      <span className="sporedno mali">Log your weight on Progress, under Body.</span>
     </section>
   );
 }
@@ -54,9 +54,9 @@ export function PostavkeIzgleda() {
         <Cipovi oznaka="Theme" opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
       </section>
       <section className="kartica">
-        <Prekidac naziv="Sound when rest ends" opis="Two short beeps and a vibration (vibration doesn't work on iPhone)" vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
-        <Prekidac naziv="Quote of the day" opis="A short line from a philosopher, the first time you open the app each day" vrijednost={prof.citatDana !== false} onChange={(da) => azurirajProfil({ citatDana: da })} />
-        <Prekidac naziv="Hide bodyweight" opis="Shows ••• instead of the number on the Body tab" vrijednost={prof.sakrijKilazu} onChange={(da) => azurirajProfil({ sakrijKilazu: da })} />
+        <Prekidac naziv="Sound when rest ends" opis="Two beeps, and a vibration on Android" vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
+        <Prekidac naziv="Quote of the day" opis="The first time you open the app each day" vrijednost={prof.citatDana !== false} onChange={(da) => azurirajProfil({ citatDana: da })} />
+        <Prekidac naziv="Hide bodyweight" opis="••• on the Body tab" vrijednost={prof.sakrijKilazu} onChange={(da) => azurirajProfil({ sakrijKilazu: da })} />
       </section>
     </>
   );
@@ -87,7 +87,7 @@ export function PostavkeKopije() {
   return (
     <section className="kartica">
       <span className="sporedno">{racun.email
-        ? 'Your account keeps a copy in the cloud. A backup file is an extra copy you hold yourself: save it to Drive or send it to yourself.'
+        ? 'Your account already keeps a copy in the cloud. This one is for you to keep.'
         : 'Your data is only on this phone. Keep this file and it brings everything back on a new one.'}</span>
       <span className="sporedno mali">{p.profil.zadnjaKopija ? `Last backup: ${formatDatum(new Date(p.profil.zadnjaKopija))}` : 'No backup yet.'}</span>
       <button type="button" className="gumb glavni" onClick={kopiraj}>Create backup</button>
@@ -165,7 +165,7 @@ export function PostavkeUvoza() {
       </section>
       <section className="kartica">
         <h3>Table for Excel</h3>
-        <span className="sporedno">All your sets, one per row, with weights in kg. To move to a new phone, use a backup instead.</span>
+        <span className="sporedno">All your sets, one per row, in kg.</span>
         <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>Export CSV</button>
       </section>
     </>

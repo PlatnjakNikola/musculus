@@ -210,7 +210,7 @@ export function Kraj() {
   const danZavrsetka = new Date(t.zavrseno!).toDateString();
   const xpTogDana = p.xp.filter((x) => x.treningId !== undefined && x.treningId !== t.id && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danZavrsetka).reduce((a, x) => a + x.xp, 0);
   const bezBodova = serije === 0 ? 'No points: there are no working sets.'
-    : !t.vrsta && minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. It doesn't count for your week, streak or league either, but the sets still count for ranks and PRs.`
+    : !t.vrsta && minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. The sets still count for ranks and PRs.`
       : xpTogDana >= (posteniBodovi(t.datum) ? RAD : XP).dnevniMax ? 'No points: the daily max was already reached.'
         : t.vrsta ? 'No points: this earns them once a day.'
           : 'No points: stretching and mobility don\'t earn any on their own.';

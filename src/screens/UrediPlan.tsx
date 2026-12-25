@@ -384,7 +384,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           <span className="stup" style={{ gap: 4 }}>
             <strong>Superset with previous</strong>
             <span className="sporedno mali">{prethodna}, then straight into {naziv}, then rest.</span>
-            {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>Both work the same muscle. That rarely makes sense; usually you pair different muscles, like chest and biceps.</span>}
+            {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>Both work the same muscle. Pairing different ones usually works better.</span>}
           </span>
         </label>
       )}
@@ -416,8 +416,8 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
               <span>Last set as many reps as possible</span>
             </label>
           )}
-          {pv.tjedni && <span className="sporedno mali">This exercise follows a {pv.tjedni.length}-week wave from the program; each week sets its own weights and reps.</span>}
-          <span className="sporedno mali">Empty rest uses 2.5 min for main lifts, 2 min for other compounds and 75 s for isolation work. With a % of 1RM every set gets its weight worked out.</span>
+          {pv.tjedni && <span className="sporedno mali">This exercise follows a {pv.tjedni.length}-week wave from the program.</span>}
+          <span className="sporedno mali">Empty rest: 2.5 min for main lifts, 2 min for other compounds, 75 s for isolation.</span>
         </div>
       </details>
       {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{krivo}</p>}
@@ -489,13 +489,13 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst, o
             if (n >= 1 && n <= 200) onTjedan(pocetakZaTjedan(n, new Date(), pr.pauze));
           }} />
       </label>
-      {obavezan && <span className="sporedno mali">Already doing this program? Write which week you're in. Starting now: 1.</span>}
+      {obavezan && <span className="sporedno mali">Already doing this program? Write which week you're in.</span>}
       <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'Weights climb week by week.'}</span>
       {!imaDeload && (p.profil.tjedanOdmora !== false
         ? <span className="sporedno mali">After 8 weeks you rest for one. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
         : <span className="sporedno mali">Rest weeks are off in Settings.</span>)}
       {imaDeload && p.profil.tjedanOdmora !== false && (
-        <span className="sporedno mali">Your phases have their own deload, so the rest week after 8 weeks could land on top of it. <Link to="/postavke/upis">Turn it off in Settings</Link> if you go by the phases.</span>
+        <span className="sporedno mali">Your phases have their own deload, and there's a rest week after 8 weeks too. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
       )}
       </div>
     </details>

@@ -90,12 +90,11 @@ export function RacunPostavke() {
       {!o.sukob && (
         <>
           <button type="button" className="gumb" disabled={!!o.radi || o.sinkronizacija === 'sprema'} onClick={() => void uskladiSad()}>Sync now</button>
-          <span className="sporedno mali">Two phones? Sign in on both and they share the same workouts.</span>
           <PrijeSpajanja />
         </>
       )}
       <button type="button" className="gumb" disabled={!!o.radi} onClick={() => void odjavi().catch(() => undefined)}>Sign out</button>
-      <span className="sporedno mali">Signing out keeps your workouts on this phone; the cloud copy stays for when you sign in again.</span>
+      <span className="sporedno mali">Your workouts stay on this phone and in the cloud.</span>
       {brisanje ? (
         <div className="stup" style={{ gap: 8 }}>
           <span style={{ fontSize: 14 }}>Delete your account and the copy in the cloud? Friend leagues you run are deleted too, for everyone in them. This phone keeps its workouts.</span>

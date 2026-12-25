@@ -63,7 +63,7 @@ export function ObavijestiPostavke() {
     setPoruka('Lock your phone now: it comes in about 5 seconds.');
     const r = await posaljiProbnu();
     setPoruka(r.ishod === 'poslano' ? 'Sent. If nothing showed up, check that your phone\'s settings allow notifications for Musculus and that no Focus is on.'
-      : r.ishod === 'ne-znam' ? 'Didn\'t get it? Send it again and stay on this screen: it will say what went wrong.'
+      : r.ishod === 'ne-znam' ? 'Didn\'t get it? Send it again and stay on this screen.'
         : r.ishod === 'odbijeno' ? `It couldn't be delivered (${r.razlog}). Try again in a few minutes.`
           : 'The test couldn\'t be sent. Check your connection and try again.');
     setRadi(false);
@@ -77,15 +77,15 @@ export function ObavijestiPostavke() {
         <p className="sporedno" style={{ fontSize: 14 }}>This browser doesn't support notifications.</p>
       ) : (
         <>
-          <Prekidac naziv="End of a rest" opis="When your phone is locked or you're in another app, for rests up to 4:45" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
-          <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days, or after a longer break if you train on any day' : <>Needs an account: <Link to="/postavke/racun" style={{ color: 'var(--primary)', fontWeight: 600 }}>sign in</Link> first</>}
+          <Prekidac naziv="End of a rest" opis="For rests up to 4:45" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
+          <Prekidac naziv="Workout reminder" opis={prijavljen ? 'On your training days' : <>Needs an account: <Link to="/postavke/racun" style={{ color: 'var(--primary)', fontWeight: 600 }}>sign in</Link> first</>}
             vrijednost={o.trening && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('trening', da)} />
           {o.trening && prijavljen && (
             <label className="polje"><span>Remind me at</span>
               <input type="time" value={o.sat} onChange={(e) => { if (e.target.value) zapisiObavijesti({ sat: e.target.value }); }} />
             </label>
           )}
-          <Prekidac naziv="Friends" opis={prijavljen ? 'Duel results, friends moving up and 👊 for you' : 'Needs an account too'}
+          <Prekidac naziv="Friends" opis={prijavljen ? 'Duels, moves up and 👊' : 'Needs an account too'}
             vrijednost={o.prijatelji && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('prijatelji', da)} />
           {(o.odmor || o.trening || o.prijatelji) && o.pretplata && <button type="button" className="gumb" disabled={radi} onClick={() => void proba()}>Send a test</button>}
           {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}

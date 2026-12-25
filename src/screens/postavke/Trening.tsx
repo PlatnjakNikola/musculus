@@ -71,7 +71,7 @@ export function PostavkePlana() {
       <section className="kartica">
         <h3>What bothers you?</h3>
         <Cipovi oznaka="What bothers you" opcije={PROBLEMI} vrijednost={problemi} onChange={(z) => plan({ problemi: problemi.includes(z) ? problemi.filter((x) => x !== z) : [...problemi, z] })} />
-        <span className="sporedno mali">The plan avoids exercises that are hard on it.</span>
+        <span className="sporedno mali">The plan goes around it.</span>
         {skriveni.length > 0 && (
           <div className="red razmak">
             <span className="sporedno">Hidden tips: {skriveni.length}</span>
@@ -198,7 +198,7 @@ export function PostavkeUpisa() {
       <section className="kartica">
         <h3>Rate each set by</h3>
         <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
-        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'With each set, pick how many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? 'RPE 10 is all-out, 9 is one rep left, 8 is two, and so on.' : 'Easy, Just right or Hard. Two easy sets in a row and the weight goes up next time.'}</span>
+        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'How many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? '10 is all-out, 9 is one rep left, 8 is two.' : 'Two easy sets in a row and the weight goes up next time.'}</span>
       </section>
       <section className="kartica">
         <h3>Barbell</h3>
@@ -207,7 +207,7 @@ export function PostavkeUpisa() {
       </section>
       <SmithSipka key={jed} kg={prof.smithSipka} />
       <section className="kartica">
-        <Prekidac naziv="Rest week after 8 weeks" opis="A week off after 8 weeks. Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
+        <Prekidac naziv="Rest week after 8 weeks" opis="Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
       </section>
     </>
   );
@@ -224,9 +224,8 @@ export function PostavkeZagrijavanja() {
       </section>
       <section className="kartica">
         <h3>Any set can be a warm-up</h3>
-        <span className="sporedno">Tap its number and it turns into W: no rating, and it doesn't count for rank or sets per muscle.</span>
+        <span className="sporedno">Tap its number and it turns into W. It won't count for rank.</span>
         <ZagDemo />
-        <span className="sporedno mali">For a ramp on any exercise, open its menu and tap "Add warm-up sets".</span>
       </section>
       <section className="kartica">
         <h3>Before the first set</h3>

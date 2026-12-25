@@ -103,7 +103,7 @@ export function Profil() {
             <div className="red" style={{ gap: 16 }}>
               <button type="button" className="novcic-gumb" style={{ width: 96, height: 96, perspective: 600 }} aria-label="Spin the badge" onClick={() => setOkret(okret + 1)}>
                 <span key={okret} className={okret ? 'novcic ponovno' : ''} style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', transformStyle: 'preserve-3d' }}>
-                  <Medalja z={znacka} velicina={96} zakljucana={!o} napredak={o ? undefined : udio(znacka)} sjaj={!!o && okret > 0} />
+                  <Medalja z={znacka} velicina={96} zakljucana={!o} napredak={o ? undefined : udio(znacka)} sjaj={!!o && okret > 0} godina={o && new Date(o.datum).getFullYear()} />
                 </span>
               </button>
               <div className="stup" style={{ gap: 4 }}>

@@ -204,7 +204,7 @@ export function Danas() {
         <Link to={`/povijest/${prekratak.id}`} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
             <strong>Short one saved: {trajanje(Math.max(1, minutaTreninga(prekratak)))}</strong>
-            <span className="sporedno mali">Under {XP.minMinuta} minutes, so it doesn't count for your week, streak or league. The sets count for ranks.</span>
+            <span className="sporedno mali">Under {XP.minMinuta} minutes, so only your ranks count it.</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -221,7 +221,7 @@ export function Danas() {
       ) : odmor ? (
         <section className="kartica" style={{ gap: 12 }}>
           {p.profil.ime && <h2>Rest week</h2>}
-          <span className="sporedno">{TJEDANA_DO_ODMORA} weeks of training are done. Muscles, joints and tendons catch up now, so you come back stronger. Walk, stretch and sleep well.</span>
+          <span className="sporedno">{TJEDANA_DO_ODMORA} weeks of training are done. This week your joints and tendons catch up.</span>
           <span className="sporedno">Training starts again on {formatDatum(dodajDane(pocetakTjedna(danas), 7), true)}. Your streak stays.</span>
           <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => setIpak(true)}>Train anyway</button>
         </section>
@@ -317,7 +317,7 @@ export function Danas() {
           <strong>Fewer days might fit better</strong>
           <span className="sporedno" style={{ fontSize: 14 }}>
             The last three weeks you trained {manji.tjedni.slice(0, -1).join(', ')} and {manji.tjedni.at(-1)} times, and your plan has {manji.cilj} days.
-            With {manjiSplit.naziv.replace(/,? \d days?$/, '').toLowerCase()} on {manji.dana} days, every muscle still gets trained often and nothing waits too long.
+            {manjiSplit.naziv.replace(/,? \d days?$/, '')} on {manji.dana} days still trains every muscle often enough.
           </span>
           <div className="red" style={{ gap: 8 }}>
             <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={prihvatiManjiSplit}>Go to {manji.dana} days</button>
@@ -513,7 +513,7 @@ function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
             <span className="opcija-ikona"><Ikona ime="plus" velicina={18} /></span>
             <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
               <strong>Start empty</strong>
-              <span className="sporedno mali">Add exercises as you go, with whatever is free.</span>
+              <span className="sporedno mali">Add exercises as you go.</span>
             </span>
             <Ikona ime="strelica" velicina={16} />
           </button>
@@ -521,7 +521,7 @@ function SlobodniTrening({ mjesto, krece, onPrazan, onGotov, onZatvori }: {
             <span className="opcija-ikona"><Ikona ime="popis" velicina={18} /></span>
             <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
               <strong>Pick a ready workout</strong>
-              <span className="sporedno mali">A day from one of the programs. Your plan stays as it is.</span>
+              <span className="sporedno mali">A day from one of the programs.</span>
             </span>
             <Ikona ime="strelica" velicina={16} />
           </button>
@@ -563,14 +563,14 @@ function DanOdmora({ naslov, odabran, kada, naziv, gotov, krece, onKreni, onSvoj
   // What a tap opens: the activity's summary first, and only its own button starts it.
   const [pregled, setPregled] = useState<{ oporavak: Oporavak } | { vjezbaId: string } | null>(null);
   const opcije: [Oporavak, string, string, 'mobilnost' | 'trcanje'][] = [
-    ['mobilnost', 'Mobility', 'About 12 min on the floor: back, hips, ankles. Easy on the knees.', 'mobilnost'],
+    ['mobilnost', 'Mobility', 'About 12 min, easy on the knees.', 'mobilnost'],
     ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
   ];
   return (
     <section className="kartica" style={{ gap: 12 }}>
       {naslov && <h2>{naslov}</h2>}
       <span className="sporedno" style={{ fontSize: 14 }}>
-        Muscles grow between workouts, not during them.{naziv ? <> Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong>{kada ? ` ${kada}` : ''}.</> : null}
+        {naziv ? <>Next: <strong style={{ color: 'var(--text)' }}>{naziv}</strong>{kada ? ` ${kada}` : ''}.</> : null}
         {odabran && !gotov && <> {KARDIO_UMJESTO_TRENINGA} minutes of cardio today and the league takes no XP for the workout you skip.</>}
       </span>
       {gotov && (
@@ -595,7 +595,7 @@ function DanOdmora({ naslov, odabran, kada, naziv, gotov, krece, onKreni, onSvoj
           <span className="opcija-ikona"><Ikona ime="plus" velicina={18} /></span>
           <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
             <strong>Something else</strong>
-            <span className="sporedno mali">Treadmill walk, a run, a bike ride, a swim, or any exercise.</span>
+            <span className="sporedno mali">A run, a swim or any exercise.</span>
           </span>
           <Ikona ime="strelica" velicina={16} />
         </button>
@@ -606,14 +606,14 @@ function DanOdmora({ naslov, odabran, kada, naziv, gotov, krece, onKreni, onSvoj
           const dan = oporavakZa(pregled.oporavak, p.profil.problemi ?? []);
           const [, ime, opis] = opcije.find(([o]) => o === pregled.oporavak)!;
           return (
-            <PregledTreninga naziv={ime} vjezbe={dan.vjezbe} opis={opis} spremno="Ready? No warm-up needed, just start." katalog={p.vjezbe} krece={krece}
+            <PregledTreninga naziv={ime} vjezbe={dan.vjezbe} opis={opis} spremno="No warm-up needed." katalog={p.vjezbe} krece={krece}
               onKreni={() => onKreni(pregled.oporavak)} onZatvori={() => setPregled(null)} />
           );
         }
         const v = p.vjezbe.get(pregled.vjezbaId);
         return (
           <PregledTreninga naziv={v?.naziv ?? 'Your activity'} vjezbe={[{ vjezbaId: pregled.vjezbaId, serije: 1, repMin: 1, repMax: 1 }]}
-            opis={v?.tip === 'vrijeme' ? 'Go at your own pace and log how long you went.' : 'Log your sets as you go.'} spremno="Ready? No warm-up needed, just start."
+            opis={v?.tip === 'vrijeme' ? 'Log how long you went.' : 'Log your sets as you go.'} spremno="No warm-up needed."
             katalog={p.vjezbe} krece={krece} onKreni={() => onSvoje(pregled.vjezbaId)} onZatvori={() => setPregled(null)} />
         );
       })()}
@@ -647,7 +647,7 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
       <Link to={`/povijest/${t.id}`} className="gumb"><Ikona ime="povijest" velicina={18} />View summary</Link>
       {sljedeci && (
         <span className="sporedno" style={{ fontSize: 14 }}>
-          Next: <strong style={{ color: 'var(--text)' }}>{sljedeci}</strong>{kada ? ` ${kada}` : ''}. Muscles grow while you rest, so enjoy the rest of your day.
+          Next: <strong style={{ color: 'var(--text)' }}>{sljedeci}</strong>{kada ? ` ${kada}` : ''}.
         </span>
       )}
       <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={onJos}>Train again today</button>

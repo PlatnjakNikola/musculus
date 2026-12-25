@@ -135,8 +135,7 @@ function SerijeMisica() {
           </div>
         ) : (
           <span className="sporedno mali">
-            {ukupno ? `Tap a muscle to see what worked it. The main muscle counts 1 set, a helping muscle half.${dana === 30 ? ' Month is the last 30 days; colours show the weekly average.' : ''}` : razdoblje === 'ovaj' ? 'No working sets this week yet.' : `No working sets ${U_RAZDOBLJU[razdoblje]}.`}
-            {razdoblje === 'ovaj' && ' The week starts again every Monday.'}
+            {ukupno ? `Tap a muscle to see what worked it.${dana === 30 ? ' Colours show the weekly average.' : ''}` : razdoblje === 'ovaj' ? 'No working sets this week yet.' : `No working sets ${U_RAZDOBLJU[razdoblje]}.`}
           </span>
         )}
       </section>
@@ -333,7 +332,7 @@ function IzlogRanga({ u, kategorije, sljedece, onZatvori }: {
           {iduci && <strong style={{ color: SJAJ_RANGA[RANGOVI[Math.floor((Math.floor(u.bodovi) + 1) / 3)]] }}>{iduci}</strong>}
         </div>
         <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: SJAJ_RANGA[u.rang] }} /></div>
-        <span className="sporedno mali">{iduci ? 'Each rank has three steps, from III up to I.' : 'The top of the top.'}</span>
+        {!iduci && <span className="sporedno mali">The top of the top.</span>}
       </div>
 
       <div className="izlog-kartica">
@@ -395,7 +394,7 @@ function Kondicija() {
         <div className="stup" style={{ gap: 4 }}>
           <span className="sporedno mali">Conditioning rank</span>
           <span className="broj" style={{ fontSize: 20, color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--text2)' }}>{k.ukupno?.naziv ?? 'No test yet'}</span>
-          <span className="sporedno mali">Test every 6 to 8 weeks. 50 XP, once a week.</span>
+          <span className="sporedno mali">Test every 6 to 8 weeks.</span>
         </div>
       </section>
       <section>
@@ -435,7 +434,7 @@ function Kondicija() {
           <div className="segmenti" role="tablist">
             {(['milja', '5km', 'sklekovi'] as TipTesta[]).map((t) => <button key={t} type="button" role="tab" aria-selected={tip === t} onClick={() => { setTip(t); setVrijednost(''); }}>{t === 'milja' ? 'Mile' : t === '5km' ? '5 km' : 'Push-ups'}</button>)}
           </div>
-          <p className="sporedno">{tip === 'sklekovi' ? 'Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.' : 'Enter the time from your watch, Strava or the treadmill: minutes:seconds (25:40) or just minutes (25).'}</p>
+          <p className="sporedno">{tip === 'sklekovi' ? 'Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.' : 'Minutes and seconds (25:40), or just minutes (25).'}</p>
           <label className="unos"><span>{tip === 'sklekovi' ? 'Reps' : 'Time'}</span>
             <input autoComplete="off" inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
           </label>
@@ -523,7 +522,7 @@ function Tijelo() {
       <section className="kartica">
         <span className="sporedno mali">Body fat estimate from waist, neck and height{p.profil.spol === 'z' ? ' (and hips)' : ''}</span>
         <span className="broj" style={{ fontSize: 20 }}>{mast ? `${br(mast, 0)}%` : '–'}</span>
-        {!mast && <span className="sporedno mali">Enter waist and neck{p.profil.spol === 'z' ? ' and hips' : ''} for an estimate. It's rough, but good for a trend.</span>}
+        {!mast && <span className="sporedno mali">Enter waist and neck{p.profil.spol === 'z' ? ' and hips' : ''} for a rough estimate.</span>}
       </section>
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
       </>)}
@@ -542,7 +541,7 @@ function Tijelo() {
       )}
       {otvoreno && (
         <Sheet naslov="New measurement" onZatvori={() => setOtvoreno(false)}>
-          <p className="sporedno">Fill in what you have. Waist: halfway between your lowest rib and the top of your hip bone. Weight: in the morning, 2 to 3 times a week.</p>
+          <p className="sporedno">Waist: halfway between your lowest rib and the top of your hip bone. Weight: in the morning.</p>
           <div className="mreza2">
             {polja.map(([k, naziv]) => (
               <label key={k} className="unos"><span>{naziv}</span><input autoComplete="off" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>

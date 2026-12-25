@@ -32,9 +32,9 @@ export function DotsObjasnjenje() {
   return (
     <>
       <p className="sporedno" style={{ fontSize: 14 }}>
-        DOTS is your estimated 1RM in the bench, squat and deadlift added up and adjusted for bodyweight and sex, so everyone can be compared fairly on one ladder. Your bodyweight is never shown to anyone.
+        Your estimated bench, squat and deadlift 1RM added up, adjusted for bodyweight and sex. Your bodyweight is never shown to anyone.
       </p>
-      {!pr.dots && <p className="sporedno" style={{ fontSize: 14 }}>For DOTS you need your bodyweight and a result in all three lifts (bench, squat and deadlift, or their variations) in the last 12 weeks.</p>}
+      {!pr.dots && <p className="sporedno" style={{ fontSize: 14 }}>It needs your bodyweight and a result in all three lifts, or their variations, in the last 12 weeks.</p>}
     </>
   );
 }

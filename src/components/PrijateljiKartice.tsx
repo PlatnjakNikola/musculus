@@ -135,7 +135,7 @@ export function PrijateljiKartice({ p }: { p: Prijatelji }) {
       {dvoboji.length === 0 && p.ceka && (
         <section className="kartica uska" style={{ gap: 4 }}>
           <strong>Your first duel starts on Monday</strong>
-          <span className="sporedno mali">Every week you get an opponent from your league. Whoever does more of their own plan wins, so 3 of 3 beats 4 of 5.</span>
+          <span className="sporedno mali">Whoever does more of their own plan wins: 3 of 3 beats 4 of 5.</span>
         </section>
       )}
       {vijesti.length > 0 && (
@@ -166,7 +166,7 @@ export function PrijateljiPostavke({ p, onPromjena }: { p: Prijatelji; onPromjen
       <Prekidac naziv="Duels and news" opis="Friends see how much of your week you've done and when you move up. Never your weights." vrijednost={p.dijeli} onemogucen={radi}
         onChange={(da) => void uz(async () => { await postaviDijeljenje(da); onPromjena(); return null; })} />
       {p.dijeli && podrska() === 'moze' && (
-        <Prekidac naziv="Tell me on this phone" opis="Duel results, friends moving up and 👊 for you" vrijednost={o.prijatelji} onemogucen={radi} onChange={(da) => void uz(() => prijateljiObavijesti(da))} />
+        <Prekidac naziv="Tell me on this phone" opis="Duels, moves up and 👊" vrijednost={o.prijatelji} onemogucen={radi} onChange={(da) => void uz(() => prijateljiObavijesti(da))} />
       )}
       {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
     </section>

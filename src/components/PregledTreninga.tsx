@@ -8,7 +8,7 @@ import type { PlanVjezba, Vjezba } from '../types';
  * The workout's exercises before it starts, just their names, with supersets and drop sets marked, then one button that
  * starts it. Supersets get the same letters as in the workout (A, B, ...).
  */
-export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'Ready? The warm-up comes first.', katalog, biljeska, krece, onKreni, onZatvori }: {
+export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The warm-up comes first.', katalog, biljeska, krece, onKreni, onZatvori }: {
   naziv: string;
   /** The note written at the end of the last workout of this day, shown only when there was one. */
   biljeska?: string;

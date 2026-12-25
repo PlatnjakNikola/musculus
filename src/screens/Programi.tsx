@@ -49,7 +49,7 @@ export function Programi() {
   return (
     <main className="ekran">
       <div className="red zaglavlje"><Natrag /><h1>Program library</h1></div>
-      <p className="sporedno">Starting one makes it your plan, fitted to your equipment and joints.</p>
+      <p className="sporedno">Starting one replaces your plan.</p>
       <div className="cipovi klizni" role="group" aria-label="Level">
         <button type="button" className="cip" aria-pressed={!razina} onClick={() => setRazina(null)}>All levels</button>
         {RAZINE.map((r) => <button key={r} type="button" className="cip" aria-pressed={razina === r} onClick={() => setRazina(r)}>{r}</button>)}
@@ -81,7 +81,7 @@ export function Programi() {
           <TjedanTockice dana={otvoren.daniTjedno} />
           <span className="sporedno">{otvoren.razina} · {otvoren.cilj}</span>
           <p>{otvoren.opis}</p>
-          {otvoren.trebaMaks && <p className="sporedno" style={{ fontSize: 14 }}>Uses percentages of your 1RM. You enter each main lift's 1RM once, in the workout or the plan, and every set gets its weight.</p>}
+          {otvoren.trebaMaks && <p className="sporedno" style={{ fontSize: 14 }}>Uses percentages of your 1RM, which you enter once for each main lift.</p>}
           {otvoren.dani.length < otvoren.daniTjedno && <p className="sporedno" style={{ fontSize: 14 }}>{mn(otvoren.dani.length, 'workout')} that rotate over {otvoren.daniTjedno} days a week.</p>}
           {otvoren.dani.map((d) => (
             <section key={d.naziv} className="stup" style={{ gap: 4 }}>
