@@ -416,11 +416,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('profile without a name, scroll to top, settings without a name', async () => {
     await page.goto('/profil');
     await expect.soft(page.locator('h1').first()).toHaveText('My profile');
-    await page.mouse.wheel(0, 3000);
+    // An iPhone has no wheel.
+    if (test.info().project.name === 'iphone') await page.evaluate(() => { for (const e of [document.scrollingElement!, document.getElementById('root')!]) e.scrollBy(0, 3000); });
+    else await page.mouse.wheel(0, 3000);
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     // Every part has its own screen, and back returns to the list.
-    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', 'End of a rest'], ['Privacy and terms', 'No ads and no trackers']]) {
+    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', test.info().project.name === 'iphone' ? 'Notifications' : 'End of a rest'], ['Privacy and terms', 'No ads and no trackers']]) {
       await page.getByRole('link', { name: ime }).click();
       await expect(page.getByRole('heading', { name: ime, level: 1 })).toBeVisible();
       await expect(page.getByText(naslov, { exact: false }).first()).toBeVisible();

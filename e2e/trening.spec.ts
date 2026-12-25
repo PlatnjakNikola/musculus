@@ -248,6 +248,8 @@ test('after a deleted or corrected set the grey suggestion is for the set that c
   // 14 typed instead of 10, seen only after both sets: the drop set follows the right one.
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await odradi('10');
+  // Saved, and only then the next one is typed.
+  await expect(kg).toHaveAttribute('placeholder', '10');
   await odradi('14');
   await expect(kg).toHaveAttribute('placeholder', '12');
   await page.getByRole('button', { name: 'Edit set 2' }).click();
