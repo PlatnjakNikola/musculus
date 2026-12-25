@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { odradjen, prvaPitanja } from './pomoc';
+import { idi, odradjen, prvaPitanja } from './pomoc';
 
 /** The rank around a workout: the warning before it drops, how it moved over time, and the goal while lifting. */
 test.beforeEach(async ({ context }) => {
@@ -26,7 +26,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await upozorenje.getByRole('link', { name: 'See exercise' }).click();
     await page.waitForURL('**/vjezba/bench');
     await expect(page.getByRole('heading', { name: 'Bench Press (Barbell)' })).toBeVisible();
-    await page.goto('/');
+    await idi(page, '/');
     await upozorenje.getByRole('button', { name: 'Let it drop' }).click();
     await expect(upozorenje).toHaveCount(0);
     await page.reload();
