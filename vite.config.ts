@@ -37,8 +37,8 @@ export default defineConfig({
         // Push messages; it runs inside the service worker, so it isn't a file to keep for the pages.
         importScripts: ['push-sw.js'],
         globIgnores: ['push-sw.js'],
-        // The Android app's APK is a download, not a page: never answer it with the app.
-        navigateFallbackDenylist: [/\.apk(\?|$)/, /^\/api\//]
+        // The Android app's file is a download, not a page: never answer it with the app.
+        navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//]
       }
     })
   ],

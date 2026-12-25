@@ -546,7 +546,7 @@ export function RangKratko({ r }: { r: StanjeRanga }) {
       <span className="red broj" style={{ fontSize: 'clamp(16px, 4.6vw, 20px)', whiteSpace: 'nowrap', gap: 8 }}><GrbLige liga={r.liga} velicina={28} /><Mjesto liga={r.liga} divizija={r.divizija} velicina={9} /></span>
       <div className="traka"><span style={{ width: `${vrh ? 100 : Math.min(100, (r.xp / r.velicina) * 100)}%`, background: bojaLige(r.liga) }} /></div>
       <span className="sporedno mali">
-        {r.boss ? `Boss: ${r.boss.pr.length} of ${r.boss.potrebno} PRs` : vrh ? `${tisuce(r.xp)} XP` : `${tisuce(r.xp)} / ${tisuce(r.velicina)} XP`}
+        {r.boss ? `Boss: ${r.boss.pr.length} of ${r.boss.potrebno} PRs` : vrh ? 'The top' : r.divizija < 2 ? <>Next: <Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /></> : `Next: ${LIGE[r.liga + 1][0]} boss`}
       </span>
     </>
   );

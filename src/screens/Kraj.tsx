@@ -2,7 +2,7 @@ import { RangNakonTreninga } from '../components/RangLige';
 import { rangLige } from '../lib/rangLiga';
 import { ulazRanga } from '../stanje';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { kljucTjedna, kratkiDatum } from '../lib/vrijeme';
+import { kratkiDatum } from '../lib/vrijeme';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
@@ -48,8 +48,8 @@ const RED_RAZINA = ['bronca', 'srebro', 'zlato', 'dijamant'];
 /** Seconds between two steps of the checklist ticking off. */
 const KORAK_S = 0.1;
 
-/** Counts up to the target from a third of it (a zero would read as nothing earned), after a delay; true once it has landed. */
-function useBrojac(cilj: number, kasni: number, trajanje = 1200): [number, boolean] {
+/** Counts up to the target from a third of it (a zero would read as nothing earned), after a delay. */
+function useBrojac(cilj: number, kasni: number, trajanje: number): number {
   const [vrijednost, setVrijednost] = useState(0);
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { setVrijednost(cilj); return; }
@@ -63,11 +63,8 @@ function useBrojac(cilj: number, kasni: number, trajanje = 1200): [number, boole
     okvir = requestAnimationFrame(korak);
     return () => cancelAnimationFrame(okvir);
   }, [cilj, kasni, trajanje]);
-  return [vrijednost || Math.round(cilj * 0.35), vrijednost === cilj];
+  return vrijednost || Math.round(cilj * 0.35);
 }
-
-/** Gold dots that float up off the total as it lands. */
-const CESTICE = [-30, -12, 6, 22, 40, 58, 76].map((dx, i) => ({ dx, kasni: i * 0.06 }));
 
 export function Kraj() {
   const { id } = useParams();
@@ -138,18 +135,18 @@ export function Kraj() {
   }, [t, p, pr.kilaza]);
 
   const ukupnoXp = izracun?.xp.reduce((a, x) => a + x.xp, 0) ?? 0;
-  // The points start counting at once and land before the league under them moves: never a zero next to a total.
-  const pomak = 0.1;
+  /** When the points start counting, in ms: they land as the league's bar under them moves. */
+  const pocetak = 300;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
   const novaLiga = !!rangPrije && pr.rangLige.sezona.broj === rangPrije.sezona.broj && pr.rangLige.liga > rangPrije.liga;
   const noveZnacke = (izracun?.znacke ?? []).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
   const velika: 'liga' | 'rang' | 'znacka' | null = novaLiga ? 'liga' : izracun && glavni(izracun) ? 'rang' : noveZnacke.length ? 'znacka' : null;
   const naSazetku = !overlay || !velika;
-  const [brojXp, xpGotov] = useBrojac(naSazetku ? ukupnoXp : 0, pomak * 1000, 800);
+  const brojXp = useBrojac(naSazetku ? ukupnoXp : 0, pocetak, 800);
   useEffect(() => {
     if (!naSazetku || !izracun) return;
-    // A tick as each points line slides in, rising in pitch.
-    const satovi = izracun.xp.map((_, i) => setTimeout(() => zvukXp(i), pomak * 1000 + 100 + i * 120));
+    // A tick for each thing that earned points, rising in pitch while the total counts up.
+    const satovi = izracun.xp.map((_, i) => setTimeout(() => zvukXp(i), pocetak + 100 + i * 120));
     return () => satovi.forEach(clearTimeout);
   }, [naSazetku, izracun]);
 
@@ -214,9 +211,6 @@ export function Kraj() {
       : xpTogDana >= (posteniBodovi(t.datum) ? RAD : XP).dnevniMax ? 'No points: the daily max was already reached.'
         : t.vrsta ? 'No points: this earns them once a day.'
           : 'No points: stretching and mobility don\'t earn any on their own.';
-  const ciljTjedna = p.profil.daniTjedno * 140 + 150;
-  // The week's points count up together with this workout's, when it belongs to this week: a forgotten one can end in the last.
-  const xpTjedna = pr.xpOvajTjedan + (kljucTjedna(new Date(t.zavrseno!)) === kljucTjedna(new Date()) ? brojXp - ukupnoXp : 0);
   return (
     <main className="ekran bez-nav">
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
@@ -247,36 +241,6 @@ export function Kraj() {
         </section>
       )}
 
-      <section className="kartica">
-        <span style={{ position: 'relative', alignSelf: 'flex-start' }}>
-          <span className={`broj najveci xp-ukupno${xpGotov && ukupnoXp > 0 ? ' gotovo' : ''}`} style={{ color: 'var(--reward)' }} aria-label={`+${ukupnoXp} XP`}>+{brojXp} XP</span>
-          {ukupnoXp > 0 && CESTICE.map((c, i) => <span key={i} className="xp-cestica" style={{ '--dx': `${c.dx}px`, left: '45%', animationDelay: `${pomak + 0.6 + c.kasni}s` } as CSSProperties} />)}
-        </span>
-        {xp.length ? (
-          <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
-            {xp.map((x, i) => (
-              <li key={x.id} className="red razmak xp-red" style={{ animationDelay: `${pomak + 0.1 + i * 0.12}s` }}>
-                <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
-                <span className="tablicni" style={{ color: 'var(--reward)', fontWeight: 600 }}>+{x.xp}</span>
-              </li>
-            ))}
-          </ul>
-        ) : <p className="sporedno">{bezBodova}</p>}
-        <Link to="/liga" className="stup" style={{ borderTop: '1px solid var(--border)', paddingTop: 12, gap: 8, fontSize: 14 }}>
-          <span className="red razmak">
-            This week {xpTjedna} XP · {pr.ovajTjedan} of {p.profil.daniTjedno} workouts
-            <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
-          </span>
-          <div className="traka xp-traka"><span style={{ width: `${Math.min(100, (xpTjedna / ciljTjedna) * 100)}%` }} /></div>
-        </Link>
-      </section>
-
-      {rangPrije && (
-        <Link to="/liga" className="poslije-xp">
-          <RangNakonTreninga prije={rangPrije} poslije={pr.rangLige} xp={ukupnoXp} />
-        </Link>
-      )}
-
       {(pomaci.length > 0 || ukupniPomak) && (
         <section className="kartica">
           <h2>Rank</h2>
@@ -292,6 +256,25 @@ export function Kraj() {
           ))}
         </section>
       )}
+
+      <section className="kartica" style={{ gap: 4 }}>
+        {rangPrije ? (
+          <Link to="/liga" className="poslije-xp bez-crte"><RangNakonTreninga prije={rangPrije} poslije={pr.rangLige} xp={brojXp} /></Link>
+        ) : ukupnoXp > 0 && <strong className="rang-plus">+{brojXp} XP</strong>}
+        {xp.length ? (
+          <details className="raspis">
+            <summary>How the points add up<Ikona ime="strelica" velicina={16} /></summary>
+            <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
+              {xp.map((x) => (
+                <li key={x.id} className="red razmak">
+                  <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
+                  <span className="tablicni" style={{ fontWeight: 600 }}>+{x.xp}</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : <p className="sporedno">{bezBodova}</p>}
+      </section>
 
       {misici.length > 0 && (
         <section className="kartica">

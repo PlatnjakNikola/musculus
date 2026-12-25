@@ -206,6 +206,11 @@ test.describe('an Android app older than the one on the site', () => {
     await expect(page.getByRole('heading', { name: 'Almost there' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Download again' })).toBeVisible();
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/azuriraj-skida.png` });
+    // For a phone that won't open it: the same file in a ZIP, with the steps for that.
+    const [zip] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Get the ZIP' }).click()]);
+    expect(zip.suggestedFilename()).toMatch(/^Musculus-\d+\.\d+\.zip$/);
+    await expect(ekran(page)).toContainText('choose Extract');
+    if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/azuriraj-zip.png` });
     await page.setViewportSize({ width: 320, height: 568 });
     expect(await page.evaluate(() => document.querySelector('.nova-verzija')!.scrollWidth)).toBe(320);
     await page.getByRole('button', { name: 'Later' }).click();
@@ -295,12 +300,29 @@ test.describe('an Android app older than the one on the site', () => {
     await iphone.close();
   });
 
-  test('from 1.6 on offers the notification about a new version in Settings', async ({ page, context }) => {
+  test('from 1.6 on updates itself, and offers the file and the ZIP only when nothing opened', async ({ page, context }) => {
     await prvaPitanja(page);
     const app = await context.newPage();
     await saEkrana(app, [{ platform: 'play', id: 'hr.platnjak.musculus', version: '1.6' }]);
+    await app.goto('/');
+    const gumb = ekran(app).getByRole('link', { name: 'Update now' });
+    await expect(gumb).toHaveAttribute('href', /^intent:\/\/azuriraj/);
+    await expect(ekran(app).getByRole('link')).toHaveCount(1);
+    // There is no app here to open, so the tap only has to say what else there is.
+    await gumb.evaluate((a) => { a.addEventListener('click', (d) => d.preventDefault()); (a as HTMLElement).click(); });
+    await expect(ekran(app).getByRole('link', { name: 'Get the file' })).toBeVisible();
+    if (process.env.SNIMKE) await app.screenshot({ path: `${process.env.SNIMKE}/azuriraj-sam.png` });
+    const [zip] = await Promise.all([app.waitForEvent('download'), ekran(app).getByRole('link', { name: 'Get the ZIP' }).click()]);
+    expect(zip.suggestedFilename()).toMatch(/\.zip$/);
+    await expect(ekran(app)).toContainText('choose Extract');
+  });
+
+  test('from 1.6 on offers the notification about a new version in Settings', async ({ page, context }) => {
+    await prvaPitanja(page);
+    const app = await context.newPage();
+    await saEkrana(app, [{ platform: 'play', id: 'hr.platnjak.musculus', version: APK_VERZIJA }]);
     await app.goto('/postavke/aplikacija');
-    await expect(app.getByRole('heading', { name: 'You have version 1.6' })).toBeVisible();
+    await expect(app.getByRole('heading', { name: `You have version ${APK_VERZIJA}` })).toBeVisible();
     await expect(app.getByRole('button', { name: 'Turn on notifications' })).toBeVisible();
     await context.grantPermissions(['notifications']);
     await app.getByRole('button', { name: 'Turn on notifications' }).click();

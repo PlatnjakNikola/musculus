@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       samo:
-        description: 'Only a part of it: nadogradnja (from the published APK to this one), stari (every APK so far) or azuriranje (the app updating itself)'
+        description: 'Only a part of it: nadogradnja (from the published APK to this one), stari (every APK so far), zip (the update as a ZIP) or azuriranje (the app updating itself)'
         default: ''
   push:
     branches: [proba-android]
@@ -36,7 +36,7 @@ jobs:
       - name: The site from before the update screen
         if: inputs.samo == 'stari'
         run: |
-          git worktree add -q /tmp/stari-kod 2626819
+          git worktree add -q /tmp/stari-kod 6862b06
           ln -s "$PWD/node_modules" /tmp/stari-kod/node_modules
           cd /tmp/stari-kod && npx vite build && mkdir -p /tmp/stari && mv dist /tmp/stari/dist
       - if: inputs.samo == 'azuriranje'

@@ -53,6 +53,7 @@ describe('which Android app is on the phone', () => {
     ['the site added to the home screen from the browser', null, null, true, false, { uAppu: false, verzija: null, star: false }],
     ['an old app that Android says nothing about', 4, null, true, true, { uAppu: true, verzija: null, star: true }],
     ['1.4, which says its number', 5, null, true, true, { uAppu: true, verzija: '1.4', star: true }],
+    ['1.6, which updates itself', 7, null, true, true, { uAppu: true, verzija: '1.6', star: true, sam: true }],
     ['an old app', 4, '1.2', true, true, { uAppu: true, verzija: '1.2', star: true }],
     ['the new app whose number was forgotten', 4, APK_VERZIJA, true, true, { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true }],
     ['the new app', NAJNOVIJI_APK, null, true, true, { uAppu: true, verzija: APK_VERZIJA, star: false, sam: true }],
@@ -73,6 +74,10 @@ describe('the number is the same everywhere', () => {
     const manifest = izZipa(readFileSync(korijen('public/Musculus.apk')), 'AndroidManifest.xml');
     const adresa = `https://musculus-psi.vercel.app/?apk=${NAJNOVIJI_APK}`;
     expect(manifest.includes(Buffer.from(adresa, 'utf16le')) || manifest.includes(adresa)).toBe(true);
+  });
+  it('and the ZIP holds that same APK, under the name the steps on the screen say', () => {
+    const uZipu = izZipa(readFileSync(korijen('public/Musculus.zip')), `Musculus-${APK_VERZIJA}.apk`);
+    expect(uZipu.equals(readFileSync(korijen('public/Musculus.apk')))).toBe(true);
   });
   it('and the signed APK names the site in JSON that can be read: without it Chrome never says which version is installed', () => {
     const tekst = izZipa(readFileSync(korijen('public/Musculus.apk')), 'resources.arsc').toString('latin1');

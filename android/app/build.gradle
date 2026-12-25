@@ -8,7 +8,7 @@ plugins {
 def adresa = 'musculus-psi.vercel.app'
 // Raise it, and versionName, for every new APK or bundle, together with NAJNOVIJI_APK in src/lib/apk.ts and
 // public/apk.json: older apps are then asked to update. The website itself updates without one.
-def verzija = 7
+def verzija = 8
 
 android {
     namespace 'hr.platnjak.musculus'
@@ -21,7 +21,7 @@ android {
         // Google Play needs the target at the newest Android within a year of its release (36 since August 2026).
         // The emulator walks from one test build to the next (android/proba/azuriranje.mjs): -Pbroj and -Pproba.
         versionCode((findProperty('broj') ?: verzija) as int)
-        versionName '1.6'
+        versionName '1.7'
         manifestPlaceholders = [adresa: adresa, verzija: (findProperty('broj') ?: verzija).toString()]
         resValue 'string', 'app_name', 'Musculus'
         // Where newer versions come from: /apk.json says which is the newest, /Musculus.apk is the file.

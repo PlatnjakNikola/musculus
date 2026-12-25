@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { APK_VERZIJA, useApk } from '../lib/apk';
-import { GumbAzuriranja, KoraciApka } from './NovaVerzija';
+import { GumbiAzuriranja, KoraciApka, type Preuzeto } from './NovaVerzija';
 
 /** Which version of the Android app is on this phone, and the newest one to install by hand. */
 export function AplikacijaPostavke() {
   const { uAppu, verzija, star, sam, mozda } = useApk();
   const [dozvola, setDozvola] = useState(() => (typeof Notification === 'undefined' ? null : Notification.permission));
-  const [skida, setSkida] = useState(false);
+  const [skida, setSkida] = useState<Preuzeto | null>(null);
   const ima = uAppu || verzija !== null;
   return (
     <section className="kartica" style={{ gap: 16 }}>
@@ -22,8 +22,8 @@ export function AplikacijaPostavke() {
       </div>
       {(star || !ima) && (
         <>
-          <GumbAzuriranja skida={skida} onSkida={() => setSkida(true)} sam={ima && sam} natpis={ima ? 'Update now' : 'Get the app'} />
-          {!(ima && sam) && <KoraciApka skida={skida} prvi={!ima} />}
+          <GumbiAzuriranja skida={skida} onSkida={setSkida} sam={ima && sam} natpis={ima ? 'Update now' : 'Get the app'} />
+          {(!(ima && sam) || skida === 'apk' || skida === 'zip') && <KoraciApka skida={skida} prvi={!ima} />}
         </>
       )}
       {uAppu && sam && dozvola !== null && (dozvola === 'granted'

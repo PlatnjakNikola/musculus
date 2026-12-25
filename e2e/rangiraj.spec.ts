@@ -311,6 +311,11 @@ test('from the first launch to the second workout', async ({ page, context }, in
     const liga = page.locator('.rang-nakon');
     await expect(liga).toContainText('Mouse');
     await expect(liga).toContainText(/XP to Mouse 2 of 3|Another light on/);
+    // Said once, with what it is made of behind a tap.
+    await expect(page.getByText(/^\+\d+ XP$/)).toHaveCount(1);
+    await expect(page.getByText('Plan workout')).toBeHidden();
+    await page.getByText('How the points add up').click();
+    await expect(page.getByText('Plan workout')).toBeVisible();
     if (process.env.SNIMKE) { await liga.scrollIntoViewIfNeeded(); await page.clock.fastForward(1500); await liga.screenshot({ path: `${process.env.SNIMKE}/rang-nakon.png` }); }
     // With a workout to lose, sign-in is offered once; "Not now" is remembered.
     const ponuda = page.getByText('Your workouts are only on this phone');
@@ -444,7 +449,8 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.goto('/postavke/izgled');
     await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
     await expect.poll(async () => (await tablica(page, 'profil'))[0].sakrijKilazu).toBe(true);
-    await page.goto('/napredak');
+    await page.goto('/profil');
+    await page.getByRole('button', { name: /trophy/ }).click();
     await expect.soft(page.locator('table.trofej')).toContainText('×');
   });
 
@@ -463,20 +469,17 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('second workout: last time, a record and the card', async () => {
     await page.goto('/');
-    // Today's workout is done: the screen shows its score and the summary, and training again is one tap away.
-    await expect(page.getByText('Done for today')).toBeVisible();
-    await expect(page.getByRole('img', { name: /^Score \d+ of 100$/ })).toBeVisible();
+    // Today's workout is done: the screen says how it went, without a score or points, and training again is one tap away.
+    const gotovo = page.locator('section.kartica', { hasText: 'Done for today' });
+    await expect(gotovo).toContainText(/\d+( of \d+)? sets?/);
+    await expect(gotovo).not.toContainText(/XP|of 100/);
     await expect(page.getByRole('link', { name: 'View summary' })).toBeVisible();
-    // The number sits in the middle of the ring, and today's dot in the week is filled with its tick.
-    const krug = await page.locator('.ocjena-krug').boundingBox();
-    const broj = await page.locator('.ocjena-krug span').boundingBox();
-    expect(Math.abs(broj!.x + broj!.width / 2 - (krug!.x + krug!.width / 2))).toBeLessThan(1.5);
-    expect(Math.abs(broj!.y + broj!.height / 2 - (krug!.y + krug!.height / 2))).toBeLessThan(2.5);
+    // Today's dot in the week is filled with its tick.
     const danas = page.locator('.dan-kruzic.danas');
     await expect(danas).toHaveClass(/gotov/);
     expect(await danas.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     if (process.env.SNIMKE) {
-      await page.locator('section.kartica', { hasText: 'Done for today' }).screenshot({ path: `${process.env.SNIMKE}/gotovo-danas.png` });
+      await gotovo.screenshot({ path: `${process.env.SNIMKE}/gotovo-danas.png` });
       await page.locator('section.kartica', { hasText: 'This week' }).first().screenshot({ path: `${process.env.SNIMKE}/tjedan-danas.png` });
     }
     await page.getByRole('button', { name: 'Train again today' }).click();
