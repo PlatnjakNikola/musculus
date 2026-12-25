@@ -59,12 +59,10 @@ export function VjezbaDetalj() {
     <>
       <MisiciVjezbe v={v} />
 
-      {!v.vlastita && (
-        <section className="kartica" style={{ gap: 12 }}>
-          <h2>How to do it</h2>
-          <KakoSeRadi vjezbaId={v.id} />
-        </section>
-      )}
+      <section className="kartica" style={{ gap: 12 }}>
+        <h2>How to do it</h2>
+        <KakoSeRadi v={v} />
+      </section>
     </>
   );
 

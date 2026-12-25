@@ -1096,7 +1096,7 @@ export function Trening() {
           <ul className="popis kartica">
             {([
               idx > 0 && ['Previous exercise', () => { setIdx(idx - 1); setSheet(null); }],
-              !v.vlastita && ['How to do it', () => setSheet('kako')],
+              ['How to do it', () => setSheet('kako')],
               ['Swap exercise', () => setSheet('zamijeni')],
               [p.profil.biljeske?.[v.id] ? 'Edit note' : 'Add note', () => setSheet('biljeska')],
               v.tip === 'kg' && normalne.length === 0 && zagRedovi.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && radnaKg
@@ -1115,7 +1115,7 @@ export function Trening() {
       {sheet === 'kako' && v && (
         <Sheet naslov={v.naziv} onZatvori={() => setSheet(null)}>
           <MisiciVjezbe v={v} />
-          <KakoSeRadi vjezbaId={v.id} />
+          <KakoSeRadi v={v} />
         </Sheet>
       )}
 

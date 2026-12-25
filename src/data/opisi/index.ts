@@ -13,5 +13,4 @@ import type { OpisVjezbe } from './tip';
 
 /** How to do every built-in exercise. Loaded only when someone opens it, so the app starts as fast as before. */
 export const OPISI: Record<string, OpisVjezbe> = { ...DIO_1, ...DIO_2, ...DIO_3, ...DIO_4, ...DIO_5, ...DIO_6, ...DIO_7, ...DIO_8, ...DIO_9, ...DIO_10, ...DIO_11 };
-export { VIDEI } from './videi';
 export type { OpisVjezbe };

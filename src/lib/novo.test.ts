@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { naYouTubeu } from './youtube';
 import { misicVjezbe, OPREMA_NAZIVI, SKUPINE_MISICA, VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
@@ -367,8 +368,8 @@ describe('rank per muscle', () => {
 });
 
 describe('how to do every exercise', () => {
-  it('every built-in exercise has three or four plain steps and a key point, and videos point at real ids', async () => {
-    const { OPISI, VIDEI } = await import('../data/opisi');
+  it('every built-in exercise has three or four plain steps and a key point', async () => {
+    const { OPISI } = await import('../data/opisi');
     for (const v of VJEZBE) {
       const o = OPISI[v.id];
       expect(o, v.id).toBeDefined();
@@ -377,10 +378,14 @@ describe('how to do every exercise', () => {
       expect([...o.koraci, o.savjet].join(' '), v.id).not.toMatch(/[–—]/);
     }
     expect(Object.keys(OPISI).filter((id) => !mapa.has(id))).toEqual([]);
-    for (const [id, url] of Object.entries(VIDEI)) {
-      expect(mapa.has(id), id).toBe(true);
-      expect(url, id).toMatch(/^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/);
-    }
+  });
+  it('and a search on YouTube by its name, for every one of them and for an own one', () => {
+    const trazi = (naziv: string) => new URL(naYouTubeu({ naziv })).searchParams;
+    expect(trazi('Bench Press (Barbell)').get('search_query')).toBe('Bench Press Barbell proper form');
+    expect(trazi('Biceps Curl (Cable, Single-Arm)').get('search_query')).toBe('Biceps Curl Cable Single-Arm proper form');
+    expect(trazi('Čučanj & skok #2').get('search_query')).toBe('Čučanj & skok #2 proper form');
+    // The filter for Shorts, written twice encoded as YouTube writes it.
+    for (const v of VJEZBE) expect(trazi(v.naziv).get('sp'), v.id).toBe('EgIQCQ%3D%3D');
   });
 });
 
