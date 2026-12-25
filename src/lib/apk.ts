@@ -9,10 +9,10 @@ import { danasKljuc } from './vrijeme';
  * for a new version by itself, says so in a notification, and downloads and installs it on one tap.
  *
  * Same as versionCode in android/app/build.gradle, as public/apk.json (what the app itself asks for) and as the signed
- * public/Musculus.apk; apk.test.ts checks them all.
+ * public/Musculus.apk, which public/Musculus.zip holds as well; apk.test.ts checks them all.
  */
-export const NAJNOVIJI_APK = 7;
-export const APK_VERZIJA = '1.6';
+export const NAJNOVIJI_APK = 8;
+export const APK_VERZIJA = '1.7';
 
 /** The first app that updates itself; for the ones before it the browser downloads the file. */
 const SAM_SE_AZURIRA = 7;
@@ -21,7 +21,7 @@ const SAM_OD = '1.6';
 export const AZURIRAJ_SAM = 'intent://azuriraj#Intent;scheme=musculus;package=hr.platnjak.musculus;end';
 
 /** The versions by the number they say; for one that isn't here the phone is asked (`pitajZaInstalirani`). */
-const VERZIJE: Record<number, string> = { 5: '1.4', 6: '1.5', [NAJNOVIJI_APK]: APK_VERZIJA };
+const VERZIJE: Record<number, string> = { 5: '1.4', 6: '1.5', 7: '1.6', [NAJNOVIJI_APK]: APK_VERZIJA };
 
 /** Shells before 1.4 don't say their number. */
 const BEZ_BROJA = 4;

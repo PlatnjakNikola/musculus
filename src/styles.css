@@ -128,7 +128,6 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .broj { font-weight: 700; letter-spacing: -.01em; }
 /* A number that carries a screen or a card. */
 .broj.velik { font: 400 28px/1.1 var(--f-naslov); letter-spacing: .01em; }
-.broj.najveci { font: 400 44px/1 var(--f-naslov); letter-spacing: .01em; }
 .red { display: flex; align-items: center; gap: 8px; }
 .red.razmak { justify-content: space-between; }
 .stup { display: flex; flex-direction: column; gap: 8px; }
@@ -558,15 +557,8 @@ input[type='checkbox'] { flex: none; accent-color: var(--text); }
 .brojke dd { margin: 0; font: 400 28px/1 var(--f-naslov); letter-spacing: .01em; white-space: nowrap; }
 .brojke dt { font-size: 14px; color: var(--text2); }
 .poslije-xp { display: block; animation: rankRise .4s var(--ease-out) .5s both; }
-/* Points: lines slide in one after another, the total counts up, the week bar fills. */
-.xp-red { animation: xpUlaz .45s var(--ease-out) both; }
+/* A line that slides in from the side. */
 @keyframes xpUlaz { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
-.xp-ukupno { display: inline-block; transform-origin: left center; }
-.xp-ukupno.gotovo { animation: xpPuls .5s var(--ease-out); }
-@keyframes xpPuls { 0% { transform: scale(1); } 40% { transform: scale(1.12); text-shadow: 0 0 18px var(--reward); } 100% { transform: scale(1); } }
-.xp-cestica { position: absolute; left: 0; bottom: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--reward); opacity: 0; animation: xpCestica 1.4s var(--ease-out) both; }
-@keyframes xpCestica { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--dx), -70px); opacity: 0; } }
-.traka.xp-traka span { transition: width 1.2s var(--ease-out); background: var(--gold-fill); }
 
 /* ---------- First screen: a printed poster, in the same paper and ink as the quote of the day ---------- */
 .dd { position: relative; isolation: isolate; min-height: 100dvh; overflow-x: clip; display: flex; flex-direction: column;
@@ -1306,3 +1298,11 @@ b.graf-ranga-grb { font-size: 12px; font-weight: 600; color: var(--text2); }
 /* Three numbers in a row, big enough to be the point. */
 .brojevi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .brojevi dd { margin: 0; font: 400 44px/1 var(--f-naslov); }
+
+/* The breakdown of points stays folded under the league: most people want the bar, a few want the sum. */
+.bez-crte > .kartica { border-top: 0; padding-top: 0; }
+.raspis > summary { display: flex; align-items: center; gap: 4px; min-height: 44px; font-size: 14px; font-weight: 600; color: var(--primary); cursor: pointer; list-style: none; }
+.raspis > summary::-webkit-details-marker { display: none; }
+.raspis > summary svg { transform: rotate(90deg); }
+.raspis[open] > summary svg { transform: rotate(-90deg); }
+.trofej-red { border-top: 1px solid var(--border); width: 100%; }

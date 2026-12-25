@@ -4,6 +4,7 @@ import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
 import { Medalja } from '../components/Medalja';
+import { TrofejRed } from '../components/Trofej';
 import { useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
@@ -93,6 +94,7 @@ export function Profil() {
           })}
         </ul>
         {zaradene.length + zakljucane.length > prikazane.length || sve ? <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} aria-expanded={sve} onClick={() => setSve(!sve)}>{sve ? 'Show fewer' : `See all ${zaradene.length + zakljucane.length}`}</button> : null}
+        <TrofejRed />
       </section>
 
       {znacka && (() => {

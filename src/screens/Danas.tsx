@@ -21,7 +21,6 @@ import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
 import { dodajDane, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, PlanVjezba, Trening } from '../types';
-import { OcjenaKrug } from '../components/OcjenaKrug';
 import { PitanjeDana } from '../components/DaniTreninga';
 import { brojKave, IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
 import { RangKratko } from '../components/RangLige';
@@ -630,19 +629,15 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
     <section className="kartica ploca" style={{ gap: 16 }}>
       <div className="red razmak" style={{ flexWrap: 'wrap', gap: '4px 12px' }}>
         <span className="oznaka red vrijednost" style={{ gap: 8, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Done for today</span>
-        <span className="sporedno mali vrijednost">{trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
+        <span className="sporedno mali vrijednost">{trajanje(min)}</span>
       </div>
-      <div className="red" style={{ gap: 16 }}>
-        <OcjenaKrug bodovi={o.bodovi} />
-        <div className="stup" style={{ gap: 4, minWidth: 0 }}>
-          <h2>{t.danNaziv}</h2>
-          <strong style={{ color: o.bodovi >= 90 ? 'var(--reward)' : o.bodovi >= 62 ? 'var(--text)' : 'var(--text2)' }}>{o.naziv} workout</strong>
-          <span className="sporedno" style={{ fontSize: 14 }}>
-            {o.plan ? `${o.serije} of ${o.plan} sets` : mn(o.serije, 'set')}
-            {o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}
-            {o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}
-          </span>
-        </div>
+      <div className="stup" style={{ gap: 4 }}>
+        <h2>{t.danNaziv}</h2>
+        <span className="sporedno" style={{ fontSize: 14 }}>
+          {o.plan ? `${o.serije} of ${o.plan} sets` : mn(o.serije, 'set')}
+          {o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}
+          {o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}
+        </span>
       </div>
       <Link to={`/povijest/${t.id}`} className="gumb"><Ikona ime="povijest" velicina={18} />View summary</Link>
       {sljedeci && (
