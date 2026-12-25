@@ -261,7 +261,8 @@ main.ekran:not(:has(> :is(.ploca, .danas-kartica))) > .kartica:not(.ploca, .kart
   --unos-font: clamp(32px, 5.6dvh, 48px);
   --glavni: clamp(52px, 6.5dvh, 60px);
 }
-.ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); }
+/* As tall as the screen, so a swipe works under a short exercise too; sideways is ours, up and down the browser's. */
+.ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); min-height: calc(100dvh - 1px); touch-action: pan-y; }
 .trening .vjezba-prijelaz { gap: var(--tg); }
 .trening-glava { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
 .trening-glava .ikona-gumb { width: var(--kontrola); height: var(--kontrola); }
@@ -291,7 +292,9 @@ main.ekran:not(:has(> :is(.ploca, .danas-kartica))) > .kartica:not(.ploca, .kart
 .ikona-gumb.mali { width: 44px; height: 44px; border-radius: 12px; }
 /* Where it hurts, in a word and a joint; the figure next to the name opens how the exercise is done. */
 .bol-cip { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
-.bol-cip::after { content: ''; position: absolute; inset: -12px -16px; }
+.bol-cip::after { content: ''; position: absolute; inset: -12px -8px; }
+.vise-gumb { position: relative; width: 44px; height: 32px; flex: none; padding: 0; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
+.vise-gumb::after { content: ''; position: absolute; inset: -7px -1px; }
 .kako-gumb { flex: none; width: 64px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip); overflow: hidden; display: grid; place-items: center; }
 .kako-gumb .slicica { width: 60px; height: 56px; }
 .vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--text2); }

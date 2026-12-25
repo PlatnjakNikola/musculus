@@ -18,6 +18,7 @@ import { PripremaEkran } from '../components/PripremaEkran';
 import { DrziGumb } from '../components/DrziGumb';
 import { IstezanjeEkran } from '../components/IstezanjeEkran';
 import { istezanjaZa } from '../lib/istezanje';
+import { usePovlacenje } from '../lib/povlacenje';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
@@ -305,6 +306,8 @@ export function Trening() {
     if (p.profil.smithSipka === undefined && n > 0) void azurirajProfil({ smithSipka: n });
   }
 
+  // Numbers typed and not saved yet wait for a look at another exercise and back.
+  const nedovrseno = useRef(new Map<string, { unos: Unos; napor: typeof napor }>());
   // Moving to another exercise (or swapping it) starts fresh; coming back to the same one keeps its stopwatch running.
   const naVjezbi = useRef(`${t?.id}-${idx}-${pv?.vjezbaId}`);
   useEffect(() => {
@@ -313,8 +316,10 @@ export function Trening() {
     naVjezbi.current = sad;
     const n = pocetniUnos();
     setNaslov(n);
-    setUnos(prazanUnos(n));
-    setNapor(null);
+    const cuvano = nedovrseno.current.get(sad);
+    nedovrseno.current.delete(sad);
+    setUnos(cuvano?.unos ?? prazanUnos(n));
+    setNapor(cuvano?.napor ?? null);
     setUpravoId(null);
     setSveSerije(false);
     setZag(false);
@@ -338,6 +343,9 @@ export function Trening() {
     praznoOtvoreno.current = true;
     setSheet('dodaj');
   }, [t]);
+  // A swipe turns to the next exercise or back, like the two arrows at the bottom.
+  const listRef = useRef<HTMLDivElement>(null);
+  usePovlacenje(listRef, `${idx}-${pv?.vjezbaId}`, t && idx < t.vjezbe.length - 1 ? () => listaj(1) : null, idx > 0 ? () => listaj(-1) : null);
   // A new exercise starts at the top of the screen, whatever was scrolled before.
   useEffect(() => { naVrh(); }, [idx]);
   // The bar at the bottom grows with the rest timer; the page leaves exactly that much room under the content.
@@ -528,6 +536,12 @@ export function Trening() {
     const j = [...t!.vjezbe.keys()].slice(idx + 1).find(ostaje) ?? [...t!.vjezbe.keys()].find(ostaje);
     if (j === undefined) otvoriKraj();
     else setIdx(j);
+  }
+
+  /** One exercise forward or back, by the arrows or a swipe. */
+  function listaj(pomak: 1 | -1) {
+    if (!uredi && (unos.kg || unos.rep || unos.sek)) nedovrseno.current.set(`${t!.id}-${idx}-${pv!.vjezbaId}`, { unos, napor });
+    setIdx(idx + pomak);
   }
 
   /** "Skip this exercise today": on to the next one, and the workout ends without it. */
@@ -737,7 +751,7 @@ export function Trening() {
           onPreskoci={() => azurirajTrening(t.id!, { bezPripreme: true })} />
       )}
       <header className="trening-glava">
-        <button type="button" className="ikona-gumb" aria-label="Back to Today, the workout stays open" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={20} /></button>
+        <button type="button" className="ikona-gumb" aria-label="Back to Today, the workout stays open" onClick={() => navigate('/')}><Ikona ime="dolje2" velicina={20} /></button>
         <div className="stup trening-glava-sredina">
           <span className="trening-glava-naziv">{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? ` · ${MJESTA.find(([m]) => m === t.mjesto)?.[1].toLowerCase()}` : ''}</span>
           <span className="sporedno tablicni">
@@ -790,7 +804,7 @@ export function Trening() {
               </div>
             </fieldset>
           )}
-          <div key={`${idx}-${pv.vjezbaId}`} className={`vjezba-prijelaz ${smjer.current}`}>
+          <div ref={listRef} key={`${idx}-${pv.vjezbaId}`} className={`vjezba-prijelaz ${smjer.current}`}>
           <section className="stup vjezba-glava">
             <div className="vjezba-naslov">
               <h1>{v.naziv}</h1>
@@ -803,6 +817,7 @@ export function Trening() {
                 {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
               </span>
               <button type="button" className="bol-cip" aria-label="Something hurts?" onClick={() => { setBolZglob(null); setSheet('bol'); }}>Hurts?</button>
+              <button type="button" className="vise-gumb" aria-label="More for this exercise" onClick={() => setSheet('vise')}><Ikona ime="vise" velicina={20} debljina={3} /></button>
             </div>
             {t.tjedan && (
               <span className="sporedno" style={{ fontSize: 14 }}>
@@ -1004,8 +1019,7 @@ export function Trening() {
             </div>
           )}
           <div className="dno-red">
-            {/* Everything else for this exercise, under the thumb; going back is there too. */}
-            <button type="button" className="dno-strelica" aria-label="More for this exercise" onClick={() => setSheet('vise')}><Ikona ime="vise" velicina={22} debljina={3} /></button>
+            <button type="button" className="dno-strelica" aria-label="Previous" disabled={idx === 0} onClick={() => listaj(-1)}><Ikona ime="natrag" velicina={20} /></button>
             {unosVidljiv && naZagrijavanju ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={zauzeto || !!greskaUnosa} onClick={() => odradiZagrijavanje(zagRedovi[0], true)}>
                 <span>Finish warm-up set</span>{podnaslov}
@@ -1021,7 +1035,7 @@ export function Trening() {
             ) : (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" onClick={() => dalje()}><span>{sveGotovo ? 'Finish workout' : 'Next exercise'}</span>{podnaslov}</button>
             )}
-            <button type="button" className="dno-strelica" aria-label="Next" disabled={zadnjaVjezba} onClick={() => setIdx(idx + 1)}><Ikona ime="strelica" velicina={20} /></button>
+            <button type="button" className="dno-strelica" aria-label="Next" disabled={zadnjaVjezba} onClick={() => listaj(1)}><Ikona ime="strelica" velicina={20} /></button>
           </div>
           {/* Where the set leads is written small inside the main button; out of it only for screen readers. */}
           {daljeOpis && <span id="dalje-opis" className="sr">{daljeOpis}</span>}
@@ -1091,7 +1105,6 @@ export function Trening() {
         <Sheet naslov={v.naziv} onZatvori={() => setSheet(null)}>
           <ul className="popis kartica">
             {([
-              idx > 0 && ['Previous exercise', () => { setIdx(idx - 1); setSheet(null); }],
               ['How to do it', () => setSheet('kako')],
               pv.serije < 12 && ['One more set today', () => { void promijeniBrojSerija(1); setSheet(null); }],
               pv.serije > najmanjeSerija && ['One set fewer today', () => { void promijeniBrojSerija(-1); setSheet(null); }],

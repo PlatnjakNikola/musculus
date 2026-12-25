@@ -82,13 +82,57 @@ test('an exercise skipped today isn\'t asked for again, unless a set of it is do
   // Left and opened again: still skipped.
   await page.reload();
   // The skipped one done after all counts, and the workout then ends without the other.
-  await page.getByRole('button', { name: 'More for this exercise' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Previous exercise' }).click();
+  await page.getByRole('button', { name: 'Previous', exact: true }).click();
   await expect(naslov(page)).toHaveText(/^Biceps Curl/);
   await odradi();
   await expect(naslov(page)).toHaveText(/^Triceps Pushdown/);
   await odradi();
   await expect(page.getByRole('dialog', { name: 'Stretch' })).toBeVisible();
+});
+
+test('the arrows and a swipe go forward and back, and numbers typed but not saved wait for the way back', async ({ page }, info) => {
+  await otvori(page, [pv('lateralno'), pv('biceps'), pv('triceps_kabel')]);
+  const natrag = page.getByRole('button', { name: 'Previous', exact: true });
+  const naprijed = page.getByRole('button', { name: 'Next', exact: true });
+  await expect(natrag).toBeDisabled();
+  await page.getByLabel(/^Weight/).fill('12.5');
+  await page.getByLabel('Reps', { exact: true }).fill('9');
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await naprijed.click();
+  await expect(naslov(page)).toHaveText(/^Biceps Curl/);
+  await expect(page.getByLabel(/^Weight/)).toHaveValue('');
+  await natrag.click();
+  await expect(naslov(page)).toHaveText(/^Lateral Raise/);
+  await expect(page.getByLabel(/^Weight/)).toHaveValue('12.5');
+  await expect(page.getByLabel('Reps', { exact: true })).toHaveValue('9');
+  await expect(page.getByRole('button', { name: 'Just right' })).toHaveAttribute('aria-pressed', 'true');
+
+  if (info.project.name === 'iphone') return; // Fingers are drawn through Chrome's own tools.
+  const cdp = await page.context().newCDPSession(page);
+  const povuci = async (od: number, doo: number, dy = 0) => {
+    const { y, height } = (await page.locator('.vjezba-prijelaz').boundingBox())!;
+    const t = (type: 'touchStart' | 'touchMove' | 'touchEnd', x?: number, k = 0) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y: y + height * 0.45 + k }] });
+    await t('touchStart', od);
+    for (let i = 1; i <= 8; i++) { await t('touchMove', od + ((doo - od) * i) / 8, (dy * i) / 8); await page.waitForTimeout(16); }
+    await t('touchEnd');
+  };
+  await povuci(300, 120);
+  await expect(naslov(page)).toHaveText(/^Biceps Curl/);
+  // Up or down, a nudge, or from the very edge, where the phone has its own way back: nothing turns.
+  await povuci(200, 175, 120);
+  await povuci(200, 190);
+  await povuci(8, 260);
+  await page.waitForTimeout(400);
+  await expect(naslov(page)).toHaveText(/^Biceps Curl/);
+  await povuci(100, 290);
+  await expect(naslov(page)).toHaveText(/^Lateral Raise/);
+  // Nothing before the first one.
+  await povuci(100, 290);
+  await page.waitForTimeout(400);
+  await expect(naslov(page)).toHaveText(/^Lateral Raise/);
+  await expect(page.locator('.vjezba-prijelaz')).toHaveCSS('transform', 'none');
+  await expect(page.getByLabel(/^Weight/)).toHaveValue('12.5');
 });
 
 test('stretching opened by accident goes back to the workout', async ({ page }) => {
