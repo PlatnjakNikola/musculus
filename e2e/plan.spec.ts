@@ -163,11 +163,11 @@ test('a history from another app: the unit of the app to start with, and dates i
   const hevy = (...mjeseci: string[]) => Buffer.from(['title,start_time,end_time,exercise_title,set_index,set_type,weight_kg,reps',
     ...mjeseci.map((m) => `Push,"10 ${m} 2024, 18:05","10 ${m} 2024, 19:00",Bench Press (Barbell),0,normal,80,5`)].join('\n'));
   await csv.setInputFiles({ name: 'hevy.csv', mimeType: 'text/csv', buffer: hevy('Xyz') });
-  await expect(page.getByText("I can't read the dates in this Hevy file. Set Hevy to English and export again.")).toBeVisible();
+  await expect(page.getByText("The dates in this Hevy file can't be read. Set Hevy to English and export again.")).toBeVisible();
   await csv.setInputFiles({ name: 'hevy.csv', mimeType: 'text/csv', buffer: hevy('ene', 'dic', 'Xyz') });
-  await expect(page.getByText("Hevy: 2 workouts, 2 sets, weights in kg. Left out: 1 set with a date I can't read.")).toBeVisible();
+  await expect(page.getByText("Hevy: 2 workouts, 2 sets, weights in kg. Left out: 1 set with a date that can't be read.")).toBeVisible();
   await page.getByRole('button', { name: 'Import', exact: true }).click();
-  await expect(page.getByText("Imported: 2 workouts, 2 sets. Left out: 1 set with a date I can't read.")).toBeVisible();
+  await expect(page.getByText("Imported: 2 workouts, 2 sets. Left out: 1 set with a date that can't be read.")).toBeVisible();
   expect((await tablica(page, 'serije')).map((s) => s.kg)).toEqual([expect.any(Number), 80, 80]);
 });
 

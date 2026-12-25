@@ -110,7 +110,7 @@ export function PostavkeKopije() {
   );
 }
 
-const bezDatuma = (r: RezultatUvoza) => (r.bezDatuma ? ` Left out: ${mn(r.bezDatuma, 'set')} with a date I can't read.` : '');
+const bezDatuma = (r: RezultatUvoza) => (r.bezDatuma ? ` Left out: ${mn(r.bezDatuma, 'set')} with a date that can't be read.` : '');
 
 export function PostavkeUvoza() {
   const { p } = useStanje();
@@ -128,7 +128,7 @@ export function PostavkeUvoza() {
     const r = uveziCsv(t, jedinica);
     const dobar = !!r?.treninzi.length;
     setTekst(dobar ? t : null);
-    if (!dobar) setPoruka(r?.bezDatuma ? `I can't read the dates in this ${r.izvor} file. Set ${r.izvor} to English and export again.` : 'This doesn\'t look like a Hevy or Strong export.');
+    if (!dobar) setPoruka(r?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English and export again.` : 'This doesn\'t look like a Hevy or Strong export.');
   }
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({

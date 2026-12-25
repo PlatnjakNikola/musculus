@@ -132,7 +132,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     setGreska(null);
     const r = procitajPlan(t, sve, { datoteka: ime, jedinica: j });
     if (r.dani.length === 0) {
-      setGreska(r.povijest?.bezDatuma ? `I can't read the dates in this ${r.izvor} file. Set ${r.izvor} to English, export again and choose the new file.` : 'I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
+      setGreska(r.povijest?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English, export again and choose the new file.` : 'I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
       return;
     }
     const izAplikacije = r.izvor === 'Hevy' || r.izvor === 'Strong';
@@ -155,7 +155,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     const pocetak = new Uint8Array(await f.slice(0, 5).arrayBuffer());
     const zaglavlje = String.fromCharCode(...pocetak);
     if (f.type.startsWith('image/') || zaglavlje.startsWith('%PDF')) {
-      setGreska('I can\'t read a PDF or a photo directly. Open it, copy the text out of it (see "PDF or photo" above) and paste it here.');
+      setGreska('A PDF or a photo can\'t be read directly. Open it, copy the text out of it (see "PDF or photo" above) and paste it here.');
       return;
     }
     if (zaglavlje.startsWith('PK')) {
@@ -207,7 +207,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
         {(procitan.samoPrviTjedan || procitan.skraceno) && (
           <p className="sporedno mali kartica">
-            {procitan.samoPrviTjedan ? 'Your plan has more than one week written out. I took the first; how it changes week to week can be set under Phases. ' : ''}
+            {procitan.samoPrviTjedan ? 'Your plan has more than one week written out. Only the first came in; how it changes week to week can be set under Phases. ' : ''}
             {procitan.skraceno ? 'A plan here has at most 7 days and 15 exercises a day, so the rest was left out.' : ''}
           </p>
         )}
@@ -261,7 +261,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                 <span className="sporedno mali">
                   {povijest.treninzi.length} {povijest.treninzi.length === 1 ? 'workout' : 'workouts'}, {povijest.treninzi.reduce((s, t) => s + t.serije.length, 0)} sets from {procitan.izvor}. Your ranks and weights start from your real numbers.
                 </span>
-                {povijest.bezDatuma && <span className="sporedno mali">Left out: {mn(povijest.bezDatuma, 'set')} with a date I can't read.</span>}
+                {povijest.bezDatuma && <span className="sporedno mali">Left out: {mn(povijest.bezDatuma, 'set')} with a date that can't be read.</span>}
               </span>
             </label>
             {procitan.izvor === 'Strong' && !povijest.jedinica && (
@@ -276,7 +276,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
         {procitan.preskoceno.length > 0 && (
           <details className="kartica">
-            <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines I left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
+            <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
             <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {procitan.preskoceno.map((l, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{l}</li>)}
             </ul>
