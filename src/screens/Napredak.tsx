@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { pitaj } from '../components/Potvrda';
@@ -6,7 +6,7 @@ import { Graf } from '../components/Graf';
 import { GrafRanga } from '../components/GrafRanga';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
-import { Izlog } from '../components/Izlog';
+import { Prizor } from '../components/Prizor';
 import { Sheet } from '../components/Sheet';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
@@ -173,18 +173,20 @@ function Snaga() {
   const slaba = pr.najslabija;
   const vSlaba = slaba ? p.vjezbe.get(slaba.vjezbaId) : undefined;
   const fali = slaba && vSlaba ? kolikoFali(slaba, vSlaba, p.profil, pr.kilaza) : null;
-  const [izlog, setIzlog] = useState(false);
+  // A tap lifts the crest out of the page into the full-screen show; it flies back here when the details close.
+  const [detalji, setDetalji] = useState(false);
+  const grb = useRef<HTMLSpanElement>(null);
   const padovi = useMemo(() => padoviRanga(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
   return (
     <>
-      {izlog && u && (
-        <IzlogRanga u={u} onZatvori={() => setIzlog(false)}
+      {detalji && u && (
+        <RangIzbliza u={u} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)}
           kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
           sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} />
       )}
       {u ? (
-        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setIzlog(true)}>
-          <RankIcon rang={u.rang} size={96} stupanj={u.stupanj} />
+        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji(true)}>
+          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={96} stupanj={u.stupanj} /></span>
           <span className="stup">
             <span className="sporedno">Strength rank</span>
             <span className="broj" style={{ color: BOJA_RANGA[u.rang] }}>{u.naziv}</span>
@@ -255,57 +257,53 @@ function Snaga() {
 }
 
 /** The overall rank up close: how far the next step is, where it sits among the seven, and the groups it is made of. */
-function IzlogRanga({ u, kategorije, sljedece, onZatvori }: {
-  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; onZatvori: () => void;
+function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
+  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; izvor: () => DOMRect | null; onZatvori: () => void;
 }) {
   const t = RANGOVI.indexOf(u.rang);
   const iduci = sljedeciNaziv(u);
   return (
-    <Izlog sjaj={SJAJ_RANGA[u.rang]} oznaka={`Overall strength rank: ${u.naziv}`} onZatvori={onZatvori}
-      grb={<RankIcon rang={u.rang} size={210} stupanj={u.stupanj} ziv klik="vrti" />}>
-      <span className="stup" style={{ alignItems: 'center', gap: 4 }}>
-        <h2 className="izlog-ime">{u.naziv}</h2>
-        <span className="izlog-opis">Overall strength rank · rank {t + 1} of {RANGOVI.length}</span>
-      </span>
-
-      <div className="izlog-kartica">
+    <Prizor klasa=" ploca rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} onZatvori={onZatvori} velicina={176}
+      grb={(v, stoji) => <RankIcon rang={u.rang} size={v} stupanj={u.stupanj} ziv klik={stoji ? 'vrti' : undefined} />}
+      naslov={u.naziv} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
+      <section className="rd-dio">
         <div className="red razmak">
           <strong>{u.naziv}</strong>
           {iduci && <strong style={{ color: SJAJ_RANGA[RANGOVI[Math.floor((Math.floor(u.bodovi) + 1) / 3)]] }}>{iduci}</strong>}
         </div>
         <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: SJAJ_RANGA[u.rang] }} /></div>
         {!iduci && <span className="sporedno mali">The top of the top.</span>}
-      </div>
+      </section>
 
-      <div className="izlog-kartica">
+      <section className="rd-dio">
         <div className="ljestvica-rangova">
           {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
         </div>
         <div className="traka" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
           <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
         </div>
-      </div>
+      </section>
 
       {kategorije.length > 0 && (
-        <div className="izlog-kartica">
+        <section className="rd-dio">
           <span className="sporedno mali">Your overall rank is the average of these</span>
           {kategorije.map(([naziv, info]) => (
-            <div key={naziv} className="izlog-red">
+            <div key={naziv} className="rd-skupina">
               <RankIcon rang={info.rang} size={24} />
               <span>{naziv}</span>
               <span style={{ fontWeight: 600, color: SJAJ_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv}</span>
             </div>
           ))}
-        </div>
+        </section>
       )}
 
       {sljedece && (
-        <div className="izlog-kartica">
-          <h3 style={{ color: 'var(--sjaj)' }}>Fastest way up</h3>
+        <section className="rd-dio">
+          <h3 className="rd-naslov" style={{ color: 'var(--liga)' }}>Fastest way up</h3>
           <span style={{ fontSize: 16 }}>{sljedece}</span>
-        </div>
+        </section>
       )}
-    </Izlog>
+    </Prizor>
   );
 }
 

@@ -67,17 +67,17 @@ export async function potvrdjuj(page: Page) {
 }
 
 /** One finished bench workout some days ago. */
-export async function odradjen(page: Page, prijeDana: number, kg: number) {
-  await page.evaluate(async ([dana, tezina]) => {
+export async function odradjen(page: Page, prijeDana: number, kg: number, vjezbaId = 'bench') {
+  await page.evaluate(async ({ dana, tezina, vjezbaId }) => {
     const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
     const tx = db.transaction(['treninzi', 'serije', 'xp'], 'readwrite');
     const d = new Date(Date.now() - dana * 864e5); d.setHours(18, 0, 0, 0);
     const u = (min: number) => new Date(d.getTime() + min * 6e4).toISOString();
-    const t = tx.objectStore('treninzi').add({ datum: u(0), zavrseno: u(60), danNaziv: 'Bench day', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 2, repMin: 5, repMax: 8 }], zagrijavanje: true, zglobovi: true, istezanje: false, xp: 47 });
+    const t = tx.objectStore('treninzi').add({ datum: u(0), zavrseno: u(60), danNaziv: 'Bench day', izPlana: false, vjezbe: [{ vjezbaId, serije: 2, repMin: 5, repMax: 8 }], zagrijavanje: true, zglobovi: true, istezanje: false, xp: 47 });
     await new Promise<void>((r) => { t.onsuccess = () => {
-      for (const n of [1, 2]) tx.objectStore('serije').add({ treningId: t.result, vjezbaId: 'bench', redni: n, kg: tezina, ponavljanja: 8, rir: 1, ocjena: 'taman', zagrijavanje: false, datum: u(10 * n) });
+      for (const n of [1, 2]) tx.objectStore('serije').add({ treningId: t.result, vjezbaId, redni: n, kg: tezina, ponavljanja: 8, rir: 1, ocjena: 'taman', zagrijavanje: false, datum: u(10 * n) });
       tx.objectStore('xp').add({ datum: u(60), tip: 'dodatni', xp: 47, treningId: t.result });
     }; tx.oncomplete = () => r(); });
     db.close();
-  }, [prijeDana, kg]);
+  }, { dana: prijeDana, tezina: kg, vjezbaId });
 }

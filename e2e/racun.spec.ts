@@ -426,7 +426,8 @@ test('two phones on one account: workouts from both, each once, and deleted stay
     await drugi.goto('/');
     await expect.poll(async () => (await stanje(drugi)).kg.length).toBe(2);
     expect((await stanje(drugi)).kg).toEqual((await stanje(page)).kg);
-    // Nothing left to say to each other: opening either one again sends nothing.
+    // Once the second one has sent what it joined, nothing is left to say to each other: opening either one again sends nothing.
+    await drugi.waitForTimeout(3000);
     const koliko = oblak.spremanja.length;
     await page.goto('/');
     await drugi.goto('/');

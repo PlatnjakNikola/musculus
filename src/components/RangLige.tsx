@@ -1,14 +1,11 @@
 import { opisSerije, tisuce } from '../lib/format';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
 import type { RangServer, RedRanga } from '../lib/liga';
 import {
   BROJ_LEGENDI, KAZNA, ligaNakonReseta, POCETAK_RANGA, PR_ZA_BOSSA, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, ZADNJA_LIGA, type StanjeRanga
 } from '../lib/rangLiga';
-import { useNatrag } from '../lib/android';
-import { vibriraj } from '../lib/vibracija';
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
 import { KARDIO_UMJESTO_TRENINGA, posteniBodovi } from '../lib/rad';
@@ -18,15 +15,12 @@ import { formatDatum } from '../lib/vrijeme';
 import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
 import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } from './LigaPrikaz';
+import { ISKRE, Prizor } from './Prizor';
 import { Sheet } from './Sheet';
 
-/** "Wolf II" */
 /** The same place in words, for labels read out loud. */
 export const mjestoRanga = (liga: number, divizija: number) => `${LIGE[liga][0]}, division ${divizija + 1} of 3`;
 const daniDo = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 864e5));
-/** Sparks in the league's own colour and white: a win belongs to that league, not to a rainbow. */
-const ISKRE = ['var(--liga)', '#fff', 'color-mix(in srgb, var(--liga) 55%, #fff)', 'var(--liga)', 'color-mix(in srgb, var(--liga) 75%, #000)', '#fff'];
-
 /**
  * What you last saw of the ladder, kept on this phone: a league higher than that plays the promotion once, a new season
  * says where the reset put you.
@@ -112,54 +106,6 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
   );
 }
 
-/** The whole reveal, from the tap until the crest sits in the details: lift (0.35 s), the show (to 1.45 s), the landing. */
-const TRAJANJE = 2200;
-/** The flying crest is drawn this big and scaled to every place it passes, so it stays sharp in the middle. */
-const VEL_LETA = 240;
-/** Short buzzes closer and closer together while the energy gathers, a strong one at the flash (1.13 s), a tick as it lands. */
-const VIBRACIJA_OTKRIVANJA = [15, 335, 20, 140, 25, 110, 30, 90, 35, 70, 40, 55, 45, 40, 50, 30, 260, 520, 25];
-
-/** The whole show is for the first look at a new league; after that the crest just steps forward. */
-const KLJUC_PRIZORA = 'liga-prizor';
-const KRATKO = 400;
-const [EASE_OUT, EASE_IN_OUT] = ['cubic-bezier(.22, 1, .36, 1)', 'cubic-bezier(.6, 0, .3, 1)'];
-function prviPut(kljuc: string): boolean {
-  try {
-    if (localStorage.getItem(KLJUC_PRIZORA) === kljuc) return false;
-    localStorage.setItem(KLJUC_PRIZORA, kljuc);
-  } catch { /* private mode: every time is the first */ }
-  return true;
-}
-
-const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-const preko = (q: { x: number; y: number; w: number }) => `translate(${q.x}px, ${q.y}px) scale(${q.w / VEL_LETA})`;
-const kvadrat = (d: DOMRect) => ({ x: d.left, y: d.top, w: d.width });
-
-/** The show around the crest in the middle: the dark, the rays, energy pulled in, the flash, shock waves and sparks. */
-function Prizor() {
-  return (
-    <>
-      <span className="ot-zastor" />
-      <span className="ot-centar">
-        <span className="ot-zrake-okvir"><span className="ot-zrake" /></span>
-        <span className="ot-sjaj" />
-        {Array.from({ length: 22 }, (_, i) => {
-          const kut = (i / 22) * Math.PI * 2 + (i % 2) * 0.12;
-          const d = 190 + (i % 4) * 36;
-          return <span key={`e${i}`} className="ot-energija" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, animationDelay: `${(0.36 + (i % 6) * 0.09).toFixed(2)}s` } as CSSProperties} />;
-        })}
-        {[1.12, 1.2, 1.32].map((t, i) => <span key={`v${i}`} className="ot-val" style={{ animationDelay: `${t}s` }} />)}
-        {ISKRE.concat(ISKRE, ISKRE, ISKRE, ISKRE).map((c, i) => {
-          const kut = (i / 30) * Math.PI * 2;
-          const d = 130 + (i % 5) * 38;
-          return <span key={`i${i}`} className="ot-iskra" style={{ '--dx': `${(Math.cos(kut) * d).toFixed(1)}px`, '--dy': `${(Math.sin(kut) * d).toFixed(1)}px`, '--c': c, '--r': `${((kut * 180) / Math.PI).toFixed(0)}deg`, animationDelay: `${(1.1 + (i % 4) * 0.03).toFixed(2)}s` } as CSSProperties} />;
-        })}
-      </span>
-      <span className="ot-bljesak" />
-    </>
-  );
-}
-
 const IZVORI_XP: Record<TipXp, string> = {
   trening: 'Planned workouts', dodatni: 'Extra workouts', rad: 'Hard sets', zagrijavanje: 'Warm-up and mobility', trup: 'Core work',
   oporavak: 'Recovery days', rekord: 'PRs', tjedni_cilj: 'Weekly goal', mjerenje: 'Measurements', test: 'Fitness tests'
@@ -179,56 +125,6 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
   r: StanjeRanga; mjesto: { mjesto: number; od: number } | null; izvor: () => DOMRect | null; onZatvori: () => void;
 }) {
   const { p } = useStanje();
-  // ulaz: the crest flies to the middle, puts on the show and lands in the header while the screen builds around it.
-  // otvoreno: the details, with the crest in its place. izlaz: the screen comes apart and the crest flies home.
-  const [faza, setFaza] = useState<'ulaz' | 'otvoreno' | 'izlaz'>(() => (mirnije() ? 'otvoreno' : 'ulaz'));
-  const [puno] = useState(() => prviPut(`${r.sezona.broj}-${r.liga}`));
-  const let_ = useRef<HTMLDivElement>(null);
-  const mjestoGrba = useRef<HTMLDivElement>(null);
-  const zatvoriGumb = useRef<HTMLButtonElement>(null);
-  const zatvori = () => { if (mirnije()) onZatvori(); else setFaza((f) => (f === 'izlaz' ? f : 'izlaz')); };
-  const zatvoriRef = useRef(zatvori);
-  zatvoriRef.current = zatvori;
-  useNatrag(true, zatvori);
-
-  useEffect(() => {
-    const prije = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    zatvoriGumb.current?.focus({ preventScroll: true });
-    const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape') zatvoriRef.current(); };
-    window.addEventListener('keydown', tipka);
-    return () => { document.body.style.overflow = prije; window.removeEventListener('keydown', tipka); };
-  }, []);
-
-  useLayoutEffect(() => {
-    if (faza === 'otvoreno') return;
-    const el = let_.current;
-    const cilj = mjestoGrba.current?.getBoundingClientRect();
-    const odakle = izvor();
-    if (!el || !cilj || !odakle) { if (faza === 'ulaz') setFaza('otvoreno'); else onZatvori(); return; }
-    let a: Animation;
-    if (faza === 'ulaz') {
-      if (!puno) {
-        a = el.animate([{ transform: preko(kvadrat(odakle)) }, { transform: preko(kvadrat(cilj)) }], { duration: KRATKO, easing: EASE_OUT, fill: 'both' });
-        a.onfinish = () => setFaza('otvoreno');
-        return () => a.cancel();
-      }
-      vibriraj(VIBRACIJA_OTKRIVANJA);
-      const sredina = { x: window.innerWidth / 2 - VEL_LETA / 2, y: window.innerHeight * 0.42 - VEL_LETA / 2, w: VEL_LETA };
-      a = el.animate([
-        { transform: preko(kvadrat(odakle)), easing: EASE_OUT },
-        { transform: preko(sredina), offset: 0.16 },
-        { transform: preko(sredina), offset: 0.66, easing: EASE_IN_OUT },
-        { transform: preko(kvadrat(cilj)) }
-      ], { duration: TRAJANJE, fill: 'both' });
-      a.onfinish = () => setFaza('otvoreno');
-    } else {
-      a = el.animate([{ transform: preko(kvadrat(cilj)) }, { transform: preko(kvadrat(odakle)) }], { duration: puno ? 440 : KRATKO, easing: EASE_IN_OUT, fill: 'both' });
-      a.onfinish = () => onZatvori();
-    }
-    return () => a.cancel();
-  }, [faza]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const naziv = LIGE[r.liga][0];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
   const sezona = useMemo(() => {
@@ -250,21 +146,11 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
   const sljedece = r.divizija < 2 ? <Mjesto liga={r.liga} divizija={r.divizija + 1} /> : null;
   const kaznaUkupno = r.kazne.reduce((a, k) => a + k.xp, 0);
   const nakonReseta = ligaNakonReseta(r.liga);
-  const naslov = mjestoRanga(r.liga, r.divizija);
-  return createPortal(
-    <div className={`ot faza-${faza}${puno ? '' : ' kratko'}`} role="dialog" aria-modal="true" aria-label={naslov} style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
-      <div className="ot-pozadina" />
-      <div className="ot-ekran">
-        <div className="ot-traka">
-          <button ref={zatvoriGumb} type="button" className="ikona-gumb" aria-label="Close" onClick={zatvori}><Ikona ime="zatvori" velicina={18} /></button>
-        </div>
-        <div className="ot-zaglavlje">
-          <div className="ot-mjesto" ref={mjestoGrba}>{faza === 'otvoreno' && <GrbLige liga={r.liga} divizija={r.divizija} velicina={104} sjaj vrti />}</div>
-          <h2 className="ot-naslov">{naziv} <Svjetla divizija={r.divizija} velicina={13} /></h2>
-          <span className="sporedno mali">League {r.liga + 1} of {LIGE.length} · division {r.divizija + 1} of 3{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</span>
-        </div>
-        <div className="rd">
-
+  return (
+    <Prizor oznaka={mjestoRanga(r.liga, r.divizija)} boja={bojaLige(r.liga)} izvor={izvor} onZatvori={onZatvori} velicina={104}
+      grb={(v, stoji) => <GrbLige liga={r.liga} divizija={stoji ? r.divizija : undefined} velicina={v} sjaj vrti={stoji} />}
+      naslov={<>{naziv} <Svjetla divizija={r.divizija} velicina={13} /></>}
+      podnaslov={<>League {r.liga + 1} of {LIGE.length} · division {r.divizija + 1} of 3{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</>}>
       <section className="rd-dio" aria-label={`The way through ${naziv}`}>
         <ol className="rd-put">
           {[0, 1, 2].map((d) => (
@@ -334,19 +220,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]}</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
         </span>
       </section>
-        </div>
-        <button type="button" className="gumb ot-zatvori" onClick={zatvori}>Close</button>
-      </div>
-      {faza !== 'otvoreno' && (
-        <div className="ot-scena" aria-hidden="true">
-          {faza === 'ulaz' && puno && <Prizor />}
-          <div className="ot-let" ref={let_}>
-            <div className={faza === 'ulaz' && puno ? 'ot-grb' : undefined}><GrbLige liga={r.liga} velicina={VEL_LETA} sjaj /></div>
-          </div>
-        </div>
-      )}
-    </div>,
-    document.body
+    </Prizor>
   );
 }
 

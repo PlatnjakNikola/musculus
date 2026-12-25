@@ -82,3 +82,24 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await slika('cilj-dosegnut');
   });
 });
+
+test('a tap on a crest plays the whole show, the second time too, for a league and for a rank', async ({ page }) => {
+  await prvaPitanja(page);
+  // An overall rank needs three groups of lifts.
+  await odradjen(page, 3, 80);
+  await odradjen(page, 2, 100, 'cucanj');
+  await odradjen(page, 1, 120, 'mrtvo');
+  for (const [put, gumb] of [['/liga', /: league details$/], ['/napredak', /show your overall rank up close$/]] as const) {
+    await page.goto(put);
+    for (const puta of [1, 2]) {
+      await page.getByRole('button', { name: gumb }).click();
+      // The flash and the sparks are there while it plays; then the details stand with the crest in its place.
+      await expect(page.locator('.ot .ot-bljesak'), `the show, time ${puta}`).toHaveCount(1);
+      await expect(page.locator('.ot.faza-otvoreno .ot-mjesto .rang-ikona')).toBeVisible();
+      await expect(page.locator('.ot-bljesak')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ot')).toHaveCount(0);
+      await expect(page.locator('.grb-udarac.skriven')).toHaveCount(0);
+    }
+  }
+});
