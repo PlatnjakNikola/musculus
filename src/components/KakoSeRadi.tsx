@@ -9,7 +9,7 @@ export function KakoSeRadi({ v }: { v: Vjezba }) {
   const [u, setU] = useState<{ opis?: OpisVjezbe } | null>(null);
   useEffect(() => {
     let vazi = true;
-    void import('../data/opisi').then(({ OPISI }) => vazi && setU({ opis: OPISI[v.id] }));
+    void import('../data/opisi').then(({ OPISI }) => vazi && setU({ opis: OPISI[v.id] }), () => undefined);
     return () => {
       vazi = false;
     };

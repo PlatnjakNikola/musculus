@@ -27,7 +27,7 @@ function useTijelo(): { spol: Spol; stiglo: boolean } {
   const { p } = useStanje();
   const [, osvjezi] = useState(0);
   useEffect(() => {
-    if (!tijela) void ucitaj().then(() => osvjezi((n) => n + 1));
+    if (!tijela) void ucitaj().then(() => osvjezi((n) => n + 1), () => undefined);
   }, []);
   return { spol: p.profil.spol === 'z' ? 'zenski' : 'muski', stiglo: !!tijela };
 }

@@ -40,7 +40,10 @@ if (ANDROID) {
 navigator.storage?.persist?.().catch(() => undefined);
 // After a deploy the old page can ask for a file the new version no longer has; a reload picks up the new one.
 window.addEventListener('unhandledrejection', (e) => zapamtiGresku(opisGreske(e.reason)));
-window.addEventListener('vite:preloadError', () => window.location.reload());
+// Safari also calls it a failure when the page is being left while something still loads: a reload then would fight the new page.
+let odlazak = -Infinity;
+window.addEventListener('beforeunload', () => { odlazak = performance.now(); });
+window.addEventListener('vite:preloadError', () => { if (performance.now() - odlazak > 3000) window.location.reload(); });
 
 // A new version takes over as soon as it is downloaded, so the phone never shows an old one for a whole session.
 // Only not in the middle of something a reload would lose: a workout or its summary, a plan being edited or brought in,
