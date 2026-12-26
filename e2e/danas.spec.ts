@@ -97,12 +97,29 @@ test('Today is a poster of the workout: its weights, the muscles of its exercise
   });
 });
 
-test('a workout left open and one that is done keep the same poster', async ({ page }) => {
+test('Start asks before it starts, and a workout left open or done keeps the same poster', async ({ page }) => {
   await bezCitata(page);
   await prvaPitanja(page);
   await upisi(page, { plan: PLAN });
   await page.goto('/');
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  // Start asks first: every exercise, and the button in sight however long the list is.
+  const start = page.locator('main').getByRole('button', { name: 'Start', exact: true });
+  const potvrda = page.getByRole('dialog', { name: 'Push' });
+  const vidljivo = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 480 });
+  await start.click();
+  await expect(potvrda.getByRole('listitem')).toHaveCount(5);
+  await expect(potvrda.getByRole('button', { name: "Let's go" })).toBeInViewport({ ratio: 1 });
+  await expect(potvrda.getByRole('button', { name: 'Not now' })).toBeInViewport({ ratio: 1 });
+  // The list ends under the button: nothing of it peeks out below.
+  await expect.poll(() => page.evaluate(() => { const d = document.querySelector('.pregled-dno')!.getBoundingClientRect(); return Math.round(window.innerHeight - d.bottom); })).toBe(0);
+  await slika(page, 'potvrda');
+  await potvrda.getByRole('button', { name: 'Not now' }).click();
+  await expect(potvrda).toHaveCount(0);
+  await expect(page.locator('.plakat')).not.toContainText('Workout in progress');
+  await page.setViewportSize(vidljivo);
+  await start.click();
+  await potvrda.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.goto('/');
   const plakat = page.locator('.plakat');

@@ -407,6 +407,9 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; flex: none; }
 
 /* The workout preview after Start: supersets and drop sets marked next to the exercise. */
+/* The button of a long list stays in sight while the list runs under it. Sticking counts from inside the sheet's padding, so it goes down by that much. */
+.pregled-dno { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom) + 20px)); z-index: 1; margin: -16px -20px calc(-1 * (env(safe-area-inset-bottom) + 20px)); padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.pregled-dno .gumb { align-self: stretch; }
 .pregled-oznaka { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
 .pregled-oznaka.ss { background: color-mix(in srgb, var(--ss) 22%, transparent); color: var(--ss); }
 .napor-kutija.fali { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }

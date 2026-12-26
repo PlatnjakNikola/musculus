@@ -152,7 +152,7 @@ if (radi) {
   });
   await korak('trening', async () => {
     await p.goto(ADRESA); await cekaj(800);
-    await gumb('Start').click(); await p.waitForURL('**/trening'); await cekaj(700);
+    await gumb('Start').click(); await gumb("Let's go").click(); await p.waitForURL('**/trening'); await cekaj(700);
     await slika('zagrijavanje');
     await gumb('Skip warm-up').click(); await cekaj(800);
     const ok = gumb('Okay'); await ok.waitFor({ timeout: 8000 }).catch(() => {});

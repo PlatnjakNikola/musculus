@@ -145,6 +145,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('discarding a workout takes a one-second hold', async () => {
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     // Before the very first workout, once: how logging works, closed with Okay for good.
@@ -195,8 +196,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(cijeli.getByRole('img', { name: /^Back of the body: .*: main/ })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(cijeli).toHaveCount(0);
-    // Start starts it, without another screen in between.
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).dblclick();
+    // Start shows the whole workout first; its own button starts it.
+    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).dblclick();
     await page.waitForURL('**/trening');
     await expect(page.locator('h1').first()).toBeVisible();
     const otvoreni = (await tablica(page, 'treninzi')).filter((t) => !t.zavrseno);
@@ -509,6 +511,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Other day' }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     await expect.soft(page.locator('table.serije')).toContainText('Last time 62.5 kg × 8, 8');
@@ -611,6 +614,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
@@ -752,6 +756,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();

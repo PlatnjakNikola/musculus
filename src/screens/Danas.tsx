@@ -57,8 +57,8 @@ export function Danas() {
   const [, osvjeziPad] = useState(0);
   const pad = padZaDanas(p, pr);
   const [krece, setKrece] = useState(false);
-  // The whole workout with both sides of the body, a tap away; Start starts it without going through there.
-  const [pregled, setPregled] = useState(false);
+  // The whole workout in a window: Start opens it to be confirmed there, a tap on the figure adds both sides of the body.
+  const [pregled, setPregled] = useState<'start' | 'tijelo' | null>(null);
   // Free workout: start empty and add as you go, or a ready day from the program library.
   const [slobodni, setSlobodni] = useState(false);
   const [izvjestaj, setIzvjestaj] = useState(false);
@@ -170,8 +170,8 @@ export function Danas() {
       )}
 
       {pregled && planDan && (
-        <PregledTreninga naziv={planDan.naziv} vjezbe={uTjednu} minuta={procjena} katalog={p.vjezbe} krece={krece} danas={{ misici, stavke }} biljeska={biljeska}
-          onKreni={() => kreni(dan)} onZatvori={() => setPregled(false)} />
+        <PregledTreninga naziv={planDan.naziv} vjezbe={uTjednu} minuta={procjena} katalog={p.vjezbe} krece={krece} stavke={stavke} misici={pregled === 'tijelo' ? misici : undefined} biljeska={biljeska}
+          onKreni={() => kreni(dan)} onZatvori={() => setPregled(null)} />
       )}
 
       {biraDan && p.plan && (
@@ -277,7 +277,7 @@ export function Danas() {
           }}
           kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
-        <PlakatDana naziv={planDan.naziv} misici={misici} onVise={() => setPregled(true)} jos={biljeska ? 'and your note' : undefined}
+        <PlakatDana naziv={planDan.naziv} misici={misici} onVise={() => setPregled('tijelo')} jos={biljeska ? 'and your note' : undefined}
           cilj={(boss || ciljevi.dolje) && <CiljRed boss={boss} cilj={ciljevi.dolje} />}
           info={<>
             <span className="red plakat-info">
@@ -299,7 +299,7 @@ export function Danas() {
               ))}
             </div>
           )}
-          <button type="button" className="gumb glavni" disabled={krece} onClick={() => kreni(dan)}><Ikona ime="igraj" velicina={18} />Start</button>
+          <button type="button" className="gumb glavni" onClick={() => setPregled('start')} aria-haspopup="dialog"><Ikona ime="igraj" velicina={18} />Start</button>
           {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </PlakatDana>
       ) : null}

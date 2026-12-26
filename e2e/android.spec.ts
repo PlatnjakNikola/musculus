@@ -161,6 +161,7 @@ test('back closes what is open, and goes one question back instead of closing th
 test('a workout comes back where it was after Android closes the app', async ({ page }) => {
   await prvaPitanja(page);
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('button', { name: 'Okay' }).click();
@@ -331,6 +332,7 @@ test.describe('an Android app older than the one on the site', () => {
   test('a workout forgotten in the morning doesn\'t hold the update back', async ({ page, context }) => {
     await prvaPitanja(page);
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     const app = await context.newPage();
     await app.clock.install({ time: Date.now() + 5 * 3600_000 });
@@ -342,6 +344,7 @@ test.describe('an Android app older than the one on the site', () => {
   test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
     await prvaPitanja(page);
     await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     const app = await context.newPage();
     await izAppa(app);

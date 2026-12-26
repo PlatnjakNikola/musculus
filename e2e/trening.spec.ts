@@ -156,6 +156,7 @@ test('swapped after two sets, the exercise keeps them and the new one takes the 
 
 test('the first workout: the 1 tapped in the window is a warm-up set on the screen behind it', async ({ page }) => {
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   const uputa = page.getByRole('dialog', { name: 'Your first workout' });
   await expect(page.locator('h1').first()).toHaveText('Goblet Squat (Dumbbell)');
