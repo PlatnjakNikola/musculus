@@ -4,8 +4,9 @@ import { Link } from 'react-router-dom';
 import { pohranaPrijeSpajanja } from '../akcije';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije, type Kopija } from '../lib/kopija';
-import { obrisiRacun, odjavi, uskladiSad, useOblak } from '../lib/oblak';
+import { obrisiRacun, odjavi, porukaGreske, uskladiSad, useOblak } from '../lib/oblak';
 import { useRacun } from '../lib/racun';
+import { DrziGumb } from './DrziGumb';
 import { Ikona } from './Ikona';
 import { PrijavaGumb } from './PrijavaGumb';
 import { SpajanjeIzbor } from './SpajanjeIzbor';
@@ -38,11 +39,21 @@ function PrijeSpajanja() {
   );
 }
 
+/** What opens at the bottom of a full window would otherwise open below its edge. */
+const uVidno = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'nearest' });
+
 /** Settings → Account: sign in with Google, see how the cloud copy is doing, sign out or delete the account. */
-export function RacunPostavke() {
+export function RacunPostavke({ onObrisan }: { onObrisan: () => void }) {
   const o = useOblak();
   const r = useRacun();
   const [brisanje, setBrisanje] = useState(false);
+  const [greskaBrisanja, setGreskaBrisanja] = useState<string | null>(null);
+  /** A button that was held to the end can't be held again, so every try gets a new one. */
+  const [pokusaj, setPokusaj] = useState(0);
+  const obrisi = () => {
+    setGreskaBrisanja(null);
+    void obrisiRacun().then(onObrisan, (e: unknown) => { setGreskaBrisanja(porukaGreske(e)); setPokusaj((n) => n + 1); });
+  };
 
   if (!o.spreman && r.email) return <span className="sporedno mali">Checking your account…</span>;
 
@@ -86,7 +97,7 @@ export function RacunPostavke() {
       <span className="mali" role="status" style={{ color: o.sinkronizacija === 'greska' ? 'var(--danger)' : 'var(--text2)' }}>{stanje}</span>
       {o.sukob && <SpajanjeIzbor />}
       {o.radi === 'vracanje' && <span className="sporedno mali" role="status">Bringing your workouts back…</span>}
-      {o.greska && !o.sukob && o.sinkronizacija !== 'greska' && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{o.greska}</span>}
+      {o.greska && !greskaBrisanja && !o.sukob && o.sinkronizacija !== 'greska' && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{o.greska}</span>}
       {!o.sukob && (
         <>
           <button type="button" className="gumb" disabled={!!o.radi || o.sinkronizacija === 'sprema'} onClick={() => void uskladiSad()}>Sync now</button>
@@ -96,13 +107,12 @@ export function RacunPostavke() {
       <button type="button" className="gumb" disabled={!!o.radi} onClick={() => void odjavi().catch(() => undefined)}>Sign out</button>
       <span className="sporedno mali">Your workouts stay on this phone and in the cloud.</span>
       {brisanje ? (
-        <div className="stup" style={{ gap: 8 }}>
+        <div className="stup" ref={uVidno} style={{ gap: 8 }}>
           <span style={{ fontSize: 14 }}>Delete your account and the copy in the cloud? Friend leagues you run are deleted too, for everyone in them. This phone keeps its workouts.</span>
-          <div className="red">
-            <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => setBrisanje(false)}>Cancel</button>
-            <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={!!o.radi}
-              onClick={() => void obrisiRacun().then(() => setBrisanje(false), () => undefined)}>Delete account</button>
-          </div>
+          {greskaBrisanja && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greskaBrisanja}</span>}
+          {o.radi ? <button type="button" className="gumb opasan" disabled>{o.radi === 'brisanje' ? 'Deleting…' : 'Hold to delete account'}</button>
+            : <DrziGumb key={pokusaj} onPotvrdi={obrisi}>Hold to delete account</DrziGumb>}
+          <button type="button" className="gumb" disabled={!!o.radi} onClick={() => { setBrisanje(false); setGreskaBrisanja(null); }}>Cancel</button>
         </div>
       ) : (
         <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start', color: 'var(--danger)' }} onClick={() => setBrisanje(true)}>Delete account</button>

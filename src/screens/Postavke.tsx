@@ -21,10 +21,12 @@ const RacunPostavke = lazy(() => import('../components/RacunPostavke').then((m) 
 
 function PostavkeRacuna() {
   const racun = useRacun();
+  const [obrisan, setObrisan] = useState(false);
   return (
     <div className="stup" id="racun" style={{ gap: 12 }}>
+      {obrisan && !racun.email && <span role="status">Your account and the copy in the cloud are deleted. Your workouts are still on this phone.</span>}
       {racun.email ? (
-        <Suspense fallback={<span className="sporedno mali">Loading…</span>}><RacunPostavke /></Suspense>
+        <Suspense fallback={<span className="sporedno mali">Loading…</span>}><RacunPostavke onObrisan={() => setObrisan(true)} /></Suspense>
       ) : (
         <>
           <span className="sporedno">Optional. Keeps a copy of your workouts in the cloud. Your weights, bodyweight and measurements are never shown to anyone.</span>
@@ -60,7 +62,7 @@ const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
 export function PostavkeDio() {
   const { dio = '' } = useParams();
   const navigate = useNavigate();
-  if (dio in PROZORI) return <Postavke izvana={dio as Prozor} />;
+  if (dio in PROZORI) return <Postavke key={dio} izvana={dio as Prozor} />;
   const d = DIJELOVI[dio];
   if (!d) return <Navigate to="/postavke" replace />;
   const [naslov, Sadrzaj] = d;

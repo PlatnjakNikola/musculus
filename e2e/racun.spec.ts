@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { idi, medjuspremnik, prijaviSe, prvaPitanja } from './pomoc';
+import { drzi, idi, medjuspremnik, prijaviSe, prvaPitanja } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -314,7 +314,19 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
       await idi(novi, '/postavke/racun');
       await racun(novi).getByRole('button', { name: 'Delete account' }).click();
       await expect(racun(novi).getByText('Friend leagues you run are deleted too, for everyone in them.')).toBeVisible();
-      await racun(novi).getByRole('button', { name: 'Delete account' }).click();
+      const gumb = racun(novi).getByRole('button', { name: 'Hold to delete account' });
+      // A tap does nothing, and a server that fails says so right there, with the button ready for another try.
+      await gumb.click();
+      await novi.waitForTimeout(1200);
+      expect(oblak.obrisan).toBe(false);
+      let radi = false;
+      await drugi.route(`${SUPABASE}/rest/v1/rpc/obrisi_racun`, (r) => (radi ? r.fallback() : r.fulfill({ status: 500, json: { code: 'XX000', message: 'Something broke' } })));
+      await drzi(gumb);
+      await expect(racun(novi).getByRole('alert')).toHaveText('Something broke');
+      if (process.env.SNIMKE) await novi.screenshot({ path: `${process.env.SNIMKE}/racun-brisanje.png` });
+      radi = true;
+      await drzi(gumb);
+      await expect(racun(novi).getByText('Your account and the copy in the cloud are deleted.')).toBeVisible();
       await expect(racun(novi).getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
       expect([oblak.obrisan, oblak.red]).toEqual([true, null]);
       expect(await tablica(novi, 'profil')).toHaveLength(1);
@@ -526,13 +538,12 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
     await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
     await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Delete all data' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete all data' }).click();
-    await page.getByRole('button', { name: 'Really delete everything' }).click();
+    await drzi(page.getByRole('button', { name: 'Hold to delete all data' }));
     await expect(page.getByRole('alert')).toContainText('Your latest changes aren\'t in your account yet.');
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/brisanje.png` });
     expect(await tablica(page, 'profil')).toHaveLength(1);
     await context.setOffline(false);
-    await page.getByRole('button', { name: 'Delete them too' }).click();
+    await drzi(page.getByRole('button', { name: 'Hold to delete them too' }));
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     // Whatever a first opening writes by itself is fine; nothing of the person is there.
     // The page starts over after deleting, so it may still be on its way out when this first asks.
@@ -540,6 +551,44 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
   });
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('deleting everything finishes although the server never answers and the app is open in another tab too', async ({ context, page }) => {
+  test.setTimeout(120_000);
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 4, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+  // From here on every request is taken and left open, the way a phone loses them.
+  await context.route(`${SUPABASE}/rest/v1/rpc/spremi_kopiju`, () => undefined);
+  await context.route(`${SUPABASE}/auth/v1/logout**`, () => undefined);
+  await page.goto('/postavke/izgled');
+  await page.getByRole('switch', { name: /Hide bodyweight/ }).click();
+  // A tab asleep in the background: it holds the database and doesn't let go of it.
+  const drugi = await context.newPage();
+  await drugi.route('**/prazno', (r) => r.fulfill({ contentType: 'text/html', body: 'asleep' }));
+  await drugi.goto('/prazno');
+  await drugi.evaluate(() => new Promise<void>((da) => { const r = indexedDB.open('rangiraj'); r.onsuccess = () => { (window as unknown as { baza: IDBDatabase }).baza = r.result; da(); }; }));
+  await page.bringToFront();
+  await page.goto('/postavke/brisanje');
+  await expect(page.getByRole('dialog').getByRole('link', { name: 'Account' })).toBeVisible();
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/brisanje-svega.png` });
+  await drzi(page.getByRole('button', { name: 'Hold to delete all data' }));
+  await expect(page.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+  await expect(page.getByRole('alert')).toContainText('Your latest changes aren\'t in your account yet.', { timeout: 15_000 });
+  expect(await tablica(page, 'treninzi')).toHaveLength(1);
+  await drzi(page.getByRole('button', { name: 'Hold to delete them too' }));
+  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible({ timeout: 25_000 });
+  for (const t of ['profil', 'plan', 'treninzi', 'serije', 'xp', 'znacke']) expect(await tablica(page, t), t).toEqual([]);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /oblak|auth-token/.test(k)))).toEqual([]);
+  // The copy in the account is still there.
+  expect(oblak.red!.podaci.podaci.treninzi).toHaveLength(1);
+  // The questions can be answered again, and training starts from nothing.
+  await prvaPitanja(page);
+  expect(await tablica(page, 'profil')).toHaveLength(1);
 });
 
 test('an account opened without a connection picks up where it was, and nothing goes to the league under a wrong name', async ({ browser, context, page }) => {

@@ -52,6 +52,15 @@ export async function medjuspremnik(page: Page) {
   }
 }
 
+/** Holds a button down until it's full (components/DrziGumb.tsx). */
+export async function drzi(gumb: Locator) {
+  const { mouse } = gumb.page();
+  await gumb.hover();
+  await mouse.down();
+  await gumb.page().waitForTimeout(1200);
+  await mouse.up();
+}
+
 /** Google's button shows only once keeping health data in the cloud is agreed to. */
 export async function prijaviSe(prozor: Locator) {
   // Someone who agreed before isn't asked again, and gets the button straight away.

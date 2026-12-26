@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { bezCitata, medjuspremnik, potvrdjuj } from './pomoc';
+import { bezCitata, drzi, medjuspremnik, potvrdjuj } from './pomoc';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -547,8 +547,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     const treninga = (await tablica(page, 'treninzi')).length;
 
     await page.goto('/postavke/brisanje');
-    await page.getByRole('dialog').getByRole('button', { name: 'Delete all data' }).click();
-    await page.getByRole('button', { name: 'Really delete everything' }).click();
+    await drzi(page.getByRole('button', { name: 'Hold to delete all data' }));
     await page.getByRole('button', { name: 'Have a backup file? Restore it' }).waitFor();
     await page.locator('input[type=file]').setInputFiles(datoteka);
     await expect(page.getByText('Done for today')).toBeVisible();

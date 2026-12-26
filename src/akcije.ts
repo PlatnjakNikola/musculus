@@ -933,9 +933,12 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
 }
 
 export async function obrisiSve(): Promise<void> {
-  await db.delete();
-  await db.open();
-  // Workout ids start from 1 again, so forget which rank-ups were already shown.
+  // Emptied, not removed: a database can't be removed while the app is also open somewhere else on this phone, and then
+  // nothing would happen at all.
+  await db.transaction('rw', db.tables, async () => {
+    bezBiljezenja();
+    for (const t of db.tables) await t.clear();
+  });
   sessionStorage.clear();
   // What is kept next to the database goes too, except the theme. An old push address that couldn't be dropped yet (signed
   // out without a connection) is still dropped on the next start.

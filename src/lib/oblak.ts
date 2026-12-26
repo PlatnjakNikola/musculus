@@ -4,6 +4,7 @@ import { isprazniMobitel, pohraniOvajMobitel, pohranaPrijeSpajanja, sadrzajKopij
 import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
 import { procitajObavijesti, promijeniAdresu, zapisiObavijesti } from './obavijesti';
+import { najdulje } from './najdulje';
 import { javiPonovno, javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavljeno } from './podsjetniciServer';
 import { zaboraviPozivnicu } from './pozivnica';
 import { povuciZdravlje } from './pristanak';
@@ -103,6 +104,7 @@ export function opisUredaja(ua = navigator.userAgent): string {
 export function porukaGreske(e: unknown): string {
   const poruka = (e as { message?: string })?.message ?? String(e);
   if (/too large/i.test(poruka)) return 'Your backup is over 5 MB, which is more than the cloud copy holds.';
+  if (/timed out/i.test(poruka)) return 'The server didn\'t answer. Try again in a moment.';
   if (/fetch|network|load failed|offline/i.test(poruka)) return 'No connection. Try again when you\'re online.';
   // Only an account can be missing: deleted from another phone while this one was still signed in.
   if (/violates foreign key/i.test(poruka)) return 'This account was deleted. Sign out, and sign in again if you want a new one.';
@@ -437,30 +439,33 @@ export async function rijesiSukob(izbor: 'zajedno' | 'racun'): Promise<RezultatP
   });
 }
 
-/** Signs out on this phone only. The workouts stay here; what was not saved yet is saved first. */
+/**
+ * Signs out on this phone only. The workouts stay here; what was not saved yet is saved first. No step may hold it up
+ * for good: whatever isn't answered in time counts as no connection.
+ */
 export async function odjavi(): Promise<void> {
   await uz('odjava', async () => {
     const r = procitajRacun();
-    if (r.promjena && !r.sukob && !r.prekinuto) await spremiSad();
+    if (r.promjena && !r.sukob && !r.prekinuto) await najdulje(10_000, spremiSad()).catch(() => undefined);
     // Reminders belong to the account: this phone gets none after signing out.
     const [o, zna] = [procitajObavijesti(), serverZna()];
     const javljeno = [
-      !(o.trening || zna.trening) || await objaviPodsjetnike([]).then((x) => x !== 'greska', () => false),
-      !(o.prijatelji || zna.prijatelji) || await javiPrijatelje(false).then((x) => x !== 'greska', () => false)
+      !(o.trening || zna.trening) || await najdulje(5000, objaviPodsjetnike([])).then((x) => x !== 'greska', () => false),
+      !(o.prijatelji || zna.prijatelji) || await najdulje(5000, javiPrijatelje(false)).then((x) => x !== 'greska', () => false)
     ];
     zapisiObavijesti({ trening: false, prijatelji: false });
     zaboraviJavljeno();
-    if (javljeno.includes(false)) await promijeniAdresu();
+    if (javljeno.includes(false)) await najdulje(5000, promijeniAdresu()).catch(() => undefined);
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
-    await supabase.auth.signOut({ scope: 'local' });
+    await najdulje(5000, supabase.auth.signOut({ scope: 'local' })).catch(() => undefined);
   });
 }
 
 /** Deletes the account and the cloud copy. This phone keeps its data; Settings can delete that separately. */
 export async function obrisiRacun(): Promise<void> {
   await uz('brisanje', async () => {
-    const { error } = await supabase.rpc('obrisi_racun');
+    const { error } = await najdulje(20_000, supabase.rpc('obrisi_racun'));
     if (error) throw error;
     // The server forgot this phone with the account, so a new one starts with these off and tells it again. Only the end
     // of a rest needs an address without an account.
@@ -472,7 +477,7 @@ export async function obrisiRacun(): Promise<void> {
     if (stanje.korisnik && cijiPodaci(stanje.korisnik) === 'moji') zapisiVlasnika((await db.profil.get('ja')) ? { email: stanje.korisnik.email } : null);
     zapisiRacun(null);
     postavi({ korisnik: null, sinkronizacija: 'mirno', sukob: null, rezultat: null });
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
+    await najdulje(5000, supabase.auth.signOut({ scope: 'local' })).catch(() => undefined);
   });
 }
 

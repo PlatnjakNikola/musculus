@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { azurirajProfil, napraviKopiju, obrisiSve, oznaciKopiju, uvezi, vratiKopiju } from '../../akcije';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
+import { DrziGumb } from '../../components/DrziGumb';
 import { Ikona } from '../../components/Ikona';
 import { useStanje } from '../../kontekst';
 import { vrsteDatoteka } from '../../lib/android';
@@ -8,6 +10,8 @@ import { izveziCsv, uveziCsv, type RezultatUvoza } from '../../lib/csv';
 import { procitajTekst, spremiDatoteku } from '../../lib/datoteka';
 import { lokalnoVrijeme, mn, OCJENA_NAZIV } from '../../lib/format';
 import { imeKopije, procitajKopiju, type Kopija } from '../../lib/kopija';
+import { najdulje } from '../../lib/najdulje';
+import { zapisiObavijesti } from '../../lib/obavijesti';
 import { ucitajOblak, useRacun } from '../../lib/racun';
 import { dokument, KONTAKT, NAJMANJE_GODINA } from '../../lib/pristanak';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
@@ -196,27 +200,40 @@ export function PostavkePrivatnosti() {
 
 export function PostavkeBrisanja() {
   const racun = useRacun();
-  const [sigurno, setSigurno] = useState(false);
   const [nespremljeno, setNespremljeno] = useState(false);
   const [radi, setRadi] = useState(false);
+  const [greska, setGreska] = useState(false);
+  const [pokusaj, setPokusaj] = useState(0);
+  /** One that was held to the end can't be held again, so every try gets a new button. */
+  const ponovno = () => { setPokusaj((n) => n + 1); setRadi(false); };
   async function obrisi() {
-    if (!sigurno) { setSigurno(true); return; }
     setRadi(true);
-    if (racun.email) {
-      const oblak = await ucitajOblak();
-      // Without a connection the last workouts are only here.
-      if (!nespremljeno && !(await oblak.sveSpremljeno())) { setNespremljeno(true); setRadi(false); return; }
-      // Signed out first, so starting over here never replaces the cloud copy; signing in again brings it back.
-      await oblak.odjavi().catch(() => undefined);
+    setGreska(false);
+    try {
+      if (racun.email) {
+        const oblak = await najdulje(8000, ucitajOblak()).catch(() => null);
+        // Without a connection the last workouts are only here.
+        const uRacunu = nespremljeno || (oblak ? await najdulje(10_000, oblak.sveSpremljeno()).catch(() => false) : !racun.promjena && !racun.sukob);
+        if (!uRacunu) { setNespremljeno(true); ponovno(); return; }
+        // Signed out first, so starting over here never replaces the cloud copy; signing in again brings it back. The
+        // server may not hear of it, and then this phone changes the address its messages come to on the next start.
+        if (!oblak || !(await najdulje(8000, oblak.odjavi()).then(() => true, () => false))) zapisiObavijesti({ novaAdresa: true });
+      }
+      await obrisiSve();
+      location.assign('/');
+    } catch {
+      setGreska(true);
+      ponovno();
     }
-    await obrisiSve();
-    location.assign('/');
   }
   return (
     <div className="stup" style={{ gap: 12 }}>
       <span>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.{racun.email ? ' You are signed out here first; the cloud copy stays.' : ''}</span>
+      {racun.email && <span className="sporedno mali">To delete the account and the cloud copy too, do that first under <Link to="/postavke/racun" className="poveznica">Account</Link>.</span>}
       {nespremljeno && <span role="alert" style={{ color: 'var(--danger)' }}>Your latest changes aren't in your account yet. Try again when you're online, or delete them for good.</span>}
-      <button type="button" className="gumb opasan" disabled={radi} onClick={() => void obrisi()}>{nespremljeno ? 'Delete them too' : sigurno ? 'Really delete everything' : 'Delete all data'}</button>
+      {greska && <span role="alert" style={{ color: 'var(--danger)' }}>Nothing was deleted. Close the app, open it again and try once more.</span>}
+      {radi ? <button type="button" className="gumb opasan" disabled>Deleting…</button>
+        : <DrziGumb key={pokusaj} onPotvrdi={() => void obrisi()}>{nespremljeno ? 'Hold to delete them too' : 'Hold to delete all data'}</DrziGumb>}
     </div>
   );
 }
