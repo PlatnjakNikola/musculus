@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 
 /** A row of choices as chips: one picked, or several when given a list. */
-export function Cipovi<T extends string | number>({ opcije, vrijednost, onChange, oznaka }: { opcije: [T, string][]; vrijednost: T | T[]; onChange: (v: T) => void; oznaka: string }) {
+/** With a unit all of them share one row, equally wide: the unit is in the title above, and read out with each. */
+export function Cipovi<T extends string | number>({ opcije, vrijednost, onChange, oznaka, jedinica }: { opcije: [T, string][]; vrijednost: T | T[]; onChange: (v: T) => void; oznaka: string; jedinica?: string }) {
   return (
-    <div className="cipovi" role="group" aria-label={oznaka}>
+    <div className={`cipovi${jedinica ? ' jednaki' : ''}`} role="group" aria-label={oznaka}>
       {opcije.map(([v, n]) => (
-        <button key={String(v)} type="button" className="cip" aria-pressed={Array.isArray(vrijednost) ? vrijednost.includes(v) : vrijednost === v} onClick={() => onChange(v)}>{n}</button>
+        <button key={String(v)} type="button" className="cip" aria-label={jedinica && `${n} ${jedinica}`} aria-pressed={Array.isArray(vrijednost) ? vrijednost.includes(v) : vrijednost === v} onClick={() => onChange(v)}>{n}</button>
       ))}
     </div>
   );

@@ -49,7 +49,7 @@ describe('history', () => {
   it('newest first, without counting warm-ups, and knows what a search is about', () => {
     const z = zapisi([trening(1, '2026-11-03T17:00:00', 'Push', 'Desno rame, žuta traka'), trening(2, '2026-12-08T17:00:00', 'Legs')],
       [serija(1, 'bench', true), serija(1, 'bench'), serija(1, 'cucanj'), serija(2, 'cucanj'), serija(2, 'cucanj', false, 65)], vjezbe);
-    expect(z.map((x) => [x.t.id, x.serija, x.minuta, x.rekord])).toEqual([[2, 2, 60, true], [1, 2, 60, false]]);
+    expect(z.map((x) => [x.t.id, x.serija, x.minuta, !!x.rekord])).toEqual([[2, 2, 60, true], [1, 2, 60, false]]);
     const nadji = (upit: string) => z.filter((x) => odgovara(x.tekst, upit)).map((x) => x.t.id);
     expect([nadji('bench'), nadji('zuta rame'), nadji('december 2026'), nadji('tuesday'), nadji('  '), nadji('zumba')]).toEqual([[1], [1], [2], [2, 1], [2, 1], []]);
     expect(trazenaVjezba(z[1], 'bench', vjezbe)).toBe('bench');

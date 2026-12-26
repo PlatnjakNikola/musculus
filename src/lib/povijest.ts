@@ -1,5 +1,5 @@
 import type { Serija, Trening, Vjezba } from '../types';
-import { treninziSRekordom } from './analiza';
+import { treninziSRekordom, type RekordTreninga } from './analiza';
 import { danasKljuc } from './vrijeme';
 
 /** "2026-12", the month a date belongs to on this phone's clock. */
@@ -26,7 +26,8 @@ export interface Zapis {
   /** Working sets, and minutes from start to finish. */
   serija: number;
   minuta: number;
-  rekord: boolean;
+  /** The best record set in it, when there was one. */
+  rekord?: RekordTreninga;
   /** Working sets by exercise, in the order done. */
   vjezbe: Map<string, Serija[]>;
   /** What a search looks through: name, exercises, note and date, lower case. */
@@ -52,7 +53,7 @@ export function zapisi(treninzi: Trening[], serije: Serija[], vjezbe: Map<string
       t, dan: danasKljuc(d), vjezbe: v,
       serija: [...v.values()].reduce((a, s) => a + s.length, 0),
       minuta: t.zavrseno ? Math.max(0, (new Date(t.zavrseno).getTime() - d.getTime()) / 60_000) : 0,
-      rekord: rekordi.has(t.id!),
+      rekord: rekordi.get(t.id!),
       tekst: obican([t.danNaziv, ...[...v.keys()].map((id) => vjezbe.get(id)?.naziv ?? ''), t.biljeska ?? '',
         d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })].join(' | '))
     };

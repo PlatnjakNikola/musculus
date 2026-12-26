@@ -103,7 +103,7 @@ test('a finished workout can be corrected, and a forgotten one written down', as
   const d = new Date(Date.now() - 3 * 864e5);
   await page.getByLabel('When').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   await page.getByRole('button', { name: '45 min' }).click();
-  await expect(page.getByRole('button', { name: 'Save workout' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add an exercise first' })).toBeDisabled();
   await page.locator('.cipovi .cip').filter({ hasText: /Full body|Push|Upper/ }).first().click();
   const prva = page.locator('main section[aria-label]').first();
   await snimi(page, 'prosli-trening');

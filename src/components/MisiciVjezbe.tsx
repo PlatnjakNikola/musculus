@@ -38,10 +38,10 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   };
 
   const stiglo = ucitano?.id === v.id;
-  if (trazi && !stiglo) return <section className="kartica" aria-busy="true" style={{ gap: 12 }}><h2>{naslov}</h2><div style={{ height: 380 }} /></section>;
+  if (trazi && !stiglo) return <section className="slika-vjezbe" aria-busy="true"><div style={{ height: 380 }} /></section>;
   if (trazi && ucitano?.prikaz) {
     return (
-      <PolozajiVjezbe key={v.id} prikaz={ucitano.prikaz} glavni={glavni} pomocni={pomocni} naziv={v.naziv} naslov={v.istezanje ? 'Stretch' : 'Exercise'}
+      <PolozajiVjezbe key={v.id} prikaz={ucitano.prikaz} glavni={glavni} pomocni={pomocni} naziv={v.naziv}
         mapa={<TijeloKarta {...karta} legenda={[]} />} legenda={<Legenda boje={legenda} />} />
     );
   }

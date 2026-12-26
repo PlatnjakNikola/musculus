@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ispraviTrening, upisiProsliTrening, type SerijaUnos } from '../akcije';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
+import { Cipovi } from '../components/Cipovi';
 import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
@@ -217,8 +218,8 @@ export function UrediTrening() {
             </span>
           </label>
           <div className="stup" style={{ gap: 8 }}>
-            <span className="sporedno mali">How long</span>
-            <div className="cipovi">{TRAJANJA.map((m) => <button key={m} type="button" className="cip" aria-pressed={minuta === m} onClick={() => setMinuta(m)}>{m} min</button>)}</div>
+            <span className="sporedno mali">How long (min)</span>
+            <Cipovi oznaka="How long" jedinica="min" opcije={TRAJANJA.map((m) => [m, String(m)] as [number, string])} vrijednost={minuta} onChange={setMinuta} />
           </div>
           <div className="stup" style={{ gap: 8 }}>
             <span className="sporedno mali">Which workout</span>
@@ -291,7 +292,7 @@ export function UrediTrening() {
         {krivDan && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{krivDan}</p>}
         {(krivi.length > 0 || prazniStari.length > 0) && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{mn(krivi.length + prazniStari.length, 'set')} with something missing or impossible: fix or delete {krivi.length + prazniStari.length === 1 ? 'it' : 'them'}.</p>}
         {!novi && radnih === 0 && krivi.length === 0 && <p className="sporedno mali">No working sets left. To remove the whole workout, use Delete on its page.</p>}
-        <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{novi ? `Save workout${radnih ? ` · ${mn(radnih, 'set')}` : ''}` : 'Save changes'}</button>
+        <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{!novi ? 'Save changes' : !nacrt.length ? 'Add an exercise first' : !radnih && !krivi.length ? 'Type a set first' : `Save workout${radnih ? ` · ${mn(radnih, 'set')}` : ''}`}</button>
       </div>
 
       {bira && (

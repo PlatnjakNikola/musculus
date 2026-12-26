@@ -54,8 +54,8 @@ function Crtez({ slika: s, mjesto: m, glavni, pomocni, opis }: { slika: Slika; m
 }
 
 /** An exercise in two pictures, where it starts and where it ends, on a body with the working muscles lit. */
-export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, naslov, mapa, legenda }: {
-  prikaz: Prikaz; glavni: Misic | null; pomocni: Misic[]; naziv: string; naslov: string;
+export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, mapa, legenda }: {
+  prikaz: Prikaz; glavni: Misic | null; pomocni: Misic[]; naziv: string;
   /** The muscle map of both sides, for an exercise whose front and back can't be drawn. */
   mapa: ReactElement;
   legenda: ReactElement;
@@ -78,13 +78,7 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, naslov, mapa, l
   const slike = pogled === 'misici' ? null : prikaz.pogledi[pogled]!;
   const r = slike && sirina ? raspored(slike, sirina) : null;
   return (
-    <section className="kartica" style={{ gap: 12 }}>
-      <div className="red" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px 12px' }}>
-        <h2>{naslov}</h2>
-        <div className="segmenti" role="group" aria-label="What is shown" style={{ flex: 'none' }}>
-          {pogledi.map((q) => <button key={q} type="button" style={{ minWidth: 52 }} aria-label={q === 'misici' ? 'Muscles' : `${NAZIV[q]} view`} aria-pressed={q === pogled} onClick={() => setPogled(q)}>{NAZIV[q]}</button>)}
-        </div>
-      </div>
+    <section className="stup slika-vjezbe" style={{ gap: 12 }}>
       <div ref={okvir} className="polozaji" data-red={r?.uRedu} style={{ gap: RAZMAK }}>
         {slike ? r && slike.map((s, i) => {
           const oznaka = prikaz.oznake[i];
@@ -97,6 +91,12 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, naslov, mapa, l
         }) : mapa}
       </div>
       {legenda}
+      {/* Under the picture it changes, and in words only: a second row of framed tabs would compete with the page's own. */}
+      {pogledi.length > 1 && (
+        <div className="pogledi" role="group" aria-label="What is shown">
+          {pogledi.map((q) => <button key={q} type="button" aria-label={q === 'misici' ? 'Muscles' : `${NAZIV[q]} view`} aria-pressed={q === pogled} onClick={() => setPogled(q)}><span>{NAZIV[q]}</span></button>)}
+        </div>
+      )}
     </section>
   );
 }

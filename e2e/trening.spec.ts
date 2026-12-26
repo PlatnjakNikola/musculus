@@ -185,7 +185,7 @@ test('the first workout: the 1 tapped in the window is a warm-up set on the scre
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/uputa-ispod.png` });
   await page.getByLabel(/^Weight/).fill('10');
   await page.getByLabel('Reps').fill('10');
-  await page.getByRole('button', { name: 'Save warm-up set' }).click();
+  await page.getByRole('button', { name: /^Save 10 × 10/ }).click();
   // Done, and the first real set is next: with its own reps, and nothing more about warming up.
   await expect(broj).toHaveText('1');
   await expect(page.getByLabel('Reps')).toHaveAttribute('placeholder', '6');
@@ -207,7 +207,7 @@ test('warm-up sets: a quick double tap logs one, and a circle ticks its own row'
   await page.waitForTimeout(400);
   await expect(page.getByRole('button', { name: drugi })).toHaveCount(0);
   // Taps in the same breath: before the first one is even on screen, and just after.
-  await page.getByRole('button', { name: /^Finish warm-up set/ }).evaluate((g: HTMLElement) => { g.click(); for (const ms of [0, 30, 250]) setTimeout(() => g.click(), ms); });
+  await page.getByRole('button', { name: /^Save [\d.]+ × \d+/ }).evaluate((g: HTMLElement) => { g.click(); for (const ms of [0, 30, 250]) setTimeout(() => g.click(), ms); });
   await expect(krugovi).toHaveCount(1);
   await page.waitForTimeout(600);
   expect((await zapisano(page)).map((s) => [s.ponavljanja, s.zagrijavanje])).toEqual([[5, true], [10, true]]);
@@ -236,7 +236,7 @@ test('impossible numbers say why, also in a warm-up set, and a rating can be tak
   await otvori(page, [pv('bench')], [], [serija('bench', 100, 8)]);
   await page.getByLabel(/^Weight/).fill('6250');
   await expect(page.getByRole('alert')).toHaveText(/can't be right/);
-  await expect(page.getByRole('button', { name: /^Finish warm-up set/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Save [\d.]+ × \d+/ })).toBeDisabled();
   await page.getByLabel(/^Weight/).fill('');
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await page.getByLabel(/^Weight/).fill('60');
@@ -297,7 +297,7 @@ test('a number that can\'t be read is never saved as another one, and the button
   await otvori(page, [pv('bench'), pv('zgibovi'), pv('plank')], [], [serija('bench', 100, 8)]);
   await page.getByLabel(/^Weight/).fill('52.5.');
   await expect(page.getByRole('alert')).toHaveText('"52.5." isn\'t a number: check it.');
-  await expect(page.getByRole('button', { name: /^Finish warm-up set/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /^Save [\d.]+ × \d+/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByLabel(/^Assistance/).fill('20.5.');
   await page.getByLabel('Reps', { exact: true }).fill('8');
@@ -440,4 +440,37 @@ test('a set better than every one before it turns gold and gets its stamp, one t
   await page.getByRole('button', { name: /done, show all$/ }).click();
   await expect(zlatni.locator('.pr-pecat')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
+test('the record of the day is the biggest thing on the summary, and History shows that set with its stamp', async ({ page }) => {
+  await otvori(page, [pv('lateralno'), pv('bench')], [serija('lateralno', 12.5, 10), serija('bench', 102.5, 10)], [serija('lateralno', 12, 10), serija('bench', 60, 8)]);
+  const id = await page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const tx = db.transaction('treninzi', 'readwrite');
+    const id = await new Promise<number>((r) => { const o = tx.objectStore('treninzi').getAll(); o.onsuccess = () => {
+      const t = (o.result as { id: number; zavrseno?: string }[]).find((x) => !x.zavrseno)!;
+      tx.objectStore('treninzi').put({ ...t, zavrseno: new Date().toISOString() });
+      r(t.id);
+    }; });
+    await new Promise((r) => { tx.oncomplete = r; });
+    db.close();
+    sessionStorage.setItem(`rang-prikazan-${id}`, '1');
+    return id;
+  });
+  await page.goto(`/kraj/${id}`);
+  const heroj = page.getByRole('region', { name: 'New PR: Bench Press (Barbell), 102.5 kg × 10' });
+  await expect(heroj).toContainText(/up [\d.]+ kg/);
+  await expect(page.getByRole('heading', { name: 'One more PR' })).toBeVisible();
+  // The longest numbers there are still fit, stamp and all, on the narrowest phone too.
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await page.waitForTimeout(700);
+    const pecat = (await heroj.locator('.pr-pecat').boundingBox())!;
+    expect(pecat.x + pecat.width).toBeLessThan(width - 8);
+  }
+  await page.goto('/povijest');
+  const red = page.getByRole('link', { name: /Upper/ }).first();
+  await expect(red).toContainText('PR');
+  await expect(red.locator('b.zlatna')).toHaveText('102.5 kg × 10');
+  await expect(page.locator('.pov-heroj')).toContainText(/2 PRs/);
 });

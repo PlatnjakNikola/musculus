@@ -99,7 +99,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   }
   // One big reveal, whatever else was earned: the rest is on the summary.
   expect(otkrivanja).toBe(1);
-  await expect(page.getByText(/^New badges?/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: /new badges?$/i })).toBeVisible();
   await neMozeUStranu(page, 'the summary');
 
   // The finished workout, and its exercise with a chart.

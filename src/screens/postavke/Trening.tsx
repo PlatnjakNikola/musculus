@@ -50,8 +50,8 @@ export function PostavkePlana() {
         }} />
       </section>
       <section className="kartica">
-        <h3>Workout length</h3>
-        <Cipovi oznaka="Workout length" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+ min' : `${m} min`] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
+        <h3>Workout length (min)</h3>
+        <Cipovi oznaka="Workout length" jedinica="min" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+' : String(m)] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
       </section>
       <section className="kartica">
         <h3>Training days</h3>
@@ -159,8 +159,8 @@ function SmithSipka({ kg }: { kg?: number }) {
   };
   return (
     <section className="kartica">
-      <h3>Smith machine bar</h3>
-      <Cipovi oznaka="Smith machine bar" opcije={OBICNE.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={sada ?? -1}
+      <h3>Smith machine bar ({jed})</h3>
+      <Cipovi oznaka="Smith machine bar" jedinica={jed} opcije={OBICNE.map((n) => [n, String(n)] as [number, string])} vrijednost={sada ?? -1}
         onChange={(n) => void azurirajProfil({ smithSipka: uKg(n, jed) })} />
       <label className="polje"><span>Other weight ({jed})</span>
         <PoljeKojePamti key={kg ?? 'nema'} inputMode="decimal" pocetno={sada !== undefined && !OBICNE.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onSpremi={spremi} />
@@ -201,8 +201,8 @@ export function PostavkeUpisa() {
         <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'How many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? '10 is all-out, 9 is one rep left, 8 is two.' : 'Two easy sets in a row and the weight goes up next time.'}</span>
       </section>
       <section className="kartica">
-        <h3>Barbell</h3>
-        <Cipovi oznaka="Barbell weight" opcije={sipke.map((n) => [n, `${n} ${jed}`] as [number, string])} vrijednost={izKg(prof.sipka ?? obicnaSipka(jed), jed)} onChange={(n) => azurirajProfil({ sipka: uKg(n, jed) })} />
+        <h3>Barbell ({jed})</h3>
+        <Cipovi oznaka="Barbell weight" jedinica={jed} opcije={sipke.map((n) => [n, String(n)] as [number, string])} vrijednost={izKg(prof.sipka ?? obicnaSipka(jed), jed)} onChange={(n) => azurirajProfil({ sipka: uKg(n, jed) })} />
         <span className="sporedno mali">Type the total, bar included.</span>
       </section>
       <SmithSipka key={jed} kg={prof.smithSipka} />

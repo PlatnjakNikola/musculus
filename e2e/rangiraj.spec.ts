@@ -124,7 +124,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
     await page.getByRole('button', { name: 'Save and start' }).click();
     // The setup ends on a short celebration that sums up the plan, shown once.
-    const kraj = page.getByRole('dialog', { name: /You're all set/ });
+    const kraj = page.getByRole('dialog', { name: /The bar is loaded/ });
     await expect(kraj).toContainText('First up');
     await kraj.getByRole('button', { name: "Let's go" }).click();
     await expect(kraj).toHaveCount(0);
@@ -219,7 +219,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await upisi(kg, '25');
     await upisi(rep, '8');
     await expect(page.locator('table.serije tr.aktivna')).toContainText('25 × 8');
-    await page.getByRole('button', { name: 'Finish warm-up set' }).click();
+    await page.getByRole('button', { name: /^Save [\d.]+ × \d+/ }).click();
     // A warm-up set by hand: tap the number of the set being logged, it shows W; after the set it's a working set again.
     const zagPrekidac = page.getByRole('button', { name: /^Set \d+: warm-up set$/ });
     await expect(zagPrekidac).toHaveText('1');
@@ -229,7 +229,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByRole('group', { name: 'How did it feel?' }), 'a warm-up is not rated').toHaveCount(0);
     await upisi(kg, '40');
     await upisi(rep, '10');
-    await page.getByRole('button', { name: 'Save warm-up set' }).click();
+    await page.getByRole('button', { name: /^Save 40 × 10/ }).click();
     await expect.soft(zagPrekidac, 'back to a working set').toHaveAttribute('aria-pressed', 'false');
     await expect.soft(zagPrekidac).toHaveText('1');
     // Nothing is copied into the next set, not even the warm-up weight.
@@ -238,7 +238,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     // Once warmed up, typing a working weight brings no new ramp.
     await upisi(kg, '62,5');
     await upisi(rep, '8');
-    await expect(page.getByRole('button', { name: /^Finish warm-up/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Skip warm-up sets' })).toHaveCount(0);
     for (const [k, r] of [['62,5', '8'], ['62,5', '8'], ['61,25', '7']]) {
       await upisi(kg, k);
       await upisi(rep, r);
@@ -264,7 +264,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('dialog').locator('.popis-red').first().click();
     await expect(page.locator('h1').first()).not.toHaveText(prije);
     // Out of editing: the new exercise's next step (its warm-up if it's a compound lift, else a set).
-    await expect.soft(page.getByRole('button', { name: /^(Save \d|Type your set|Pick how it felt|Finish warm-up set)/ })).toHaveCount(1);
+    await expect.soft(page.getByRole('button', { name: /^(Save \d|Type your set|Pick how it felt)/ })).toHaveCount(1);
   });
 
   await test.step('search in the sheet keeps every letter', async () => {
@@ -307,7 +307,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
       expect((await preuzeto).suggestedFilename()).toBe('musculus.png');
       await page.getByRole('button', { name: 'Continue' }).click();
     }
-    await expect.soft(page.getByText(/^New badges?/), 'the summary lists the first badges').toBeVisible();
+    await expect.soft(page.getByRole('heading', { name: /new badges?$/i }), 'the summary lists the first badges').toBeVisible();
     await doSazetka(page);
     await expect.soft(page.getByText(/^Muscles? ranked up/), 'the summary lists the muscles that got a rank').toBeVisible();
     // The workout's XP fills the league bar: Mouse, first light, with how far to the next division.
@@ -766,7 +766,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(page.getByText('Just the bar: 20 kg.')).toBeVisible();
   await expect(page.locator('.dno')).toContainText('Next warm-up: 27.5 × 3');
   await page.getByRole('button', { name: 'Done: warm-up 20 × 10' }).click();
-  await page.getByRole('button', { name: 'Finish warm-up set' }).click();
+  await page.getByRole('button', { name: /^Save [\d.]+ × \d+/ }).click();
   // The set's weight and reps are grey hints, never typed in for you. The plates follow the hint.
   await expect(kg).toHaveValue('');
   await expect(kg).toHaveAttribute('placeholder', '35');

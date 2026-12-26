@@ -424,7 +424,10 @@ test('two phones on one account: workouts from both, each once, and deleted stay
     await page.goto('/povijest');
     await expect.poll(async () => (await stanje(page)).kg).toEqual(['40', '44', '42']);
     expect((await stanje(page)).xp).toBe((await stanje(drugi)).xp);
-    await expect(page.getByText('3 workouts').first()).toBeVisible();
+    // The big number counts the month on screen, and a week back can be the month before.
+    const danas = new Date();
+    const uMjesecu = [6, 3, 2].filter((n) => new Date(danas.getTime() - n * 864e5).getMonth() === danas.getMonth()).length;
+    await expect(page.locator('.pov-heroj')).toContainText(new RegExp(`^${uMjesecu}workouts? in `));
   });
 
   await test.step('a workout deleted on one phone goes away on the other, and is not brought back', async () => {

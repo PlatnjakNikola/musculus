@@ -16,7 +16,7 @@ export function KakoSeRadi({ v }: { v: Vjezba }) {
   }, [v.id]);
   return (
     <div className="stup" style={{ gap: 16 }}>
-      <a className="gumb" href={naYouTubeu(v)} target="_blank" rel="noreferrer"><Ikona ime="igraj" velicina={16} />Watch on YouTube Shorts</a>
+      <a className="gumb" href={naYouTubeu(v)} target="_blank" rel="noreferrer"><Ikona ime="igraj" velicina={16} />Watch on YouTube</a>
       {/* Something on screen at once while the descriptions load (a moment, the first time only). */}
       {!u && !v.vlastita && <div className="stup" aria-busy="true" style={{ gap: 8 }}>{[92, 80, 86].map((w) => <span key={w} className="kostur" style={{ width: `${w}%` }} />)}</div>}
       {u?.opis && (

@@ -298,7 +298,8 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
       {!!legende?.length && (
         <li>
           <button type="button" className="popis-red postavka" onClick={() => setOtvoreno('legende')}>
-            <GrbLige liga={ZADNJA_LIGA} velicina={32} />
+            {/* Its horns reach past the medal: a bit smaller, so they stay clear of the name and of the row above. */}
+            <span style={{ width: 32, display: 'grid', placeItems: 'center' }}><GrbLige liga={ZADNJA_LIGA} velicina={26} /></span>
             <span className="postavka-naziv">Legends</span>
             <span className="sporedno postavka-sada">top {BROJ_LEGENDI} Dragons</span>
             <Ikona ime="strelica" velicina={16} />

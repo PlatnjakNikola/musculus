@@ -178,7 +178,7 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
   await expect(page.getByRole('heading', { level: 1, name: naziv, exact: true })).toBeVisible();
   // People showing it: YouTube opens next to the app, already searched, Shorts only.
   await page.context().route('https://www.youtube.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<h1>YouTube</h1>' }));
-  const [video] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'Watch on YouTube Shorts' }).click()]);
+  const [video] = await Promise.all([page.waitForEvent('popup'), page.getByRole('link', { name: 'Watch on YouTube' }).click()]);
   const adresa = new URL(video.url()).searchParams;
   expect(adresa.get('search_query')).toBe(`${naziv.replace(/[(),]/g, ' ').replace(/\s+/g, ' ').trim()} proper form`);
   expect(adresa.get('sp')).toBe('EgIQCQ%3D%3D');

@@ -93,7 +93,7 @@ export function Profil() {
               <li key={z.id}>
                 <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(ima ? 1 : 0); }} aria-label={`${z.naziv}${ima ? ', earned' : ', locked'}`}>
                   <Medalja z={z} velicina={54} zakljucana={!ima} napredak={ima ? undefined : udio(z)} />
-                  <span className="znacka-naziv">{z.naziv}</span>
+                  <span className="znacka-naziv">{z.naziv.replace(/(\d) (kg|km|cm|min)\b/g, '$1\u00a0$2')}</span>
                   {ima ? <span className={`znacka-razina razina-${razinaZnacke(z.id)}`}>{NAZIV_RAZINE[razinaZnacke(z.id)]}</span> : <span className="znacka-koliko">{koliko(z)}</span>}
                 </button>
               </li>

@@ -25,19 +25,20 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
   const trazena = upit ? trazenaVjezba(z, upit, p.vjezbe) : undefined;
   const v = trazena ? p.vjezbe.get(trazena) : undefined;
   const najbolja = v && z.vjezbe.get(trazena!)!;
-  // One real number of that day: the heaviest set of its first lift with a weight, or of its first exercise.
-  const glavna = [...z.vjezbe.keys()].map((id) => p.vjezbe.get(id)).filter((x) => !!x).sort((a, b) => Number(b.tip === 'kg') - Number(a.tip === 'kg'))[0];
+  // One real number of that day: its best record, else the heaviest set of its first lift with a weight, or of its first exercise.
+  const rekord = !najbolja && z.rekord && p.vjezbe.get(z.rekord.vjezbaId) ? z.rekord : undefined;
+  const glavna = rekord ? p.vjezbe.get(rekord.vjezbaId) : [...z.vjezbe.keys()].map((id) => p.vjezbe.get(id)).filter((x) => !!x).sort((a, b) => Number(b.tip === 'kg') - Number(a.tip === 'kg'))[0];
   return (
     <li>
       <Link to={`/povijest/${z.t.id}`} className="popis-red pov-red">
         <span className={`pov-dan${z.t.vrsta === 'oporavak' ? ' oporavak' : ''}`} aria-hidden="true"><strong>{d.getDate()}</strong>{DANI_KRATKO[(d.getDay() + 6) % 7]}</span>
         <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
-          <strong>{z.t.danNaziv}</strong>
+          <strong className="pov-naziv"><span>{z.t.danNaziv}</span>{z.rekord && <span className="pr-pecat">PR</span>}</strong>
           <span className="sr">{formatDatum(d, true)}. </span>
           {v && najbolja && <span className="sporedno">{v.naziv}: {opisSerije(najtezaSerija(najbolja), v)}</span>}
-          {!najbolja && glavna && <span className="pov-serija"><span>{glavna.naziv.replace(/\s*\([^)]*\)$/, '')}</span> <b>{opisSerije(najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
+          {!najbolja && glavna && <span className="pov-serija"><span>{glavna.naziv.replace(/\s*\([^)]*\)$/, '')}</span> <b className={rekord && 'zlatna'}>{opisSerije(rekord?.serija ?? najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
         </span>
-        <span className="pov-desno">{z.rekord && <span className="pov-pr">PR</span>}<span className="sporedno tablicni">{trajanje(z.minuta)}</span></span>
+        <span className="sporedno tablicni pov-desno">{trajanje(z.minuta)}</span>
         <Ikona ime="strelica" velicina={18} />
       </Link>
     </li>
@@ -96,6 +97,9 @@ export function Povijest() {
     setPar(n, { replace: true });
   };
   const [koliko, setKoliko] = useState(PO_STRANICI);
+  // The search takes a row only once it's asked for; what was searched for before keeps it open.
+  const [trazi, setTrazi] = useState<'ne' | 'da' | 'sad'>(upit ? 'da' : 'ne');
+  const trazilica = trazi !== 'ne' || !!upit;
 
   const sve = useMemo(() => zapisi(p.treninzi, p.serije, p.vjezbe, pr.kilaza), [p, pr.kilaza]);
   const poDanu = useMemo(() => {
@@ -116,6 +120,7 @@ export function Povijest() {
   const uMjesecu = sve.filter((z) => z.dan.startsWith(mjesec));
   const prikazani = dan ? poDanu.get(dan) ?? [] : uMjesecu;
   const treninga = uMjesecu.filter((z) => z.t.vrsta !== 'oporavak');
+  const prMjeseca = uMjesecu.reduce((a, z) => a + (z.rekord?.koliko ?? 0), 0);
   const poMjesecu = new Map<string, Zapis[]>();
   for (const z of nadjeni?.slice(0, koliko) ?? []) poMjesecu.set(z.dan.slice(0, 7), [...(poMjesecu.get(z.dan.slice(0, 7)) ?? []), z]);
 
@@ -129,14 +134,19 @@ export function Povijest() {
     <main className="ekran">
       <div className="red razmak">
         <h1>History</h1>
-        <Link to="/povijest/novi" className="gumb mali"><Ikona ime="plus" velicina={16} />Past workout</Link>
+        <span className="red" style={{ gap: 8 }}>
+          {sve.length > 0 && (
+            <button type="button" className="ikona-gumb" aria-label={trazilica ? 'Close search' : 'Search'} aria-expanded={trazilica} onClick={() => { setTrazi(trazilica ? 'ne' : 'sad'); if (upit) postavi({ q: null }); }}><Ikona ime={trazilica ? 'zatvori' : 'trazi'} velicina={20} /></button>
+          )}
+          <Link to="/povijest/novi" className="ikona-gumb" aria-label="Past workout"><Ikona ime="plus" velicina={20} /></Link>
+        </span>
       </div>
       <div className="segmenti" role="tablist">
         <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => postavi({ t: null })}>Workouts</button>
         <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => postavi({ t: 'vjezbe' })}>Exercises</button>
       </div>
-      {sve.length > 0 && (
-        <Trazilica vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'} />
+      {sve.length > 0 && trazilica && (
+        <Trazilica fokus={trazi === 'sad'} vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'} />
       )}
 
       {kartica === 'treninzi' && (sve.length === 0 ? (
@@ -161,11 +171,17 @@ export function Povijest() {
         </>
       ) : (
         <>
+          <div className="pov-heroj">
+            <span className="heroj-broj">{treninga.length}</span>
+            <span className="stup" style={{ gap: 4 }}>
+              <strong>{treninga.length === 1 ? 'workout' : 'workouts'} in {nazivMjeseca(mjesec).split(' ')[0]}</strong>
+              {treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}{prMjeseca > 0 && ` · ${prMjeseca === 1 ? '1 PR' : `${prMjeseca} PRs`}`}</span>}
+            </span>
+          </div>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />
           <div className="red razmak">
-            <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : `${mn(treninga.length, 'workout')} this month`.replace('this month', mjesec === ovaj ? 'this month' : `in ${nazivMjeseca(mjesec).split(' ')[0]}`)}</h2>
-            {dan ? <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>
-              : treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}</span>}
+            <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : 'Workouts'}</h2>
+            {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
           </div>
           {prikazani.length > 0 ? (
             <ul className="popis kartica">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>

@@ -9,6 +9,7 @@ import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/Ra
 import { Prizor } from '../components/Prizor';
 import { RangPravila } from '../components/RangPravila';
 import { Sheet } from '../components/Sheet';
+import { SJedinicom } from '../components/SJedinicom';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
@@ -258,25 +259,22 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
 }) {
   const t = RANGOVI.indexOf(u.rang);
   const iduci = sljedeciNaziv(u);
+  const posto = Math.floor(u.napredak * 100);
   return (
     <Prizor klasa=" ploca rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} onZatvori={onZatvori} velicina={176}
       grb={(v, stoji) => <RankIcon rang={u.rang} size={v} stupanj={u.stupanj} ziv klik={stoji ? 'vrti' : undefined} />}
       naslov={u.naziv} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
+      {/* One way through all seven, as the league has through its divisions: how far you are is where the line ends. */}
       <section className="rd-dio">
+        <div className="put-rangova" role="img" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
+          <span className="put-crta"><span style={{ width: `${Math.min(100, (u.bodovi / (NAJVISE_BODOVA - 3)) * 100)}%`, background: `linear-gradient(90deg, ${BOJA_RANGA.bronze}, ${BOJA_RANGA[u.rang]})` }} /></span>
+          <div className="ljestvica-rangova">
+            {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
+          </div>
+        </div>
         <div className="red razmak">
-          <strong>{u.naziv}</strong>
-          {iduci && <strong style={{ color: SJAJ_RANGA[RANGOVI[Math.floor((Math.floor(u.bodovi) + 1) / 3)]] }}>{iduci}</strong>}
-        </div>
-        <div className="traka"><span style={{ width: `${u.napredak * 100}%`, background: SJAJ_RANGA[u.rang] }} /></div>
-        {!iduci && <span className="sporedno mali">The top of the top.</span>}
-      </section>
-
-      <section className="rd-dio">
-        <div className="ljestvica-rangova">
-          {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
-        </div>
-        <div className="traka" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
-          <span style={{ width: `${(u.bodovi / NAJVISE_BODOVA) * 100}%`, background: `linear-gradient(90deg, ${SJAJ_RANGA.bronze}, ${SJAJ_RANGA[u.rang]})` }} />
+          <strong>{!iduci ? 'The top of the top.' : posto > 0 ? `${posto}% of the way to ${iduci}` : `Next: ${iduci}`}</strong>
+          {iduci?.startsWith(RANG_NAZIVI[u.rang]) && t < RANGOVI.length - 1 && <span className="sporedno">then {RANG_NAZIVI[RANGOVI[t + 1]]}</span>}
         </div>
       </section>
 
@@ -287,7 +285,7 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
             <div key={naziv} className="rd-skupina">
               <RankIcon rang={info.rang} size={24} />
               <span>{naziv}</span>
-              <span style={{ fontWeight: 600, color: SJAJ_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv}</span>
+              <span style={{ fontWeight: 600, color: BOJA_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv}</span>
             </div>
           ))}
         </section>
@@ -441,12 +439,20 @@ function Tijelo() {
   return (
     <>
       <section className="kartica">
-        <span className="sporedno mali">Bodyweight · 7-day average</span>
-        <div className="red" style={{ alignItems: 'baseline', gap: 12 }}>
-          <span className="broj velik">{pr.kilaza ? (sakrij ? '•••' : tezina(pr.kilaza, null, 1)) : '–'}</span>
+        <span className="sporedno mali">Bodyweight{tezine.length > 1 ? ' · 7-day average' : ''}</span>
+        <div className="stup" style={{ gap: 4 }}>
+          <span className="heroj-broj">{pr.kilaza && !sakrij ? <SJedinicom tekst={tezina(pr.kilaza, null, 1)} /> : sakrij ? '•••' : '–'}</span>
           {promjena !== null && Math.abs(promjena) >= 0.05 && !sakrij && <span className="sporedno">{promjena < 0 ? '−' : '+'}{tezina(Math.abs(promjena), null, 1)} since {formatDatum(new Date(prijeMjesec!.datum))}</span>}
         </div>
         {tezine.length > 1 && !sakrij && <Graf tocke={tezine.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jed) }))} jedinica={jed} oznaka="Bodyweight over time" />}
+        {/* One dot isn't a chart yet: it shows where the line will go from. */}
+        {tezine.length === 1 && !sakrij && (<>
+          <svg className="prva-tocka" viewBox="0 0 350 84" aria-hidden="true">
+            <path d="M8 14 C90 20 150 46 220 52 S320 66 345 68" />
+            <circle cx="8" cy="14" r="7" />
+          </svg>
+          <span className="sporedno">Weigh in once a week and your line starts here.</span>
+        </>)}
       </section>
       {/* Nothing measured yet: one thing to do instead of three cards of dashes. */}
       {!struk && !vrat ? (

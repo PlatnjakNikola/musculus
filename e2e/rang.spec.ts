@@ -45,7 +45,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await expect(page.getByText('Best set')).toBeVisible();
     await page.getByRole('tab', { name: 'How to do it' }).click();
     await expect(page.getByText('Best set')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'How to do it' })).toBeVisible();
+    await expect(page.getByText('Key point:')).toBeVisible();
     await idi(page, '/vjezba/bench');
     await expect(page.getByRole('tab', { name: 'How to do it' })).toHaveAttribute('aria-selected', 'true');
     await idi(page, '/napredak');

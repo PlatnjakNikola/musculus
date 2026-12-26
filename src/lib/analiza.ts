@@ -187,8 +187,11 @@ export function rekordneSerije(treningId: number, sveSerije: Serija[], vjezbe: M
   return r;
 }
 
+/** The best of a workout's records, as the first of `rekordiUTreningu`, and how many there were. */
+export interface RekordTreninga { vjezbaId: string; serija: Serija; koliko: number }
+
 /** The workouts that set a personal record, by the same rule as `rekordiUTreningu`, in one pass over the whole history. */
-export function treninziSRekordom(sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Set<number> {
+export function treninziSRekordom(sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): Map<number, RekordTreninga> {
   const poTreningu = new Map<number, Serija[]>();
   for (const s of sveSerije) {
     const ove = poTreningu.get(s.treningId);
@@ -197,11 +200,17 @@ export function treninziSRekordom(sveSerije: Serija[], vjezbe: Map<string, Vjezb
   const redom = [...poTreningu].map(([id, serije]) => ({ id, serije, od: serije.reduce((a, s) => (s.datum < a ? s.datum : a), serije[0].datum) }))
     .sort((a, b) => (a.od < b.od ? -1 : a.od > b.od ? 1 : 0));
   const najbolje = new Map<string, number>();
-  const r = new Set<number>();
+  const r = new Map<number, RekordTreninga>();
   for (const t of redom) {
+    let najveci = 0;
     for (const [vjezbaId, n] of najboljePoVjezbi(t.serije, vjezbe, undefined, undefined, kilaza)) {
       const staro = najbolje.get(vjezbaId);
-      if (staro !== undefined && n.vrijednost > staro + 1e-9) r.add(t.id);
+      if (staro !== undefined && n.vrijednost > staro + 1e-9) {
+        const koliko = (r.get(t.id)?.koliko ?? 0) + 1;
+        const omjer = n.vrijednost / (staro || 1);
+        r.set(t.id, omjer > najveci || koliko === 1 ? { vjezbaId, serija: n.serija, koliko } : { ...r.get(t.id)!, koliko });
+        najveci = Math.max(najveci, omjer);
+      }
       if (staro === undefined || n.vrijednost > staro) najbolje.set(vjezbaId, n.vrijednost);
     }
   }

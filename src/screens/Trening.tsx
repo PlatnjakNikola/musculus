@@ -1003,7 +1003,7 @@ export function Trening() {
               <span>{pitanjeNapora}</span>
               <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
                 {p.profil.ocjenjivanje === 'rir' ? RIR_OPCIJE.map((o) => (
-                  <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={jeNapor({ rir: o.v })}
+                  <button key={o.v} type="button" className="cip krug-cip" title={o.opis} aria-label={`${o.naziv} RIR: ${o.opis}`} aria-pressed={jeNapor({ rir: o.v })}
                     onClick={() => birajNapor({ rir: o.v })}>{o.naziv}</button>
                 )) : p.profil.ocjenjivanje === 'rpe' ? RPE_OPCIJE.map((o) => (
                   <button key={o.v} type="button" className="cip" title={o.opis} aria-label={`RPE ${o.v}: ${o.opis}`} aria-pressed={jeNapor({ rpe: o.v })} style={{ minWidth: 0, padding: '0 12px' }}
@@ -1040,7 +1040,7 @@ export function Trening() {
             <button type="button" className="dno-strelica" aria-label="Previous" disabled={idx === 0} onClick={() => listaj(-1)}><Ikona ime="natrag" velicina={20} /></button>
             {unosVidljiv && naZagrijavanju ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={zauzeto || !!greskaUnosa} onClick={() => odradiZagrijavanje(zagRedovi[0], true)}>
-                <span>Finish warm-up set</span>{podnaslov}
+                <span>Save {kgTekst || broj(zagRedovi[0].kg, jed)} × {unos.rep || zagRedovi[0].ponavljanja}</span>{podnaslov}
               </button>
             ) : unosVidljiv && ceka ? (
               <button type="button" className="gumb glavni dvoredni ceka" aria-describedby="dalje-opis" disabled>
@@ -1048,7 +1048,7 @@ export function Trening() {
               </button>
             ) : unosVidljiv ? (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" disabled={!valjano || spremam} onClick={() => void spremi()}>
-                <span>{uredi ? 'Save change' : zag ? 'Save warm-up set' : iduca === 'drop' ? 'Save drop set' : `Save ${stoSprema()}`}</span>{podnaslov}
+                <span>{uredi ? 'Save change' : iduca === 'drop' && !zag ? 'Save drop set' : `Save ${stoSprema()}`}</span>{podnaslov}
               </button>
             ) : (
               <button type="button" className="gumb glavni dvoredni" aria-describedby="dalje-opis" onClick={() => dalje()}><span>{sveGotovo ? 'Finish workout' : 'Next exercise'}</span>{podnaslov}</button>

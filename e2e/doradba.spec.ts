@@ -76,6 +76,9 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
 
   // By exercise (with what was lifted), by note, by month and by several words; coming back keeps the search.
   const trazi = page.getByLabel('Search history');
+  await expect(trazi).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(trazi).toBeFocused();
   await trazi.fill('bench');
   await expect(page.getByText('2 workouts found')).toBeVisible();
   await expect(page.getByText('Bench Press (Barbell): 80 kg × 8')).toBeVisible();

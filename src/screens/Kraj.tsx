@@ -9,11 +9,12 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { OtkrivanjeLige, OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
+import { SJedinicom } from '../components/SJedinicom';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang } from '../lib/analiza';
+import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang, type Rekord } from '../lib/analiza';
 import { br, mn, opisSerije, trajanje } from '../lib/format';
 import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
@@ -24,7 +25,7 @@ import { nadjiZnacku, razinaZnacke, zaBrojTreninga, type Znacka } from '../lib/z
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
 import { useRacun } from '../lib/racun';
 import { RAD, XP } from '../lib/xp';
-import type { Misic, RangKategorija } from '../types';
+import type { Misic, RangKategorija, Vjezba } from '../types';
 
 const OPIS_XP: Record<string, string> = {
   trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block', oporavak: 'Recovery',
@@ -218,26 +219,23 @@ export function Kraj() {
         <span className="sporedno">{t.danNaziv}</span>
       </div>
 
-      {/* What you just did, first: the time and the sets, then the records, what they earned, and the ticks last. */}
-      <dl className="brojke">
+      {/* What you just did, first: the best record of the day when there is one, the time and the sets, what they earned, and the ticks last. */}
+      {prviRekord && vRekorda && <RekordHeroj r={prviRekord} v={vRekorda} />}
+      <dl className={`brojke${prviRekord ? ' male' : ''}`}>
         <div><dd>{trajanje(minuta)}</dd><dt>time</dt></div>
         <div><dd>{serije}</dd><dt>{serije === 1 ? 'working set' : 'working sets'}</dt></div>
         <div><dd>{odradjeno}</dd><dt>{odradjeno === 1 ? 'exercise' : 'exercises'}</dt></div>
       </dl>
 
-      {rekordi.length > 0 && (
-        <section className="kartica">
-          <h2 style={{ color: 'var(--reward)' }}>{rekordi.length === 1 ? 'New PR' : `New PRs (${rekordi.length})`}</h2>
-          {rekordi.slice(0, 4).map((r) => {
-            const v = p.vjezbe.get(r.vjezbaId)!;
-            return (
-              <div key={r.vjezbaId} className="stup" style={{ gap: 0 }}>
-                <span>{v.naziv}</span>
-                <span className="broj" style={{ fontSize: 20 }}>{opisSerije(r.serija, v)}</span>
-                {v.tip === 'kg' && <span className="sporedno">Estimated 1RM {tezina(r.novo, v, 1)}, was {tezina(r.staro!, v, 1)}</span>}
-              </div>
-            );
-          })}
+      {rekordi.length > 1 && (
+        <section className="kartica" style={{ gap: 0 }}>
+          <h2>{rekordi.length === 2 ? 'One more PR' : `${rekordi.length - 1} more PRs`}</h2>
+          <ul className="popis jos-rekorda">
+            {rekordi.slice(1, 5).map((r) => {
+              const v = p.vjezbe.get(r.vjezbaId)!;
+              return <li key={r.vjezbaId} className="red razmak"><span>{v.naziv}</span><strong>{opisSerije(r.serija, v)}</strong></li>;
+            })}
+          </ul>
         </section>
       )}
 
@@ -293,17 +291,7 @@ export function Kraj() {
         </section>
       )}
 
-      {noveZnacke.length > 0 && (
-        <section className="kartica" style={{ gap: 12 }}>
-          <h2>{noveZnacke.length === 1 ? 'New badge' : `New badges (${noveZnacke.length})`}</h2>
-          {noveZnacke.map((d) => (
-            <div key={d.id} className="red" style={{ gap: 16 }}>
-              <span className="pop"><Medalja z={d} velicina={44} /></span>
-              <div className="stup" style={{ gap: 0 }}><strong>{d.naziv}</strong><span className="sporedno mali">{opisNove(d)}</span></div>
-            </div>
-          ))}
-        </section>
-      )}
+      {noveZnacke.length > 0 && <NoveZnacke znacke={noveZnacke} opis={opisNove} />}
 
       <section className="kartica uska" style={{ gap: 0 }}>
         <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 0 }}>
@@ -328,6 +316,36 @@ export function Kraj() {
         <Link to="/" replace className="gumb glavni" style={{ flex: 2 }}>Done</Link>
       </div>
     </main>
+  );
+}
+
+/** The record of the day, as big as the screen lets it be, stamped as it was in the workout. */
+function RekordHeroj({ r, v }: { r: Rekord; v: Vjezba }) {
+  const serija = opisSerije(r.serija, v);
+  const rast = v.tip === 'kg' && r.staro !== null ? tezina(r.novo - r.staro, v, 1) : null;
+  return (
+    <section className="rekord-heroj" aria-label={`New PR: ${v.naziv}, ${serija}`}>
+      <strong>{v.naziv}</strong>
+      <span className="heroj-broj" style={{ '--znakova': serija.replace(/ (kg|lbs)\b/, '.').length } as CSSProperties}><SJedinicom tekst={serija} /><span className="pr-pecat" aria-hidden="true">PR</span></span>
+      {rast && <span className="sporedno">Estimated 1RM {tezina(r.novo, v, 1)}{!rast.startsWith('0 ') && <>, <b>up {rast}</b></>}</span>}
+    </section>
+  );
+}
+
+/** New badges side by side, the tapped one with its name under them. */
+function NoveZnacke({ znacke, opis }: { znacke: Znacka[]; opis: (z: Znacka) => string }) {
+  const [odabrana, setOdabrana] = useState(0);
+  const z = znacke[odabrana] ?? znacke[0];
+  return (
+    <section className="kartica" style={{ gap: 12 }}>
+      <h2>{znacke.length === 1 ? 'New badge' : `${znacke.length} new badges`}</h2>
+      <div className="nove-znacke">
+        {znacke.map((d, i) => (
+          <button key={d.id} type="button" aria-label={d.naziv} aria-pressed={d === z} disabled={znacke.length === 1} onClick={() => setOdabrana(i)}><span className="pop"><Medalja z={d} velicina={56} /></span></button>
+        ))}
+      </div>
+      <div className="stup" style={{ gap: 0 }}><strong>{z.naziv}</strong><span className="sporedno mali">{opis(z)}</span></div>
+    </section>
   );
 }
 

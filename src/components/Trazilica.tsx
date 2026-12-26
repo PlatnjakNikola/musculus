@@ -5,7 +5,7 @@ import { Ikona } from './Ikona';
  * A search box whose words are also kept outside, in the address. The box itself holds what is typed: the address is only
  * as new as the last drawing, so on a slow phone a box that read from it lost the letters typed in between.
  */
-export function Trazilica({ vrijednost, onChange, ime, primjer }: { vrijednost: string; onChange: (v: string) => void; ime: string; primjer: string }) {
+export function Trazilica({ vrijednost, onChange, ime, primjer, fokus }: { vrijednost: string; onChange: (v: string) => void; ime: string; primjer: string; fokus?: boolean }) {
   const [tekst, setTekst] = useState(vrijednost);
   /** Written but not yet seen coming back. */
   const poslano = useRef<string[]>([]);
@@ -26,7 +26,7 @@ export function Trazilica({ vrijednost, onChange, ime, primjer }: { vrijednost: 
   return (
     <label className="trazilica">
       <Ikona ime="trazi" velicina={19} />
-      <input type="text" enterKeyHint="search" autoComplete="off" value={tekst} aria-label={ime} placeholder={primjer} onChange={(e) => upisi(e.target.value)} />
+      <input type="text" autoFocus={fokus} enterKeyHint="search" autoComplete="off" value={tekst} aria-label={ime} placeholder={primjer} onChange={(e) => upisi(e.target.value)} />
       {tekst && <button type="button" aria-label="Clear search" onClick={() => upisi('')}><Ikona ime="zatvori" velicina={18} /></button>}
     </label>
   );
