@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { potvrdjuj, prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { potvrdjuj, prvaPitanja, test } from './pomoc';
 
 // The plan and its days, and what comes in from other apps.
 
@@ -102,7 +102,7 @@ test('going down to three days takes the fixed days down with it, to the ones tr
 test('a workout that arrives while Today is open moves it to the next day of the plan', async ({ page, context }) => {
   await prvaPitanja(page);
   // Without a name to greet, the title is the workout itself.
-  const naslov = page.locator('main header h1');
+  const naslov = page.locator('.plakat-ime');
   await expect(naslov).toHaveText('Full body A');
   // Another tab stands in for the other phone: what it writes reaches this one by itself.
   const drugi = await context.newPage();

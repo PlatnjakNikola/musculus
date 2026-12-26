@@ -24,7 +24,7 @@ import { KATEGORIJE_NAZIVI, MJESTA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
-import { korak, prijedlog } from '../lib/progresija';
+import { korak, prijedlogIzProslih, prosliTreninziVjezbe } from '../lib/progresija';
 import { ciljUTreningu, donosi } from '../lib/rangCilj';
 import { kilazaIzPostotka } from '../lib/faze';
 import { jeSmith, PLOCE, ploceZaKilazu, sipkaZa } from '../lib/ploce';
@@ -43,7 +43,7 @@ import { vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
 import { krajTreninga, pocetakTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
 import { odrezi } from '../lib/tekst';
-import type { Jedinica, Ocjena, PlanVjezba, RangKategorija, Serija, Trening as TreningZapis, Zglob } from '../types';
+import type { Jedinica, Ocjena, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
 
 
 function useSat(): number {
@@ -123,17 +123,6 @@ function opisPloca(ukupnoKg: number, sipkaKg: number, j: Jedinica): string {
   const u = ploceZaKilazu(ukupno, sipka, PLOCE[j]);
   return `${sipka} ${j} bar + ${u.poStrani.join(' + ') || 'nothing'} per side`
     + (Math.abs(u.ukupno - ukupno) > 1e-6 ? ` (that makes ${br(u.ukupno, 2)} ${j}, the plates can't make ${ukupno})` : '');
-}
-
-/** Working sets from the last three finished workouts (other than this one) that had an exercise, newest first. */
-function prosliTreninziVjezbe(treninzi: TreningZapis[], serije: Serija[], vjezbaId: string, ovajId: number | undefined): Serija[][] {
-  const r: Serija[][] = [];
-  for (let i = treninzi.length - 1; i >= 0 && r.length < 3; i--) {
-    if (treninzi[i].id === ovajId) continue;
-    const s = serije.filter((x) => x.treningId === treninzi[i].id && x.vjezbaId === vjezbaId && !x.zagrijavanje);
-    if (s.length) r.push(s.sort((a, b) => a.id! - b.id!));
-  }
-  return r;
 }
 
 export function Trening() {
@@ -238,17 +227,9 @@ export function Trening() {
   const ranije = useMemo(() => (pv ? p.serije.filter((s) => s.vjezbaId === pv.vjezbaId) : []), [p.serije, pv]);
 
   const prosliNormalne = prosli.filter((s) => !s.drop);
-  // What the progression looks at besides last time: the two workouts before it (a plateau) and the gap since (a break).
-  const kontekstProgresije = useMemo(() => ({
-    ranije: prosliTreninzi.slice(1).map((ss) => ss.filter((s) => !s.drop)),
-    danaOdZadnjeg: prosli.length ? Math.floor((Date.now() - new Date(prosli[0].datum).getTime()) / 864e5) : undefined
-  }), [prosliTreninzi, prosli]);
   const prosliDrop = prosli.filter((s) => s.drop);
 
-  // First time with this workout: none of its exercises was ever done before.
-  // Drop sets are lighter on purpose, so they never move the progression.
-  // By the sets the plan asks for: one more or fewer today changes neither the advice nor the weight.
-  const savjet = v && pv ? prijedlog(v, { ...pv, serije: pv.planirano ?? pv.serije }, prosliNormalne, kontekstProgresije) : null;
+  const savjet = v && pv ? prijedlogIzProslih(v, pv, prosliTreninzi) : null;
   /** The suggestion for the set after these: the drop, the plan's percentage, the last working set, or the progression from last time. */
   const pocetniUnos = (serije = serijeVjezbe) => {
     const radne = serije.filter((s) => !s.zagrijavanje && !s.drop);

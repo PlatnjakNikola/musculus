@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { odradjen, prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { odradjen, prvaPitanja, test } from './pomoc';
 
 // Mistakes in what was logged: a typo caught before it is saved, a finished workout corrected, a forgotten one written
 // down, one too short to count, and a screen that breaks.

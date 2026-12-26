@@ -22,20 +22,31 @@ interface Svojstva {
   odabran?: Misic | null;
 }
 
-/** Front and back of a detailed body, each muscle coloured by the caller (rank, sets, or main and helping muscles). */
-export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva) {
+/** The body to draw for this person, once the drawings are here. */
+function useTijelo(): { spol: Spol; stiglo: boolean } {
   const { p } = useStanje();
-  const spol: Spol = p.profil.spol === 'z' ? 'zenski' : 'muski';
   const [, osvjezi] = useState(0);
   useEffect(() => {
     if (!tijela) void ucitaj().then(() => osvjezi((n) => n + 1));
   }, []);
+  return { spol: p.profil.spol === 'z' ? 'zenski' : 'muski', stiglo: !!tijela };
+}
+
+/** One side of the body by itself, as large as its box. A picture beside words that already say it, so it stays unread. */
+export function LikTijela({ pogled, boja }: { pogled: Pogled; boja: Svojstva['boja'] }) {
+  const { spol, stiglo } = useTijelo();
+  return <span className="lik" aria-hidden="true">{stiglo && <Crtez spol={spol} pogled={pogled} boja={boja} opis={(m) => NAZIV_MISICA[m]} />}</span>;
+}
+
+/** Front and back of a detailed body, each muscle coloured by the caller (rank, sets, or main and helping muscles). */
+export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva) {
+  const { spol, stiglo } = useTijelo();
   return (
     <div className="stup" style={{ gap: 12 }}>
       <div className="red" style={{ gap: 0, alignItems: 'flex-start', justifyContent: 'center', margin: '0 -12px' }}>
         {(['prednji', 'straznji'] as const).map((pogled) => (
           <figure key={pogled} className="stup" style={{ flex: 1, gap: 4, margin: 0, alignItems: 'center', maxWidth: 240 }}>
-            {tijela
+            {stiglo
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 12, background: 'var(--chip)' }} />}
             <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>

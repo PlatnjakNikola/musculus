@@ -1,3 +1,9 @@
+/* Until Anton arrives, titles take the same room in the phone's own bold letters, so nothing jumps or runs into the figure beside it. */
+@font-face {
+  font-family: 'Naslov zamjena'; size-adjust: 64%;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Roboto'), local('Roboto-Regular'), local('Liberation Sans Bold');
+}
+
 :root {
   /* Chalk, ink and one ember orange, the same in either theme. It means one thing: the workout, or this is today. What is done or picked is ink, rewards are gold.
      Two typefaces: Anton for titles and big numbers, Inter for the rest (the quote of the day keeps its serif).
@@ -18,7 +24,7 @@
   --platinum: #0F7780; --platinum-fill: #2FA6B0; --diamond: #2557D6; --emerald: #0E7C53; --master: #7A2FD0; --legend: #D9480F; --mythic: #B3122E;
   --ss: #7C3AED; --ss-soft: #F1EAFE; --on-ss: #FFFFFF;
   --radius: 20px;
-  --f-naslov: Anton, 'Arial Narrow', Impact, sans-serif;
+  --f-naslov: Anton, 'Naslov zamjena', Impact, sans-serif;
   /* The tick on anything picked, drawn in the colour of the page under it. */
   --kvacica: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'><path d='M6 12.5l4 4L18 8.5'/></svg>");
   --zastor: rgba(16, 20, 18, .5);
@@ -130,10 +136,10 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
 .kartica.uska { padding-top: 16px; }
 /* The strong line opens the content, once a screen; below it sections are told apart by space and a thin one. */
-main.ekran:not(:has(> :is(.ploca, .danas-kartica, .liga-sve))) > .kartica:not(.ploca, .kartica ~ *, section ~ *, .vjezba-brojke + *, :has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 2px solid var(--text); }
+main.ekran:not(:has(> :is(.ploca, .plakat, .danas-mir, .liga-sve))) > .kartica:not(.ploca, .kartica ~ *, section ~ *, .vjezba-brojke + *, :has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 2px solid var(--text); }
 /* A part with a name has its strong line under the name and none above it, so two lines never meet. */
-main .kartica:not(.danas-kartica, .ploca, .ploca *):is(:has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 0; padding-top: 8px; }
-main .kartica:not(.danas-kartica, .ploca, .ploca *) > :is(h2, h3, .red:has(> :is(h2, h3))) { border-bottom: 2px solid var(--text); padding-bottom: 8px; }
+main .kartica:not(.ploca, .ploca *):is(:has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 0; padding-top: 8px; }
+main .kartica:not(.ploca, .ploca *) > :is(h2, h3, .red:has(> :is(h2, h3))) { border-bottom: 2px solid var(--text); padding-bottom: 8px; }
 main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid var(--text); }
 .kartica.ploca.uska { padding-block: 12px; }
 /* A link along the bottom of a part. */
@@ -153,7 +159,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .red { display: flex; align-items: center; gap: 8px; }
 .red.razmak { justify-content: space-between; }
 .stup { display: flex; flex-direction: column; gap: 8px; }
-.mreza2 > a > .sporedno.mali:first-child { font-size: 12px; }
 .mreza2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tablicni { font-variant-numeric: tabular-nums; }
 
@@ -1466,10 +1471,6 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .strelica-reda { flex: none; display: grid; place-items: center; color: var(--text2); }
 .popis.kartica { padding-top: 0; }
 :is(.popis-red, .popis > li > a, .kartica-dno, a.kartica:not(.ploca), button.kartica:not(.ploca), .opcija-odmora, .rang-glavni:is(button)):active { background: var(--chip); box-shadow: -10px 0 0 var(--chip), 10px 0 0 var(--chip); }
-/* Rank and league side by side, a hairline between them. */
-.dva-ranga { gap: 0; border-top: 1px solid var(--border); padding-top: 20px; }
-.dva-ranga > .kartica { border-top: 0; padding: 0 20px 0 0; }
-.dva-ranga > .kartica + .kartica { border-left: 1px solid var(--border); padding: 0 0 0 20px; }
 /* The overall rank, as big as the screen allows. */
 .rang-glavni { display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .rang-glavni > .stup { flex: 1; min-width: 0; }
@@ -1490,26 +1491,72 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .raspis[open] > summary svg { transform: rotate(-90deg); }
 .trofej-red { border-top: 1px solid var(--border); width: 100%; }
 
-/* Today's workout: its name, how long, what's in it, and one button. */
-.danas-kartica {
-  --u-rub: #E3E7E2; --u-polje: #F1F3F0; --u-celik: #D6DBD6; --u-rupa: #FFFFFF; --u-tamno: #C5CBC4; --u-svijetlo: #FFFFFF; --u-slova: #FF6A33;
-  position: relative; overflow: hidden; padding: 16px 20px; border: 1px solid #D3D6D2; border-radius: var(--radius); background: #FFFFFF;
-}
-:root[data-theme='tamna'] .danas-kartica {
-  --u-rub: #3B3129; --u-polje: #2A231D; --u-celik: #51453A; --u-rupa: #0B0A09; --u-tamno: #14100D; --u-svijetlo: #66574A;
-  border-color: #2E2822; background: #1A1613;
-}
-/* Orange only for the button and the weight on the plate. */
-.danas-kartica .gumb.glavni { background: var(--primary); color: var(--on-primary); }
-.danas-kartica .tekst-gumb { white-space: nowrap; }
-.danas-kartica .oznaka-red { display: flex; align-items: center; min-height: 44px; }
-.danas-kartica > :not(.uteg-u-kutu) { position: relative; }
-/* Its hub and its weight stand above the name, so the name covers only the plain part of the plate. */
-.uteg-u-kutu { position: absolute; top: -58px; right: -50px; width: 186px; height: 186px; opacity: .45; pointer-events: none; }
-.uteg-u-kutu > g { opacity: .21; }
-@media (max-width: 350px) { .uteg-u-kutu { right: -68px; } }
-.danas-naziv, .ploca .danas-naziv { font: 400 44px/1.05 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; }
-.danas-vjezbe { font-size: 16px; line-height: 1.4; }
+/* Today: the greeting, the week with its dots, and the day's workout as a poster that fills the screen down to the tabs. */
+.danas-ekran { --visina: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: calc(100dvh - 1px); gap: clamp(16px, calc((var(--visina) - 620px) / 8), 22px); }
+/* With nothing after it the poster ends at the tabs; anything more on the day follows it, and the poster takes only what it needs. */
+.danas-ekran:has(> .plakat:last-child) { padding-bottom: calc(env(safe-area-inset-bottom) + 83px); }
+.danas-ekran:has(> .plakat:last-child > .cilj-dana) { padding-bottom: calc(env(safe-area-inset-bottom) + 73px); }
+.tjedan-dana { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12px; color: var(--text2); }
+/* Everything has to fit above the tabs, so the button is in reach on every phone. What the rest of the screen takes is known
+   (--ostalo); a row with its sets under it is 58 px and without them 40, and the name gets what's left. The jump between the two is
+   a clamp on a huge slope: the sets show from the height --od, and phones differ in it by their notch, which a media query can't see. */
+.plakat { display: flex; flex-direction: column; gap: 10px; --ime-sirina: min(232px, 59vw); --ime-najvise: 236px; --ostalo: 430px; --od: 726px; --uz: 0px; --ispod: 0px;
+  --drugi-red: clamp(0px, calc((var(--visina) - var(--od) - var(--uz) - var(--ispod)) * 999), 18px); --red: calc(40px + var(--drugi-red));
+  --ime-visina: clamp(56px, calc(var(--visina) - var(--ostalo) - var(--uz) - var(--ispod) - 3 * var(--red)), var(--ime-najvise)); }
+.plakat.redova-3 { --od: 806px; }
+.plakat:has(> .cilj-dana) { --ime-sirina: min(222px, 56.5vw); --ime-najvise: 186px; --ostalo: 552px; --od: 838px; }
+.plakat.redova-2:has(> .cilj-dana), .plakat.redova-3:has(> .cilj-dana) { --od: 880px; }
+.plakat:has(.plakat-uz) { --uz: 24px; } .plakat:has(.plakat-uz + .plakat-uz) { --uz: 44px; }
+.plakat:has(> .cipovi) { --ispod: 54px; } .plakat:has(> .tekst-gumb) { --ispod: 54px; } .plakat:has(> .plakat-dalje) { --ispod: 42px; }
+.plakat:last-child { flex: 1 0 auto; }
+.plakat-gore { position: relative; flex: 1 0 auto; display: flex; flex-direction: column; gap: 6px; }
+.plakat-gore > :not(.plakat-lik) { position: relative; }
+/* The size that fits both ways; the widths of the letters come with the name (lib/plakat.ts). */
+.plakat-ime { display: flex; flex-direction: column; font: 400 min(118px, calc(var(--ime-visina) / var(--redova) / .98), calc(var(--ime-sirina) / var(--em)))/.98 var(--f-naslov); letter-spacing: 0; text-transform: uppercase; white-space: nowrap; margin-bottom: 4px; }
+.plakat-ime.uz-par { --ime-sirina: min(210px, 53vw); }
+.plakat-info { gap: 12px; white-space: nowrap; }
+.plakat-uz { max-width: 212px; }
+.plakat-gotovo { gap: 8px; font-weight: 600; color: var(--emerald); }
+/* The first exercises share the height that's left beside the figure. */
+.plakat-popis { flex: 1; display: flex; flex-direction: column; width: min(204px, 50vw); }
+.plakat-popis ul { flex: 3 1 auto; max-height: calc(var(--n) * 90px); display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.plakat-popis li { flex: 1 1 var(--red); min-height: var(--red); max-height: 90px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); font-size: 16px; }
+.plakat-popis li > .stup { flex: 1; min-width: 0; }
+.plakat-popis strong { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.plakat-desno { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
+.plakat-jos { flex: 1 1 44px; min-height: 44px; max-height: 58px; padding: 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text2); font: inherit; font-size: 16px; font-weight: 600; text-align: left; display: flex; align-items: center; }
+/* The figure: as tall as the poster's upper part allows, a little past the right edge, so there's room for the words. */
+.plakat-lik { position: absolute; right: 0; top: 50%; height: min(119%, 524px, 133vw); aspect-ratio: 1 / 2; transform: translate(40%, -50%); padding: 0; border: 0; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }
+.lik, .lik > svg { display: block; width: 100%; height: 100%; }
+.plakat-lik.par { inset: 0 0 0 auto; height: auto; width: 132px; transform: none; aspect-ratio: auto; }
+.plakat-lik.par > .lik { position: absolute; left: 50%; width: auto; height: min(57%, 290px); aspect-ratio: 1 / 2; }
+.plakat-lik.par > .lik:first-child { top: 0; transform: translate(-50%, -7.5%); } .plakat-lik.par > .lik:last-child { bottom: 0; transform: translate(-50%, 7%); }
+/* It turns only when another day has its work on the other side. */
+.plakat-lik.odlazi > .lik { animation: likOdlazi var(--pola) ease-in both; }
+.plakat-lik.dolazi > .lik { animation: likDolazi var(--pola) ease-out both; }
+@keyframes likOdlazi { to { transform: perspective(900px) rotateY(90deg); } }
+@keyframes likDolazi { from { transform: perspective(900px) rotateY(-90deg); } }
+.plakat > .gumb.glavni { min-height: 60px; font-size: 18px; background: var(--primary); color: var(--on-primary); }
+.plakat > .gumb.glavni:disabled { background: var(--ceka); color: var(--na-ceka); }
+.plakat-ispod { max-height: var(--drugi-red); overflow: hidden; line-height: 18px; }
+/* The one aim of the day, under Start: the boss in shadow, and in front of it the rank the same set brings. */
+.cilj-dana { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 122px; }
+.cilj-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.cilj-naslov { font: 400 26px/1.1 var(--f-naslov); letter-spacing: .02em; text-transform: uppercase; }
+.cilj-serija { font-size: 18px; line-height: 1.25; margin-top: 2px; }
+.cilj-dana .boss-pecati { justify-content: flex-start; gap: 8px; margin: 0; color: var(--gold); }
+.cilj-dana .boss-pecati b { padding: 5px 8px 3px; border-color: color-mix(in srgb, var(--gold) 75%, transparent); border-radius: 4px; font-size: 16px; }
+.cilj-dana .boss-pecati b.da { border-color: transparent; }
+.cilj-grbovi { position: relative; flex: none; width: clamp(100px, calc(100vw - 265px), 128px); height: 122px; }
+.cilj-boss { position: absolute; right: 0; top: 2px; filter: brightness(.42) saturate(.75); }
+:root:not([data-theme='tamna']) .cilj-boss { filter: brightness(.5) saturate(.7); }
+.cilj-rang { flex: none; filter: brightness(.62) saturate(.85); }
+.cilj-grbovi > .cilj-rang { position: absolute; left: -2px; bottom: -4px; }
+.korak-ranga { display: inline-flex; align-items: center; gap: 4px; height: 19px; font-size: 14px; font-weight: 600; color: var(--text2); }
+/* A day without a workout. */
+.danas-mir { display: flex; flex-direction: column; gap: 12px; }
+.danas-mir > h2 { font: 400 clamp(44px, 14vw, 58px)/1.05 var(--f-naslov); letter-spacing: 0; text-transform: uppercase; }
+.pregled-tijelo { margin: 0 auto; width: 100%; } .pregled-tijelo figure { max-width: 124px !important; }
 .granice th { font-weight: 600; }
 .granice td { padding: 12px 0; font-size: 16px; }
 .mjere > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; }

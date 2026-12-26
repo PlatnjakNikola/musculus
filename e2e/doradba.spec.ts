@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { prvaPitanja, test } from './pomoc';
 
 // History as a calendar with a search, the plan one tap from Today, and weights in pounds.
 test.use({ viewport: { width: 384, height: 830 } });
@@ -111,9 +111,9 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
 
 test('the plan is one tap from Today, and only asks to save when something changed', async ({ page }) => {
   await prvaPitanja(page);
-  // On Today it's the bottom of the week, not a card of its own.
+  // On Today it's behind the week with its dots, not a card of its own.
   await page.goto('/');
-  await page.locator('section.kartica', { hasText: 'This week' }).getByRole('link', { name: /^Your plan/ }).click();
+  await page.getByRole('link', { name: /^Your plan\. This week/ }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
   // Nowhere else a second time.
   await page.goto('/profil');

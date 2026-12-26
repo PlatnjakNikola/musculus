@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { prvaPitanja, test } from './pomoc';
 
 // Notifications: turning them on, leaving the app during a rest, and what the service worker shows for a message. The
 // push service itself (Apple, Google) can't be reached from a test, so the subscription is a stand-in.

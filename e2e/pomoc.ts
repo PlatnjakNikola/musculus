@@ -1,4 +1,20 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, test as osnovni, type Locator, type Page } from '@playwright/test';
+
+/**
+ * Playwright's test, with an address that opens also while the app is still going somewhere by itself (back after a save, on to Today):
+ * WebKit gives up on one of the two, and which one is a matter of milliseconds.
+ */
+export const test = osnovni.extend({
+  page: async ({ page }, use) => {
+    const otvori = page.goto.bind(page);
+    page.goto = async (put, opcije) => {
+      for (let i = 0; ; i++) {
+        try { return await otvori(put, opcije); } catch (e) { if (i === 4 || !String(e).includes('interrupted by another navigation')) throw e; }
+      }
+    };
+    await use(page);
+  }
+});
 
 /** The first questions, answered for a man of 180 cm and 85 kg: full body, 3 days, at the gym, sets rated by feel. */
 export async function prvaPitanja(page: Page) {

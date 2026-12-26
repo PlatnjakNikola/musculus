@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { drzi, idi, medjuspremnik, prijaviSe, prvaPitanja } from './pomoc';
+import { drzi, idi, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -300,7 +300,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
     await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
     // Straight to Today, nothing left in the way.
-    await expect(novi.getByRole('heading', { level: 1, name: /^(Hi|Full body)/ })).toBeVisible();
+    await expect(novi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
     await expect(novi.getByRole('dialog')).toHaveCount(0);
     await expect(novi.getByRole('button', { name: 'Start' }).first()).toBeVisible();
     expect((await tablica(novi, 'plan'))[0].splitId).toBe(oblak.red!.podaci.podaci.plan[0].splitId);
@@ -396,7 +396,7 @@ test('two phones on one account: workouts from both, each once, and deleted stay
   await drugi.goto('/');
   await drugi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
   await prijaviSe(drugi.getByRole('dialog'));
-  await expect(drugi.getByRole('heading', { level: 1, name: /^(Hi|Full body)/ })).toBeVisible();
+  await expect(drugi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
   expect((await stanje(drugi)).kg).toEqual(['40']);
 
   await test.step('each trains without the other knowing, then both have everything', async () => {

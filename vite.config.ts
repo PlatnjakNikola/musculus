@@ -1,10 +1,20 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
+import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+
+/** The title font is asked for with the page itself, not once the first title is drawn, so titles don't open in another font. */
+const pismoNaslova = (): Plugin => ({
+  name: 'pismo-naslova',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (_, { bundle }) => Object.keys(bundle ?? {}).filter((f) => /anton-latin-400.*\.woff2$/.test(f))
+    .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head-prepend' as const })) }
+});
 
 export default defineConfig({
   plugins: [
     react(),
+    pismoNaslova(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.
       registerType: 'prompt',

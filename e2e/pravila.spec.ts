@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { bezCitata, odradjen, prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { bezCitata, odradjen, prvaPitanja, test } from './pomoc';
 
 const pristanak = (page: Page) => page.evaluate(async () => {
   const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });

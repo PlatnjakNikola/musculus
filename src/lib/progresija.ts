@@ -1,4 +1,4 @@
-import type { Ocjena, PlanVjezba, Vjezba } from '../types';
+import type { Ocjena, PlanVjezba, Serija, Trening, Vjezba } from '../types';
 import { cisto, jedinicaZa, LB, tezina } from './jedinice';
 
 export interface ZadnjaSerija {
@@ -20,7 +20,7 @@ export interface Prijedlog {
 }
 
 /** "8–12", or just "10" when the plan asks for exactly ten. */
-const raspon = (pv: PlanVjezba) => (pv.repMin === pv.repMax ? String(pv.repMin) : `${pv.repMin}–${pv.repMax}`);
+export const raspon = (pv: Pick<PlanVjezba, 'repMin' | 'repMax'>) => (pv.repMin === pv.repMax ? String(pv.repMin) : `${pv.repMin}–${pv.repMax}`);
 
 /** The usual step between two weights, in kilos: 2.5 or 5 kg plates and dumbbells every 2 kg, or their 5 and 10 lbs cousins. */
 export function korak(v: Vjezba): number {
@@ -55,6 +55,33 @@ export interface KontekstProgresije {
   ranije?: ZadnjaSerija[][];
   /** Days since the exercise was last done. */
   danaOdZadnjeg?: number;
+}
+
+/** Working sets from the last three finished workouts that had this exercise, newest first; `ovajId` is left out. */
+export function prosliTreninziVjezbe(treninzi: Trening[], serije: Serija[], vjezbaId: string, ovajId?: number): Serija[][] {
+  const r: Serija[][] = [];
+  // Its own sets first: Today asks this for every exercise of the day, and most of a long history is other ones.
+  const njezine = serije.filter((x) => x.vjezbaId === vjezbaId && !x.zagrijavanje);
+  if (!njezine.length) return r;
+  for (let i = treninzi.length - 1; i >= 0 && r.length < 3; i--) {
+    if (treninzi[i].id === ovajId) continue;
+    const s = njezine.filter((x) => x.treningId === treninzi[i].id);
+    if (s.length) r.push(s.sort((a, b) => a.id! - b.id!));
+  }
+  return r;
+}
+
+/**
+ * What to do today after those workouts. Drop sets are lighter on purpose, so they never move the progression, and it goes
+ * by the sets the plan asks for: one more or fewer today changes neither the advice nor the weight.
+ */
+export function prijedlogIzProslih(v: Vjezba, pv: PlanVjezba, prosli: Serija[][], sada = Date.now()): Prijedlog {
+  const bezDropa = prosli.map((ss) => ss.filter((s) => !s.drop));
+  return prijedlog(v, { ...pv, serije: pv.planirano ?? pv.serije }, bezDropa[0] ?? [], {
+    // Besides last time: the two workouts before it (a plateau) and the gap since (a break).
+    ranije: bezDropa.slice(1),
+    danaOdZadnjeg: prosli[0]?.length ? Math.floor((sada - new Date(prosli[0][0].datum).getTime()) / 864e5) : undefined
+  });
 }
 
 /**

@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { idi, odradjen, prvaPitanja } from './pomoc';
+import { expect } from '@playwright/test';
+import { idi, odradjen, prvaPitanja, test } from './pomoc';
 
 /** The rank around a workout: the warning before it drops, how it moved over time, and the goal while lifting. */
 test.beforeEach(async ({ context }) => {

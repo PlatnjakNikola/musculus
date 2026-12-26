@@ -176,6 +176,7 @@ export function Povijest() {
             <span className="stup" style={{ gap: 4 }}>
               <strong>{treninga.length === 1 ? 'workout' : 'workouts'} in {nazivMjeseca(mjesec).split(' ')[0]}</strong>
               {treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}{prMjeseca > 0 && ` · ${prMjeseca === 1 ? '1 PR' : `${prMjeseca} PRs`}`}</span>}
+              {mjesec === ovaj && pr.niz > 0 && <span className="sporedno">Streak <strong style={{ color: 'var(--reward)', fontSize: 'inherit' }}>{mn(pr.niz, 'week')}</strong></span>}
             </span>
           </div>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />

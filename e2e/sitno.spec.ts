@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { prvaPitanja } from './pomoc';
+import { expect, type Page } from '@playwright/test';
+import { prvaPitanja, test } from './pomoc';
 
 test('left open overnight, the app wakes up on the new day', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T19:00:00') });
@@ -17,7 +17,7 @@ test('left open overnight, the app wakes up on the new day', async ({ page }) =>
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.clock.runFor(1000);
   await expect(page.getByText('Wednesday, 23 December')).toBeVisible();
-  await expect(page.getByText("Today's workout")).toBeVisible();
+  await expect(page.locator('.plakat')).toBeVisible();
 });
 
 test('a mistyped bodyweight gives its badges back when it is deleted', async ({ page }) => {
