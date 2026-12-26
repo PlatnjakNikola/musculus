@@ -402,17 +402,17 @@ export async function dodajVjezbuUTrening(t: Trening, vjezbaId: string, [repMin,
  * Check and write happen in one transaction, so a double tap cannot score twice.
  */
 export async function zavrsiTrening(id: number): Promise<void> {
-  const zavrsen = await db.transaction('rw', db.tables, async () => {
+  // The badges go in with the workout: stored after it, the summary could open first and the badge's reveal jump over it.
+  await db.transaction('rw', db.tables, async () => {
     const p = await ucitajPodatke();
     const t = await db.treninzi.get(id);
-    if (!p || !t || t.zavrseno) return false;
+    if (!p || !t || t.zavrseno) return;
     const ove = p.serije.filter((s) => s.treningId === id);
     const datum = pocetakTreninga(t.datum, ove).toISOString();
     if (datum !== t.datum) await db.treninzi.update(id, { datum });
     await upisiXp(p, { ...t, datum }, krajTreninga(ove));
-    return true;
+    await dodijeliZnacke(id);
   });
-  if (zavrsen) await dodijeliZnacke(id);
 }
 
 /** Scores a workout that ended at `kraj` and stores its points. Points it already had must be gone from `p` and the database. */

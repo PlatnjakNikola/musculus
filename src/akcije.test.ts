@@ -64,6 +64,20 @@ describe('workout', () => {
     expect((await db.treninzi.toArray()).filter((t) => !t.zavrseno)).toHaveLength(1);
   });
 
+  it('a finished workout is never on the phone without the badges it earned', async () => {
+    const id = await trening();
+    // Reads over and over, like the screen that opens right after Finish, and stops at the first look that has it finished.
+    const prviPogled = async () => {
+      for (;;) {
+        const [t, z] = await db.transaction('r', db.treninzi, db.znacke, () => Promise.all([db.treninzi.get(id), db.znacke.toArray()]));
+        if (t?.zavrseno) return z.filter((x) => x.treningId === id).map((x) => x.id).sort();
+      }
+    };
+    const [vidio] = await Promise.all([prviPogled(), zavrsiTrening(id)]);
+    expect(vidio).toEqual((await db.znacke.toArray()).filter((x) => x.treningId === id).map((x) => x.id).sort());
+    expect(vidio.length).toBeGreaterThan(0);
+  });
+
   it('a double Finish scores only once', async () => {
     const id = await trening();
     await Promise.all([zavrsiTrening(id), zavrsiTrening(id)]);
