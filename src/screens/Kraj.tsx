@@ -6,7 +6,8 @@ import { kratkiDatum } from '../lib/vrijeme';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
-import { OtkrivanjeLige, OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
+import { OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
+import { PrijelazLige } from '../components/PrijelazLige';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { SJedinicom } from '../components/SJedinicom';
@@ -187,7 +188,7 @@ export function Kraj() {
       try { localStorage.setItem('rang-vidjen', JSON.stringify({ sezona: pr.rangLige.sezona.broj, liga: pr.rangLige.liga })); } catch { /* private mode */ }
       zatvoriOverlay();
     };
-    return <OtkrivanjeLige liga={pr.rangLige.liga} divizija={pr.rangLige.divizija} prije={rangPrije!.liga} onZatvori={zatvoriLigu} />;
+    return <PrijelazLige prije={rangPrije!} poslije={pr.rangLige} onZatvori={zatvoriLigu} />;
   }
 
   if (overlay && velika === 'rang' && glavniPomak) {

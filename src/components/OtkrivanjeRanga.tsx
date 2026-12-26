@@ -6,8 +6,6 @@ import { vibriraj } from '../lib/vibracija';
 import { zvukRanga } from '../lib/zvuk';
 import type { RangInfo } from '../lib/rang';
 import { Ikona } from './Ikona';
-import { LIGE } from './LigaDijelovi';
-import { bojaLige, GrbLige, Mjesto } from './LigaPrikaz';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
 
 const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -95,18 +93,6 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj &
       <span style={{ fontWeight: 600, fontSize: 16 }}>{naziv}</span>
       {prije && <span className="sporedno">Before: {prije.naziv}</span>}
       {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
-    </Otkrivanje>
-  );
-}
-
-/** Up a league: its medallion in place of a rank's shield. */
-export function OtkrivanjeLige({ liga, divizija, prije, ...kraj }: Kraj & { liga: number; divizija: number; prije: number }) {
-  return (
-    <Otkrivanje sjaj={bojaLige(liga)} ispuna={bojaLige(liga)} boja="var(--text)" oznaka="New league" ime={LIGE[liga][0]}
-      grb={<GrbLige liga={liga} divizija={divizija} velicina={236} sjaj vrti />} {...kraj}>
-      <span style={{ fontWeight: 600, fontSize: 16 }}>Boss beaten</span>
-      <span className="sporedno">From {LIGE[prije][0]}, league {liga + 1} of {LIGE.length}</span>
-      {liga < LIGE.length - 1 && <span className="sporedno" style={{ marginTop: 8 }}>Fill the bar to reach <Mjesto liga={liga} divizija={Math.min(2, divizija + 1)} velicina={7} /></span>}
     </Otkrivanje>
   );
 }

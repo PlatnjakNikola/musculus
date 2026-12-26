@@ -1,7 +1,7 @@
 import { VJEZBE } from '../data/vjezbe';
 import { daniKardija } from './rad';
 import { describe, expect, it } from 'vitest';
-import { bodoviZa, ligaNakonReseta, rangLige, sezonaZa, VELICINA_DIVIZIJE, type UlazRanga } from './rangLiga';
+import { bodoviZa, ligaNakonReseta, PR_ZA_BOSSA, rangLige, sezonaZa, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, type UlazRanga } from './rangLiga';
 
 /** A workout on a day at 18:00 with this much XP, and the PRs it set. */
 interface T { dan: string; xp: number; pr?: string[]; vrsta?: string }
@@ -84,6 +84,19 @@ describe('the league ladder', () => {
     const s = rangLige(ulaz(t, '2026-12-31T10:00:00'));
     // Day 5 opened the boss, days 6 to 9 were its 4 workouts: lost, 225 of 300.
     expect([s.liga, s.divizija, s.xp, s.boss]).toEqual([0, 2, 225, null]);
+  });
+
+  it('the more PRs a boss takes, the longer it waits: 4 workouts for one, 6 for two, 8 for three', () => {
+    expect(PR_ZA_BOSSA.slice(1).map((n, i) => [n, TRENINGA_ZA_BOSSA[i + 1]])).toEqual([[1, 4], [1, 4], [2, 6], [2, 6], [3, 8], [3, 8], [3, 8]]);
+    // Up to Wolf with 300 XP a day and a PR for each boss, then the Eagle: a workout a day, one of its two PRs in the first.
+    const doEagla = (treninga: number) => {
+      const xp = [...Array(3).fill(300), 100, ...Array(5).fill(300), 100, ...Array(7).fill(300), ...Array(treninga).fill(100)];
+      return zaredom('2026-12-21', xp.length, 0, (k) => ([3, 9, 17].includes(k) ? [`v${k}`] : [])).map((t, k) => ({ ...t, xp: xp[k] }));
+    };
+    const poslije = (treninga: number) => rangLige(ulaz(doEagla(treninga), '2027-01-30T10:00:00'));
+    expect(poslije(5)).toMatchObject({ liga: 2, divizija: 2, boss: { liga: 3, rok: 6, treninga: 5, pr: ['v17'] } });
+    // The sixth without the second PR loses to it.
+    expect(poslije(6)).toMatchObject({ liga: 2, divizija: 2, xp: 488, boss: null });
   });
 
   it('a missed planned day costs 50 XP off the bar, down a division if it goes under 0', () => {

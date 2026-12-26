@@ -4,7 +4,7 @@ import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
 /**
  * The league ladder. Everyone climbs on their own XP (the same XP a workout already gives): 8 leagues of 3 divisions,
  * each division a bar of XP. A full bar in division I calls up the next league's boss: new PRs on a few different
- * exercises within 4 workouts. Missed planned training costs XP, with a shield before dropping a league. Seasons reset
+ * exercises within a few workouts. Missed planned training costs XP, with a shield before dropping a league. Seasons reset
  * on 1 January and 1 July to half your league. Worked out on the phone from its own history, so it works without an
  * account; the server only keeps what's shown to others.
  */
@@ -13,8 +13,11 @@ import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
 export const VELICINA_DIVIZIJE = [300, 450, 650, 900, 1200, 1500, 1900, 2400] as const;
 /** New PRs needed to beat the boss of each league (index = the league you go up to). */
 export const PR_ZA_BOSSA = [0, 1, 1, 2, 2, 3, 3, 3] as const;
-/** Workouts the boss waits for. */
-export const TRENINGA_ZA_BOSSA = 4;
+/**
+ * Workouts the boss waits for, longer the more PRs it takes: on a four-day plan 4 workouts meet most exercises once, 8 meet
+ * them twice, and whoever stands before the bigger bosses has trained long enough for PRs to come slowly.
+ */
+export const TRENINGA_ZA_BOSSA = [0, 4, 4, 6, 6, 8, 8, 8] as const;
 /** XP off the bar for each missed planned workout. */
 export const KAZNA = 50;
 /** Days of shield at 0 in division III before a missed workout drops you a league. */
@@ -55,6 +58,8 @@ export interface Boss {
   /** Exercises with a new PR since the boss turned up. */
   pr: string[];
   treninga: number;
+  /** Workouts it waits for in all. */
+  rok: number;
   od: string;
 }
 
@@ -173,7 +178,7 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
       if (divizija < 2) { xp -= velicina(); divizija++; zapamti(); continue; }
       if (liga === ZADNJA_LIGA) break; // Dragon I has no top: the XP just keeps adding up.
       xp = velicina();
-      boss = { liga: liga + 1, potrebno: PR_ZA_BOSSA[liga + 1], pr: [], treninga: 0, od: new Date(vrijeme).toISOString() };
+      boss = { liga: liga + 1, potrebno: PR_ZA_BOSSA[liga + 1], pr: [], treninga: 0, rok: TRENINGA_ZA_BOSSA[liga + 1], od: new Date(vrijeme).toISOString() };
       break;
     }
   };
@@ -241,7 +246,7 @@ function jednaSezona(sezona: Sezona, pocetnaLiga: number, dogadaji: Dogadaj[], k
         for (const id of u.rekordi(d.treningId)) if (!b.pr.includes(id)) b.pr.push(id);
         if (b.pr.length >= b.potrebno) {
           liga = b.liga; divizija = 0; xp = 0; boss = null; zapamti();
-        } else if (b.treninga >= TRENINGA_ZA_BOSSA) {
+        } else if (b.treninga >= b.rok) {
           xp = Math.round(velicina() * NAKON_PORAZA); boss = null;
         }
         continue;

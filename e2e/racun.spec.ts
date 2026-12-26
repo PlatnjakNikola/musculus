@@ -696,8 +696,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // Your league comes from this phone: a new account starts in Mouse, first light.
     await expect(page.locator('.liga-hero')).toContainText('League 1 of 8');
     await expect(page.locator('.liga-hero')).toContainText('Mouse');
-    await expect(page.locator('.liga-hero')).toContainText(/\d+ \/ 300 XP/);
-    await expect(page.locator('.liga-hero')).toContainText(/Season 1 · \d+ days left/);
+    await expect(page.locator('.liga-dolje')).toContainText(/\d+ \/ 300 XP/);
+    await expect(page.locator('.liga-dolje')).toContainText(/Season 1 · \d+ days left/);
     // The phone sends its place with the backup, as counts only.
     await expect.poll(() => (oblak.stanja ?? []).at(-1)).toMatchObject({ sezona: 1, liga: 0, divizija: 0, boss: null });
     // The standings from the server: where you are, the top, the people around you, the Legends.
@@ -747,7 +747,8 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     // The rules sit in their own window, one tap away.
     await page.getByRole('button', { name: /^Leagues and rules/ }).click();
     const pravila = page.getByRole('dialog', { name: 'How leagues work' });
-    await expect(pravila).toContainText('boss');
+    await expect(pravila).toContainText('1 PR within 4 workouts, 2 within 6 or 3 within 8');
+    await expect(pravila).toContainText('While the boss waits, only PRs count.');
     await expect(pravila).toContainText('1 January and 1 July');
     if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/liga-pravila.png` });
     await pravila.getByRole('button', { name: 'Got it' }).click();

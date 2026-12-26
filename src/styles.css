@@ -130,7 +130,7 @@ button.kartica { border-width: 2px 0 0; background: none; color: inherit; font: 
 .ploca .gumb:not(.glavni), .ploca .cip:not([aria-pressed='true']) { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
 .kartica.uska { padding-top: 16px; }
 /* The strong line opens the content, once a screen; below it sections are told apart by space and a thin one. */
-main.ekran:not(:has(> :is(.ploca, .danas-kartica))) > .kartica:not(.ploca, .kartica ~ *, section ~ *, .vjezba-brojke + *, :has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 2px solid var(--text); }
+main.ekran:not(:has(> :is(.ploca, .danas-kartica, .liga-sve))) > .kartica:not(.ploca, .kartica ~ *, section ~ *, .vjezba-brojke + *, :has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 2px solid var(--text); }
 /* A part with a name has its strong line under the name and none above it, so two lines never meet. */
 main .kartica:not(.danas-kartica, .ploca, .ploca *):is(:has(> :is(h2, h3)), :has(> .red > :is(h2, h3))) { border-top: 0; padding-top: 8px; }
 main .kartica:not(.danas-kartica, .ploca, .ploca *) > :is(h2, h3, .red:has(> :is(h2, h3))) { border-bottom: 2px solid var(--text); padding-bottom: 8px; }
@@ -909,7 +909,6 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .liga-hero .or-bljesak { margin: -90px 0 0 -90px; }
 .liga-hero .iskra-lige { position: absolute; z-index: 3; top: 80px; left: 50%; width: 8px; height: 8px; border-radius: 999px; background: var(--c); animation: rankSpark 1.4s var(--ease-out) var(--d) both; pointer-events: none; }
 .oznaka-promaknut { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px; background: var(--emerald); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; animation: pop .6s var(--ease-out) 1.3s both; }
-.liga-hero-dobrodoslica { font: 400 28px/1.14 var(--f-naslov); text-transform: uppercase; animation: orIme .8s var(--ease-out) 1.25s both; }
 
 /* Friends: the week's duel on ink, two rings filling with each one's own plan; then what everyone reached lately. */
 .dvoboj { gap: 16px; }
@@ -1044,6 +1043,32 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-out) 1.3s both; text-shadow: 0 0 18px color-mix(in srgb, var(--sjaj) 45%, transparent); }
 @keyframes orIme { 0% { letter-spacing: .3em; transform: scale(1.25); opacity: 0; } 100% { letter-spacing: normal; transform: none; opacity: 1; } }
 
+/* Up a league (PrijelazLige.tsx moves all of this): two cards under a dark layer, and over it the crests, stamps and light. */
+.prijelaz-lige { position: fixed; inset: 0; z-index: 25; overflow: hidden; background: var(--bg); }
+.pl-film, .pl-sve, .pl-mrak { position: absolute; inset: 0; }
+.pl-mrak { inset: -30px; background: #050403; opacity: 0; }
+.pl-zatvori { position: absolute; z-index: 3; top: calc(env(safe-area-inset-top) + 16px); right: 20px; }
+.na-pozornici .pl-zatvori { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .12); color: #F3EDE3; }
+.prijelaz-lige > .dno { border: 0; background: none; box-shadow: none; }
+.pl-film ~ .dno { animation: plDno .4s var(--ease-out) var(--pl-dno) both; }
+@keyframes plDno { from { opacity: 0; visibility: hidden; } }
+.pl-blok { position: absolute; top: calc(env(safe-area-inset-top) + 84px); left: max(20px, 50% - 240px); right: max(20px, 50% - 240px); transform-origin: 50% 0; }
+.pl-nova { display: flex; flex-direction: column; gap: 20px; }
+.pl-stara .boss-boja { inset-inline: -80px; }
+.pl-dvoje { display: grid; justify-items: center; } .pl-dvoje > div { grid-area: 1 / 1; display: grid; align-content: start; justify-items: center; gap: 10px; } .pl-dvoje span { color: var(--text2); }
+.pl-poslije { opacity: 0; }
+.pl-sve > :is(i, b, .pl-grb) { position: absolute; left: 0; top: 0; }
+.pl-aura { width: 640px; height: 640px; margin: -320px; opacity: 0; background: radial-gradient(closest-side, color-mix(in srgb, var(--boss) 60%, transparent), color-mix(in srgb, var(--boss) 16%, transparent) 55%, transparent); }
+.pl-zrake { width: 1100px; height: 1100px; margin: -550px; opacity: 0; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--boss) 34%, transparent) 0deg 7deg, transparent 7deg 22deg); -webkit-mask: radial-gradient(circle, #000 0 14%, transparent 62%); mask: radial-gradient(circle, #000 0 14%, transparent 62%); }
+.pl-bljesak { width: 900px; height: 900px; margin: -450px; opacity: 0; background: radial-gradient(closest-side, #fff 0 12%, color-mix(in srgb, var(--boss) 80%, #fff) 34%, color-mix(in srgb, var(--boss) 40%, transparent) 60%, transparent); }
+.pl-prsten { box-sizing: border-box; width: 200px; height: 200px; margin: -100px; border: 5px solid var(--c); border-radius: 50%; opacity: 0; }
+.pl-tocka { border-radius: 50%; opacity: 0; background: var(--c); box-shadow: 0 0 12px 3px var(--c); }
+.pl-zvijezda { opacity: 0; background: var(--c); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.pl-grb { width: 250px; height: 250px; margin: -125px; } .pl-grb > .bez, .pl-grb > .sa { position: absolute; inset: 0; }
+.pl-red { position: absolute; inset-inline: 0; top: 0; display: flex; justify-content: center; color: #F3EDE3; }
+.pl-red .oznaka-promaknut, .pl-nova .oznaka-promaknut { animation: none; }
+.pl-red .oznaka-promaknut { background: #3DCB8B; }
+
 /* ---------- Warm-up sets: the one-time window with its looping picture, and the ramp under the first compound lift ---------- */
 .zag-preporuka { font-size: 14px; color: var(--text2); }
 .zag-preporuka .zag-oznaka { margin-right: 4px; }
@@ -1150,18 +1175,53 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 @keyframes rangSjaj { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 .rang-traka-tekst { font-size: 14px; color: var(--text2); }
 .rang-traka-tekst strong { color: var(--text); font-size: 16px; }
-.boss-traka { position: relative; width: 100%; max-width: 340px; padding: 16px 12px 12px; margin-top: 6px; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--danger) 55%, transparent); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); box-shadow: 0 0 24px color-mix(in srgb, var(--danger) 25%, transparent); animation: bossPuls 2.4s ease-in-out infinite; }
-@keyframes bossPuls { 0%, 100% { box-shadow: 0 0 18px color-mix(in srgb, var(--danger) 18%, transparent); } 50% { box-shadow: 0 0 30px color-mix(in srgb, var(--danger) 38%, transparent); } }
-.boss-oznaka { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); padding: 0 12px; border-radius: 999px; background: var(--danger); color: #0B0A09; font-size: 12px; font-weight: 700; }
-.boss-zivot { display: flex; gap: 8px; }
-.boss-zivot span { width: 26px; height: 8px; border-radius: 999px; background: var(--danger); }
-.boss-zivot span.pogoden { background: var(--track); box-shadow: none; }
-.boss-mete { list-style: none; margin: 0; padding: 0; gap: 8px; }
-.boss-mete li { padding: 12px 12px; border-radius: 12px; background: var(--chip); gap: 12px; }
+.liga-hero.na-rubu { padding-bottom: 72px; }
+/* Under the card: the bar on an ordinary day, the boss from your third light on. */
+.liga-sve { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 20px; --boss-crta: var(--boss); }
+.liga-dolje { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; font-size: 16px; }
+.liga-dolje .rang-traka-okvir { max-width: none; margin: 0; text-align: left; }
+.liga-dolje > .sporedno { font-size: 15px; }
+.liga-dolje.sjena { margin-top: -74px; }
+.liga-dolje.sjena .boss-grb { filter: grayscale(.85) brightness(.42) contrast(1.05); }
+.boss-grb { display: grid; place-items: center; flex: none; }
+.boss-dio { margin-top: -84px; }
+.boss-dio h2, .pl-naslov { font: 400 30px/1.1 var(--f-naslov); text-transform: uppercase; letter-spacing: .01em; }
+.boss-dio h2 + span { color: var(--text2); }
+.budan > .liga-hero { border-bottom-color: var(--boss); }
+.budan > .liga-hero::after { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: 150px; background: radial-gradient(55% 100% at 50% 100%, color-mix(in srgb, var(--boss) 45%, transparent), transparent); }
+/* The boss's colour lies behind the card and spreads down from its crest, without an edge of its own. */
+.boss-boja { position: absolute; z-index: -1; inset: auto -20px -20px; height: 460px; pointer-events: none; background: radial-gradient(72% 50% at 50% 50%, color-mix(in srgb, var(--boss) 42%, transparent), color-mix(in srgb, var(--boss) 13%, transparent) 62%, transparent); }
+:root[data-theme='svijetla'] .liga-sve { --boss-crta: color-mix(in srgb, var(--boss) 80%, #1A120C); }
+:root[data-theme='svijetla'] .boss-boja { background: radial-gradient(84% 50% at 50% 50%, color-mix(in srgb, var(--boss) 88%, transparent), color-mix(in srgb, var(--boss) 40%, transparent) 58%, transparent); }
+:root[data-theme='svijetla'] .boss-dio :is(h2 + span, .pl-dvoje span, .boss-pecati) { color: var(--text); }
+/* Where the column is narrower than the window, the colour has to end before it does. */
+@media (min-width: 560px) { .boss-boja { -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); } }
+.boss-pecati { display: flex; justify-content: center; gap: 10px; margin-top: 4px; color: var(--text2); }
+.boss-pecati b, .pl-pecat { padding: 7px 11px 5px; border: 1.5px dashed color-mix(in srgb, var(--text) 40%, transparent); border-radius: 5px; font: 400 20px/1 var(--f-naslov); letter-spacing: .04em; transform: rotate(-4deg); }
+.boss-pecati b.da, .pl-pecat { border: 1.5px solid transparent; background: var(--gold-fill); color: #0B0A09; }
+.boss-treninzi { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; width: 100%; margin-top: 6px; }
+.boss-treninzi i { height: 10px; border-radius: 99px; background: var(--boss-crta); }
+.boss-treninzi i.zadnji { background: var(--danger); }
+.boss-treninzi i.prosao { background: var(--track); }
+/* Met for the first time: out of the shadow, a shiver, a flash, and its colour spreads. */
+.budi .boss-grb { animation: bossBudi 1.7s var(--ease-out) .35s both; }
+.budi .boss-boja, .budi > .liga-hero::after { animation: orPojavi .7s var(--ease-out) 1.35s backwards; }
+@keyframes bossBudi {
+  0%, 12% { filter: grayscale(.85) brightness(.42); transform: scale(.86); }
+  24% { transform: scale(.87) rotate(-2.5deg); } 32% { transform: scale(.88) rotate(3deg); } 40% { transform: scale(.88) rotate(-3.5deg); } 48% { transform: scale(.89) rotate(3.5deg); }
+  56% { filter: grayscale(.5) brightness(.7); transform: scale(.84) rotate(0deg); }
+  68% { filter: grayscale(0) brightness(2.1); transform: scale(1.16); }
+  100% { filter: none; transform: none; }
+}
+.boss-mete { list-style: none; margin: 0; padding: 0; }
+.boss-mete li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; }
+.boss-mete li + li { border-top: 1px solid var(--border); }
+.boss-mete strong { min-width: 0; font-weight: 600; }
+.boss-mete .sporedno { white-space: nowrap; }
 .rang-plus { font-size: 20px; color: var(--reward); }
 .rang-nakon.slavi { border-color: var(--liga); }
 @media (prefers-reduced-motion: reduce) {
-  .rang-traka > span::after, .boss-traka { animation: none; }
+  .rang-traka > span::after { animation: none; }
   .rang-traka > span { transition: none; }
 }
 

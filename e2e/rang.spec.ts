@@ -122,6 +122,99 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
   await expect(pravila).toHaveCount(0);
 });
 
+test('the next league shows from the third light: its boss in shadow, awake with a full bar, and yours after its last PR', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  const slika = async (ime: string) => { if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/${info.project.name}-${ime}.png`, animations: 'allow' }); };
+  const bodovi = (xp: number) => page.evaluate(async (xp) => {
+    const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const tx = db.transaction('xp', 'readwrite');
+    tx.objectStore('xp').add({ datum: new Date(Date.now() - 36e5).toISOString(), tip: 'mjerenje', xp });
+    await new Promise<void>((r) => { tx.oncomplete = () => r(); });
+    db.close();
+  }, xp);
+  await prvaPitanja(page);
+  await odradjen(page, 3, 73.5);
+  const liga = page.locator('.liga-sve');
+
+  await test.step('an ordinary day keeps the next league to itself', async () => {
+    await bodovi(350);
+    await page.goto('/liga');
+    await expect(liga).toContainText('League 1 of 8');
+    await expect(liga).toContainText(/Season \d+ · \d+ days left/);
+    await expect(liga.locator('.boss-grb')).toHaveCount(0);
+    await expect(liga).not.toContainText('Snake');
+  });
+  await test.step('the third light brings the boss, asleep until the bar is full', async () => {
+    await bodovi(300);
+    await page.goto('/liga');
+    await expect(liga).toContainText('Fill the bar to wake the Snake');
+    await expect(liga.locator('.sjena .boss-grb')).toBeVisible();
+    await slika('boss-sjena');
+    await bodovi(300);
+    await page.goto('/liga');
+    await expect(liga.getByRole('heading', { name: 'Beat the Snake' })).toBeVisible();
+    await expect(liga).toContainText('One new PR in the next 4 workouts');
+    await expect(liga.getByRole('img', { name: '0 of 1 PRs' })).toBeVisible();
+    await expect(liga.locator('.boss-treninzi i')).toHaveCount(4);
+    // It wakes up in front of you once; after that it's simply there.
+    await expect(page.locator('.liga-sve.budi')).toHaveCount(1);
+    await expect(page.getByRole('list', { name: 'PRs to aim at' })).toContainText('Bench Press (Barbell)');
+    await page.reload();
+    await expect(liga.getByRole('heading', { name: 'Beat the Snake' })).toBeVisible();
+    await expect(page.locator('.liga-sve.budi')).toHaveCount(0);
+    await slika('boss');
+  });
+  await test.step('a PR beats it: the film plays to its end, and the league is yours', async () => {
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: 'Free workout' }).click();
+    await page.getByRole('button', { name: /Start empty/ }).click();
+    await page.waitForURL('**/trening');
+    await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
+    await page.getByRole('button', { name: 'Add exercise' }).first().click();
+    await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
+    await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
+    const okay = page.getByRole('button', { name: 'Okay' });
+    await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
+    if (await okay.isVisible()) await okay.click();
+    await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+    await page.getByLabel(/^Weight/).fill('77.5');
+    await page.getByLabel('Reps', { exact: true }).fill('8');
+    await page.locator('.napor-kutija .cip').nth(1).click();
+    await page.getByRole('button', { name: /^Save \d/ }).click();
+    await expect(page.getByText(/^77\.5 × 8/).first()).toBeVisible();
+    // Long enough to earn points: the workout opened forty minutes ago.
+    await page.evaluate(async () => {
+      const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+      const tx = db.transaction('treninzi', 'readwrite'), sve = tx.objectStore('treninzi').getAll();
+      sve.onsuccess = () => tx.objectStore('treninzi').put({ ...sve.result.find((t) => !t.zavrseno), datum: new Date(Date.now() - 40 * 6e4).toISOString() });
+      await new Promise<void>((r) => { tx.oncomplete = () => r(); });
+      db.close();
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip stretching' }).click();
+    await page.getByRole('button', { name: 'Finish and see points' }).click();
+    const film = page.locator('.prijelaz-lige');
+    await expect(film.getByRole('heading', { name: 'New league: Snake' })).toBeAttached();
+    await expect(film.locator('.pl-pecat')).toHaveCount(1);
+    // Every part plays to its last frame, then crest, tag and name stand exactly on their places in the new card.
+    await expect.poll(() => film.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => !(a instanceof CSSAnimation) && a.playState !== 'finished').length), { timeout: 40_000 }).toBe(0);
+    await slika('nova-liga');
+    const razmak = await film.evaluate((el) => {
+      const s = (q: string) => { const r = el.querySelector(q)!.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+      return ([['.pl-novi', '.pl-mj-grb'], ['.pl-oznaka > span', '.pl-mj-oznaka'], ['.pl-ime > span', '.pl-mj-ime']] as const).map(([a, b]) => { const x = s(a), y = s(b); return Math.max(Math.abs(x[0] - y[0]), Math.abs(x[1] - y[1])); });
+    });
+    for (const r of razmak) expect(r).toBeLessThan(2);
+    await film.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'Workout done' })).toBeVisible();
+    await page.goto('/liga');
+    await expect(liga).toContainText('League 2 of 8');
+    await expect(liga).toContainText('0 / 450 XP');
+    await expect(liga.locator('.boss-grb')).toHaveCount(0);
+  });
+});
+
 test('badges stand still in the profile, and a tap spins the coin once', async ({ page }) => {
   await prvaPitanja(page);
   await odradjen(page, 2, 80);
