@@ -1,0 +1,45 @@
+Android 14 Chrome versionName=113.0.5672.136 size Physical size: 1080x2400 Physical density: 420
+OK    otvori: {"ua":"36 (KHTML, like Gecko) Chrome/113.0.0.0 Mobile Safari/537.36","w":412,"h":786,"dpr":2.625,"staro":false}
+OK    app se pokrenuo: true
+OK    prva pitanja: {"tipkovnicaDosla":true,"natragVracaPitanje":"old Chrome"}
+OK    ekran danas: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran napredak: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran povijest: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran liga: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran profil: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+PAO   ekran postavke: page.evaluate: Target page, context or browser has been closed
+PAO   ekran plan: page.goto: Target page, context or browser has been closed
+PAO   ekran programi: page.goto: Target page, context or browser has been closed
+PAO   ekran vjezba: page.goto: Target page, context or browser has been closed
+PAO   ekran vjezbe: page.goto: Target page, context or browser has been closed
+PAO   ekran figura-kabel: page.goto: Target page, context or browser has been closed
+PAO   ekran figura-sprijeda: page.goto: Target page, context or browser has been closed
+PAO   popis vjezbi: prstom do vjezbe i natrag na isto mjesto: page.goto: Target page, context or browser has been closed
+PAO   trazilica pravom tipkovnicom: page.goto: Target page, context or browser has been closed
+PAO   slike vjezbe: pocetak i kraj, sa svih strana, iste i nakon povratka iz pozadine: page.goto: Target page, context or browser has been closed
+PAO   dugi pritisak na karticu dolje: page.goto: Target page, context or browser has been closed
+PAO   dodir i drzanje na tekstu: page.goto: Target page, context or browser has been closed
+PAO   trening: page.goto: Target page, context or browser has been closed
+PAO   upis serije pravom tipkovnicom: locator.boundingBox: Target page, context or browser has been closed
+PAO   prozor i natrag: locator.click: Target page, context or browser has been closed
+PAO   spremi seriju i odmor: locator.inputValue: Target page, context or browser has been closed
+PAO   prozor poslije tipkanja nema okvir: locator.click: Target page, context or browser has been closed
+PAO   kako se radi, usred treninga: locator.click: Target page, context or browser has been closed
+PAO   app ubijen usred treninga pa otvoren: page.evaluate: Target page, context or browser has been closed
+OK    veliki sistemski tekst: [{"ime":"danas","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"trening","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"napredak","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"liga","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"plan","w":412,"dpr":2.63,"sw":412,"font":"28px"}]
+OK    tamni nacin sustava: "tamna"
+OK    polozeno: {"prozor":0,"vv":0,"sirina":866,"sadrzaj":866,"pomaknuto":[]}
+PAO   kraj treninga otvara sazetak: locator.click: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: 'Finish', exact: true }).first()
+GRESKE U KONZOLI []
+OK    zatvori Chrome
+args: [-p, hr.platnjak.musculus, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "hr.platnjak.musculus"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="hr.platnjak.musculus"
+data="android.intent.category.LAUNCHER"
+OK    APK: {"instalirano":[{"id":"hr.platnjak.musculus","platform":"play","url":"https://musculus-psi.vercel.app/Musculus.apk","version":"1.7"}],"referrer":"android-app://hr.platnjak.musculus/","url":"https://musculus-psi.vercel.app/","w":412,"h":842,"sve":915,"standalone":true,"app":"android-app","grafickaCrta":255}
+Failed to write while dumping service activity: Broken pipe
+OK    APK natrag: "topResumedActivity=ActivityRecord{9d466cc u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}"

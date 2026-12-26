@@ -1,0 +1,53 @@
+Android 15 Chrome versionName=124.0.6367.219 size Physical size: 1080x2400 Physical density: 420
+OK    otvori: {"ua":"36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36","w":412,"h":786,"dpr":2.625,"staro":false}
+OK    app se pokrenuo: true
+OK    prva pitanja: {"tipkovnicaDosla":false,"natragVracaPitanje":"old Chrome"}
+OK    ekran danas: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran napredak: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran povijest: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran liga: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran profil: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran postavke: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran plan: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran programi: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran vjezba: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran vjezbe: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran figura-kabel: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran figura-sprijeda: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    popis vjezbi: prstom do vjezbe i natrag na isto mjesto: {"naziv":"Pull-Up","otvoreno":"PULL-UP","prije":6231,"poslije":6230,"prveSlicice":15,"nacrtanoZa":10}
+OK    trazilica pravom tipkovnicom: {"nadjeno":"10 exercises","upisano":"cable row","ostao":"/vjezbe?q=cable+row"}
+args: [-p, com.android.chrome, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.android.chrome"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.android.chrome"
+data="android.intent.category.LAUNCHER"
+OK    slike vjezbe: pocetak i kraj, sa svih strana, iste i nakon povratka iz pozadine: {"prviCrtez":854,"isteNakonPozadine":true,"druge":true}
+OK    dugi pritisak na karticu dolje: {"put":"/","oznaceno":""}
+OK    dodir i drzanje na tekstu: ""
+OK    trening: {"root":0}
+OK    upis serije pravom tipkovnicom: {"dosla":true,"upisano":"42.5","naPonavljanjima":"8","spremljeno":0,"fokus":"Reps","vidljivo":{"dno":261,"prozor":470,"inner":786},"tipkovnicaOstala":false,"put":"/trening"}
+OK    prozor i natrag: {"sistemskiNatrag":false,"zatvoren":true,"put":"/trening","tipkovnicaDigla":false}
+PAO   spremi seriju i odmor: locator.boundingBox: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: /^Finish set/ }).first()
+OK    prozor poslije tipkanja nema okvir: "none"
+OK    kako se radi, usred treninga: {"figura":2,"stranica":{"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}}
+OK    app ubijen usred treninga pa otvoren: {"natragVodiNa":"/"}
+OK    veliki sistemski tekst: [{"ime":"danas","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"trening","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"napredak","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"liga","w":412,"dpr":2.63,"sw":412,"font":"28px"},{"ime":"plan","w":412,"dpr":2.63,"sw":412,"font":"28px"}]
+OK    tamni nacin sustava: "tamna"
+OK    polozeno: {"prozor":0,"vv":0,"sirina":866,"sadrzaj":866,"pomaknuto":[]}
+PAO   kraj treninga otvara sazetak: locator.boundingBox: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: 'Finish and see points', exact: true }).first()
+GRESKE U KONZOLI []
+OK    zatvori Chrome
+args: [-p, hr.platnjak.musculus, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "hr.platnjak.musculus"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="hr.platnjak.musculus"
+data="android.intent.category.LAUNCHER"
+OK    APK: {"instalirano":[{"id":"hr.platnjak.musculus","platform":"play","url":"https://musculus-psi.vercel.app/Musculus.apk","version":"1.7"}],"referrer":"android-app://hr.platnjak.musculus/","url":"https://musculus-psi.vercel.app/","w":412,"h":842,"sve":915,"standalone":true,"app":"android-app","grafickaCrta":255}
+Failed to write while dumping service activity: Broken pipe
+OK    APK natrag: "topResumedActivity=ActivityRecord{8d455df u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}"
