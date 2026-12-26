@@ -154,6 +154,46 @@ test('swapped after two sets, the exercise keeps them and the new one takes the 
   await expect(page.getByRole('dialog').locator('.popis-red')).toHaveText([/Lateral Raise \(Dumbbell\)2\/2/, /Lateral Raise \(Cable\)0\/2/, /Biceps Curl \(Dumbbell\)0\/3/]);
 });
 
+test('the first workout: the 1 tapped in the window is a warm-up set on the screen behind it', async ({ page }) => {
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
+  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
+  const uputa = page.getByRole('dialog', { name: 'Your first workout' });
+  await expect(page.locator('h1').first()).toHaveText('Goblet Squat (Dumbbell)');
+  const red = uputa.locator('.uputa-red');
+  await expect(red).toHaveText('1Tap the 1 to warm up');
+  await expect(uputa).toContainText('about half the weight, 10 easy reps');
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/uputa-prije.png` });
+  // On and off again, like the number in the table.
+  await red.click();
+  await expect(red).toHaveText('WNow it\'s a warm-up');
+  await red.click();
+  await expect(red).toHaveAttribute('aria-pressed', 'false');
+  await red.click();
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/uputa-poslije.png` });
+  // Everything fits a small phone, the button too.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await uputa.getByRole('button', { name: 'Okay' }).scrollIntoViewIfNeeded();
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/uputa-320.png` });
+  await uputa.getByRole('button', { name: 'Okay' }).click();
+  await page.setViewportSize({ width: 360, height: 780 });
+
+  const broj = page.getByRole('button', { name: 'Set 1: warm-up set' });
+  await expect(broj).toHaveText('W');
+  await expect(page.locator('.zag-preporuka')).toContainText('About half the weight, 10 easy reps.');
+  await expect(page.getByLabel('Reps')).toHaveAttribute('placeholder', '10');
+  if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/uputa-ispod.png` });
+  await page.getByLabel(/^Weight/).fill('10');
+  await page.getByLabel('Reps').fill('10');
+  await page.getByRole('button', { name: 'Save warm-up set' }).click();
+  // Done, and the first real set is next: with its own reps, and nothing more about warming up.
+  await expect(broj).toHaveText('1');
+  await expect(page.getByLabel('Reps')).toHaveAttribute('placeholder', '6');
+  await expect(page.locator('.zag-preporuka')).toHaveCount(0);
+  await page.reload();
+  await expect(uputa).toHaveCount(0);
+});
+
 test('warm-up sets: a quick double tap logs one, and a circle ticks its own row', async ({ page }) => {
   await otvori(page, [pv('bench')], [], [serija('bench', 100, 10), serija('bench', 100, 10), serija('bench', 100, 9)]);
   const krugovi = page.getByRole('button', { name: /^Done: warm-up/ });

@@ -285,8 +285,11 @@ export function Trening() {
   const procitajUputuZag = () => { if (!p.profil.uputaZagrijavanja) void azurirajProfil({ uputaZagrijavanja: true }); };
   const preskociZagrijavanje = () => { procitajUputuZag(); setZagPlan([]); if (v) setBezRampe((s) => new Set(s).add(v.id)); };
   const naZagrijavanju = zagRedovi.length > 0 && !uredi && !zag;
+  // First time without a weight to work from: the warm-up is one light set, made by tapping the set's number.
+  const prvaLagana = slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi;
   // While warming up the boxes hold the warm-up set shown, in grey: type to change it, or just finish it as it is.
-  const sivo = naZagrijavanju ? { ...naslov, kg: broj(zagRedovi[0].kg, jed), rep: String(zagRedovi[0].ponavljanja) } : naslov;
+  const sivo = naZagrijavanju ? { ...naslov, kg: broj(zagRedovi[0].kg, jed), rep: String(zagRedovi[0].ponavljanja) }
+    : prvaLagana && zag ? { ...naslov, rep: '10' } : naslov;
   // The grey plates on a Smith machine: the suggested total less the bar.
   const plocaOd = (ukupno: string) => {
     const k = parseBroj(ukupno);
@@ -721,7 +724,7 @@ export function Trening() {
               {opisSerije(s, v!, true)}{oznakaNapora(s) && <span className={`sporedno mali napor-oznaka${oznakaNapora(s)!.length > 5 ? ' duga' : ''}`} style={{ fontWeight: 400 }}> · {oznakaNapora(s)}</span>}
               {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}
             </button>
-          ) : aktivna ? (v!.tip === 'kg' ? `${kgTekst || naslov.kg || '–'} × ${unos.rep || naslov.rep || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
+          ) : aktivna ? (v!.tip === 'kg' ? `${kgTekst || naslov.kg || '–'} × ${unos.rep || (zag ? sivo.rep : naslov.rep) || (cilj?.amrap ? `${cilj.ponavljanja}+` : '–')}` : v!.tip === 'ponavljanja' ? `${unos.rep || naslov.rep || '–'}${v!.pomoc && parseBroj(unos.pomoc) ? ` (assist ${unos.pomoc})` : ''}` : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek || '–'} ${minute ? 'min' : 's'}`)
             : cilj ? <span className="sporedno" style={{ fontWeight: 400 }}>{cilj.kg ? `${broj(cilj.kg, jed)} × ` : ''}{cilj.ponavljanja}{cilj.amrap ? '+' : ''}</span> : ''}
         </td>
         <td className="za-krug"><Krug gotov={!!s} puls={!!s && s.id === upravoId} /></td>
@@ -774,6 +777,22 @@ export function Trening() {
 
       {uputaVidljiva && (
         <Sheet naslov="Your first workout" onZatvori={procitajUputu}>
+          {/* The number is the real one: what is tapped here is already set on the screen behind. */}
+          {naZagrijavanju ? (<>
+            <div className="uputa-red zag">
+              <span className="set-prekidac zag" aria-hidden="true">W</span>
+              <span>{tezina(zagRedovi[0].kg, v!)} × {zagRedovi[0].ponavljanja}</span>
+              <Krug zag />
+            </div>
+            <p className="sporedno mali">Start with the light {zagRedovi.length > 1 ? 'sets marked W. Tap the circle when one is done. They aren\'t rated and don\'t' : 'set marked W. Tap the circle when it\'s done. It isn\'t rated and doesn\'t'} count for your rank.</p>
+          </>) : prvaLagana && (<>
+            <button type="button" className={`uputa-red${zag ? ' zag' : ''}`} aria-pressed={zag} onClick={() => setZag(!zag)}>
+              <span className={`set-prekidac${zag ? ' zag' : ''}`} aria-hidden="true">{zag ? 'W' : '1'}</span>
+              <span>{zag ? 'Now it\'s a warm-up' : 'Tap the 1 to warm up'}</span>
+              <Krug zag={zag} />
+            </button>
+            <p className="sporedno mali">Do one light set first: about half the weight, 10 easy reps. It isn't rated and doesn't count for your rank.</p>
+          </>)}
           <ol className="uputa-popis">
             <li>Pick a weight you can lift with clean form for the reps shown, and type it in.</li>
             <li>After each set, tap how it felt, then <strong>Save</strong>. The rest timer starts by itself.</li>
@@ -826,9 +845,9 @@ export function Trening() {
             {p.profil.biljeske?.[v.id] && <span className="red" style={{ fontSize: 14, gap: 8, alignItems: 'flex-start' }}><span style={{ color: 'var(--text2)', flex: 'none', paddingTop: 4 }}><Ikona ime="olovka" velicina={15} /></span><span style={{ whiteSpace: 'pre-wrap', minWidth: 0 }}>{p.profil.biljeske[v.id]}</span></span>}
             {/* What to lift is for before the first set; after it the last set in the table says it. */}
             {savjet && !naPostotku && normalne.length === 0 && <p className="sporedno savjet-red">{savjet.poruka}</p>}
-            {slozena && !ciljnaKg && !sipkaVjezbe && normalne.length === 0 && !serijeVjezbe.some((s) => s.zagrijavanje) && !uredi && (
+            {prvaLagana && (
               <span className="zag-preporuka">
-                <span className="zag-oznaka">W</span> First time: one light set to feel it, as a warm-up (tap the set number)
+                <span className="zag-oznaka">W</span> {zag ? 'About half the weight, 10 easy reps.' : 'One light set first: tap the 1 for a warm-up.'}
               </span>
             )}
           </section>

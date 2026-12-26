@@ -149,6 +149,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
     // Before the very first workout, once: how logging works, closed with Okay for good.
     const uputa = page.getByRole('dialog', { name: 'Your first workout' });
+    // With a bar the light set is already there: the window shows it and says what the circle is for.
+    await expect(uputa).toContainText('20 kg × 10');
+    await expect(uputa).toContainText('Tap the circle when it\'s done.');
     await uputa.getByRole('button', { name: 'Okay' }).click();
     await expect(uputa).toHaveCount(0);
     await expect.poll(async () => (await tablica(page, 'profil'))[0].uputaPrvogTreninga).toBe(true);

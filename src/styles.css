@@ -384,6 +384,10 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
   .superserija-legenda { font-size: 12px; line-height: 1; }
 }
 .pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
+/* The first set as it stands in the table, to try its number on. */
+.uputa-red { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--primary-soft); color: var(--text); font: inherit; font-weight: 600; text-align: left; }
+.uputa-red.zag { background: var(--reward-soft); }
+.uputa-red .set-prekidac { display: inline-grid; place-items: center; min-width: 40px; height: 32px; }
 .uputa-popis { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
 .istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; flex: none; }
 
