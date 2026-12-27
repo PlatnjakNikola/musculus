@@ -421,7 +421,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     // Every part has its own screen, and back returns to the list.
-    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', test.info().project.name === 'iphone' ? 'Notifications' : 'End of a rest'], ['Privacy and terms', 'No ads and no trackers']]) {
+    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Notifications', test.info().project.name === 'iphone' ? 'Notifications' : 'End of a rest'], ['Privacy and terms', 'No ads and nothing that follows you']]) {
       await page.getByRole('link', { name: ime }).click();
       await expect(page.getByRole('heading', { name: ime, level: 1 })).toBeVisible();
       await expect(page.getByText(naslov, { exact: false }).first()).toBeVisible();

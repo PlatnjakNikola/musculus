@@ -587,8 +587,9 @@ test('deleting everything finishes although the server never answers and the app
   expect(await tablica(page, 'treninzi')).toHaveLength(1);
   await drzi(page.getByRole('button', { name: 'Hold to delete them too' }));
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible({ timeout: 25_000 });
-  for (const t of ['profil', 'plan', 'treninzi', 'serije', 'xp', 'znacke']) expect(await tablica(page, t), t).toEqual([]);
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /oblak|auth-token/.test(k)))).toEqual([]);
+  // The app starts over right after, so the page may still be on its way out.
+  for (const t of ['profil', 'plan', 'treninzi', 'serije', 'xp', 'znacke']) await expect.poll(() => tablica(page, t).catch(() => 'still loading'), t).toEqual([]);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /oblak|auth-token/.test(k))).catch(() => 'still loading')).toEqual([]);
   // The copy in the account is still there.
   expect(oblak.red!.podaci.podaci.treninzi).toHaveLength(1);
   // The questions can be answered again, and training starts from nothing.

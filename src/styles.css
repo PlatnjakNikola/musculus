@@ -293,7 +293,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .tocke i.da { border-color: var(--text); background: var(--text); }
 /* The open one stands between two strong lines. */
 .vj-otvorena { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 16px; border-top: 2px solid var(--text); scroll-margin-top: calc(env(safe-area-inset-top) + 64px); animation: vjOtvori .24s var(--ease-out); }
-.vj-otvorena + .vj-red, div:has(> .vj-otvorena) + .vj-red, .superserija:has(> .vj-otvorena:last-child) + .vj-red { border-top: 2px solid var(--text); }
+.vj-otvorena + .vj-red, div:has(> .vj-otvorena) + .vj-red { border-top: 2px solid var(--text); }
 @keyframes vjOtvori { from { opacity: .2; } }
 .vj-glava { display: flex; align-items: center; gap: 12px; }
 .vj-glava h1 { font-size: 24px; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
@@ -310,6 +310,8 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 /* A superset keeps its exercises in one outline, its name on the line. */
 .superserija { margin: 12px 0; min-inline-size: 0; padding: 0 10px; border: 1.5px solid var(--ss); border-radius: 16px; background: var(--ss-soft); }
 .superserija-legenda { padding: 0 8px; margin-left: 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
+/* The open one's strong lines run from one side of the outline to the other. */
+.superserija > .vj-otvorena { margin-inline: -10px; padding-inline: 10px; }
 .superserija > :nth-child(2) { border-top: 0; }
 .superserija + .vj-red { border-top: 0; }
 
@@ -323,6 +325,8 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .st-set { width: 46px; } .st-kg, .st-pomoc { width: 76px; } .st-rep { width: 62px; } .st-sek { width: 84px; } .st-krug { width: 44px; }
 .smith .st-kg { width: 66px; } .smith :is(.st-sipka, .st-rep) { width: 56px; }
 .trening .serije td.za-krug { text-align: right; }
+/* Clear of the gold row's end. */
+.za-krug .krug { margin-right: 6px; }
 :is(.za-krug, .st-stoperica) button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--text); display: inline-grid; place-items: center end; vertical-align: middle; }
 .st-stoperica button { place-items: center; }
 .st-stoperica button.tece { color: var(--primary-tekst); }
@@ -466,7 +470,9 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 @keyframes sheetPozadina { from { background: transparent; } }
 @keyframes sheetUlaz { from { transform: translateY(40%); opacity: 0; } }
 
-.ss-znak { display: inline-block; min-width: 26px; padding: 0 4px; margin-right: 8px; border-radius: 999px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
+/* Which exercise of a superset it is, on the corner of its picture, so the name keeps one left edge. */
+.vj-red, .vj-glava { position: relative; }
+.ss-znak { position: absolute; left: -2px; top: 4px; min-width: 24px; padding: 2px 4px; border-radius: 6px; background: var(--ss); color: var(--on-ss); font: 700 12px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; text-align: center; }
 
 @keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
@@ -1541,7 +1547,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .plakat-popis ul { flex: 3 1 auto; max-height: calc(var(--n) * 90px); display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
 .plakat-popis li { flex: 1 1 var(--red); min-height: var(--red); max-height: 90px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); font-size: 16px; }
 .plakat-popis li > .stup { flex: 1; min-width: 0; }
-.plakat-popis strong { font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.plakat-popis strong { font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .plakat-desno { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
 .plakat-jos { flex: 1 1 44px; min-height: 44px; max-height: 58px; padding: 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text2); font: inherit; font-size: 16px; font-weight: 600; text-align: left; display: flex; align-items: center; }
 /* The figure: as tall as the poster's upper part allows, a little past the right edge, so there's room for the words. */

@@ -107,6 +107,8 @@ const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: n
 const citljivo = (tekst: string) => !tekst || parseBroj(tekst) !== undefined;
 
 /** 45.1 + 90.2 without the binary crumbs. */
+/** Over the number pad there's room for the plates only; the bar is known. */
+const naStranu = (opis: string) => opis.replace(/^.* bar \+ /, '');
 const br2 = (n: number) => Math.round(n * 100) / 100;
 
 /** The most reps one set can have; more is a typo. */
@@ -783,7 +785,7 @@ export function Trening() {
   // Plates for the bar and what the set can bring: under the table, or over the number pad while it's open.
   const ispodUnosa = !greskaUnosa && unosVidljiv && v && (kat || sipkaVjezbe !== null) && (
     <div className="ispod-unosa">
-      {sipkaVjezbe !== null && (kgPuno ?? uKile(sivo.kg) ?? 0) > 0 && <span className="sporedno">{opisPloca((kgPuno ?? uKile(sivo.kg))!, sipkaVjezbe, jed)}</span>}
+      {sipkaVjezbe !== null && (kgPuno ?? uKile(sivo.kg) ?? 0) > 0 && <span className="sporedno">{polje ? naStranu(opisPloca((kgPuno ?? uKile(sivo.kg))!, sipkaVjezbe, jed)) : opisPloca((kgPuno ?? uKile(sivo.kg))!, sipkaVjezbe, jed)}</span>}
       {kat && !naZagrijavanju && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
     </div>
   );
