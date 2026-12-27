@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url><loc>https://musculus-psi.vercel.app/</loc></url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/privatnost.html" />
+  </url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/privatnost.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/privacy.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/privatnost.html" />
+  </url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/terms.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/terms.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/uvjeti.html" />
+  </url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/uvjeti.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/terms.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/uvjeti.html" />
+  </url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/cookies.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/cookies.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/kolacici.html" />
+  </url>
+  <url>
+    <loc>https://musculus-psi.vercel.app/kolacici.html</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://musculus-psi.vercel.app/cookies.html" />
+    <xhtml:link rel="alternate" hreflang="hr" href="https://musculus-psi.vercel.app/kolacici.html" />
+  </url>
+  <url><loc>https://musculus-psi.vercel.app/delete-account.html</loc></url>
+  <url><loc>https://musculus-psi.vercel.app/licences.html</loc></url>
+</urlset>

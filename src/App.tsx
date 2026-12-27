@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CitatDana } from './components/CitatDana';
 import { NovaVerzija } from './components/NovaVerzija';
 import { trebaOblak, ucitajOblak, useRacun } from './lib/racun';
@@ -11,13 +11,17 @@ import { usredTreninga } from './lib/tijek';
 import { danasKljuc } from './lib/vrijeme';
 import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
+import { naslovStranice } from './lib/adrese';
+import { pokreniStatistiku } from './lib/statistika';
 import { PotvrdaProzor } from './components/Potvrda';
+import { PitanjeStatistike } from './components/PitanjeStatistike';
 import { PrijavaProzor } from './components/PrijavaGumb';
 import { TabBar } from './components/TabBar';
 import { Ucitavanje } from './components/Ucitavanje';
 import { Zastita } from './components/Zastita';
 import { StanjeKontekst } from './kontekst';
 import { prenesiPristanak } from './lib/pristanak';
+import { NemaStranice } from './screens/NemaStranice';
 import { Danas } from './screens/Danas';
 import { Kraj } from './screens/Kraj';
 import { Liga } from './screens/Liga';
@@ -30,7 +34,7 @@ import { Trening } from './screens/Trening';
 import { Programi } from './screens/Programi';
 import { UrediPlan } from './screens/UrediPlan';
 import { VjezbaDetalj } from './screens/VjezbaDetalj';
-import { izracunajPregled, praviTreninzi, usePodaci } from './stanje';
+import { izracunajPregled, praviTreninzi, usePodaci, type Podaci } from './stanje';
 import type { Tema } from './types';
 
 // Bringing in a plan is rare, so its reader loads only when it opens.
@@ -91,6 +95,17 @@ function SaNavigacijom() {
   return skrij ? null : <TabBar />;
 }
 
+/** The title of the tab and the line under it follow the screen, for the browser's history, bookmarks and screen readers. */
+function Naslov({ vjezbe }: { vjezbe: Podaci['vjezbe'] }) {
+  const { pathname } = useLocation();
+  const { naslov, opis } = naslovStranice(pathname, vjezbe.get(/^\/vjezba\/([^/]+)/.exec(pathname)?.[1] ?? '')?.naziv);
+  useEffect(() => {
+    document.title = naslov;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', opis);
+  }, [naslov, opis]);
+  return null;
+}
+
 export function App() {
   const podaci = usePodaci();
   const p = podaci && podaci !== 'nema-profila' ? podaci : null;
@@ -112,7 +127,7 @@ export function App() {
   // Reminders to train, worked out again whenever something changes; the server gets them only when they differ.
   const obavijesti = useObavijesti();
   const racun = useRacun();
-  useEffect(() => { void osvjeziPretplatu(); }, []);
+  useEffect(() => { void osvjeziPretplatu(); pokreniStatistiku(); }, []);
   // A rest goes on behind every screen, not only the workout's.
   useEffect(() => { if (p) pratiOdmor(p.aktivni, p.profil.zvukOdmora !== false); }, [p]);
   useEffect(() => {
@@ -184,23 +199,25 @@ export function App() {
               <Route path="/kraj/:id" element={<Kraj />} />
               <Route path="/napredak" element={<Napredak />} />
               <Route path="/povijest" element={<Povijest />} />
-              <Route path="/povijest/novi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
+              <Route path="/povijest/novi" element={<Suspense fallback={<Ucitavanje />}><UrediTrening /></Suspense>} />
               <Route path="/povijest/:id" element={<TreningDetalj />} />
-              <Route path="/povijest/:id/uredi" element={<Suspense fallback={null}><UrediTrening /></Suspense>} />
-              <Route path="/vjezbe" element={<Suspense fallback={null}><Vjezbe /></Suspense>} />
+              <Route path="/povijest/:id/uredi" element={<Suspense fallback={<Ucitavanje />}><UrediTrening /></Suspense>} />
+              <Route path="/vjezbe" element={<Suspense fallback={<Ucitavanje />}><Vjezbe /></Suspense>} />
               <Route path="/vjezba/:id" element={<VjezbaDetalj />} />
               <Route path="/liga" element={<Liga />} />
-              <Route path="/liga/:id" element={<Suspense fallback={null}><MalaLiga /></Suspense>} />
+              <Route path="/liga/:id" element={<Suspense fallback={<Ucitavanje />}><MalaLiga /></Suspense>} />
               <Route path="/profil" element={<Profil />} />
               <Route path="/postavke" element={<Postavke />} />
               <Route path="/postavke/:dio" element={<PostavkeDio />} />
               <Route path="/plan" element={<UrediPlan />} />
               <Route path="/programi" element={<Programi />} />
-              <Route path="/uvoz" element={<Suspense fallback={null}><UvozPlana /></Suspense>} />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="/uvoz" element={<Suspense fallback={<Ucitavanje />}><UvozPlana /></Suspense>} />
+              <Route path="*" element={<NemaStranice />} />
             </Routes>
           </ZasticeniEkrani>
+          <PitanjeStatistike />
           <SaNavigacijom />
+          <Naslov vjezbe={p.vjezbe} />
         </div>
       </BrowserRouter>
     </StanjeKontekst.Provider>

@@ -14,6 +14,7 @@ import { najdulje } from '../../lib/najdulje';
 import { zapisiObavijesti } from '../../lib/obavijesti';
 import { ucitajOblak, useRacun } from '../../lib/racun';
 import { dokument, KONTAKT, NAJMANJE_GODINA } from '../../lib/pristanak';
+import { odgovori, useOdgovor } from '../../lib/statistika';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
 import { odrezi } from '../../lib/tekst';
 import type { Jedinica, Tema, Trening } from '../../types';
@@ -177,12 +178,14 @@ export function PostavkeUvoza() {
 }
 
 export function PostavkePrivatnosti() {
+  const statistika = useOdgovor();
   const stranice = [[dokument('terms'), 'Terms of use'], [dokument('privacy'), 'Privacy policy'], [dokument('cookies'), 'Cookies and storage'], ['/licences.html', 'Licences'], ['/delete-account.html', 'Deleting your account']];
   return (
     <>
       <section className="kartica">
         <h3>Your data</h3>
-        <span className="sporedno">What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and no trackers. A backup file can be read by whoever has it.</span>
+        <span className="sporedno">What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and nothing that follows you. A backup file can be read by whoever has it.</span>
+        <Prekidac naziv="Count opened screens" opis="Which kinds of screens get opened, without your name or anything from your workouts." vrijednost={statistika === 'da'} onChange={odgovori} />
       </section>
       <section className="kartica">
         <h3>Your health</h3>

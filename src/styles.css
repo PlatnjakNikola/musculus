@@ -659,6 +659,15 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .rekord-heroj .pr-pecat { margin-left: 12px; padding: 6px 10px 4px; border-radius: 6px; font-size: 24px; vertical-align: top; animation: pecat .5s var(--ease-opruga) .35s backwards; }
 .rekord-heroj b { color: var(--gold); }
 :root[data-theme='tamna'] .rekord-heroj .heroj-broj { color: var(--gold); }
+/* An address with nothing behind it. */
+.nema-stranice { justify-content: center; }
+.nema-stranice .heroj-broj { font-size: clamp(120px, 46vw, 230px); }
+.nema-stranice .gumb { margin-top: 8px; }
+/* A question that can wait: over the tabs of a quiet screen, both answers alike. */
+.pitanje-statistike { position: fixed; z-index: 14; inset-inline: 0; bottom: calc(env(safe-area-inset-bottom) + 66px); margin-inline: auto; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--nav); border-top: 2px solid var(--text); animation: slikaUlaz .3s var(--ease-out); }
+.pitanje-statistike p { margin: 0; font-size: 14px; color: var(--text2); }
+.pitanje-statistike a { color: inherit; text-decoration: underline; }
+.pitanje-statistike .gumb { flex: 1; }
 /* An invitation to a photo: the corners of a viewfinder. */
 .trazilo { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 132px; padding: 16px; border: 0; border-radius: 4px; background: var(--chip); color: var(--text); text-align: center; }
 .trazilo strong { font-size: 17px; }

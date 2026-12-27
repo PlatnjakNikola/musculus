@@ -94,7 +94,8 @@ export function useSlika(t: Oznacen | undefined): Slika | null | undefined {
     const blob = new Blob([zapis.podaci], { type: zapis.vrsta });
     const url = URL.createObjectURL(blob);
     setSlika({ url, blob });
-    return () => URL.revokeObjectURL(url);
+    // The picture before it stays on the screen until the new one is drawn.
+    return () => { setTimeout(() => URL.revokeObjectURL(url), 2000); };
   }, [zapis]);
   return slika;
 }

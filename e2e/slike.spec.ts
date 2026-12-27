@@ -46,7 +46,7 @@ test('a photo is offered on the summary, carries the record, and is found again 
   await dodaj(page, await fotografija(page, '#c43020'));
   await expect(slika(page)).toBeInViewport();
   // Smaller than the camera made it, in the same shape.
-  expect(await sadrzaj(page)).toEqual({ velicina: [1600, 800], crvena: true, plava: false });
+  await expect.poll(() => sadrzaj(page).catch(() => null)).toEqual({ velicina: [1600, 800], crvena: true, plava: false });
   await expect(page.locator('.slika-treninga .rekord-heroj')).toContainText('80 kg × 8');
   await expect(okvir).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
@@ -54,8 +54,7 @@ test('a photo is offered on the summary, carries the record, and is found again 
   await page.goto('/povijest/2');
   await expect(slika(page)).toHaveAttribute('alt', 'Your photo from Bench day');
   await dodaj(page, await fotografija(page, '#2040d0', 900, 1200));
-  await expect.poll(async () => (await sadrzaj(page)).plava).toBe(true);
-  expect((await sadrzaj(page)).velicina).toEqual([900, 1200]);
+  await expect.poll(() => sadrzaj(page).catch(() => null)).toEqual({ velicina: [900, 1200], crvena: false, plava: true });
   expect(await koliko(page)).toBe(1);
 
   await page.getByRole('button', { name: 'Delete', exact: true }).first().click();

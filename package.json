@@ -17,6 +17,7 @@
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
+    "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^4.0.7",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",

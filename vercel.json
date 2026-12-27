@@ -1,11 +1,15 @@
 {
-  "regions": ["fra1"],
+  "regions": [
+    "fra1"
+  ],
   "functions": {
-    "api/*.ts": { "maxDuration": 300 }
+    "api/*.ts": {
+      "maxDuration": 300
+    }
   },
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|.*\\..*).*)",
+      "source": "/(trening|napredak|povijest|vjezbe|liga|profil|postavke|plan|programi|uvoz|kraj/[^/]+|povijest/[^/]+|povijest/[^/]+/uredi|vjezba/[^/]+|liga/[^/]+|postavke/[^/]+|pridruzi/[^/]+)",
       "destination": "/index.html"
     }
   ],

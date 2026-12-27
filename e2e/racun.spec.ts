@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { drzi, idi, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
+import { bezPitanja, drzi, idi, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -102,6 +102,8 @@ function novaLiga(): LaznaLiga {
  * the same phone with another user, whoever signs in next is that one.
  */
 async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' | 'ne-ucitava', tko = { id: '11111111-1111-4111-8111-111111111111', email: 'nikola@example.com', ime: 'Nikola P' }) {
+  // Phones that start from an empty context, too.
+  await context.addInitScript(bezPitanja);
   const korisnik = { id: tko.id, aud: 'authenticated', role: 'authenticated', email: tko.email, user_metadata: { full_name: tko.ime }, app_metadata: { provider: 'google' }, created_at: '2026-12-14T10:00:00Z' };
   const sesija = () => {
     const istek = Math.floor(Date.now() / 1000) + 3600;
@@ -550,7 +552,7 @@ test('signing in on a phone that already has workouts asks whose they are', asyn
     await expect(page.getByRole('button', { name: 'Start' })).toBeVisible();
     // Whatever a first opening writes by itself is fine; nothing of the person is there.
     // The page starts over after deleting, so it may still be on its way out when this first asks.
-    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => !['tema-tamna', 'citat-dana'].includes(k))).catch(() => ['still loading'])).toEqual([]);
+    await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => !['tema-tamna', 'citat-dana', 'musculus-statistika'].includes(k))).catch(() => ['still loading'])).toEqual([]);
   });
   expect(greske).toEqual([]);
   expect(oblak.nepoznato ?? []).toEqual([]);

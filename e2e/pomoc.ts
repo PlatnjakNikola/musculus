@@ -1,10 +1,18 @@
 import { expect, test as osnovni, type Locator, type Page } from '@playwright/test';
 
+/** The question about counting screens, answered for every page but one that is about it. */
+export function bezPitanja() {
+  try {
+    if (!localStorage.getItem('test-pitaj')) localStorage.setItem('musculus-statistika', localStorage.getItem('musculus-statistika') ?? 'ne');
+  } catch { /* a blank page has no storage */ }
+}
+
 /**
  * Playwright's test, with an address that opens also while the app is still going somewhere by itself (back after a save, on to Today):
  * WebKit gives up on one of the two, and which one is a matter of milliseconds.
  */
 export const test = osnovni.extend({
+  context: async ({ context }, use) => { await context.addInitScript(bezPitanja); await use(context); },
   page: async ({ page }, use) => {
     const otvori = page.goto.bind(page);
     page.goto = async (put, opcije) => {
