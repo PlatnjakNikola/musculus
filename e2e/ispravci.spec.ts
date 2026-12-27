@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { odradjen, prvaPitanja, test } from './pomoc';
+import { odradjen, prvaPitanja, test, ocijeni } from './pomoc';
 
 // Mistakes in what was logged: a typo caught before it is saved, a finished workout corrected, a forgotten one written
 // down, one too short to count, and a screen that breaks.
@@ -33,7 +33,7 @@ test('a typo asks before it is saved, and a short workout says it does not count
   const upisi = async (kg: string) => {
     await page.getByLabel(/^Weight/).fill(kg);
     await page.getByLabel('Reps', { exact: true }).fill('8');
-    await page.getByRole('button', { name: /^Save \d/ }).click();
+    await ocijeni(page, 'Hard');
   };
   await upisi('735');
   const pitanje = page.getByRole('dialog', { name: '735 kg?' });
@@ -42,11 +42,12 @@ test('a typo asks before it is saved, and a short workout says it does not count
   // Fix it: back to the numbers as typed, nothing saved.
   await pitanje.getByRole('button', { name: 'Fix it' }).click();
   await expect(page.getByLabel(/^Weight/)).toHaveValue('735');
-  await page.getByRole('button', { name: /^Save \d/ }).click();
+  await ocijeni(page, 'Hard');
   await pitanje.getByRole('button', { name: 'I meant 73.5 kg × 8' }).click();
   await expect(pitanje).toHaveCount(0);
-  await page.locator('.napor-kutija .cip').nth(1).click();
   await expect(page.getByRole('button', { name: 'Edit set 1' })).toHaveText('73.5');
+  // With the rating it was given before the question.
+  await expect(page.getByRole('button', { name: 'Rating of set 1: hard' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();

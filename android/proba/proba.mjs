@@ -193,12 +193,15 @@ if (radi) {
   await korak('spremi seriju i odmor', async () => {
     if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
     if (!(await p.getByLabel('Reps', { exact: true }).inputValue())) await p.getByLabel('Reps', { exact: true }).fill('8');
-    await p.evaluate(() => document.activeElement?.blur()); await cekaj(700);
-    await prstom(gumb(/^Save /)); await cekaj(1200);
-    await slika('odmor');
-    const prijeOcjene = await gumb('Pick how it felt').isDisabled();
-    await prstom(gumb('Just right')); await cekaj(700); await slika('ocijenjeno');
-    return { prijeOcjene, ocijenjeno: await p.locator('tr.gotova small').count(), spremljeno: await p.locator('tr.gotova').count() };
+    // From the number pad on to the rating, which takes its place and saves the set.
+    await prstom(p.getByLabel('Reps', { exact: true })); await cekaj(500);
+    await nasaTipka('Next'); await cekaj(700); await slika('ocjena');
+    const tipkeOtisle = !(await p.getByRole('group', { name: 'Number pad' }).isVisible());
+    await prstom(gumb('Just right')); await cekaj(900); await slika('odmor');
+    const spremljeno = await p.locator('tr.gotova, tr.rekord').count(), ocjena = await p.getByRole('button', { name: 'Rating of set 1: just right' }).count();
+    if (spremljeno !== 1 || ocjena !== 1) throw new Error(`saved ${spremljeno}, rated ${ocjena}`);
+    await prstom(gumb('Skip')); await cekaj(700); await slika('ocjena-spremna');
+    return { tipkeOtisle, spremljeno, ocjenaCeka: await p.locator('.ocjena').isVisible() };
   });
   await korak('druga vjezba s popisa, prstom', async () => {
     const red = p.locator('button.vj-red:not(.gotova)', { has: p.locator('.tocke') }).nth(1), ime = await red.locator('strong').innerText();

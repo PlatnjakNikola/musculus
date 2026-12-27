@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pomakni, utipkaj } from './tipkovnica';
+import { utipkaj } from './tipkovnica';
 
 const kg = { najvise: 6, decimale: true }, rep = { najvise: 3, decimale: false };
 const niz = (tipke: string[], p = kg, od = '', svjeze = false) => tipke.reduce((t, k, i) => utipkaj(t, k, p, svjeze && i === 0), od);
@@ -19,11 +19,5 @@ describe('number pad', () => {
     expect(niz(['8', '0'], kg, '62.5', true)).toBe('80');
     expect(niz(['brisi'], kg, '62.5', true)).toBe('');
     expect(niz(['brisi'], kg, '62.5')).toBe('62.');
-  });
-  it('steps from the typed number, else from the grey one, never under zero', () => {
-    expect(pomakni('60', '40', 2.5)).toBe('62.5');
-    expect(pomakni('', '40', -2.5)).toBe('37.5');
-    expect(pomakni('', '', -1)).toBe('0');
-    expect(pomakni('132.3', '', 5)).toBe('137.3');
   });
 });

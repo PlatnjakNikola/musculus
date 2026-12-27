@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { idi, odradjen, prvaPitanja, test } from './pomoc';
+import { idi, odradjen, prvaPitanja, test, ocijeni } from './pomoc';
 
 /** The rank around a workout: the warning before it drops, how it moved over time, and the goal while lifting. */
 test.beforeEach(async ({ context }) => {
@@ -77,9 +77,10 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await expect(cip).toContainText('This set = ');
     const obecano = (await cip.innerText()).replace('This set = ', '').trim();
     await slika('cilj-pali');
-    // Enter on a real keyboard in the last box saves, like the button.
+    // Enter on a real keyboard in the last box goes on to the rating, like Next.
     await page.getByLabel('Reps', { exact: true }).press('Enter');
-    await page.locator('.napor-kutija .cip').nth(1).click();
+    await expect(page.getByRole('group', { name: 'How did it feel?' })).toBeFocused();
+    await ocijeni(page);
     const jesi = page.getByRole('dialog').locator('.gumb').first();
     if (await jesi.isVisible().catch(() => false)) await jesi.click();
     await expect(cip).toContainText(`${obecano} reached`);
@@ -173,8 +174,7 @@ test('the next league shows from the third light: its boss in shadow, awake with
     await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
     await page.getByLabel(/^Weight/).fill('77.5');
     await page.getByLabel('Reps', { exact: true }).fill('8');
-    await page.getByRole('button', { name: /^Save \d/ }).click();
-    await page.locator('.napor-kutija .cip').nth(1).click();
+    await ocijeni(page);
     await expect(page.getByRole('button', { name: 'Edit set 1' })).toHaveText('77.5');
     // Long enough to earn points: the workout opened forty minutes ago.
     await page.evaluate(async () => {

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test } from './pomoc';
+import { prvaPitanja, test, ocijeni } from './pomoc';
 import { APK_VERZIJA, NAJNOVIJI_APK } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
@@ -79,8 +79,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await page.getByLabel(/^Weight/).fill('90');
   await page.getByLabel('Reps').fill('8');
-  await page.getByRole('button', { name: /^Save \d/ }).click();
-  await page.locator('.napor-kutija .cip').nth(1).click();
+  await ocijeni(page);
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();
   await page.getByRole('button', { name: 'Finish and see points' }).click();

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test } from './pomoc';
+import { prvaPitanja, test, ocijeni } from './pomoc';
 
 // History as a calendar with a search, the plan one tap from Today, and weights in pounds.
 test.use({ viewport: { width: 384, height: 830 } });
@@ -151,14 +151,10 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await expect(page.getByLabel(/^Weight \(lbs/)).toBeVisible();
   await expect(page.locator('table.serije')).toContainText('137.8 × 8');
   await page.getByLabel(/^Weight \(lbs/).fill('140');
-  // Over the number pad only the plates; the bar with them once it's closed.
-  await expect(page.getByText('45 + 2.5 per side', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Close the number pad' }).click();
   await expect(page.getByText('45 + 2.5 per side', { exact: true })).toBeVisible();
   await page.getByLabel('Reps', { exact: true }).fill('8');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/lbs-trening.png` });
-  await page.getByRole('button', { name: /^Save \d/ }).click();
-  await page.locator('.napor-kutija .cip').nth(1).click();
+  await ocijeni(page);
   await expect.poll(async () => (await tablica(page, 'serije')).map((s) => s.kg)).toEqual([62.5, 62.5, 63.5029]);
   expect((await tablica(page, 'profil'))[0]).toMatchObject({ jedinicaVjezbi: { bench: 'lbs' } });
 

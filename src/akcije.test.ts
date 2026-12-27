@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ispraviTrening, iskljuciVjezbu, sadrzajKopije, azurirajTrening, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, ocijeniNaporom, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { VJEZBE } from './data/vjezbe';
@@ -15,6 +15,7 @@ import { procitajKopiju } from './lib/kopija';
 import { serijePoMisicu } from './lib/volumen';
 import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
+import { poljaNapora } from './lib/rpe';
 
 const profil: Profil = {
   id: 'ja', ime: 'Test', spol: 'm', godinaRodjenja: 1995, visina: 180, cilj: 'misici', daniTjedno: 2, trajanje: 60,
@@ -568,10 +569,10 @@ describe('programs, phases and percentages', () => {
     await spremiBiljesku('bench', '');
     expect((await db.profil.get('ja'))?.maksimumi).toEqual({});
     expect((await db.profil.get('ja'))?.biljeske).toEqual({});
-    const sid = await spremiSeriju({ treningId: await zapocniTrening(0), vjezbaId: 'bench', redni: 1, kg: 80, ponavljanja: 5, zagrijavanje: false });
-    await ocijeniNaporom(sid, { rir: 0 });
+    const s = { treningId: await zapocniTrening(0), vjezbaId: 'bench', redni: 1, kg: 80, ponavljanja: 5, zagrijavanje: false };
+    const sid = await spremiSeriju({ ...s, ...poljaNapora({ rir: 0 }) });
     expect(await db.serije.get(sid)).toMatchObject({ rir: 0, ocjena: 'tesko' });
-    await ocijeniNaporom(sid, { rpe: 7 });
+    await spremiSeriju({ id: sid, ...s, ...poljaNapora({ rpe: 7 }) });
     expect(await db.serije.get(sid)).toMatchObject({ rpe: 7, ocjena: 'lako' });
     expect((await db.serije.get(sid))?.rir).toBeUndefined();
   });

@@ -37,6 +37,15 @@ export function poljaNapora(n: Napor): Pick<Serija, 'ocjena' | 'rir' | 'rpe'> {
   return { ocjena: n.ocjena, rir: undefined, rpe: undefined };
 }
 
+const OSJECAJ: Record<Ocjena, string> = { lako: 'easy', taman: 'just right', tesko: 'hard' };
+
+/** A saved rating in the column of the sets table: just the number under its own heading, with its name when the set was rated another way. */
+export function ocjenaUStupcu(n: Napor, nacin: NacinOcjene): string {
+  if ('rir' in n) return `${n.rir >= 4 ? '4+' : n.rir}${nacin === 'rir' ? '' : ' left'}`;
+  if ('rpe' in n) return `${nacin === 'rpe' ? '' : 'RPE '}${n.rpe}`;
+  return OSJECAJ[n.ocjena];
+}
+
 /** The rating a saved set has, in the way it was given. */
 export function naporSerije(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): Napor | null {
   if (s.rir !== undefined) return { rir: s.rir };

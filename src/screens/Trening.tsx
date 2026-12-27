@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajProfil,
-  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, ocijeniNaporom, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
+  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { CiljCip } from '../components/CiljCip';
@@ -14,7 +14,9 @@ import { Krug } from '../components/Krug';
 import { PotvrdaUnosa } from '../components/PotvrdaUnosa';
 import { PoljeKojePamti } from '../components/PoljeKojePamti';
 import { Sheet } from '../components/Sheet';
-import { OcjenaSerije, OdmorTraka } from '../components/OdmorTraka';
+import { KoraciSerije, type Korak } from '../components/KoraciSerije';
+import { OcjenaSerije } from '../components/OcjenaSerije';
+import { OdmorTraka } from '../components/OdmorTraka';
 import { PripremaPopis } from '../components/PripremaPopis';
 import { RedVjezbe } from '../components/RedVjezbe';
 import { Tipkovnica } from '../components/Tipkovnica';
@@ -23,19 +25,19 @@ import { IstezanjeEkran } from '../components/IstezanjeEkran';
 import { useNatrag } from '../lib/android';
 import { opisPlana, stavkeDana, teretDana } from '../lib/danas';
 import { istezanjaZa, minutaIstezanja } from '../lib/istezanje';
-import { pomakni, utipkaj, type Polje } from '../lib/tipkovnica';
+import { utipkaj, type Polje } from '../lib/tipkovnica';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, MJESTA, NAZIV_MISICA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { br, ciljVremena, imeIOprema, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
+import { br, ciljVremena, imeIOprema, mn, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
-import { korak, najmanjiKorak, prijedlogIzProslih, prosliTreninziVjezbe } from '../lib/progresija';
+import { korak, prijedlogIzProslih, prosliTreninziVjezbe } from '../lib/progresija';
 import { ciljUTreningu, donosi } from '../lib/rangCilj';
 import { kilazaIzPostotka } from '../lib/faze';
 import { PLOCE, ploceZaKilazu, POLJE_SIPKE, sipkaZa, vrstaSipke } from '../lib/ploce';
 import { broj, izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { procjena1RM } from '../lib/rang';
-import { naporSerije, poljaNapora, type Napor } from '../lib/rpe';
+import { naporSerije, ocjenaUStupcu, poljaNapora, type Napor, type NacinOcjene } from '../lib/rpe';
 import { grupa, imaDrop, kilazaDropa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
 import { jeSlozena, preostalaRampa, PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE, zagrijavajuce, type ZagrijavajucaSerija } from '../lib/zagrijavanje';
 import { napomenaZaVjezbu } from '../lib/savjeti';
@@ -88,9 +90,11 @@ interface Unos { kg: string; rep: string; sek: string; pomoc: string }
 /** The boxes of the set being typed; the bar's is over the table, for all of them. */
 type Kutija = keyof Unos | 'sipka';
 const POLJA: Record<Kutija, Polje> = {
-  kg: { najvise: 6, decimale: true, korak: 2.5 }, sipka: { najvise: 5, decimale: true, korak: 2.5 }, pomoc: { najvise: 5, decimale: true, korak: 2.5 },
-  rep: { najvise: 3, decimale: false, korak: 1 }, sek: { najvise: 4, decimale: false, korak: 5 }
+  kg: { najvise: 6, decimale: true }, sipka: { najvise: 5, decimale: true }, pomoc: { najvise: 5, decimale: true },
+  rep: { najvise: 3, decimale: false }, sek: { najvise: 4, decimale: false }
 };
+/** The rating's column in the table, and its name in the steps over the number pad. */
+const STUPAC_OCJENE: Record<NacinOcjene, [string, string]> = { osjecaj: ['Feel', 'Feel'], rir: ['Left', 'Reps left'], rpe: ['RPE', 'RPE'] };
 
 /** Cardio shows minutes in the box, everything else seconds. */
 const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc?: number } | null, minute = false, j: Jedinica = 'kg'): Unos => ({
@@ -98,8 +102,8 @@ const unosIz = (s?: { kg?: number; ponavljanja?: number; sekunde?: number; pomoc
 });
 /**
  * A new set starts with empty weight and reps: the suggestion (today's last set, the progression or a
- * percentage) only shows in grey. The reps are always typed, or the circle tapped for the whole suggestion, so nothing is
- * logged by accident. Assistance is a machine setting, so it carries over.
+ * percentage) only shows in grey, and is what's saved when the set is rated without typing anything else. Assistance is a
+ * machine setting, so it carries over.
  */
 const prazanUnos = (naslov: Unos): Unos => ({ kg: '', rep: '', sek: '', pomoc: naslov.pomoc });
 
@@ -117,13 +121,13 @@ const NAJVISE_PON = 100;
 const NAJTEZA_SIPKA = 40;
 
 /** What goes on each side of the bar, so nobody does plate maths between sets; where only the plates are typed, also the total they make. */
-function opisPloca(ukupnoKg: number, sipkaKg: number, j: Jedinica, ukupnoPise: false | 'ukupno' | 'kratko'): string {
+function opisPloca(ukupnoKg: number, sipkaKg: number, j: Jedinica, ukupnoPise: boolean): string {
   // The plates are counted in the unit they are marked in.
   const [ukupno, sipka] = [izKg(ukupnoKg, j), izKg(sipkaKg, j)];
   if (ukupno < sipka) return `That's less than the ${sipka} ${j} bar. Write the total, bar included.`;
   if (ukupno === sipka) return `Just the bar: ${sipka} ${j}.`;
   const u = ploceZaKilazu(ukupno, sipka, PLOCE[j]);
-  return `${ukupnoPise ? `${br(ukupno, 2)} ${j}${ukupnoPise === 'kratko' ? ' · ' : ' with the bar: '}` : ''}${u.poStrani.join(' + ') || 'nothing'} per side`
+  return `${ukupnoPise ? `${br(ukupno, 2)} ${j} with the bar: ` : ''}${u.poStrani.join(' + ') || 'nothing'} per side`
     + (Math.abs(u.ukupno - ukupno) > 1e-6 ? ` (that makes ${br(u.ukupno, 2)} ${j}, the plates can't make ${ukupno})` : '');
 }
 
@@ -145,7 +149,7 @@ export function Trening() {
   const [naslov, setNaslov] = useState<Unos>(unosIz());
   const [zag, setZag] = useState(false);
   const [uredi, setUredi] = useState<number | null>(null);
-  // How hard an edited set was; a new one is rated once it's saved, while the rest runs.
+  // How hard an edited set was; a new one is saved by its rating.
   const [napor, setNapor] = useState<Napor | null>(null);
   const [odmorDo, setOdmorDo] = useState<number | null>(ostavljeno?.odmorDo ?? null);
   const [odmorUkupno, setOdmorUkupno] = useState(ostavljeno?.odmorUkupno ?? 120);
@@ -155,7 +159,7 @@ export function Trening() {
   const [spremam, setSpremam] = useState(false);
   const [zavrsava, setZavrsava] = useState(false);
   /** The typed set looks like a typo: asked about before it is saved. */
-  const [sumnja, setSumnja] = useState<(Sumnja & { vrijednosti: Vrijednosti }) | null>(null);
+  const [sumnja, setSumnja] = useState<(Sumnja & { vrijednosti: Vrijednosti; ocjena: Napor | null }) | null>(null);
   /** Warm-up sets generated for this exercise, still to be done. */
   const [zagPlan, setZagPlan] = useState<ZagrijavajucaSerija[]>([]);
   const [mijenjamRM, setMijenjamRM] = useState(false);
@@ -168,15 +172,19 @@ export function Trening() {
   const [istezanjeOtvoreno, setIstezanjeOtvoreno] = useState<'kraj' | 'usput' | null>(null);
   /** The warm-up opened or closed by hand; until then it's open before the first set. */
   const [pripremaRucno, setPripremaRucno] = useState<boolean | null>(null);
-  /** The box being typed in, and whether it was only just opened: then the first digit starts it over. */
-  const [polje, setPolje] = useState<Kutija | null>(null);
+  /** The box being typed in, or the rating gone to from it; and whether the box was only just opened: then the first digit starts it over. */
+  const [polje, setPolje] = useState<Kutija | 'ocjena' | null>(null);
   const [svjeze, setSvjeze] = useState(false);
   const kutije = useRef(new Map<Kutija, HTMLInputElement>());
-  /** Sets rated a moment ago, until the live data has it. */
-  const [ocijenjene, setOcijenjene] = useState<ReadonlySet<number>>(new Set());
-  /** Asked for the rating before it was given: the question answers with a nudge, and Finish goes on after it. */
-  const [podsjeti, setPodsjeti] = useState(0);
-  const cekaKraj = useRef(false);
+  /** The rating just given, as it stood: it stays for a blink, lit, before the rest or the next set takes its place. */
+  const [upravoOcijenjeno, setUpravoOcijenjeno] = useState<{ koraci: Korak[]; napor: Napor } | null>(null);
+  useEffect(() => {
+    if (!upravoOcijenjeno) return;
+    const i = setTimeout(() => setUpravoOcijenjeno(null), 280);
+    return () => clearTimeout(i);
+  }, [upravoOcijenjeno]);
+  /** The last two taps at the bottom of the screen: the rating comes up right under a finger that tapped Next or Skip. */
+  const dodiriDna = useRef<{ x: number; y: number; kad: number }[]>([]);
   const [uputaProcitana, setUputaProcitana] = useState(false);
   // Finished warm-up sets stand in one row, until tapped.
   const [sveZag, setSveZag] = useState(false);
@@ -419,26 +427,57 @@ export function Trening() {
     prviPrikaz.current = false;
   }, [t?.id, idx, pv?.vjezbaId, pripremaOtvorena]);
   // A saved set tapped for a correction opens on the number that was tapped.
-  const zeliKutiju = useRef<Kutija | null>(null);
-  useEffect(() => { if (zeliKutiju.current) kutije.current.get(zeliKutiju.current)?.focus(); zeliKutiju.current = null; }, [uredi, sipkaOtvorena]);
+  const zeliKutiju = useRef<Kutija | 'ocjena' | null>(null);
+  useEffect(() => {
+    const k = zeliKutiju.current;
+    zeliKutiju.current = null;
+    if (k === 'ocjena') setPolje(k);
+    else if (k) kutije.current.get(k)?.focus();
+  }, [uredi, sipkaOtvorena]);
   // The first bar ever typed brings the warm-up sets: the row being typed is then another one, and the cursor goes along.
   const uFokusu = useRef<HTMLElement | null>(null);
-  useEffect(() => { if (polje && uFokusu.current?.isConnected === false) kutije.current.get(polje)?.focus({ preventScroll: true }); });
-  // The box being typed in stays above the number pad.
+  useEffect(() => { if (polje && polje !== 'ocjena' && uFokusu.current?.isConnected === false) kutije.current.get(polje)?.focus({ preventScroll: true }); });
+  // The set being logged stays above the number pad and the rating; so does the line with the plates under the table, when both fit.
+  const ocjenaRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const red = polje && kutije.current.get(polje)?.closest('tr, .sipka-red');
+    const red = polje && polje !== 'ocjena' ? kutije.current.get(polje)?.closest('tr, .sipka-red') : ocjenaRef.current && otvorenaRef.current?.querySelector('tr.aktivna');
     if (!red) return;
     const r = red.getBoundingClientRect(), dolje = window.innerHeight - visinaDna - 8, gore = glavaRef.current?.getBoundingClientRect().bottom ?? 0;
-    if (r.bottom > dolje) pomakniEkran(r.bottom - dolje);
+    // The rating that comes up by itself moves nothing for somebody looking at another part of the list.
+    if (!polje && (r.top > window.innerHeight || r.bottom < gore)) return;
+    const ispod = otvorenaRef.current?.querySelector('.ispod-unosa')?.getBoundingClientRect().bottom ?? 0;
+    const kraj = ispod > r.bottom && ispod - r.top < dolje - gore ? ispod : r.bottom;
+    if (kraj > dolje) pomakniEkran(kraj - dolje);
     else if (r.top < gore) pomakniEkran(r.top - gore);
   }, [polje, visinaDna]);
+  // The next set comes into sight when the one before it is done, or the warm-up sets above it are skipped.
+  const zagIspred = naZagrijavanju, vidjenRed = useRef('');
+  useEffect(() => {
+    const isti = vidjenRed.current === `${t?.id}-${idx}`;
+    vidjenRed.current = `${t?.id}-${idx}`;
+    const red = isti && (otvorenaRef.current?.querySelector('.sipka-red.pita') ?? otvorenaRef.current?.querySelector('tr.aktivna'));
+    if (!red) return;
+    const r = red.getBoundingClientRect(), gore = (glavaRef.current?.getBoundingClientRect().bottom ?? 0) + 32;
+    if (r.top < gore) pomakniEkran(r.top - gore);
+  }, [t?.id, idx, serijeVjezbe.length, zagIspred]);
+  // Gone to from the number pad, the rating takes the focus over from the box, for whoever isn't looking at the screen.
+  useEffect(() => { if (polje === 'ocjena') ocjenaRef.current?.focus({ preventScroll: true }); }, [polje]);
   // Closing the pad moves the page. The tap that took the cursor out of the box is let finish first, or it would miss what it was meant for.
   const prstDolje = useRef(false);
   useEffect(() => {
-    const dolje = () => { prstDolje.current = true; }, gore = () => { prstDolje.current = false; };
+    let od: { x: number; y: number; cilj: EventTarget | null } = { x: 0, y: 0, cilj: null };
+    const dolje = (e: PointerEvent) => { prstDolje.current = true; od = { x: e.clientX, y: e.clientY, cilj: e.target }; };
+    const gore = (e: PointerEvent) => {
+      prstDolje.current = false;
+      // A tap beside the boxes puts the number pad away. An iPhone leaves the cursor where it is when nothing there can be tapped.
+      // Where the tap began counts: the page can move under the finger as the pad opens.
+      const a = document.activeElement;
+      if (e.type === 'pointerup' && a instanceof HTMLInputElement && a.closest('.vj-otvorena') && Math.hypot(e.clientX - od.x, e.clientY - od.y) < 10
+        && od.cilj instanceof Element && !od.cilj.closest('.dno, input')) a.blur();
+    };
     window.addEventListener('pointerdown', dolje, true);
-    for (const d of ['pointerup', 'pointercancel']) window.addEventListener(d, gore, true);
-    return () => { window.removeEventListener('pointerdown', dolje, true); for (const d of ['pointerup', 'pointercancel']) window.removeEventListener(d, gore, true); };
+    for (const d of ['pointerup', 'pointercancel'] as const) window.addEventListener(d, gore, true);
+    return () => { window.removeEventListener('pointerdown', dolje, true); for (const d of ['pointerup', 'pointercancel'] as const) window.removeEventListener(d, gore, true); };
   }, []);
   function zatvoriPoslijeDodira(k: Kutija) {
     const provjeri = () => setTimeout(() => {
@@ -507,10 +546,9 @@ export function Trening() {
     return null;
   })();
   const valjano = procitaj() !== null;
-  // Every working or drop set is rated, and it's asked while the rest runs: the next one can't be saved before. Warm-up
-  // sets and timed holds aren't. The one that waits is read from what is saved, so it's asked again after the app was closed.
-  const zaOcjenu = ove.filter((s) => !s.zagrijavanje && !naporSerije(s) && !ocijenjene.has(s.id!) && (p.vjezbe.get(s.vjezbaId)?.tip ?? 'vrijeme') !== 'vrijeme').at(-1);
   const nacin = p.profil.ocjenjivanje ?? 'osjecaj';
+  /** Every working or drop set is rated, and the rating is what saves it. Warm-up sets and timed holds aren't. */
+  const trebaOcjenu = !!v && v.tip !== 'vrijeme' && !zag && !naZagrijavanju;
   /** What the next rank step takes on this exercise today; lights up while a set that brings it is being typed. */
   const cilj = v && kat ? ciljUTreningu({
     v, kategorije: pr.kategorije, serije: p.serije, treningId: t.id!, vjezbe: p.vjezbe, profil: p.profil, kilaza: pr.kilaza,
@@ -525,7 +563,12 @@ export function Trening() {
   const redKutija: Kutija[] = !v ? [] : v.tip === 'kg' ? ['kg', 'rep'] : v.tip === 'vrijeme' ? ['sek'] : v.pomoc ? ['pomoc', 'rep'] : ['rep'];
   const tekstKutije = (k: Kutija) => (k === 'sipka' ? sipkaTekst : k === 'sek' && stoperica ? (minute ? formatVrijeme(sekundeStoperice()) : String(sekundeStoperice())) : unos[k]);
   const sivaKutija = (k: Kutija) => (k === 'kg' ? sivaKg : k === 'rep' ? sivo.rep : k === 'sek' ? naslov.sek : k === 'sipka' ? sipkaPonuda : '');
-  const poljeKutije = (k: Kutija): Polje => ({ ...POLJA[k], ...(v && (k === 'kg' || k === 'pomoc') ? { korak: br2(izKg(najmanjiKorak(v, uKile(tekstKutije(k) || sivaKutija(k)) ?? 0), jed)) } : k === 'sek' && minute ? { decimale: true, korak: 1, najvise: 5 } : {}) });
+  const poljeKutije = (k: Kutija): Polje => (k === 'sek' && minute ? { decimale: true, najvise: 5 } : POLJA[k]);
+  /** The set as it stands: what's typed, and the grey suggestion where nothing is. An edited set has only its own numbers. */
+  const cijela: Unos = uredi ? unos : { ...puno, kg: puno.kg || sivaKg, rep: unos.rep || sivo.rep, sek: unos.sek || naslov.sek };
+  /** The box that still needs a number, typed or suggested: a first weight, the reps of an all-out set. */
+  const nedostaje = redKutija.find((k) => k !== 'pomoc' && !cijela[k as keyof Unos]);
+  const spremnaZaOcjenu = trebaOcjenu && !greskaUnosa && procitaj(cijela) !== null;
   /** Keeps only what the box can hold, whichever keyboard it came from. */
   function upisi(k: Kutija, tekst: string) {
     const { decimale, najvise } = poljeKutije(k);
@@ -538,35 +581,34 @@ export function Trening() {
   /** The box after this one; the bar's stands alone. */
   const sljedecaKutija = (k: Kutija) => (k === 'sipka' ? undefined : redKutija[redKutija.indexOf(k) + 1]);
 
-  /** The rating is still missing: the question answers a tap on anything that waits for it. */
-  function traziOcjenu() {
-    vibriraj([20, 50, 20]);
-    zatvoriTipke();
-    setPodsjeti(podsjeti + 1);
+  /** From the numbers on to the rating, or to a number that is still missing. */
+  function naOcjenu() {
+    if (greskaUnosa) return;
+    if (nedostaje) return usredotoci(nedostaje);
+    (document.activeElement as HTMLElement | null)?.blur();
+    setPolje('ocjena');
   }
 
-  /** Rates the set the question is about; after the last one of the workout, or when Finish was already tapped, on to the end. */
-  async function ocijeni(n: Napor) {
-    if (uredi) return setNapor(n);
-    if (!zaOcjenu) return;
-    vibriraj(20);
-    const id = zaOcjenu.id!;
-    setOcijenjene((o) => new Set(o).add(id));
-    await ocijeniNaporom(id, n);
-    const kraj = cekaKraj.current || t!.vjezbe.every((_, j) => preostaje(j, ove) === null);
-    cekaKraj.current = false;
-    if (kraj && !istezanjeOtvoreno) otvoriKraj();
+  /** The answer saves the set, with the numbers as they stand. */
+  function ocijeni(n: Napor) {
+    const x = procitaj(cijela), [prije, sad] = dodiriDna.current;
+    // The second tap of a double tap on Next or Skip lands on an answer that wasn't there a moment ago.
+    if (!x || greskaUnosa || (prije && sad && sad.kad - prije.kad < 400 && Math.hypot(sad.x - prije.x, sad.y - prije.y) < 40)) return;
+    void spremi(x, false, n);
   }
 
-  /** Saves the typed set; one that looks mistyped asks first and comes back here with `provjereno`. */
-  async function spremi(vrijednosti = procitaj(), provjereno = false) {
+  /** Saves the set with its rating; one that looks mistyped asks first and comes back here with `provjereno`. */
+  async function spremi(vrijednosti = procitaj(), provjereno = false, ocjena = napor) {
     if (!pv || !v || !vrijednosti || zauzeto) return;
-    if (zaOcjenu && !uredi) return traziOcjenu();
     if (!provjereno && !zag && !stoperica) {
       const s = sumnjivaSerija(v, vrijednosti, p.serije.filter((x) => x.id !== uredi), p.profil, pr.kilaza);
-      if (s) { setSumnja({ ...s, vrijednosti }); return; }
+      if (s) { setSumnja({ ...s, vrijednosti, ocjena }); return; }
     }
     setSumnja(null);
+    if (trebaOcjenu && ocjena) {
+      if (polje === 'ocjena' || !polje) setUpravoOcijenjeno({ koraci, napor: ocjena });
+      if (!p.profil.uputaOcjene) void azurirajProfil({ uputaOcjene: true });
+    }
     zatvoriTipke();
     uzmiPonudenuSipku();
     // Sound has to be unlocked inside the tap itself, before anything is awaited.
@@ -582,7 +624,7 @@ export function Trening() {
       ...vrijednosti,
       ...(uPlocama ? { sipka: sipkaUnosa } : {}),
       // A set that became a warm-up is saved without its rating.
-      ...(!uredjena ? {} : napor && !zag ? poljaNapora(napor) : { ocjena: undefined, rir: undefined, rpe: undefined }),
+      ...(ocjena && trebaOcjenu ? poljaNapora(ocjena) : uredjena ? { ocjena: undefined, rir: undefined, rpe: undefined } : {}),
       zagrijavanje: zag,
       ...(jeDrop ? { drop: true } : {})
     });
@@ -620,8 +662,7 @@ export function Trening() {
         // Straight on (the next exercise of a superset, or the drop set): an older rest no longer applies.
         setOdmorDo(null);
       }
-      // The last set is still to be rated; the end opens with the answer. A run or a plank has no question.
-      if (dalje.idx === 'kraj') { if (v.tip === 'vrijeme' && !zaOcjenu) otvoriKraj(sve); }
+      if (dalje.idx === 'kraj') otvoriKraj(sve);
       else if (dalje.idx !== idx) setIdx(dalje.idx);
       else if (sljedeca(idx) === 'drop' && vrijednosti.kg) sljedeciNaslov(unosZa({ kg: kilazaDropa(vrijednosti.kg, korak(v)) }));
       else {
@@ -632,15 +673,12 @@ export function Trening() {
     }
   }
 
-  /** The set exactly as suggested, by its circle; what the suggestion doesn't know (the reps of an all-out set, a first weight) is asked for. */
+  /** A set that isn't rated (a hold, a warm-up made by hand) exactly as suggested, by its circle; a number the suggestion doesn't know is asked for. */
   function potvrdiRed() {
-    if (zauzeto || greskaUnosa) return;
-    if (zaOcjenu && !uredi) return traziOcjenu();
-    if (dvaput('serija')) return;
-    const sve: Unos = { ...puno, kg: puno.kg || sivaKg, rep: unos.rep || sivo.rep, sek: unos.sek || naslov.sek };
-    const x = procitaj(sve);
+    if (zauzeto || greskaUnosa || dvaput('serija')) return;
+    const x = procitaj(cijela);
     if (x) void spremi(x);
-    else usredotoci(redKutija.find((k) => k !== 'pomoc' && !sve[k as keyof Unos]) ?? redKutija[0]);
+    else usredotoci(nedostaje ?? redKutija[0]);
   }
 
   /** Opens an exercise from the list, in any order. Numbers typed and not saved yet wait for the way back. */
@@ -674,14 +712,7 @@ export function Trening() {
     if (t!.vrsta !== 'oporavak' && !t!.istezanje && !t!.bezIstezanja && istezanjaZa(serije, p.vjezbe, p.profil.problemi ?? []).length > 0) setIstezanjeOtvoreno('kraj');
     else setSheet('zavrsi');
   }
-  /** Finish, any time; the last set is rated first. */
-  function zavrsiSad() {
-    if (!zaOcjenu || uredi) return otvoriKraj();
-    cekaKraj.current = true;
-    traziOcjenu();
-  }
-
-  function urediSeriju(s: Serija, kutija: Kutija) {
+  function urediSeriju(s: Serija, kutija: Kutija | 'ocjena') {
     zeliKutiju.current = kutija;
     setUredi(s.id!);
     setSipkaOtvorena(false);
@@ -778,15 +809,7 @@ export function Trening() {
   // Stretching is on the list from the start, for what the plan trains; at the end it's for what was really done.
   const planiranaIstezanja = t.vrsta === 'oporavak' ? []
     : istezanja.length ? istezanja : istezanjaZa(t.vjezbe.flatMap((x) => Array.from({ length: x.serije }, () => ({ vjezbaId: x.vjezbaId, zagrijavanje: false }) as Serija)), p.vjezbe, p.profil.problemi ?? []);
-  const traziNapor = nacin === 'rir' ? 'Pick reps in reserve' : nacin === 'rpe' ? 'Pick the RPE' : 'Pick how it felt';
-  const traziUnos = v?.tip === 'vrijeme' ? 'Type the time' : 'Type your set';
-
-  /** The running rest, longer or shorter. */
-  function pomakniOdmor(s: number) {
-    if (!odmorDo) return;
-    setOdmorDo(Math.max(Date.now(), odmorDo + s * 1000));
-    setOdmorUkupno(Math.max(1, odmorUkupno + s));
-  }
+  const traziUnos = v?.tip === 'vrijeme' ? 'Type the time' : nedostaje === 'rep' ? 'Type the reps' : 'Type your set';
   const upravoRekord = upravoId !== null && rekordi.has(upravoId);
 
   /** The set as the main button names it: "42.5 × 8", "12 reps", "45 s". */
@@ -796,27 +819,36 @@ export function Trening() {
     : stoperica ? trajanjeSerije(sekundeStoperice()) : `${unos.sek || naslov.sek} ${minute ? 'min' : 's'}`;
   /** The bar is the main button's until it's answered or passed over for the numbers of the set. */
   const naSipki = (cekaSipku || sipkaOtvorena) && (polje === 'sipka' || (cekaSipku && unosVidljiv && !polje && !unos.kg && !unos.rep));
-  /** The one thing the main button does now, or, grey, what it waits for. The number pad's Save does the same. */
-  const glavni: { naziv: string; moze: boolean; radi: () => void } | null = pripremaOtvorena
+  /** The one thing the main button does now; the number pad's Save does the same. A set to be rated has none: its rating is the button. */
+  const glavni: { naziv: string; moze: boolean; radi: () => void; trazi?: boolean } | null = pripremaOtvorena
     ? { naziv: 'Warm-up done', moze: true, radi: () => { setPripremaRucno(false); void azurirajTrening(t.id!, { zagrijavanje: true, zglobovi: true }); } }
     : !v || !pv ? null
-      : uredi ? { naziv: 'Save change', moze: valjano && !spremam, radi: () => void spremi() }
-        : zaOcjenu ? { naziv: traziNapor, moze: false, radi: traziOcjenu }
+      : uredi ? (trebaOcjenu && !napor && valjano ? { naziv: 'Rate this set', moze: true, trazi: true, radi: naOcjenu } : { naziv: 'Save change', moze: valjano && !spremam, radi: () => void spremi() })
           : naSipki ? { naziv: `Save bar, ${sipkaTekst || sipkaPonuda} ${jed}`, moze: !greskaUnosa, radi: potvrdiSipku }
           : !unosVidljiv ? { naziv: sveGotovo ? 'Finish workout' : 'Next exercise', moze: true, radi: () => dalje() }
             : naZagrijavanju ? { naziv: `Save ${kolikoKg()} × ${unos.rep || zagRedovi[0].ponavljanja}`, moze: !zauzeto && !greskaUnosa, radi: () => void odradiZagrijavanje(zagRedovi[0], true) }
-              : !valjano && !greskaUnosa ? { naziv: traziUnos, moze: false, radi: () => undefined }
-                : { naziv: iduca === 'drop' && !zag ? 'Save drop set' : `Save ${stoSprema()}`, moze: valjano && !zauzeto, radi: () => void spremi() };
+              : (trebaOcjenu ? !spremnaZaOcjenu : !valjano && !greskaUnosa) ? { naziv: traziUnos, moze: true, trazi: true, radi: () => usredotoci(nedostaje ?? (citljivo(unos.kg) && (kgPuno ?? 0) <= NAJVISE_KG ? redKutija.at(-1)! : redKutija[0])) }
+                : trebaOcjenu ? null : { naziv: `Save ${stoSprema()}`, moze: valjano && !zauzeto, radi: () => void spremi() };
   // The rest says what comes after it, in the exercise that is open.
   const poslijeOdmora = !v || iduca === null || uredi || !sivo.rep ? null : v.tip === 'kg' ? (sivaKg ? `${sivaKg} × ${sivo.rep}` : null) : v.tip === 'ponavljanja' ? mn(Number(sivo.rep), 'rep') : null;
-  const zaPitanje = uredi ? (!zag && v?.tip !== 'vrijeme' ? uredjivana : undefined) : zaOcjenu;
-  const vPitanja = zaPitanje && p.vjezbe.get(zaPitanje.vjezbaId);
-  const pitaSe = !!zaPitanje && !!vPitanja && !pripremaOtvorena;
   const odmorVidljiv = odmorPreostalo !== null && !uredi;
-  // Plates for the bar and what the set can bring: under the table, or over the number pad while it's open.
+  /** The rating stands ready once the rest is over: a set done as written takes one tap. While the rest runs it waits for a tap on its box. */
+  const naRedu = spremnaZaOcjenu && !pripremaOtvorena && (!!uredi || unosVidljiv) && !naSipki;
+  const ocjenaVidljiva = naRedu && (polje === 'ocjena' || (!polje && !uredi && !odmorPreostalo));
+  /** The steps of the set being logged, over the number pad and the rating. */
+  const koraci: Korak[] = redKutija.map((k) => ({
+    kljuc: k, broj: tekstKutije(k) || sivaKutija(k), radi: () => usredotoci(k),
+    naziv: k === 'kg' ? (uPlocama ? 'plates' : v?.poRuci ? `${jed} each` : jed) : k === 'pomoc' ? `${jed} assist` : k === 'rep' ? 'reps' : minute ? 'min' : 's'
+  }));
+  if (trebaOcjenu) koraci.push({ kljuc: 'ocjena', broj: '', naziv: STUPAC_OCJENE[nacin][1], radi: naOcjenu });
+  /** The key in the corner of the number pad. */
+  const zadnjaTipka = !polje || polje === 'ocjena' ? null
+    : polje === 'sipka' || (uredi && glavni?.moze && !glavni.trazi) || (!sljedecaKutija(polje) && !trebaOcjenu) ? { naziv: 'Save', opis: glavni?.naziv, moze: !!glavni?.moze && !glavni.trazi, radi: () => glavni?.radi() }
+      : { naziv: 'Next', moze: !greskaUnosa && !!(cijela[polje] || polje === 'pomoc'), radi: () => (sljedecaKutija(polje) ? usredotoci(sljedecaKutija(polje)!) : naOcjenu()) };
+  // Plates for the bar and what the set can bring, under the table.
   const ispodUnosa = !greskaUnosa && unosVidljiv && v && !naSipki && (kat || sipkaVjezbe !== null) && (
     <div className="ispod-unosa">
-      {sipkaVjezbe !== null && (kgPuno ?? uKile(sivo.kg) ?? 0) > 0 && <span className="sporedno">{opisPloca((kgPuno ?? uKile(sivo.kg))!, sipkaVjezbe, jed, uPlocama && (polje ? 'kratko' : 'ukupno'))}</span>}
+      {sipkaVjezbe !== null && (kgPuno ?? uKile(sivo.kg) ?? 0) > 0 && <span className="sporedno">{opisPloca((kgPuno ?? uKile(sivo.kg))!, sipkaVjezbe, jed, uPlocama)}</span>}
       {kat && !naZagrijavanju && <CiljCip key={`${v.id}-${cilj?.dosegnuto?.naziv ?? ''}`} skupina={KATEGORIJE_NAZIVI[kat.kategorija]} sada={kat.info} cilj={cilj} opis={opisCilja} upisano={donosiCilj} />}
     </div>
   );
@@ -837,21 +869,19 @@ export function Trening() {
       onKeyDown={(e) => {
         if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
         e.preventDefault();
-        const dalje = sljedecaKutija(k);
-        if (dalje) usredotoci(dalje);
-        else if (glavni?.moze) glavni.radi();
+        if (zadnjaTipka?.moze) zadnjaTipka.radi();
         else e.currentTarget.blur();
       }} />
   );
   /** The number that switches the set being logged between a working set and a warm-up (W). */
   const zagPrekidac = (oznaka: string) => (
-    <button type="button" className={`set-prekidac${zag ? ' zag' : ''}`} aria-pressed={zag} aria-label={`Set ${oznaka}: warm-up set`} onClick={() => setZag(!zag)}>
+    <button type="button" className={`set-prekidac${zag ? ' zag' : prvaLagana ? ' nudi' : ''}`} aria-pressed={zag} aria-label={`Set ${oznaka}: warm-up set`} onClick={() => setZag(!zag)}>
       {zag ? 'W' : oznaka}
     </button>
   );
   const W = <span className="zag-oznaka">W</span>;
-  /** Last time's set as this table writes it: where plates are typed, the plates that make the same total on today's bar. */
-  const ranijaSerija = (s: Serija) => (uPlocama ? `${unosKao(s).kg} × ${s.ponavljanja}` : opisSerije(s, v!, true));
+  /** Last time's set as this table writes it: where plates are typed, the plates that make the same total on today's bar; help as weight taken off. */
+  const ranijaSerija = (s: Serija) => (uPlocama ? `${unosKao(s).kg} × ${s.ponavljanja}` : s.pomoc ? `−${broj(s.pomoc, jed)} × ${s.ponavljanja}` : opisSerije(s, v!, true));
 
   /**
    * One row of the sets table: a saved set (a tap opens it for a correction), the one being typed, with its boxes, or one
@@ -866,22 +896,23 @@ export function Trening() {
     const kutijeSu = uUredivanju || (!!r.aktivan && !uredi);
     const rekord = !!s && !uUredivanju && rekordi.has(s.id!);
     const prekidac = kutijeSu && !r.zagr && r.oznaka !== 'D' && v!.tip !== 'vrijeme';
-    const napomenaSerije = s && !uUredivanju ? oznakaNapora(s) : null;
+    // The last column is the rating; a set that isn't rated is ticked off by its circle there.
+    const seOcjenjuje = v!.tip !== 'vrijeme' && !r.zagr && !(kutijeSu && zag) && !s?.zagrijavanje;
+    const ocjena = uUredivanju ? napor : s ? naporSerije(s) : null;
     return (
       <tr key={r.kljuc} className={kutijeSu ? 'aktivna' : rekord ? `rekord${s.id === upravoId ? ' upravo' : ''}` : s ? 'gotova' : undefined}>
         <td>{prekidac ? zagPrekidac(r.oznaka) : r.zagr ? W : <>{r.oznaka}{r.amrap ? '+' : ''}</>}</td>
         <td className="sporedno">
-          {/* Tapping last time's set copies it into today's boxes. */}
-          {r.prosla && r.aktivan && !uredi ? (
+          {/* Tapping last time's set copies it into today's boxes. The stamp keeps its place where the two don't fit side by side. */}
+          {rekord ? <span className="uz-pecat"><span>{r.prosla ? ranijaSerija(r.prosla) : '–'}</span><span className="pr-pecat" aria-hidden="true">PR</span></span> : r.prosla && r.aktivan && !uredi ? (
             <button type="button" className="prosla" onClick={() => { setUnos(unosKao(r.prosla!)); setZag(false); }} aria-label={`Use last time: ${ranijaSerija(r.prosla)}`}>{ranijaSerija(r.prosla)}</button>
           ) : r.zagr ? 'Warm-up' : r.prosla ? ranijaSerija(r.prosla) : '–'}
-          {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}
         </td>
         {redKutija.map((k, i) => (
           <td key={k} className="st-kutija">
             {kutijeSu ? kutija(k) : s ? (
               <button type="button" className="upisano" aria-label={i === 0 ? r.uredi : undefined} aria-hidden={i === 0 ? undefined : true} tabIndex={i === 0 ? undefined : -1} onClick={() => urediSeriju(s, k)}>
-                {izSerije(k, s) || '–'}{k === 'rep' && napomenaSerije && <small>{napomenaSerije}</small>}
+                {izSerije(k, s) || '–'}
               </button>
             ) : <span className="siva" onClick={() => usredotoci(k)}>{(r.sivo && izSerije(k, r.sivo)) || '–'}</span>}
           </td>
@@ -895,9 +926,14 @@ export function Trening() {
             )}
           </td>
         )}
-        <td className="za-krug">
+        {seOcjenjuje ? (
+          <td className="st-kutija">
+            {kutijeSu ? <button type="button" className={`kutija-ocjene${!ocjena ? ' ceka' : 'ocjena' in ocjena ? ' rijec' : ''}`} aria-label={ocjena ? `Rating: ${ocjenaUStupcu(ocjena, nacin)}` : 'Rate this set'} aria-expanded={ocjenaVidljiva} onClick={naOcjenu}>{ocjena ? ocjenaUStupcu(ocjena, nacin) : '?'}</button>
+              : s && <button type="button" className={`upisano${'ocjena' in (ocjena ?? {}) ? ' rijec' : ''}${s.id === upravoId ? ' upravo' : ''}`} aria-label={`Rating of set ${r.oznaka}: ${ocjena ? ocjenaUStupcu(ocjena, nacin) : 'none yet'}`} onClick={() => urediSeriju(s, 'ocjena')}>{ocjena ? ocjenaUStupcu(ocjena, nacin) : '?'}</button>}
+          </td>
+        ) : <td className={v!.tip === 'vrijeme' ? 'za-krug' : 'za-krug pod-ocjenom'}>
           {r.onKrug && !uredi ? <button type="button" aria-label={r.opisKruga} disabled={zauzeto} onClick={r.onKrug}><Krug zag={r.zagr} /></button> : <Krug gotov={!!s} zag={r.zagr && !s} puls={!!s && s.id === upravoId} />}
-        </td>
+        </td>}
       </tr>
     );
   };
@@ -982,15 +1018,15 @@ export function Trening() {
       ))}
       <table className="serije">
         {/* Fixed widths: nothing moves sideways while numbers are typed or a set turns done. */}
-        <colgroup><col className="st-set" /><col />{redKutija.map((k) => <col key={k} className={`st-${k}`} />)}{v.tip === 'vrijeme' && <col className="st-krug" />}<col className="st-krug" /></colgroup>
-        <thead><tr><th>Set</th><th>Last time</th>{redKutija.map((k) => <th key={k} className="st-kutija">{glavaStupca[k]}</th>)}{v.tip === 'vrijeme' && <th><span className="sr">Stopwatch</span></th>}<th><span className="sr">Done</span></th></tr></thead>
+        <colgroup><col className="st-set" /><col />{redKutija.map((k) => <col key={k} className={`st-${k}`} />)}{v.tip === 'vrijeme' && <col className="st-krug" />}<col className={v.tip === 'vrijeme' ? 'st-krug' : 'st-ocjena'} /></colgroup>
+        <thead><tr><th>Set</th><th>Last time</th>{redKutija.map((k) => <th key={k} className="st-kutija">{glavaStupca[k]}</th>)}{v.tip === 'vrijeme' && <th><span className="sr">Stopwatch</span></th>}{v.tip === 'vrijeme' ? <th><span className="sr">Done</span></th> : <th className="st-kutija">{STUPAC_OCJENE[nacin][0]}</th>}</tr></thead>
         <tbody>
           {/* Warm-up sets: ticked ones fold into one row once the last is done. */}
           {odradeneZag.length > 1 && !naZagrijavanju && !sveZag && !odradeneZag.some((s) => s.id === uredi) ? (
             <tr className="gotova">
               <td>{W}</td>
               <td colSpan={stupaca - 2} className="sporedno"><button type="button" className="prosla" onClick={() => setSveZag(true)}>{mn(odradeneZag.length, 'warm-up set')} done</button></td>
-              <td className="za-krug"><Krug gotov /></td>
+              <td className={v.tip === 'vrijeme' ? 'za-krug' : 'za-krug pod-ocjenom'}><Krug gotov /></td>
             </tr>
           ) : odradeneZag.map((s, i) => redTablice({ kljuc: String(s.id), oznaka: 'W', s, zagr: s.id !== uredi, uredi: `Edit warm-up set ${i + 1}` }))}
           {zagRedovi.map((z, i) => redTablice({
@@ -1013,7 +1049,7 @@ export function Trening() {
           }))}
         </tbody>
       </table>
-      {!polje && ispodUnosa}
+      {ispodUnosa}
       <div className="vj-alati">
         {naZagrijavanju ? <button type="button" onClick={preskociZagrijavanje}>Skip warm-up sets</button>
           : pv.serije < 12 && <button type="button" onClick={() => void promijeniBrojSerija(1)}><Ikona ime="plus" velicina={16} />Add set</button>}
@@ -1062,7 +1098,7 @@ export function Trening() {
             <span aria-label="Workout time">{formatVrijeme(proteklo)}</span>{ukupnoSerija.ukupno > 0 && ` · ${ukupnoSerija.gotovih} of ${mn(ukupnoSerija.ukupno, 'set')}`}
           </span>
         </div>
-        <button type="button" className="gumb mali" onClick={zavrsiSad}>Finish</button>
+        <button type="button" className="gumb mali" onClick={() => otvoriKraj()}>Finish</button>
       </header>
 
       {uputaVidljiva && (
@@ -1085,7 +1121,7 @@ export function Trening() {
           </>)}
           <ol className="uputa-popis">
             <li>Pick a weight you can lift with clean form for the reps shown, and type it in.</li>
-            <li>Tap <strong>Save</strong> after each set. The rest starts by itself, and that's when you say how the set felt.</li>
+            <li>After each set {nacin === 'rir' ? <>tap how many <strong>reps you had left</strong></> : nacin === 'rpe' ? <>tap its <strong>RPE</strong>: 10 is all-out, 8 is two reps left</> : <>tap how it felt: <strong>Easy</strong>, <strong>Just right</strong> or <strong>Hard</strong></>}. That saves it, and the rest starts by itself.</li>
             <li>Machine taken? Tap any other exercise on the list and come back later.</li>
             <li>From the next workout on, the app fills in the weights and raises them when you're ready.</li>
           </ol>
@@ -1114,29 +1150,26 @@ export function Trening() {
       </div>
       <button type="button" className={`gumb${t.vjezbe.length ? '' : ' glavni'}`} hidden={pripremaOtvorena} onClick={() => setSheet('dodaj')}><Ikona ime="plus" velicina={18} />Add exercise</button>
 
-      {(glavni || pitaSe || odmorVidljiv) && (
-        <div className={`dno${polje ? ' s-tipkama' : ''}${uredi ? ' uredi' : ''}`} ref={dnoRef}>
+      {(glavni || ocjenaVidljiva || upravoOcijenjeno || odmorVidljiv || polje) && (
+        <div className={`dno${zadnjaTipka || ocjenaVidljiva || upravoOcijenjeno ? ' s-unosom' : ''}`} ref={dnoRef}
+          onClickCapture={(e) => { dodiriDna.current = [...dodiriDna.current.slice(-1), { x: e.clientX, y: e.clientY, kad: Date.now() }]; }}>
           {greskaUnosa && !pripremaOtvorena && <p role="alert">{greskaUnosa}</p>}
-          {(pitaSe || odmorVidljiv) && (
-            <div className="odmor-kartica">
-              {odmorVidljiv && <OdmorTraka preostalo={odmorPreostalo} ukupno={odmorUkupno} poslije={poslijeOdmora} onPomak={pomakniOdmor} onKraj={() => setOdmorDo(null)} />}
-              {pitaSe && (
-                <div key={podsjeti} className={podsjeti ? 'podsjeti' : undefined}>
-                  <OcjenaSerije nacin={nacin} odabrano={uredi ? napor : null} onOcijeni={(n) => void ocijeni(n)}
-                    serija={odmorVidljiv && zaPitanje.vjezbaId === v?.id ? null : vPitanja.tip === 'kg' ? opisSerije(zaPitanje, vPitanja, true) : mn(zaPitanje.ponavljanja ?? 0, 'rep')} />
-                </div>
-              )}
-            </div>
-          )}
-          {glavni && (polje ? (
-            <Tipkovnica polje={poljeKutije(polje)} info={ispodUnosa}
-              onTipka={(tipka) => upisi(polje, utipkaj(tekstKutije(polje), tipka, poljeKutije(polje), svjeze))}
-              onPomak={(za) => upisi(polje, pomakni(tekstKutije(polje), sivaKutija(polje), za))}
-              onDalje={sljedecaKutija(polje) ? () => usredotoci(sljedecaKutija(polje)!) : undefined}
-              spremi={{ naziv: 'Save', opis: glavni.naziv, moze: glavni.moze, radi: glavni.radi }} onZatvori={zatvoriTipke} />
-          ) : (
-            <button type="button" className="gumb glavni" disabled={!glavni.moze} onClick={glavni.radi}>{glavni.naziv}</button>
-          ))}
+          {upravoOcijenjeno && !polje ? (<>
+            <KoraciSerije koraci={upravoOcijenjeno.koraci} sada="ocjena" miruje />
+            <OcjenaSerije nacin={nacin} odabrano={upravoOcijenjeno.napor} miruje kreni={false} onOcijeni={() => undefined} />
+          </>) : (<>
+            {/* Over the rating the end of the rest is said beside its question. */}
+            {odmorVidljiv && (odmorPreostalo > 0 || !(ocjenaVidljiva || zadnjaTipka)) && <OdmorTraka preostalo={odmorPreostalo} ukupno={odmorUkupno} poslije={poslijeOdmora} onKraj={() => setOdmorDo(null)} />}
+            {(ocjenaVidljiva || zadnjaTipka) && polje !== 'sipka' && koraci.length > 1 && <KoraciSerije koraci={koraci} sada={polje ?? 'ocjena'} />}
+            {ocjenaVidljiva ? (
+              <OcjenaSerije ref={ocjenaRef} nacin={nacin} odabrano={uredi ? napor : null} miruje={zauzeto} kreni={odmorVidljiv && odmorPreostalo === 0} onOcijeni={ocijeni}
+                uputa={!p.profil.uputaOcjene && 'Your answer saves the set. Did it with other numbers? Tap them first.'} />
+            ) : zadnjaTipka && polje && polje !== 'ocjena' ? (
+              <Tipkovnica polje={poljeKutije(polje)} zadnja={zadnjaTipka} onTipka={(tipka) => upisi(polje, utipkaj(tekstKutije(polje), tipka, poljeKutije(polje), svjeze))} />
+            ) : glavni && (
+              <button type="button" className="gumb glavni" disabled={!glavni.moze} onClick={glavni.radi}>{glavni.naziv}</button>
+            )}
+          </>)}
           <span className="sr" role="status">{upravoRekord ? 'New personal record' : ''}</span>
           {uredi && (
             <div className="red razmak uredi-red">
@@ -1228,7 +1261,7 @@ export function Trening() {
 
       {sumnja && v && (
         <PotvrdaUnosa sumnja={sumnja} v={v} onIspravi={() => setSumnja(null)}
-          onPrijedlog={(x) => void spremi(x, true)} onTocno={() => void spremi(sumnja.vrijednosti, true)} />
+          onPrijedlog={(x) => void spremi(x, true, sumnja.ocjena)} onTocno={() => void spremi(sumnja.vrijednosti, true, sumnja.ocjena)} />
       )}
       {sheet === 'zavrsi' && (
         <Sheet naslov="Finish workout?" onZatvori={() => setSheet(null)}>

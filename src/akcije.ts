@@ -17,7 +17,6 @@ import { ocistiTekst, odrezi } from './lib/tekst';
 import { krajTreninga, pocetakTreninga } from './lib/tijek';
 import { napravljeno } from './lib/tok';
 import { daniPlana, planIzPrograma, PROGRAMI } from './lib/programi';
-import { poljaNapora, type Napor } from './lib/rpe';
 import { obrisiSliku, obrisiSveSlike, pocistiSlike } from './lib/slike';
 import { danasKljuc, dodajDane, kljucTjedna, pocetakTjedna } from './lib/vrijeme';
 import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
@@ -331,11 +330,6 @@ export async function spremiSeriju(s: Omit<Serija, 'id' | 'datum'> & { id?: numb
     return id;
   }
   return (await db.serije.add({ ...podaci, datum: sad() })) as number;
-}
-
-/** Rates a saved set; reps in reserve and RPE also set the quick feel the progression reads. */
-export async function ocijeniNaporom(id: number, napor: Napor | undefined): Promise<void> {
-  await db.serije.update(id, napor ? poljaNapora(napor) : { ocjena: undefined, rir: undefined, rpe: undefined });
 }
 
 export async function obrisiSeriju(id: number): Promise<void> {

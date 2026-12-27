@@ -103,6 +103,8 @@ export interface Profil {
   uputaPrvogTreninga?: boolean;
   /** The window on warm-up sets (tap the set number for W) was read and ticked; it shows once, to old users too. */
   uputaZagrijavanja?: boolean;
+  /** A set was saved by its rating at least once, so how that works isn't said any more. */
+  uputaOcjene?: boolean;
   /** Warm-up sets added to compound lifts on their own; false turns them off. On unless turned off. */
   zagSerije?: boolean;
   /** One entry per coffee had on a rest day (tapped on Today), as "2026-12-20": the same day twice is two coffees. */

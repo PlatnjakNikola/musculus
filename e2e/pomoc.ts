@@ -117,3 +117,18 @@ export async function odradjen(page: Page, prijeDana: number, kg: number, vjezba
     db.close();
   }, { dana: prijeDana, tezina: kg, vjezbaId });
 }
+
+/**
+ * How hard the set was, which saves it: on from the number pad when it's open, then the answer by its name, or the second one
+ * (3 reps left, Just right, RPE 7). Straight away while the rest runs: Skip first, or tap a box.
+ */
+export async function ocijeni(page: Page, odgovor?: string | RegExp) {
+  const dalje = page.getByRole('group', { name: 'Number pad' }).getByRole('button', { name: 'Next', exact: true });
+  if (await dalje.isVisible()) {
+    while (await dalje.isVisible()) await dalje.click();
+    // An answer right under the finger that tapped Next is taken for a double tap, for a moment.
+    await page.waitForTimeout(420);
+  }
+  const ocjena = page.locator('.ocjena');
+  await (odgovor ? ocjena.getByRole('button', { name: odgovor, exact: true }) : ocjena.getByRole('button').nth(1)).click();
+}

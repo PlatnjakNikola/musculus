@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test } from './pomoc';
+import { prvaPitanja, test, ocijeni } from './pomoc';
 
 // Notifications: turning them on, leaving the app during a rest, and what the service worker shows for a message. The
 // push service itself (Apple, Google) can't be reached from a test, so the subscription is a stand-in.
@@ -58,8 +58,7 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
   await klupa(page);
   await page.getByLabel(/^Weight/).fill('60');
   await page.getByLabel('Reps', { exact: true }).fill('8');
-  await page.getByRole('button', { name: /^Save \d/ }).click();
-  await page.locator('.napor-kutija .cip').nth(1).click();
+  await ocijeni(page);
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const sakrij = (da: boolean) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (s ? 'hidden' : 'visible') });
@@ -88,8 +87,7 @@ test('a rest is announced from any screen, once, and ends with the workout', asy
   await klupa(page);
   await page.getByLabel(/^Weight/).fill('60');
   await page.getByLabel('Reps', { exact: true }).fill('8');
-  await page.getByRole('button', { name: /^Save \d/ }).click();
-  await page.locator('.napor-kutija .cip').nth(1).click();
+  await ocijeni(page);
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const zakljucaj = () => page.evaluate(() => {
     for (const s of ['hidden', 'visible']) {

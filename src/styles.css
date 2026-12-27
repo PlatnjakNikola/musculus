@@ -316,30 +316,46 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .superserija > :nth-child(2) { border-top: 0; }
 .superserija + .vj-red { border-top: 0; }
 
-/* Its sets: the numbers are typed straight into the row. */
-.trening .serije { table-layout: fixed; }
+/* Its sets: the numbers are typed straight into the row, on lines, and the last column is how hard it was. */
+.trening .serije { table-layout: fixed; --crta: color-mix(in srgb, var(--text2) 70%, transparent); }
 .trening .serije th { padding: 0 0 4px; }
 .trening .serije td { height: 48px; }
+.trening .serije .aktivna td { height: 58px; }
 .trening .serije :is(td, th):nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trening .serije :is(td, th):first-child { padding-left: 6px; }
-.trening .serije .st-kutija { text-align: center; padding-inline: 3px; }
-.st-set { width: 46px; } .st-kg, .st-pomoc { width: 76px; } .st-rep { width: 62px; } .st-sek { width: 84px; } .st-krug { width: 44px; }
+.trening .serije .st-kutija { text-align: center; padding-inline: 4px; }
+.trening .serije .st-kutija:last-child { padding-right: 0; }
+.trening .serije .rekord .st-kutija:last-child { padding-right: 5px; }
+.st-set { width: 38px; } .st-kg, .st-pomoc { width: 82px; } .st-rep { width: 58px; } .st-sek { width: 84px; } .st-krug { width: 44px; } .st-ocjena { width: 68px; }
+/* The set being logged: a stripe at the edge of the screen. */
+.trening .serije .aktivna { position: relative; }
+.trening .serije .aktivna td:first-child { position: relative; }
+.trening .serije .aktivna td:first-child::before { content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 3px; background: var(--misic); }
 .trening .serije td.za-krug { text-align: right; }
 /* Clear of the gold row's end. */
 .za-krug .krug { margin-right: 6px; }
+/* In the column of the ratings the circles stand under its heading. */
+.trening .serije td.pod-ocjenom { padding: 0 0 0 4px; text-align: center; }
+.pod-ocjenom .krug { margin-right: 0; }
 :is(.za-krug, .st-stoperica) button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--text); display: inline-grid; place-items: center end; vertical-align: middle; }
-.st-stoperica button { place-items: center; }
+:is(.st-stoperica, .pod-ocjenom) button { place-items: center; }
 .st-stoperica button.tece { color: var(--primary-tekst); }
 .trening .aktivna .za-krug .krug { border-color: var(--primary); }
-.siva { display: grid; place-items: center; }
-.st-kutija input, .siva { width: 100%; height: 38px; padding: 0; border: 1.5px solid transparent; border-radius: 10px; background: var(--chip); color: var(--text2); font-size: 18px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
-.st-kutija input { display: block; border-color: var(--border); background: var(--surface); color: var(--text); font-weight: 700; caret-color: var(--primary); outline: none; }
-.st-kutija input::placeholder { color: var(--text2); font-weight: 600; opacity: 1; }
-.st-kutija input:focus { border: 2px solid var(--primary); }
+.siva { display: grid; place-items: center; height: 46px; color: var(--text2); font-size: 17px; font-variant-numeric: tabular-nums; }
+/* The line is a shadow inside, so a thicker one moves nothing. */
+:is(.st-kutija input, .kutija-ocjene) { display: block; width: 100%; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -2px var(--crta, var(--text2)); color: var(--text); font: 700 21px/1 Inter, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
+.st-kutija input { caret-color: var(--primary); outline: none; }
+.st-kutija input::placeholder { color: var(--text2); font-weight: 500; opacity: 1; }
+.st-kutija input:focus { box-shadow: inset 0 -3px var(--primary); }
 /* Just opened: the next digit starts it over. */
-.st-kutija input.svjeze { background: var(--primary-soft); }
-.upisano { position: relative; width: 100%; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.1; }
-.upisano small { display: block; font-size: 11px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+.st-kutija input.svjeze { color: var(--text2); }
+.kutija-ocjene { white-space: nowrap; }
+.kutija-ocjene.ceka { box-shadow: inset 0 -2px var(--primary); color: var(--primary-tekst); font: 400 24px/1 var(--f-naslov); }
+.kutija-ocjene[aria-expanded="true"] { box-shadow: inset 0 -3px var(--primary); }
+.upisano { position: relative; width: 100%; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+:is(.upisano, .kutija-ocjene).rijec { font-size: 14px; letter-spacing: -.01em; }
+.upisano.upravo { animation: ocjenaSjela .36s var(--ease-out); }
+@keyframes ocjenaSjela { from { transform: scale(1.35); color: var(--primary-tekst); } }
 .prosla { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 /* The bar, said once over the table: a quiet line, or the box while it's asked about or changed. */
 .sipka-red { min-height: 36px; margin-bottom: -4px; font-size: 15px; line-height: 36px; color: var(--text2); }
@@ -350,74 +366,74 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .sipka-red.pita > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.25; }
 .sipka-red.pita > :first-child .sporedno { font-size: 14px; line-height: 1.35; }
 .sipka-red .st-kutija { flex: none; width: 84px; padding: 0; }
-.sipka-red .st-kutija input { height: 46px; font-size: 20px; background: var(--bg); }
-.trening .serije .pr-pecat { margin-left: 8px; font-size: 13px; padding: 3px 6px 2px; }
+.sipka-red .st-kutija input { height: 46px; }
+.uz-pecat { display: flex; align-items: center; }
+.uz-pecat > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.trening .serije .pr-pecat { flex: none; margin-left: 8px; font-size: 13px; padding: 3px 6px 2px; }
 .trening .serije .red-uputa td { height: auto; padding: 8px 6px 12px; border-top: 0; font-size: 14px; color: var(--text2); }
 .serije .drop-razdjel + tr td { border-top: 0; }
 .ispod-unosa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
 
-/* At the thumb: the question about the set just done, the rest, and the one button for what comes next, or the number pad. */
+/* At the thumb: the rest, and then the number pad, the rating in its place, or the one button for what comes next. */
 .trening .dno { padding: 10px 20px calc(env(safe-area-inset-bottom) + 12px); gap: 10px; border-top: 0; box-shadow: 0 -1px 0 var(--border); }
 .trening .dno > p { margin: 0; font-size: 14px; color: var(--danger); }
 .trening .gumb.glavni { min-height: 56px; }
-/* The rest and the question about the set before it share a card. */
-.odmor-kartica { overflow: hidden; border-radius: 12px; background: var(--chip); }
-.odmor-kartica .cip { background: var(--surface); }
-.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; padding: 5px 6px 9px 14px; }
-.odmor-broj { min-width: 2.4em; font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.odmor-gumb { flex: none; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; }
+.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 12px 12px 17px 18px; border-radius: 14px; background: var(--chip); }
+.odmor-broj { min-width: 2.25em; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text2); }
+.odmor-oznaka strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.odmor-gumb { flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700; }
 .odmor-gumb:active { transform: scale(.94); }
-.odmor-traka { position: absolute; inset: auto 0 0; height: 4px; background: var(--track); }
-.odmor-traka span { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform 1s linear; }
+.odmor-traka { position: absolute; inset: auto 0 0; height: 5px; background: var(--track); }
+.odmor-traka span { display: block; height: 100%; background: var(--misic); transform-origin: left; transition: transform 1s linear; }
 .odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
 .odmor.gotov .odmor-broj { color: var(--primary-tekst); }
 @keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
-.napor-kutija { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 8px 8px 14px; animation: pitanjeUlaz .28s var(--ease-out); }
-.napor-kutija > span { font-size: 14px; font-weight: 600; }
-.napor-kutija b { font-variant-numeric: tabular-nums; }
-.napor-izbor { flex: 1 0 auto; display: flex; gap: 6px; }
-.napor-izbor .cip { flex: 1 0 auto; min-height: 44px; padding: 0 14px; }
-.napor-kutija:is(.rir, .rpe) .napor-izbor { flex: 1 0 100%; margin-left: -6px; }
-.napor-kutija:is(.rir, .rpe) .cip { flex: 1; min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
-.napor-kutija.rpe .cip { font-size: 13px; border-radius: 10px; }
-@keyframes pitanjeUlaz { from { opacity: 0; transform: translateY(8px); } }
-/* Something was tapped that waits for the answer. */
-.podsjeti .napor-kutija { animation: podsjeti .4s var(--ease-out); }
-@keyframes podsjeti { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+
+/* The steps of a set, and the number pad: digits on lines. */
+.trening .dno.s-unosom { gap: 12px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
+.koraci { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
+.koraci button { min-width: 0; height: 36px; padding: 0 0 4px; border: 0; background: none; box-shadow: inset 0 -2px var(--border); color: var(--text2); font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.koraci b { font-weight: 600; color: var(--text); }
+.koraci [aria-current] { box-shadow: inset 0 -3px var(--primary); color: var(--text); }
+.tipke { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 12px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tipke button { height: 48px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font-size: 27px; font-weight: 500; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.tipke button:active { background: var(--chip); }
+.tipke button:disabled { color: color-mix(in srgb, var(--text2) 45%, transparent); }
+.tipke button:nth-child(3n + 5) { grid-column: 1; }
+.tipke .zadnja { grid-area: 4 / 4; box-shadow: inset 0 -3px var(--primary); color: var(--primary-tekst); font-size: 18px; font-weight: 700; }
+.tipke .zadnja:disabled { box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); }
+
+/* The rating, in the place of the number pad: the same lines, but the numbers of a title, so it's plain they aren't keys. */
+.ocjena { display: grid; gap: 8px; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; animation: ocjenaUlaz .2s var(--ease-out); }
+@keyframes ocjenaUlaz { from { opacity: 0; } }
+.ocjena p { margin: 0; }
+.ocjena-pitanje { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--text2); }
+.ocjena-pitanje strong { font-weight: 700; color: var(--primary-tekst); }
+.ocjena-red { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+.ocjena-red button { min-width: 0; height: 58px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font: 400 38px/1 var(--f-naslov); white-space: nowrap; }
+.ocjena-red button:active, .ocjena-red button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--primary); color: var(--primary-tekst); }
+.ocjena.osjecaj .ocjena-red button { height: 56px; font-size: 24px; text-transform: uppercase; }
+.ocjena.rpe .ocjena-red button { height: 54px; font-size: 35px; }
+.ocjena.rpe .ocjena-red.pola { padding: 0 10%; }
+.ocjena.rpe .ocjena-red.pola button { height: 44px; font-size: 20px; color: var(--text2); }
+.ocjena.rpe .ocjena-red.pola button:is(:active, [aria-pressed="true"]) { color: var(--primary-tekst); }
+.ocjena-uputa { font-size: 14px; line-height: 1.35; color: var(--text2); }
 .uredi-red { margin: -6px 0; }
 
-/* The number pad. */
-.trening .dno.s-tipkama { padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); }
-.s-tipkama > :is(.odmor-kartica, p, .uredi-red) { margin-inline: 6px; }
-.tipke { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.tipke-vrh { display: flex; align-items: center; min-height: 36px; padding: 0 0 8px 12px; }
-.tipke-vrh .ispod-unosa { flex: 1; min-width: 0; flex-wrap: nowrap; }
-.tipke-vrh .ispod-unosa { gap: 10px; font-size: 13px; }
-.tipke-vrh .cilj-cip:not(.pali, .dosegnut) { padding: 0; background: none; font-size: 13px; }
-.tipke-vrh .cilj-cip:not(.pali, .dosegnut) > :first-child { display: none; }
-.tipke-vrh .ispod-unosa > .sporedno { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tipke-zatvori { flex: none; margin-left: auto; width: 48px; height: 44px; margin-block: -8px; padding: 0; border: 0; background: none; color: var(--text2); display: grid; place-items: center; }
-.tipke-mreza { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.tipke-mreza button { height: 52px; padding: 0; border: 0; border-radius: 10px; background: var(--chip); color: var(--text); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
-.tipke-mreza button:active { background: var(--track); }
-.tipke-mreza button:disabled { color: var(--muted); }
-.tipke-mreza .uz { border: 1.5px solid var(--border); background: transparent; font-size: 17px; }
-.tipke-mreza .spremi { background: var(--cta); color: var(--on-cta); font-size: 17px; font-weight: 700; }
-.tipke-mreza .spremi:disabled { background: var(--ceka); color: var(--na-ceka); }
-.tipke-mreza .siroko { grid-column: span 2; }
-/* On a short screen the running rest gives its place to the row being typed, on the shortest also the rating a saved set already has. */
-@media (max-height: 740px) { .s-tipkama .odmor { display: none; } .s-tipkama .odmor-kartica:not(:has(.napor-kutija)) { display: none; } .tipke-mreza button { height: 46px; } }
-@media (max-height: 600px) { .s-tipkama.uredi .odmor-kartica { display: none; } }
-@media (max-width: 370px) { .odmor-oznaka { visibility: hidden; } }
+/* On a short screen the running rest gives its place to the number pad; the rating leaves room for both. */
+@media (max-height: 740px) { .dno:has(.tipke) .odmor { display: none; } .tipke button { height: 44px; } .trening .dno.s-unosom { gap: 10px; } }
+@media (max-height: 600px) { .tipke button { height: 40px; } }
+@media (max-width: 374px) { .st-set { width: 34px; } .st-kg, .st-pomoc { width: 78px; } .st-rep { width: 54px; } .st-ocjena { width: 66px; } :is(.upisano, .kutija-ocjene).rijec { font-size: 13px; } .odmor { gap: 10px; padding-left: 14px; } .odmor-broj { font-size: 38px; } }
 @media (max-width: 345px) {
   .trening-glava { gap: 8px; } .trening-glava .sporedno { font-size: 13px; white-space: nowrap; }
   :is(.za-krug, .st-stoperica) button { width: 38px; }
-  .st-set { width: 40px; } .st-kg, .st-pomoc { width: 66px; } .st-rep { width: 54px; } .st-krug { width: 38px; }
+  .st-kg, .st-pomoc { width: 68px; } .st-rep { width: 46px; } .st-krug { width: 38px; } .st-ocjena { width: 60px; }
+  .trening .serije .st-kutija { padding-inline: 3px; } .st-kutija input, .kutija-ocjene { font-size: 19px; } :is(.upisano, .kutija-ocjene).rijec { font-size: 13px; letter-spacing: -.03em; }
   .vj-red .slicica, .vj-red .vj-ikona { width: 48px; }
-  .napor-izbor .cip { padding: 0 11px; }
+  .koraci { gap: 8px; } .koraci button { font-size: 14px; } .ocjena-red { gap: 8px; } .ocjena.osjecaj .ocjena-red button { font-size: 21px; }
 }
-@media (prefers-reduced-motion: reduce) { .vj-otvorena, .napor-kutija, .podsjeti .napor-kutija { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vj-otvorena, .ocjena, .upisano.upravo { animation: none; } }
 
 /* The drop set's rows under a labelled line. */
 .serije .drop-razdjel td { height: auto !important; border-top: 0; padding: 8px 0 4px; }
@@ -427,6 +443,9 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 /* The number of the set being logged: tap it and the set is a warm-up (W), tap again and it's a working set. */
 .set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
 .set-prekidac::after { content: ''; position: absolute; inset: -8px -10px; }
+/* In the table it's a plain number like the others, but for the time a warm-up is asked for. */
+.trening .serije .set-prekidac:not(.zag, .nudi) { min-width: 0; padding: 0; border: 0; font-weight: 400; }
+.trening .serije .set-prekidac:is(.zag, .nudi) { min-width: 28px; margin-left: -4px; padding: 0 4px; }
 .set-prekidac.zag { border: 1.5px solid var(--reward); background: var(--reward-soft); color: var(--reward); }
 .cilj-cip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .cilj-cip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
