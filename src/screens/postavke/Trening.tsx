@@ -167,7 +167,7 @@ function DrugaSipka({ vrsta, kg }: { vrsta: 'smith' | 'ez'; kg?: number }) {
       <label className="polje"><span>Other weight ({jed})</span>
         <PoljeKojePamti key={kg ?? 'nema'} aria-label={`${naziv}, other weight (${jed})`} inputMode="decimal" pocetno={sada !== undefined && !obicne.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : vrsta === 'smith' ? 'e.g. 6' : 'e.g. 9'} onSpremi={spremi} />
       </label>
-      <span className="sporedno mali">{vrsta === 'ez' ? 'Type the total, bar included.' : `${kg === undefined ? 'Not set. You\'ll be asked before the first set.' : `Your Smith bar weighs ${tezina(kg)}.`} Type only the plates in a workout. Old workouts stay as they are.`}</span>
+      <span className="sporedno mali">{vrsta === 'ez' ? 'Type the total, bar included.' : `${kg === undefined ? 'Not set. You\'ll be asked before the first set; left empty, it\'s ' + tezina(cestaSipka('smith', jed)) + '.' : `Your Smith bar weighs ${tezina(kg)}.`} Type only the plates in a workout. Old workouts stay as they are.`}</span>
     </section>
   );
 }

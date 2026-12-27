@@ -342,10 +342,11 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .upisano small { display: block; font-size: 11px; font-weight: 500; color: var(--text2); white-space: nowrap; }
 .prosla { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 /* The bar, said once over the table: a quiet line, or the box while it's asked about or changed. */
-.sipka-red { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: -4px; font-size: 15px; }
+.sipka-red { min-height: 36px; margin-bottom: -4px; font-size: 15px; line-height: 36px; color: var(--text2); }
 .sipka-red strong { color: var(--text); font-variant-numeric: tabular-nums; }
-.sipka-red > .tekst-gumb { margin-block: -6px; }
-.sipka-red.pita { margin: 0 -10px; padding: 12px; border: 1.5px solid var(--border); border-radius: 16px; background: var(--surface); }
+/* The weight is its own link: tapped, it opens the box for another one. */
+.sipka-red .tekst-gumb { margin: -6px -10px; padding: 0 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration-thickness: 2px; text-decoration-color: var(--primary); }
+.sipka-red.pita { display: flex; align-items: center; gap: 12px; line-height: inherit; margin: 0 -10px; padding: 12px; border: 1.5px solid var(--border); border-radius: 16px; background: var(--surface); }
 .sipka-red.pita > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.25; }
 .sipka-red.pita > :first-child .sporedno { font-size: 14px; line-height: 1.35; }
 .sipka-red .st-kutija { flex: none; width: 84px; padding: 0; }

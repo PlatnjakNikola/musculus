@@ -629,12 +629,6 @@ test('superset, finished sets move on, and the last one opens the finish', async
     await page.getByRole('button', { name: 'More for this exercise' }).click();
     await page.getByRole('dialog').getByRole('button', { name: naziv }).click();
   };
-  await expect(page.locator('.vj-glava', { hasText: ' · 3 × ' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add set' }).click();
-  await expect(page.locator('.vj-glava', { hasText: ' · 4 × ' })).toBeVisible();
-  await promijeniSerije('One set fewer today');
-  await promijeniSerije('One set fewer today');
-  await expect(page.locator('.vj-glava', { hasText: ' · 2 × ' })).toBeVisible();
   // Smith machine: the bar is asked about once, before the warm-up sets, and remembered; then only the plates are typed
   // and the set is saved as the total.
   const ploce = page.getByLabel('Plates (kg)');
@@ -642,10 +636,16 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await expect(page.locator('.sipka-red')).toContainText('How heavy is the empty bar?');
   await upisi(sipka, '10');
   await page.getByRole('button', { name: 'Save bar, 10 kg' }).click();
-  await expect(page.locator('.sipka-red')).toHaveText(/^Smith bar 10 kgChange$/);
+  await expect(page.locator('.sipka-red')).toHaveText('Smith bar 10 kg');
   await expect(sipka).toHaveCount(0);
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(10);
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await expect(page.locator('.vj-glava', { hasText: ' · 3 × ' })).toBeVisible();
+  await page.getByRole('button', { name: 'Add set' }).click();
+  await expect(page.locator('.vj-glava', { hasText: ' · 4 × ' })).toBeVisible();
+  await promijeniSerije('One set fewer today');
+  await promijeniSerije('One set fewer today');
+  await expect(page.locator('.vj-glava', { hasText: ' · 2 × ' })).toBeVisible();
   await upisi(ploce, '30');
   await upisi(rep, '8');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/smith-unos.png` });

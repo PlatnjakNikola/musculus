@@ -32,18 +32,18 @@ export function vrstaSipke(v: { id: string; naziv: string; oprema: string; tip: 
   return v.oprema !== 'sipka' ? null : jeEz(v) ? 'ez' : 'obicna';
 }
 
-/** What a bar usually weighs, in kilos: 20 kg or 45 lbs, an EZ bar 10 kg or 20 lbs. */
-export const cestaSipka = (vrsta: VrstaSipke, j: Jedinica) => (vrsta === 'ez' ? (j === 'lbs' ? uKg(20, 'lbs') : 10) : obicnaSipka(j));
+/** What a bar weighs until told otherwise, in kilos: 20 kg or 45 lbs, an EZ bar and a Smith machine's 10 kg or 20 lbs. */
+export const cestaSipka = (vrsta: VrstaSipke, j: Jedinica) => (vrsta === 'obicna' ? obicnaSipka(j) : j === 'lbs' ? uKg(20, 'lbs') : 10);
 
 /**
- * The bar under an exercise's weight: this workout's when it was changed for it, else the one from Settings. The barbell
- * and the EZ bar have their usual weight until told otherwise; a Smith machine's can be anything, so it's null until asked.
+ * The bar under an exercise's weight: this workout's when it was changed for it, else the one from Settings, else the
+ * usual one. Null for an exercise without a bar.
  */
 export function sipkaZa(v: Parameters<typeof vrstaSipke>[0], profil: Sipke, trening?: Sipke): number | null {
   const vrsta = vrstaSipke(v);
   if (!vrsta) return null;
   const polje = POLJE_SIPKE[vrsta];
-  return trening?.[polje] ?? profil[polje] ?? (vrsta === 'smith' ? null : cestaSipka(vrsta, jedinicaZa(v)));
+  return trening?.[polje] ?? profil[polje] ?? cestaSipka(vrsta, jedinicaZa(v));
 }
 
 /** Plates per side for a barbell total, greedy from the heaviest plate; bar, plates and total in the same unit. Below the bar weight there is nothing to load. */

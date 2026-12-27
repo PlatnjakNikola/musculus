@@ -73,18 +73,15 @@ test('a Smith bar is asked about once and remembered; a change is for this worko
   const red = page.locator('.sipka-red'), ploce = page.getByLabel('Plates (kg)'), sipka = page.getByLabel('Bar (kg)'), rep = page.getByLabel('Reps', { exact: true });
   await profil(page, (p) => { delete p.smithSipka; });
   await page.reload();
-  // Not known yet, so nothing can be saved without it, warm-up sets included: the circle leads to its box, and one tap takes the usual 20 kg.
+  // Not known yet: asked for, with 10 kg in grey, which one tap takes.
   await expect(red).toContainText('How heavy is the empty bar?');
-  await expect(ploce).toHaveAttribute('placeholder', '–');
-  await expect(page.getByRole('button', { name: 'Save bar, 20 kg' })).toBeEnabled();
-  await page.getByRole('button', { name: /^Done: warm-up/ }).first().click();
-  await expect(sipka).toBeFocused();
-  expect(await zapisano(page)).toEqual([]);
+  await expect(sipka).toHaveAttribute('placeholder', '10');
+  await expect(page.getByRole('button', { name: 'Save bar, 10 kg' })).toBeEnabled();
   await sipka.fill('80');
   await expect(page.getByRole('alert')).toHaveText('No bar weighs 80 kg: check the number.');
   await sipka.fill('8');
   await page.getByRole('button', { name: 'Save bar, 8 kg' }).click();
-  await expect(red).toHaveText('Smith bar 8 kgChange');
+  await expect(red).toHaveText('Smith bar 8 kg');
   await expect.poll(async () => (await profil(page)).smithSipka).toBe(8);
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   // 50 kg last time is 42 of plates on it.
@@ -96,36 +93,74 @@ test('a Smith bar is asked about once and remembered; a change is for this worko
   await page.getByRole('button', { name: 'Just right' }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[48, 8]]);
   // Another machine: from now on in this workout, and the set already done keeps its own.
-  await red.getByRole('button', { name: 'Change' }).click();
+  await red.getByRole('button', { name: '8 kg, change the bar' }).click();
   await expect(red).toContainText('For this workout only. Settings keep 8 kg.');
   await sipka.fill('10');
   await page.getByRole('button', { name: 'Save bar, 10 kg' }).click();
-  await expect(red).toHaveText('Smith bar 10 kg, today onlyChange');
+  await expect(red).toHaveText('Smith bar 10 kg, today only');
   await page.getByRole('button', { name: 'Edit set 1' }).click();
   await expect(red).toContainText('Smith bar 8 kg');
   await expect(ploce).toHaveValue('40');
   await page.getByRole('button', { name: 'Cancel editing' }).click();
   await otvoriVjezbu(page, 'Bench Press');
-  await expect(red).toHaveText('Smith bar 10 kg, today onlyChange');
+  await expect(red).toHaveText('Smith bar 10 kg, today only');
   expect((await profil(page)).smithSipka).toBe(8);
+});
+
+test('a Smith bar left empty is 10 kg, for this workout, and typed later it is remembered', async ({ page }) => {
+  await otvori(page, [pv('smith_kosi', 2)], [], [serija('smith_kosi', 50, 9)]);
+  const red = page.locator('.sipka-red'), sipka = page.getByLabel('Bar (kg)');
+  await profil(page, (p) => { delete p.smithSipka; });
+  await page.reload();
+  await expect(red).toContainText('How heavy is the empty bar?');
+  // Straight to a warm-up set, by its circle: nothing holds it up.
+  await page.getByRole('button', { name: /^Done: warm-up/ }).first().click();
+  await expect.poll(async () => (await zapisano(page)).map((s) => s.sipka)).toEqual([10]);
+  await expect(red).toHaveText('Smith bar 10 kg');
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await page.getByLabel('Plates (kg)').fill('40');
+  await page.getByLabel('Reps', { exact: true }).fill('9');
+  await page.getByRole('button', { name: 'Save 40 × 9' }).click();
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await expect.poll(async () => (await zapisano(page)).filter((s) => !s.zagrijavanje).map((s) => [s.kg, s.sipka])).toEqual([[50, 10]]);
+  // Nobody said 10, so it isn't in Settings; the first one typed is.
+  expect((await profil(page)).smithSipka).toBeUndefined();
+  await red.getByRole('button', { name: '10 kg, change the bar' }).click();
+  await sipka.fill('12');
+  await page.getByRole('button', { name: 'Save bar, 12 kg' }).click();
+  await expect(red).toHaveText('Smith bar 12 kg');
+  await expect.poll(async () => (await profil(page)).smithSipka).toBe(12);
+});
+
+test('with the Smith bar left empty the numbers can be typed straight away', async ({ page }) => {
+  await otvori(page, [pv('smith_kosi', 1)], [], [serija('smith_kosi', 50, 9)]);
+  await profil(page, (p) => { delete p.smithSipka; });
+  await page.reload();
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await page.getByLabel('Plates (kg)').fill('42.5');
+  await page.getByLabel('Reps', { exact: true }).fill('8');
+  await expect(page.locator('.sipka-red')).toContainText('How heavy is the empty bar?');
+  await page.getByRole('button', { name: 'Save 42.5 × 8' }).click();
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[52.5, 10]]);
 });
 
 test('the barbell is 20 kg and the EZ bar 10 without asking, the weight is typed with them, and either can be changed for a workout', async ({ page }) => {
   await otvori(page, [pv('bench', 1), pv('ez_bar_curl', 1), pv('preacher_curl_ez', 1)], [], [serija('bench', 60, 8), serija('ez_bar_curl', 30, 9)]);
   const red = page.locator('.sipka-red'), kg = page.getByLabel(/^Weight/), sipka = page.getByLabel('Bar (kg)');
-  await expect(red).toHaveText('Bar 20 kgChange');
+  await expect(red).toHaveText('Bar 20 kg');
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await kg.fill('60');
   await expect(page.getByText('20 per side', { exact: true })).toBeVisible();
-  await red.getByRole('button', { name: 'Change' }).click();
+  await red.getByRole('button', { name: '20 kg, change the bar' }).click();
   await expect(sipka).toBeFocused();
   await sipka.fill('15');
   await page.getByRole('button', { name: 'Save bar, 15 kg' }).click();
-  await expect(red).toHaveText('Bar 15 kg, today onlyChange');
+  await expect(red).toHaveText('Bar 15 kg, today only');
   await expect(kg).toHaveValue('60');
   await expect(page.getByText('20 + 2.5 per side', { exact: true })).toBeVisible();
   await otvoriVjezbu(page, /^Biceps Curl/);
-  await expect(red).toHaveText('EZ bar 10 kgChange');
+  await expect(red).toHaveText('EZ bar 10 kg');
   await kg.fill('30');
   await expect(page.getByText('10 per side', { exact: true })).toBeVisible();
   await page.getByLabel('Reps', { exact: true }).fill('10');
@@ -133,10 +168,10 @@ test('the barbell is 20 kg and the EZ bar 10 without asking, the weight is typed
   await page.getByRole('button', { name: 'Just right' }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([30]);
   await expect(naslov(page)).toHaveText(/^Preacher Curl/);
-  await red.getByRole('button', { name: 'Change' }).click();
+  await red.getByRole('button', { name: '10 kg, change the bar' }).click();
   await sipka.fill('7');
   await page.getByRole('button', { name: 'Save bar, 7 kg' }).click();
-  await expect(red).toHaveText('EZ bar 7 kg, today onlyChange');
+  await expect(red).toHaveText('EZ bar 7 kg, today only');
   const p = await profil(page);
   expect([p.sipka, p.ezSipka]).toEqual([undefined, undefined]);
 });
