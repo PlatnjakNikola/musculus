@@ -18,6 +18,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import { ocistiPohranu, popraviSpojeneVjezbe } from './akcije';
+import { pocistiSlike } from './lib/slike';
 import { App } from './App';
 import { Zastita } from './components/Zastita';
 import { ANDROID, bezIzbornika, pratiTipkovnicu } from './lib/android';
@@ -70,7 +71,7 @@ const azuriraj = registerSW({
   }
 });
 
-void ocistiPohranu().catch(() => undefined);
+void ocistiPohranu().catch(() => undefined).then(pocistiSlike);
 // Old exercise ids are fixed before the first read, so no screen ever meets one. A failure must not block the app.
 popraviSpojeneVjezbe().catch(() => undefined).finally(() => {
   createRoot(document.getElementById('root')!).render(

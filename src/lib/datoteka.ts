@@ -15,11 +15,11 @@ export async function procitajTekst(f: Blob): Promise<string> {
 
 /**
  * Saves a file the user keeps. On a phone it opens the share sheet (save to Files or Drive, send to yourself),
- * elsewhere it downloads. False only when the user closed the share sheet without choosing anything.
+ * elsewhere, or when asked to (`preuzmi`), it downloads. False only when the user closed the share sheet without choosing anything.
  */
-export async function spremiDatoteku(sadrzaj: Blob, ime: string): Promise<boolean> {
+export async function spremiDatoteku(sadrzaj: Blob, ime: string, preuzmi = false): Promise<boolean> {
   const datoteka = new File([sadrzaj], ime, { type: sadrzaj.type });
-  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datoteka] })) {
+  if (!preuzmi && matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [datoteka] })) {
     try {
       await navigator.share({ files: [datoteka] });
       return true;

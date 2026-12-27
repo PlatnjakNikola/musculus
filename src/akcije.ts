@@ -18,6 +18,7 @@ import { krajTreninga, pocetakTreninga } from './lib/tijek';
 import { napravljeno } from './lib/tok';
 import { daniPlana, planIzPrograma, PROGRAMI } from './lib/programi';
 import { poljaNapora, type Napor } from './lib/rpe';
+import { obrisiSliku, obrisiSveSlike, pocistiSlike } from './lib/slike';
 import { danasKljuc, dodajDane, kljucTjedna, pocetakTjedna } from './lib/vrijeme';
 import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOporavak, xpZaTrening, xpZaTrup, type StavkaXp } from './lib/xp';
 import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
@@ -593,7 +594,7 @@ async function preseliTjedniBonus(obrisani: Trening, imaoBonus: boolean): Promis
 
 /** Removes a workout (finished or still open) with its sets, points and the badges it earned. Badges still deserved come back. */
 export async function obrisiTrening(id: number): Promise<void> {
-  await db.transaction('rw', [db.treninzi, db.serije, db.xp, db.znacke, db.obrisano, db.profil], async () => {
+  const obrisan = await db.transaction('rw', [db.treninzi, db.serije, db.xp, db.znacke, db.obrisano, db.profil], async () => {
     const t = await db.treninzi.get(id);
     if (t) await zabiljeziBrisanje('treninzi', [t]);
     const imaoBonus = (await db.xp.where('treningId').equals(id).toArray()).some((x) => x.tip === 'tjedni_cilj');
@@ -602,7 +603,9 @@ export async function obrisiTrening(id: number): Promise<void> {
     await skiniZnacke((z) => z.treningId === id);
     await db.treninzi.delete(id);
     if (t?.zavrseno) await preseliTjedniBonus(t, imaoBonus);
+    return t;
   });
+  if (obrisan) await obrisiSliku(obrisan);
   const p = await ucitajPodatke();
   if (p) {
     const k = izracunajPregled(p).kontekstZnacki;
@@ -746,6 +749,7 @@ export async function vratiKopiju(k: Kopija, izDatoteke = true): Promise<void> {
     await db.obrisano.bulkAdd([...obrisano].map(([kljuc, kad]) => ({ kljuc, kad })));
   });
   await popraviSpojeneVjezbe();
+  await pocistiSlike();
   // Workout ids may repeat with different workouts, so forget which rank-ups were already shown.
   sessionStorage.clear();
   if (izDatoteke) oznaciPromjenu();
@@ -831,6 +835,7 @@ export async function spojiKopiju(oblak: Kopija): Promise<boolean> {
     return slati;
   });
   await popraviSpojeneVjezbe();
+  await pocistiSlike();
   // Together they may have earned what neither phone had alone (50 workouts, say).
   await dodijeliZnacke();
   return slati;
@@ -857,6 +862,7 @@ export async function isprazniMobitel(): Promise<void> {
     bezBiljezenja();
     for (const t of db.tables) if (t.name !== 'pohrana') await t.clear();
   });
+  await pocistiSlike();
   sessionStorage.clear();
 }
 
@@ -939,6 +945,7 @@ export async function obrisiSve(): Promise<void> {
     bezBiljezenja();
     for (const t of db.tables) await t.clear();
   });
+  await obrisiSveSlike();
   sessionStorage.clear();
   // What is kept next to the database goes too, except the theme. An old push address that couldn't be dropped yet (signed
   // out without a connection) is still dropped on the next start.

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-r
 import { obrisiTrening } from '../akcije';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
+import { DodajSliku, SlikaTreninga } from '../components/SlikaTreninga';
 import { OcjenaKrug } from '../components/OcjenaKrug';
 import { Trazilica } from '../components/Trazilica';
 import { Ucitavanje } from '../components/Ucitavanje';
@@ -14,6 +15,7 @@ import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
 import { imaRaspored, jeDanTreninga } from '../lib/raspored';
 import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi, type Zapis } from '../lib/povijest';
+import { useSlika } from '../lib/slike';
 import { DANI_KRATKO, danasKljuc, formatDatum } from '../lib/vrijeme';
 import type { Trening } from '../types';
 
@@ -215,6 +217,7 @@ export function TreningDetalj() {
   const [potvrda, setPotvrda] = useState(false);
   const josUcitava = useJosUcitava();
   const t = p.treninzi.find((x) => x.id === Number(id));
+  const slika = useSlika(t);
   // A workout written down a moment ago may not be in the live data yet.
   if (!t) return josUcitava ? <Ucitavanje /> : <Navigate to="/povijest" replace />;
   const serije = p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!);
@@ -228,6 +231,7 @@ export function TreningDetalj() {
         <span className="sporedno">{formatDatum(new Date(t.datum), true)}{new Date(t.datum).getFullYear() !== new Date().getFullYear() ? ` ${new Date(t.datum).getFullYear()}` : ''} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
         <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}{t.naknadno ? ' · added later' : ''}</span>
       </div>
+      {slika && <SlikaTreninga t={t} slika={slika} />}
       {t.zavrseno && !t.vrsta && <OcjenaTreningaKartica t={t} />}
       {redoslijed.map((vid) => {
         const v = p.vjezbe.get(vid);
@@ -247,11 +251,12 @@ export function TreningDetalj() {
           </section>
         );
       })}
+      {slika === null && t.zavrseno && <DodajSliku t={t} />}
       <Link to={`/povijest/${t.id}/uredi`} className="gumb"><Ikona ime="olovka" velicina={18} />Edit sets</Link>
       <Izvoz t={t} />
       {potvrda ? (
         <div className="kartica">
-          <p>Delete this workout with all its sets and points?</p>
+          <p>Delete this workout with all its sets{slika ? ', points and the photo' : ' and points'}?</p>
           <div className="red">
             <button type="button" className="gumb opasan" onClick={async () => { await obrisiTrening(t.id!); navigate('/povijest', { replace: true }); }}>Delete</button>
             <button type="button" className="gumb" onClick={() => setPotvrda(false)}>Cancel</button>

@@ -11,6 +11,7 @@ import { PrijelazLige } from '../components/PrijelazLige';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
 import { SJedinicom } from '../components/SJedinicom';
+import { DodajSliku, SlikaTreninga } from '../components/SlikaTreninga';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
@@ -24,6 +25,7 @@ import { posteniBodovi, radZa } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
 import { nadjiZnacku, razinaZnacke, zaBrojTreninga, type Znacka } from '../lib/znacke';
 import { pripremiZvuk, zvukXp } from '../lib/zvuk';
+import { useSlika } from '../lib/slike';
 import { useRacun } from '../lib/racun';
 import { RAD, XP } from '../lib/xp';
 import type { Misic, RangKategorija, Vjezba } from '../types';
@@ -73,6 +75,7 @@ export function Kraj() {
   const { p, pr } = useStanje();
   const josUcitava = useJosUcitava();
   const t = p.treninzi.find((x) => x.id === Number(id));
+  const slika = useSlika(t);
   const kljuc = `rang-prikazan-${id}`;
   // One big reveal a workout, for the biggest thing that happened; everything else is on the summary under it.
   const [overlay, setOverlay] = useState(() => sessionStorage.getItem(kljuc) !== '1');
@@ -157,6 +160,7 @@ export function Kraj() {
   const glavniPomak = glavni(izracun);
   const prviRekord = rekordi[0];
   const vRekorda = prviRekord ? p.vjezbe.get(prviRekord.vjezbaId) : undefined;
+  const rekord = prviRekord && vRekorda && <RekordHeroj r={prviRekord} v={vRekorda} />;
 
   const kartica: PodaciKartice | null = glavniPomak
     ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${opisSerije(prviRekord.serija, vRekorda)}` : t.danNaziv }
@@ -221,12 +225,13 @@ export function Kraj() {
       </div>
 
       {/* What you just did, first: the best record of the day when there is one, the time and the sets, what they earned, and the ticks last. */}
-      {prviRekord && vRekorda && <RekordHeroj r={prviRekord} v={vRekorda} />}
+      {slika ? <SlikaTreninga t={t} slika={slika}>{rekord}</SlikaTreninga> : rekord}
       <dl className={`brojke${prviRekord ? ' male' : ''}`}>
         <div><dd>{trajanje(minuta)}</dd><dt>time</dt></div>
         <div><dd>{serije}</dd><dt>{serije === 1 ? 'working set' : 'working sets'}</dt></div>
         <div><dd>{odradjeno}</dd><dt>{odradjeno === 1 ? 'exercise' : 'exercises'}</dt></div>
       </dl>
+      {slika === null && <DodajSliku t={t} okvir />}
 
       {rekordi.length > 1 && (
         <section className="kartica" style={{ gap: 0 }}>

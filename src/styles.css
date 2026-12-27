@@ -659,6 +659,23 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .rekord-heroj .pr-pecat { margin-left: 12px; padding: 6px 10px 4px; border-radius: 6px; font-size: 24px; vertical-align: top; animation: pecat .5s var(--ease-opruga) .35s backwards; }
 .rekord-heroj b { color: var(--gold); }
 :root[data-theme='tamna'] .rekord-heroj .heroj-broj { color: var(--gold); }
+/* An invitation to a photo: the corners of a viewfinder. */
+.trazilo { position: relative; display: grid; justify-items: center; align-content: center; gap: 6px; width: 100%; min-height: 132px; padding: 16px; border: 0; border-radius: 4px; background: var(--chip); color: var(--text); text-align: center; }
+.trazilo strong { font-size: 17px; }
+.trazilo .sporedno { font-size: 14px; }
+.trazilo i { position: absolute; width: 26px; height: 26px; border: 0 solid var(--text); transition: inset .2s var(--ease-out); }
+.trazilo i:nth-of-type(1) { top: 0; left: 0; border-width: 3px 0 0 3px; }
+.trazilo i:nth-of-type(2) { top: 0; right: 0; border-width: 3px 3px 0 0; }
+.trazilo i:nth-of-type(3) { bottom: 0; left: 0; border-width: 0 0 3px 3px; }
+.trazilo i:nth-of-type(4) { bottom: 0; right: 0; border-width: 0 3px 3px 0; }
+.trazilo:active { transform: scale(.985); }
+/* The photo from edge to edge; the record of the day stands on it in the dark theme's colours, whatever the theme. */
+.slika-treninga { position: relative; margin: 0 -20px; overflow: hidden; background: var(--chip); animation: slikaUlaz .45s var(--ease-out); }
+.slika-treninga img { display: block; width: 100%; height: min(104vw, 54dvh, 560px); min-height: 280px; object-fit: cover; object-position: 50% 35%; }
+.slika-treninga.s-rekordom::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 36%, rgb(11 10 9 / .88) 84%); }
+.slika-treninga .rekord-heroj { --text: #F3EEE4; --text2: #C9C2B6; --gold: #EFC14A; position: absolute; z-index: 1; inset: auto 20px 16px; color: var(--text); }
+@keyframes slikaUlaz { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .slika-treninga { animation: none; } }
 .jos-rekorda li { min-height: 48px; }
 .jos-rekorda strong { color: var(--gold); white-space: nowrap; }
 .nove-znacke { display: flex; flex-wrap: wrap; gap: 12px; }
