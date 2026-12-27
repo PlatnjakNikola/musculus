@@ -164,24 +164,23 @@ if (radi) {
     await cekaj(700); await slika('trening');
     return p.evaluate(() => ({ root: document.getElementById('root').scrollHeight - document.getElementById('root').clientHeight }));
   });
-  await korak('upis serije pravom tipkovnicom', async () => {
-    const kg = p.getByLabel(/^Weight/);
+  const nasaTipka = (t) => prstom(p.getByRole('group', { name: 'Number pad' }).getByRole('button', { name: t, exact: true }));
+  await korak('upis serije nasom tipkovnicom', async () => {
+    const kg = p.getByLabel(/^Weight/), rep = p.getByLabel('Reps', { exact: true }), tipke = p.getByRole('group', { name: 'Number pad' });
     await prstom(kg); await cekaj(1200);
-    const dosla = tipkovnica();
-    await slika('tipkovnica-kg');
-    sh('input text 42.5'); await cekaj(500);
+    const sustavova = tipkovnica();
+    await slika('tipke-kg');
+    for (const t of ['4', '2', '.', '5']) await nasaTipka(t);
     const upisano = await kg.inputValue();
-    // Enter goes on to the reps.
-    sh('input keyevent 66'); await cekaj(700);
-    const fokus = await p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.closest('label')?.innerText);
-    sh('input text 8'); await cekaj(400);
-    await slika('tipkovnica-reps');
-    const vidljivo = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); const v = visualViewport; return { dno: Math.round(r.bottom - v.offsetTop), prozor: Math.round(v.height), inner: innerHeight }; });
-    sh('input keyevent 66'); await cekaj(700);
-    if (tipkovnica()) await natrag();
-    await slika('nakon-upisa');
-    // The keyboard's tick without the rating saves nothing.
-    return { dosla, upisano, naPonavljanjima: await p.getByLabel('Reps', { exact: true }).inputValue(), spremljeno: await p.locator('.krug.gotov').count(), fokus, vidljivo, tipkovnicaOstala: tipkovnica(), put: await p.evaluate(() => location.pathname) };
+    await nasaTipka('Next'); await nasaTipka('8'); await slika('tipke-reps');
+    const vidljivo = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(), d = document.querySelector('.dno').getBoundingClientRect(); return { redDno: Math.round(r.bottom), tipkeVrh: Math.round(d.top), prozor: innerHeight, dno: Math.round(d.bottom) }; });
+    // Back puts the pad away and stays in the workout. Chrome before 126 can't be asked for that.
+    let natragZatvara = 'old Chrome';
+    if (await p.evaluate(() => 'CloseWatcher' in window)) { await natrag(); natragZatvara = !(await tipke.isVisible()); }
+    // Tapped with the pad open, a button under the table does its own thing although the page moves as the pad goes.
+    await prstom(rep); await prstom(gumb('Swap')); const zamjena = await p.getByRole('dialog').isVisible(); await slika('tipke-pa-swap');
+    await p.keyboard.press('Escape'); await cekaj(600);
+    return { sustavova, upisano, ponavljanja: await rep.inputValue(), vidljivo, natragZatvara, zamjena, put: await p.evaluate(() => location.pathname) };
   });
   await korak('prozor i natrag', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
@@ -194,13 +193,18 @@ if (radi) {
   await korak('spremi seriju i odmor', async () => {
     if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
     if (!(await p.getByLabel('Reps', { exact: true }).inputValue())) await p.getByLabel('Reps', { exact: true }).fill('8');
-    // With a finger, as the keyboard may still be up.
-    await prstom(p.locator('.napor-kutija .cip').nth(1));
-    const odabrano = await p.locator('.napor-kutija .cip').nth(1).getAttribute('aria-pressed');
     await p.evaluate(() => document.activeElement?.blur()); await cekaj(700);
     await prstom(gumb(/^Save /)); await cekaj(1200);
     await slika('odmor');
-    return { odabrano, spremljeno: await p.locator('.krug.gotov').count() };
+    const prijeOcjene = await gumb('Pick how it felt').isDisabled();
+    await prstom(gumb('Just right')); await cekaj(700); await slika('ocijenjeno');
+    return { prijeOcjene, ocijenjeno: await p.locator('tr.gotova small').count(), spremljeno: await p.locator('tr.gotova').count() };
+  });
+  await korak('druga vjezba s popisa, prstom', async () => {
+    const red = p.locator('button.vj-red:not(.gotova)', { has: p.locator('.tocke') }).nth(1), ime = await red.locator('strong').innerText();
+    await prstom(red); await cekaj(1200); await slika('druga-vjezba');
+    const r = await p.evaluate(() => { const o = document.querySelector('.vj-otvorena').getBoundingClientRect(); return { vrh: Math.round(o.top), glava: Math.round(document.querySelector('.trening-glava').getBoundingClientRect().bottom), prozor: innerHeight }; });
+    return { trazeno: ime, otvoreno: await p.locator('.vj-otvorena h1').innerText(), ...r };
   });
   await korak('prozor poslije tipkanja nema okvir', async () => {
     await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
@@ -231,7 +235,7 @@ if (radi) {
   await korak('polozeno', async () => { sh('settings put system accelerometer_rotation 0; settings put system user_rotation 1'); await cekaj(2500); await slika('polozeno'); const r = await uStranu(); sh('settings put system user_rotation 0'); await cekaj(1500); return r; });
   await korak('kraj treninga otvara sazetak', async () => {
     await p.goto(ADRESA + '/trening'); await cekaj(1500);
-    const preskoci = gumb(/^Skip rest/); if (await preskoci.isVisible()) await preskoci.click();
+    const preskoci = gumb('Skip'); if (await preskoci.isVisible()) await preskoci.click();
     await gumb('Finish').click(); await cekaj(700); await slika('zavrsi');
     const istezanje = gumb('Skip stretching'); if (await istezanje.isVisible()) await istezanje.click();
     await prstom(gumb('Finish and see points')); await cekaj(3500); await slika('kraj');

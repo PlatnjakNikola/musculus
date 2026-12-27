@@ -181,7 +181,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .ikona-gumb { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 /* Every link looks the same: ink, with a line under it. */
 .tekst-gumb { background: none; border: 0; color: var(--text); font-weight: 600; min-height: 44px; padding: 0; }
-.tekst-gumb, .preskoci-zag, .poveznica { text-decoration: underline 1.5px color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 5px; }
+.tekst-gumb, .poveznica { text-decoration: underline 1.5px color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 5px; }
 
 .segmenti { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; background: var(--chip); border-radius: 12px; }
 /* The body at the start and at the end of an exercise. */
@@ -215,7 +215,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .ime-cip svg { flex: none; color: var(--text2); }
 .cipovi.jednaki { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 .cipovi.jednaki .cip { padding: 0; }
-.cip.krug-cip { width: 48px; min-width: 48px; padding: 0; }
 .cip { color: var(--text2); }
 /* Picked looks the same everywhere: an ink edge of 2 px and a tick on the corner. A chip never changes width when tapped. */
 .opcija { position: relative; width: 100%; min-height: 64px; padding: 12px 20px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; display: flex; align-items: center; gap: 16px; }
@@ -245,12 +244,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .unos span { font-size: 12px; color: var(--text2); }
 .unos input { width: 100%; min-height: 38px; padding: 0; border: 0; background: transparent; outline: none; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .unos input::placeholder { color: var(--muted); opacity: 1; font-weight: 500; }
-/* Smith machine: plates, bar and reps in one row, still on one line each on a 320 px phone. */
-.unos-tri .unos { padding-inline: 12px; }
-.unos-tri .unos span { white-space: nowrap; }
-/* The rating of a set sits with its weight and reps, in the same kind of box, and is needed like them. */
-.napor-kutija { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 12px 16px 12px; display: flex; flex-direction: column; gap: 8px; }
-.napor-kutija > span { font-size: 14px; color: var(--text2); }
 
 /* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
 .priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s var(--ease-out); }
@@ -259,10 +252,10 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 @keyframes pripremaOdlazi { to { opacity: 0; transform: translateY(-24px); } }
 .priprema-sadrzaj { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 20px 16px; display: flex; flex-direction: column; gap: 24px; }
 .priprema-dno { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; gap: 8px; }
-.priprema-korak { display: flex; flex-direction: column; gap: 4px; }
-.priprema-korak h3 { font-size: 20px; line-height: 44px; }
 .korak-red { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; }
 .korak-red > .stup { flex: 1; min-width: 0; }
+.priprema-grijanje { display: flex; align-items: center; gap: 12px; }
+.priprema-grijanje .korak-red { flex: 1; min-width: 0; }
 .korak-red > .krug { flex: none; }
 .korak-red strong { font-weight: 600; }
 .korak-red[aria-checked='true'] strong { color: var(--text2); }
@@ -276,128 +269,162 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .trening { --ss: #7D62C9; --ss-soft: #F1ECFB; }
 :root[data-theme='tamna'] .trening { --ss: #9686CC; --ss-soft: rgba(150, 134, 204, 0.09); --on-ss: #12100E; }
 
-/* The workout screen fits one screen on any phone: sizes follow the screen's height between a floor (small phones stay
-   easy to tap and read) and a ceiling (big phones and tablets don't get oversized buttons). */
-.trening {
-  --tg: clamp(8px, 1.25dvh, 14px);
-  --kontrola: 44px;
-  --red: 44px;
-  --naslov: 28px;
-  --unos-font: clamp(32px, 5.6dvh, 48px);
-  --glavni: clamp(52px, 6.5dvh, 60px);
+/* ---------- The workout: one list from the warm-up to the stretching, the exercise being done open in its place ---------- */
+.ekran.trening { gap: 16px; min-height: calc(100dvh - 1px); padding-top: 0; }
+.trening-glava { position: sticky; top: 0; z-index: 15; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 -20px -8px; padding: calc(env(safe-area-inset-top) + 10px) 20px 10px; background: var(--bg); }
+.trening-glava .ikona-gumb { width: 44px; height: 44px; }
+.trening-glava .gumb.mali { min-height: 44px; }
+.trening-glava-sredina { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.trening-glava-naziv { font: 400 20px/1.2 var(--f-naslov); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vj-popis { display: flex; flex-direction: column; }
+/* A closed exercise, and the warm-up and stretching like one: a line above, a tap opens it. */
+.vj-red { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); text-align: left; }
+.vj-red .slicica, .vj-slika .slicica { flex: none; width: 60px; height: 56px; overflow: hidden; }
+.vj-ikona { flex: none; width: 60px; height: 56px; display: grid; place-items: center; color: var(--text2); }
+.vj-ime { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.35; padding: 8px 0; }
+.vj-red .vj-ime strong { font-size: 16px; font-weight: 600; }
+.vj-red .vj-ime .sporedno { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vj-red > .krug { flex: none; }
+.vj-red.gotova strong { color: var(--text2); }
+.vj-red.gotova :is(.slicica, .vj-ikona) { opacity: .5; }
+.vj-red .pr-pecat { flex: none; margin: 0; font-size: 14px; }
+.tocke { flex: none; display: flex; gap: 5px; }
+.tocke i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
+.tocke i.da { border-color: var(--text); background: var(--text); }
+/* The open one stands between two strong lines. */
+.vj-otvorena { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 16px; border-top: 2px solid var(--text); scroll-margin-top: calc(env(safe-area-inset-top) + 64px); animation: vjOtvori .24s var(--ease-out); }
+.vj-otvorena + .vj-red, div:has(> .vj-otvorena) + .vj-red, .superserija:has(> .vj-otvorena:last-child) + .vj-red { border-top: 2px solid var(--text); }
+@keyframes vjOtvori { from { opacity: .2; } }
+.vj-glava { display: flex; align-items: center; gap: 12px; }
+.vj-glava h1 { font-size: 24px; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+.vj-glava .vj-ime { padding: 0; gap: 4px; }
+.vj-slika { flex: none; width: 60px; height: 56px; padding: 0; border: 0; background: none; }
+.vise-gumb { position: relative; flex: none; width: 44px; height: 36px; padding: 0; margin-right: -10px; display: grid; place-items: center; border: 0; background: none; color: var(--text); }
+.vise-gumb::after { content: ''; position: absolute; inset: -5px 0; }
+.vj-otvorena > :is(p, span) { margin: 0; font-size: 14px; }
+.vj-biljeska { display: flex; gap: 8px; }
+.vj-biljeska svg { flex: none; margin-top: 3px; color: var(--text2); }
+.vj-biljeska > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vj-alati { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.vj-alati button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text2); font-size: 15px; font-weight: 600; }
+/* A superset keeps its exercises in one outline, its name on the line. */
+.superserija { margin: 12px 0; min-inline-size: 0; padding: 0 10px; border: 1.5px solid var(--ss); border-radius: 16px; background: var(--ss-soft); }
+.superserija-legenda { padding: 0 8px; margin-left: 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
+.superserija > :nth-child(2) { border-top: 0; }
+.superserija + .vj-red { border-top: 0; }
+
+/* Its sets: the numbers are typed straight into the row. */
+.trening .serije { table-layout: fixed; }
+.trening .serije th { padding: 0 0 4px; }
+.trening .serije td { height: 48px; }
+.trening .serije :is(td, th):nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trening .serije :is(td, th):first-child { padding-left: 6px; }
+.trening .serije .st-kutija { text-align: center; padding-inline: 3px; }
+.st-set { width: 46px; } .st-kg, .st-pomoc { width: 76px; } .st-rep { width: 62px; } .st-sek { width: 84px; } .st-krug { width: 44px; }
+.smith .st-kg { width: 66px; } .smith :is(.st-sipka, .st-rep) { width: 56px; }
+.trening .serije td.za-krug { text-align: right; }
+:is(.za-krug, .st-stoperica) button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--text); display: inline-grid; place-items: center end; vertical-align: middle; }
+.st-stoperica button { place-items: center; }
+.st-stoperica button.tece { color: var(--primary-tekst); }
+.trening .aktivna .za-krug .krug { border-color: var(--primary); }
+.siva { display: grid; place-items: center; }
+.st-kutija input, .siva { width: 100%; height: 38px; padding: 0; border: 1.5px solid transparent; border-radius: 10px; background: var(--chip); color: var(--text2); font-size: 18px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.st-kutija input { display: block; border-color: var(--border); background: var(--surface); color: var(--text); font-weight: 700; caret-color: var(--primary); outline: none; }
+.st-kutija input::placeholder { color: var(--text2); font-weight: 600; opacity: 1; }
+.st-kutija input:focus { border: 2px solid var(--primary); }
+/* Just opened: the next digit starts it over. */
+.st-kutija input.svjeze { background: var(--primary-soft); }
+.upisano { position: relative; width: 100%; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 18px; font-weight: 700; line-height: 1.1; }
+.upisano small { display: block; font-size: 11px; font-weight: 500; color: var(--text2); white-space: nowrap; }
+.prosla { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.trening .serije .pr-pecat { margin-left: 8px; font-size: 13px; padding: 3px 6px 2px; }
+.trening .serije .red-uputa td { height: auto; padding: 8px 6px 12px; border-top: 0; font-size: 14px; color: var(--text2); }
+.serije .drop-razdjel + tr td { border-top: 0; }
+.ispod-unosa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
+
+/* At the thumb: the question about the set just done, the rest, and the one button for what comes next, or the number pad. */
+.trening .dno { padding: 10px 20px calc(env(safe-area-inset-bottom) + 12px); gap: 10px; border-top: 0; box-shadow: 0 -1px 0 var(--border); }
+.trening .dno > p { margin: 0; font-size: 14px; color: var(--danger); }
+.trening .gumb.glavni { min-height: 56px; }
+/* The rest and the question about the set before it share a card. */
+.odmor-kartica { overflow: hidden; border-radius: 12px; background: var(--chip); }
+.odmor-kartica .cip { background: var(--surface); }
+.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 6px; padding: 5px 6px 9px 14px; }
+.odmor-broj { min-width: 2.4em; font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.odmor-gumb { flex: none; min-width: 46px; height: 44px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; }
+.odmor-gumb:active { transform: scale(.94); }
+.odmor-traka { position: absolute; inset: auto 0 0; height: 4px; background: var(--track); }
+.odmor-traka span { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform 1s linear; }
+.odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
+.odmor.gotov .odmor-broj { color: var(--primary-tekst); }
+@keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
+.napor-kutija { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 7px 8px 8px 14px; animation: pitanjeUlaz .28s var(--ease-out); }
+.napor-kutija > span { font-size: 14px; font-weight: 600; }
+.napor-kutija b { font-variant-numeric: tabular-nums; }
+.napor-izbor { flex: 1 0 auto; display: flex; gap: 6px; }
+.napor-izbor .cip { flex: 1 0 auto; min-height: 44px; padding: 0 14px; }
+.napor-kutija:is(.rir, .rpe) .napor-izbor { flex: 1 0 100%; margin-left: -6px; }
+.napor-kutija:is(.rir, .rpe) .cip { flex: 1; min-width: 0; padding: 0; font-variant-numeric: tabular-nums; }
+.napor-kutija.rpe .cip { font-size: 13px; border-radius: 10px; }
+@keyframes pitanjeUlaz { from { opacity: 0; transform: translateY(8px); } }
+/* Something was tapped that waits for the answer. */
+.podsjeti .napor-kutija { animation: podsjeti .4s var(--ease-out); }
+@keyframes podsjeti { 0%, 100% { transform: none; } 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
+.uredi-red { margin: -6px 0; }
+
+/* The number pad. */
+.trening .dno.s-tipkama { padding: 8px 8px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); }
+.s-tipkama > :is(.odmor-kartica, p, .uredi-red) { margin-inline: 6px; }
+.tipke { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.tipke-vrh { display: flex; align-items: center; min-height: 36px; padding: 0 0 8px 12px; }
+.tipke-vrh .ispod-unosa { flex: 1; min-width: 0; flex-wrap: nowrap; }
+.tipke-vrh .ispod-unosa { gap: 10px; font-size: 13px; }
+.tipke-vrh .cilj-cip:not(.pali, .dosegnut) { padding: 0; background: none; font-size: 13px; }
+.tipke-vrh .cilj-cip:not(.pali, .dosegnut) > :first-child { display: none; }
+.tipke-vrh .ispod-unosa > .sporedno { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tipke-zatvori { flex: none; margin-left: auto; width: 48px; height: 44px; margin-block: -8px; padding: 0; border: 0; background: none; color: var(--text2); display: grid; place-items: center; }
+.tipke-mreza { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tipke-mreza button { height: 52px; padding: 0; border: 0; border-radius: 10px; background: var(--chip); color: var(--text); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
+.tipke-mreza button:active { background: var(--track); }
+.tipke-mreza button:disabled { color: var(--muted); }
+.tipke-mreza .uz { border: 1.5px solid var(--border); background: transparent; font-size: 17px; }
+.tipke-mreza .spremi { background: var(--cta); color: var(--on-cta); font-size: 17px; font-weight: 700; }
+.tipke-mreza .spremi:disabled { background: var(--ceka); color: var(--na-ceka); }
+.tipke-mreza .siroko { grid-column: span 2; }
+/* On a short screen the running rest gives its place to the row being typed, on the shortest also the rating a saved set already has. */
+@media (max-height: 740px) { .s-tipkama .odmor { display: none; } .s-tipkama .odmor-kartica:not(:has(.napor-kutija)) { display: none; } .tipke-mreza button { height: 46px; } }
+@media (max-height: 600px) { .s-tipkama.uredi .odmor-kartica { display: none; } }
+@media (max-width: 370px) { .odmor-oznaka { visibility: hidden; } }
+@media (max-width: 345px) {
+  .trening-glava { gap: 8px; } .trening-glava .sporedno { font-size: 13px; white-space: nowrap; }
+  :is(.za-krug, .st-stoperica) button { width: 38px; }
+  .st-set { width: 40px; } .st-kg, .st-pomoc { width: 66px; } .st-rep { width: 54px; } .st-krug { width: 38px; }
+  .smith .st-kg { width: 54px; } .smith :is(.st-sipka, .st-rep) { width: 46px; }
+  .vj-red .slicica, .vj-red .vj-ikona { width: 48px; }
+  .napor-izbor .cip { padding: 0 11px; }
 }
-/* As tall as the screen, so a swipe works under a short exercise too; sideways is ours, up and down the browser's. */
-.ekran.trening { padding-top: calc(env(safe-area-inset-top) + clamp(8px, 1.6dvh, 20px)); gap: var(--tg); min-height: calc(100dvh - 1px); touch-action: pan-y; }
-.trening .vjezba-prijelaz { gap: var(--tg); }
-/* Nothing to save yet: grey, not tappable, and it says what's missing. */
-.trening-glava { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.trening-glava .ikona-gumb { width: var(--kontrola); height: var(--kontrola); }
-.trening-glava .gumb.mali { min-height: var(--kontrola); }
-.trening-glava-sredina { align-items: center; gap: 0; min-width: 0; }
-.trening-glava-naziv { font-weight: 600; font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trening .superserija { padding: 4px 4px 4px; border-radius: 12px; gap: 0; }
-/* The superset's name sits in its outline, like a label on a line. */
-.superserija { margin: 0; min-inline-size: 0; }
-.superserija-legenda { padding: 0 8px; margin-left: 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
+@media (prefers-reduced-motion: reduce) { .vj-otvorena, .napor-kutija, .podsjeti .napor-kutija { animation: none; } }
+
 /* The drop set's rows under a labelled line. */
 .serije .drop-razdjel td { height: auto !important; border-top: 0; padding: 8px 0 4px; }
 .drop-razdjel span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); white-space: nowrap; }
 .drop-razdjel span::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 .drop-razdjel strong { font-size: 12px; font-weight: 700; color: var(--text); }
-.serije .drop-razdjel + tr td { border-top: 0; }
 /* The number of the set being logged: tap it and the set is a warm-up (W), tap again and it's a working set. */
 .set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
 .set-prekidac::after { content: ''; position: absolute; inset: -8px -10px; }
 .set-prekidac.zag { border: 1.5px solid var(--reward); background: var(--reward-soft); color: var(--reward); }
-.zag-red { min-height: 34px; margin-top: -4px; }
-.trening .superserija-koraci button { min-height: var(--kontrola); padding: 4px 12px; }
-.trening .superserija-naziv { display: block; white-space: nowrap; text-overflow: ellipsis; }
-.vjezba-glava { gap: 8px; }
-.vjezba-naslov { display: flex; align-items: center; gap: 12px; min-height: 56px; }
-.vjezba-naslov h1 { flex: 1; min-width: 0; font-size: var(--naslov); text-wrap: balance; overflow-wrap: anywhere; }
-.ikona-gumb.mali { width: 44px; height: 44px; border-radius: 12px; }
-/* Where it hurts, in a word and a joint; the figure next to the name opens how the exercise is done. */
-.bol-cip { position: relative; margin-left: auto; padding: 0; border: 0; background: none; color: var(--text2); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
-.bol-cip::after { content: ''; position: absolute; inset: -12px -8px; }
-.vise-gumb { position: relative; width: 44px; height: 32px; flex: none; padding: 0; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); }
-.vise-gumb::after { content: ''; position: absolute; inset: -7px -1px; }
-.kako-gumb { flex: none; width: 64px; height: 56px; padding: 0; border: 0; border-radius: 12px; background: var(--chip); overflow: hidden; display: grid; place-items: center; }
-.kako-gumb .slicica { width: 60px; height: 56px; }
-.vjezba-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: var(--text2); }
-.serije-broj { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 600; }
-.mini-gumb { position: relative; width: 44px; height: 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: inline-grid; place-items: center; color: var(--text); padding: 0; }
-.mini-gumb::after { content: ''; position: absolute; inset: -5px 0; }
-.mini-gumb:disabled { opacity: .35; }
-.vjezba-glava p, .vjezba-glava > span { margin: 0; font-size: 14px; }
 .cilj-cip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .cilj-cip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
 .cilj-cip > span:last-child { font-weight: 600; }
 .cilj-cip.pali { background: var(--surface); font-weight: 700; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sjaj) 82%, #131514); animation: kontrolaPop .35s var(--ease-opruga); }
 .cilj-cip.dosegnut { background: color-mix(in srgb, var(--sjaj) 20%, var(--surface)); font-weight: 700; animation: kontrolaPop .5s var(--ease-opruga); }
 @media (prefers-reduced-motion: reduce) { .cilj-cip { animation: none !important; } }
-.trening .serije th { padding-bottom: 4px; }
-.trening .serije { table-layout: fixed; }
-.trening .serije :is(td, th) { overflow: hidden; text-overflow: ellipsis; }
-.trening .serije th { overflow: visible; }
-.st-set { width: 52px; } .st-prosli { width: 92px; } .st-krug { width: 44px; }
-.trening .serije td { height: var(--red); }
-.trening .serije td.za-krug { text-align: center; overflow: visible; }
-.za-krug button { width: 44px; height: var(--red); padding: 0; border: 0; background: none; display: grid; place-items: center; }
 .krug { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--muted); vertical-align: middle; }
 .krug.zag { border-style: dashed; }
 .krug.gotov { border: 0; background: var(--text); color: var(--bg); }
 .krug.puls { animation: kvacicaPuls .4s var(--ease-out); }
-.sazeto button { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px 0 8px; border: 0; background: none; text-align: left; font-weight: 600; }
-.sazeto-opis { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sazeto button > svg { flex: none; color: var(--text2); }
-.sazeto.prije button { font-weight: 500; font-size: 14px; color: var(--text2); }
-.trening .serije .red-uputa td { height: auto; padding: 8px 12px 12px; border-top: 0; font-size: 14px; color: var(--text2); }
-.trening .serije td button:not(.za-krug button, .sazeto button) { position: relative; min-height: 0 !important; }
-/* The words are the target only on paper: a tap anywhere around them in the row counts. */
-.trening .serije td button:not(.za-krug button, .sazeto button, .set-prekidac)::after { content: ''; position: absolute; inset: -12px -8px; }
-.trening .unos { padding: 4px 12px 8px; border-radius: 12px; }
-.trening .unos span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.trening .unos input { font: 400 var(--unos-font)/1.15 var(--f-naslov); letter-spacing: .01em; min-height: 0; }
-.trening .unos input::placeholder { color: var(--text2); font-weight: 400; }
-.trening .unos-tri .unos input { font-size: min(var(--unos-font), 36px); }
-.ispod-unosa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
-.trening .napor-kutija { padding: 8px 12px 8px; gap: 8px; border-radius: 12px; }
-.trening .napor-kutija .cip { min-height: 44px; }
-.trening .napor-kutija .krug-cip { min-height: 48px; }
-.trening label.red { min-height: 36px !important; }
-.trening .dno { padding: 8px 20px calc(env(safe-area-inset-bottom) + 10px); gap: 8px; }
-.trening .gumb.glavni { min-height: var(--glavni); }
-.dno-red { display: flex; gap: 8px; align-items: stretch; }
-.dno-red .gumb.glavni { flex: 1; min-width: 0; padding: 0 12px; }
-.dno-strelica { width: var(--glavni); flex: none; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); display: grid; place-items: center; color: var(--text); padding: 0; }
-.dno-strelica:disabled { opacity: .3; }
-.gumb.dvoredni { flex-direction: column; gap: 0; line-height: 1.15; }
-.gumb.dvoredni > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gumb-pod { font-size: 12px; font-weight: 500; opacity: .7; }
-.trening .odmor { padding: 4px 4px 8px 16px; }
-.trening .odmor .gumb { min-width: 0; }
-/* Short screens (small phones, landscape): a little tighter still, never below comfortable tap sizes. */
-@media (max-height: 700px) {
-  .trening { --tg: 8px; --naslov: 20px; }
-  .vjezba-glava { gap: 4px; }
-  .vjezba-naslov { min-height: 44px; }
-  .kako-gumb, .kako-gumb .slicica { width: 48px; height: 44px; }
-  .kako-gumb canvas { width: 44px !important; height: 44px !important; }
-  /* One row of facts, one line of advice, and the question is on the main button. */
-  .savjet-red { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .napor-kutija > span { display: none; }
-  .trening .napor-kutija .krug-cip { min-height: 44px; }
-  .trening .unos input { font-size: 28px; }
-  /* The plates and the goal share a line, so the question under them stays above the rest bar. */
-  .ispod-unosa { flex-wrap: nowrap; }
-  .ispod-unosa > .sporedno { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .trening .napor-kutija { padding: 8px 12px 8px; gap: 4px; }
-  .trening .vjezba-glava { gap: 4px; }
-  /* On a small screen the advice for the working sets waits until the warm-up sets are done. */
-  .trening.na-zagrijavanju .savjet-red { display: none; }
-  .trening .superserija { padding: 0 4px 4px; }
-  .superserija-legenda { font-size: 12px; line-height: 1; }
-}
 .pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
 /* The first set as it stands in the table, to try its number on. */
 .uputa-red { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--primary-soft); color: var(--text); font: inherit; font-weight: 600; text-align: left; }
@@ -412,8 +439,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .pregled-dno .gumb { align-self: stretch; }
 .pregled-oznaka { font-size: 12px; font-weight: 700; padding: 4px 8px; border-radius: 999px; background: var(--chip); color: var(--text2); white-space: nowrap; }
 .pregled-oznaka.ss { background: color-mix(in srgb, var(--ss) 22%, transparent); color: var(--ss); }
-.napor-kutija.fali { border-color: color-mix(in srgb, var(--primary) 60%, transparent); }
-/* Tapped the main button before rating the set, or before typing it: the box it waits for shakes once. */
 
 .popis { list-style: none; margin: 0; padding: 0; }
 .popis.kartica { gap: 0; }
@@ -441,37 +466,8 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 @keyframes sheetPozadina { from { background: transparent; } }
 @keyframes sheetUlaz { from { transform: translateY(40%); opacity: 0; } }
 
-/* Moving to another exercise: the new one slides in from the side it comes from. Short, it happens many times a workout. */
-.vjezba-prijelaz { display: flex; flex-direction: column; gap: 16px; }
-.vjezba-prijelaz.naprijed { animation: vjezbaNaprijed .28s var(--ease-out) backwards; }
-.vjezba-prijelaz.natrag { animation: vjezbaNatrag .28s var(--ease-out) backwards; }
-@keyframes vjezbaNaprijed { from { opacity: 0; transform: translateX(36px); } }
-@keyframes vjezbaNatrag { from { opacity: 0; transform: translateX(-36px); } }
-
-/* A superset: its exercises side by side, the one being done filled in. */
-.superserija { border: 1.5px solid var(--ss); background: var(--ss-soft); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
-.superserija-koraci { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.superserija-koraci button { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 0; background: var(--surface); text-align: left; color: var(--text2); transition: background-color .25s var(--ease-out), color .25s var(--ease-out); }
-.superserija-koraci button.aktivan { background: var(--ss); color: var(--on-ss); }
-.superserija-broj { font-weight: 700; font-size: 14px; flex: none; }
-.superserija-naziv { font-size: 14px; font-weight: 600; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-/* In the bottom bar during a superset: which of its exercises is on now. */
 .ss-znak { display: inline-block; min-width: 26px; padding: 0 4px; margin-right: 8px; border-radius: 999px; background: var(--ss-soft); color: var(--ss); font-size: 12px; font-weight: 700; text-align: center; }
 
-/* Rest: big and always in sight, just above the main button. */
-.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; border-radius: 12px; background: var(--chip); }
-.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.odmor-gumb { flex: none; min-width: 48px; height: 44px; padding: 0 4px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 700; }
-.odmor-gumb:active { transform: scale(.94); }
-.odmor-broj { min-width: 2.4em; font-size: 28px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.odmor-traka { position: absolute; inset: auto 0 0; height: 4px; background: var(--track); }
-.odmor-traka span { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform 1s linear; }
-.odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
-.odmor.gotov .odmor-broj { color: var(--primary-tekst); }
-@keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
-
-/* A finished set: its tick pops once. */
-.kvacica.puls { animation: kvacicaPuls .4s var(--ease-out); }
 @keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
 .dan-kruzic { width: 32px; height: 32px; border-radius: 50%; background: var(--chip); display: flex; align-items: center; justify-content: center; }
@@ -505,11 +501,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .serije td { font-variant-numeric: tabular-nums; }
 .serije th { font-size: 14px; font-weight: 500; color: var(--text2); text-align: left; padding: 0 0 8px; }
 .serije td { padding: 0; height: 46px; border-top: 1px solid var(--border); }
-.serije tr.aktivna td { background: var(--primary-soft); }
-.serije tr.aktivna td:first-child { border-radius: 12px 0 0 12px; }
-.serije tr.aktivna td:last-child { border-radius: 0 12px 12px 0; }
-/* Every row has the inset of the coloured one, so numbers and ticks stay in one line down the table. */
-.trening .serije :is(td, th):first-child { padding-left: 8px; }
 /* A set better than every one before it: the row turns gold and gets its stamp. */
 .serije tr.rekord td { background: color-mix(in srgb, var(--gold-fill) 18%, transparent); color: var(--gold); }
 .serije tr.rekord :is(.sporedno, button) { color: inherit !important; }
@@ -517,9 +508,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .serije tr.rekord td:last-child { border-radius: 0 12px 12px 0; }
 .serije tr.rekord.upravo td { animation: pozlata .5s var(--ease-out) both; }
 @keyframes pozlata { from { background: transparent; } }
-/* Where the row is too narrow for all three, the rating gives way; a tap on the set still shows it. */
-@media (max-width: 380px) { .serije tr.rekord .napor-oznaka { display: none; } }
-.serije tr.rekord .napor-oznaka.duga { display: none; }
 .pr-pecat { display: inline-block; margin-left: 8px; padding: 4px 8px 3px; border-radius: 4px; background: var(--gold-fill); color: #0B0A09; font: 400 16px/1 var(--f-naslov); letter-spacing: .04em; vertical-align: middle; transform: rotate(-6deg); }
 .upravo .pr-pecat { animation: pecat .45s var(--ease-opruga) .12s both; }
 @keyframes pecat { from { opacity: 0; transform: rotate(14deg) scale(2.6); } }
@@ -1121,23 +1109,14 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
   .zag-demo-red, .zag-demo-gumb { height: 40px; }
   .potvrda { min-height: 40px; }
 }
-/* Automatic warm-up sets: tick-off circles as tall as a row, and Skip in the table's header line (no extra height). */
-.preskoci-zag { position: absolute; right: 0; bottom: 5px; text-decoration-thickness: 1px; text-underline-offset: 3px; width: max-content; white-space: nowrap; background: none; border: 0; padding: 0; font: inherit; font-size: 14px; font-weight: 600; color: var(--text); }
 /* Very narrow: a small phone, or a normal one with Android's text size turned up. */
-@media (max-height: 600px) { .sazeto.prije { display: none; } }
 @media (max-width: 345px) {
   /* The name first: on the narrowest phones the initials give way to it. */
   .poredak-lice { display: none; }
-  .cip.krug-cip { width: 44px; min-width: 44px; }
   .poredak-red { grid-template-columns: 26px minmax(0, 1fr) auto; }
-  .odmor-oznaka { font-size: 0; }
-  .st-set { width: 44px; } .st-prosli { width: 84px; }
-  .preskoci-zag span { display: none; }
   .dani-odabir { gap: 4px; }
   .dani-odabir .cip { font-size: 12px; }
-  .trening .dno .gumb.dvoredni { font-size: 14px; padding-inline: 8px; }
 }
-.preskoci-zag::after { content: ''; position: absolute; inset: -12px -8px; }
 
 /* Rest day: a cup of coffee with rising steam and the joke of the day. Tapped, the cup tips over and pours out,
    while today's circle in the week fills with coffee and turns into a cup. */
@@ -1483,7 +1462,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 /* An arrow at the end opens something; no arrow is only for reading. A row darkens under the finger. */
 .strelica-reda { flex: none; display: grid; place-items: center; color: var(--text2); }
 .popis.kartica { padding-top: 0; }
-:is(.popis-red, .popis > li > a, .kartica-dno, a.kartica:not(.ploca), button.kartica:not(.ploca), .opcija-odmora, .rang-glavni:is(button)):active { background: var(--chip); box-shadow: -10px 0 0 var(--chip), 10px 0 0 var(--chip); }
+:is(.popis-red, .vj-red, .popis > li > a, .kartica-dno, a.kartica:not(.ploca), button.kartica:not(.ploca), .opcija-odmora, .rang-glavni:is(button)):active { background: var(--chip); box-shadow: -10px 0 0 var(--chip), 10px 0 0 var(--chip); }
 /* The overall rank, as big as the screen allows. */
 .rang-glavni { display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .rang-glavni > .stup { flex: 1; min-width: 0; }

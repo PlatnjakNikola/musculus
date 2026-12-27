@@ -23,7 +23,6 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('button', { name: 'Add exercise' }).first().click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   const okay = page.getByRole('button', { name: 'Okay' });
@@ -34,7 +33,6 @@ test('a typo asks before it is saved, and a short workout says it does not count
   const upisi = async (kg: string) => {
     await page.getByLabel(/^Weight/).fill(kg);
     await page.getByLabel('Reps', { exact: true }).fill('8');
-    await page.locator('.napor-kutija .cip').nth(1).click();
     await page.getByRole('button', { name: /^Save \d/ }).click();
   };
   await upisi('735');
@@ -47,8 +45,8 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await page.getByRole('button', { name: /^Save \d/ }).click();
   await pitanje.getByRole('button', { name: 'I meant 73.5 kg × 8' }).click();
   await expect(pitanje).toHaveCount(0);
-  await expect(page.getByText('735 × 8')).toHaveCount(0);
-  await expect(page.getByText(/^73\.5 × 8/).first()).toBeVisible();
+  await page.locator('.napor-kutija .cip').nth(1).click();
+  await expect(page.getByRole('button', { name: 'Edit set 1' })).toHaveText('73.5');
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();

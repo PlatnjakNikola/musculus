@@ -132,7 +132,7 @@ test('finishing a workout always ends on its summary, on a slow phone too', asyn
       const tx = db.transaction(['treninzi', 'serije'], 'readwrite');
       const id = 100 + n, u = (min: number) => new Date(Date.now() - min * 6e4).toISOString();
       tx.objectStore('treninzi').add({ id, datum: u(30), danNaziv: 'Bench day', izPlana: false, vjezbe: [{ vjezbaId: 'bench', serije: 1, repMin: 5, repMax: 8 }], zagrijavanje: true, zglobovi: true, istezanje: true });
-      tx.objectStore('serije').add({ treningId: id, vjezbaId: 'bench', redni: 1, kg: 60 + 5 * n, ponavljanja: 5, zagrijavanje: false, datum: u(10) });
+      tx.objectStore('serije').add({ treningId: id, vjezbaId: 'bench', redni: 1, kg: 60 + 5 * n, ponavljanja: 5, zagrijavanje: false, ocjena: 'taman', datum: u(10) });
       await new Promise((r) => { tx.oncomplete = r; });
       db.close();
     }, n);

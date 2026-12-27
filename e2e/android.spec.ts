@@ -71,7 +71,6 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('button', { name: 'Add exercise' }).first().click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   // The two windows for a first workout: how it goes, and the warm-up sets.
@@ -80,8 +79,8 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await page.getByLabel(/^Weight/).fill('90');
   await page.getByLabel('Reps').fill('8');
-  await page.locator('.napor-kutija .cip').nth(1).click();
   await page.getByRole('button', { name: /^Save \d/ }).click();
+  await page.locator('.napor-kutija .cip').nth(1).click();
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
   await page.getByRole('button', { name: 'Skip stretching' }).click();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
@@ -169,21 +168,20 @@ test('a workout comes back where it was after Android closes the app', async ({ 
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('button', { name: 'Okay' }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  await page.getByRole('button', { name: 'Next', exact: true }).click();
-  const vjezba = (await page.locator('.vjezba-naslov h1').textContent())!;
+  await page.locator('button.vj-red:not(.gotova)').nth(1).click();
+  const vjezba = (await page.locator('.vj-otvorena h1').textContent())!;
   await page.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('musculus-tijek')!);
     localStorage.setItem('musculus-tijek', JSON.stringify({ ...t, odmorDo: Date.now() + 90_000, odmorUkupno: 120 }));
   });
   await page.reload();
-  await expect(page.locator('.vjezba-naslov h1')).toHaveText(vjezba);
-  await expect(page.getByText(/ · 3 of \d+$/)).toBeVisible();
+  await expect(page.locator('.vj-otvorena h1')).toHaveText(vjezba);
+  await expect(page.locator('.vj-otvorena')).toBeInViewport();
   await expect(page.locator('.odmor-broj')).toHaveText(/^1:[12]\d$/);
   // The same through Today.
   await page.getByRole('button', { name: /^Back to Today/ }).click();
   await page.getByRole('link', { name: 'Continue' }).click();
-  await expect(page.locator('.vjezba-naslov h1')).toHaveText(vjezba);
+  await expect(page.locator('.vj-otvorena h1')).toHaveText(vjezba);
   await expect(page.locator('.odmor-broj')).toBeVisible();
 });
 

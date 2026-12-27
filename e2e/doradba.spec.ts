@@ -141,7 +141,6 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('button', { name: 'Add exercise' }).first().click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
@@ -154,9 +153,9 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByLabel(/^Weight \(lbs/).fill('140');
   await expect(page.getByText('45 lbs bar + 45 + 2.5 per side')).toBeVisible();
   await page.getByLabel('Reps', { exact: true }).fill('8');
-  await page.locator('.napor-kutija .cip').nth(1).click();
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/lbs-trening.png` });
   await page.getByRole('button', { name: /^Save \d/ }).click();
+  await page.locator('.napor-kutija .cip').nth(1).click();
   await expect.poll(async () => (await tablica(page, 'serije')).map((s) => s.kg)).toEqual([62.5, 62.5, 63.5029]);
   expect((await tablica(page, 'profil'))[0]).toMatchObject({ jedinicaVjezbi: { bench: 'lbs' } });
 

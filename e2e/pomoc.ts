@@ -91,6 +91,9 @@ export async function potvrdjuj(page: Page) {
   await page.addLocatorHandler(da, () => da.click());
 }
 
+/** Opens an exercise on the workout's list, wherever it stands. */
+export const otvoriVjezbu = (page: Page, naziv: string | RegExp) => page.locator('button.vj-red', { hasText: naziv }).first().click();
+
 /** One finished bench workout some days ago. */
 export async function odradjen(page: Page, prijeDana: number, kg: number, vjezbaId = 'bench') {
   await page.evaluate(async ({ dana, tezina, vjezbaId }) => {

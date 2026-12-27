@@ -7,6 +7,8 @@ const PUTEVI = {
   zatvori: 'M6 6l12 12M18 6 6 18',
   kvacica: 'M5 12.5l4.5 4.5L19 7.5',
   plus: 'M12 5v14M5 12h14',
+  zamjena: 'M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4',
+  brisi: 'M9 5.5h11a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9L3 12zM12 9.5l5 5M17 9.5l-5 5',
   zvono: 'M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4',
   minus: 'M5 12h14',
   vise: 'M5 12h.01M12 12h.01M19 12h.01',
@@ -47,7 +49,7 @@ const PUTEVI = {
   rucka: 'M8 6h.01M8 12h.01M8 18h.01M16 6h.01M16 12h.01M16 18h.01'
 } as const;
 
-export type ImeIkone = keyof typeof PUTEVI | 'igraj' | 'zvijezda';
+export type ImeIkone = keyof typeof PUTEVI | 'igraj' | 'stani' | 'zvijezda';
 
 /** The bare path of an icon, for a drawing that uses it (Medalja.tsx). */
 export const putIkone = (ime: string): string | undefined => (PUTEVI as Record<string, string>)[ime];
@@ -57,6 +59,11 @@ export function Ikona({ ime, velicina = 22, debljina = 1.8 }: { ime: ImeIkone; v
   if (ime === 'igraj') {
     return (
       <svg width={velicina} height={velicina} viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
+    );
+  }
+  if (ime === 'stani') {
+    return (
+      <svg width={velicina} height={velicina} viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg>
     );
   }
   if (ime === 'zvijezda') {

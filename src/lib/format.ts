@@ -91,7 +91,11 @@ export function najboljeTekst(vrijednost: number, v: Vjezba): string {
 
 /** A workout's sets of one exercise in one short line, a weight written once: "100 kg × 6, 6, 5 · 95 kg × 8". */
 export function serijeUkratko(serije: Serija[], v: Vjezba): string {
-  if (v.tip !== 'kg') return serije.map((s) => opisSerije(s, v)).join(' · ');
+  if (v.tip === 'vrijeme') return serije.map((s) => opisSerije(s, v)).join(' · ');
+  if (v.tip === 'ponavljanja') {
+    const pomoc = serije.at(-1)?.pomoc;
+    return `${serije.map((s) => s.ponavljanja ?? 0).join(', ')} reps${pomoc ? ` · −${tezina(pomoc, v)}` : ''}`;
+  }
   const skupine: { kg?: number; rep: number[] }[] = [];
   for (const s of serije) {
     const z = skupine.at(-1);

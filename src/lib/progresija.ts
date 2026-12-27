@@ -31,7 +31,7 @@ export function korak(v: Vjezba): number {
 }
 
 /** The smallest jump the equipment allows at this weight: light dumbbells go up by 1 kg, plates by 2.5, kettlebells by 4. */
-function najmanjiKorak(v: Vjezba, kg: number): number {
+export function najmanjiKorak(v: Vjezba, kg: number): number {
   if (jedinicaZa(v) === 'lbs') return LB * (v.oprema === 'kettlebell' ? 10 : v.poRuci && kg < 20 * LB ? 2.5 : 5);
   if (v.poRuci) return kg < 10 ? 1 : 2;
   if (v.oprema === 'kettlebell') return 4;

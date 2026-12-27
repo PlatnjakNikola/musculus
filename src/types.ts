@@ -257,7 +257,7 @@ export interface Trening {
   vjezbe: PlanVjezba[];
   zagrijavanje: boolean;
   zglobovi: boolean;
-  /** The warm-up screen was skipped, so it does not come back for this workout. */
+  /** The warm-up was skipped, so it does not open by itself again for this workout. */
   bezPripreme?: boolean;
   istezanje: boolean;
   /** The stretching screen was skipped, so finishing does not show it again. */
