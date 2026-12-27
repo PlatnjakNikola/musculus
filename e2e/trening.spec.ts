@@ -204,9 +204,12 @@ test('swapped after two sets, the exercise keeps them and the new one takes the 
   await otvori(page, [pv('lateralno', 4), pv('biceps')], [serija('lateralno', 10, 12), serija('lateralno', 10, 11)]);
   await page.getByRole('button', { name: 'Swap', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: /^Lateral Raise \(Cable\)/ }).first().click();
-  await expect(naslov(page)).toHaveText('Lateral Raise (Cable)');
+  // The equipment stands in the small line under the name; read out, the name is whole.
+  await expect(naslov(page)).toHaveText('Lateral Raise');
+  await expect(naslov(page)).toHaveAccessibleName('Lateral Raise (Cable)');
+  await expect(page.locator('.vj-glava')).toContainText('Cable · 2 × ');
   // Two dots filled in the one that keeps its sets, three empty ones in the next.
-  await expect(page.locator('button.vj-red', { hasText: 'Lateral Raise (Dumbbell)' }).locator('.tocke i.da')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Lateral Raise \(Dumbbell\)/ }).locator('.tocke i.da')).toHaveCount(2);
   await expect(page.locator('table.serije tbody tr')).toHaveCount(2);
   await expect(page.locator('button.vj-red', { hasText: 'Biceps Curl' }).locator('.tocke i:not(.da)')).toHaveCount(3);
 });
@@ -216,7 +219,7 @@ test('the first workout: the 1 tapped in the window is a warm-up set on the scre
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   const uputa = page.getByRole('dialog', { name: 'Your first workout' });
-  await expect(page.locator('h1').first()).toHaveText('Goblet Squat (Dumbbell)');
+  await expect(page.locator('h1').first()).toHaveAccessibleName('Goblet Squat (Dumbbell)');
   const red = uputa.locator('.uputa-red');
   await expect(red).toHaveText('1Tap the 1 to warm up');
   await expect(uputa).toContainText('about half the weight, 10 easy reps');

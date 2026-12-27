@@ -92,8 +92,9 @@ export function PlakatDana({ naziv, misici, info, redovi, jos, onVise, cilj, chi
         <div className="plakat-popis">
           <ul aria-label="Exercises" style={{ '--n': prvi.length } as CSSProperties}>
             {prvi.map((r) => (
-              <li key={r.kljuc}>
-                <span className="stup" style={{ gap: 0 }}><strong>{r.naziv}</strong>{r.ispod && <span className="sporedno plakat-ispod">{r.ispod}</span>}</span>
+              <li key={r.kljuc} className={r.ispod ? 'dva-reda' : undefined}>
+                <strong>{r.naziv}</strong>
+                {r.ispod && <span className="sporedno plakat-ispod">{r.ispod}</span>}
                 {r.desno && <span className="plakat-desno">{r.desno}</span>}
               </li>
             ))}

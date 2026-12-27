@@ -98,7 +98,7 @@ export default function MalaLiga() {
       {liga && (
         <>
           {liga.clanovi.length > 1 && (
-            <section className="liga-hero ploca" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
+            <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
               <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
               <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
               <div className="liga-hero-stat">

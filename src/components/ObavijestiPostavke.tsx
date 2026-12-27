@@ -70,7 +70,7 @@ export function ObavijestiPostavke() {
   }
 
   return (
-    <section className="kartica" id="obavijesti">
+    <div className="stup" id="obavijesti" style={{ gap: 12 }}>
       {moze === 'dodaj' ? (
         <p className="sporedno" style={{ fontSize: 14 }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
       ) : moze === 'ne' ? (
@@ -91,7 +91,7 @@ export function ObavijestiPostavke() {
           {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
         </>
       )}
-    </section>
+    </div>
   );
 }
 

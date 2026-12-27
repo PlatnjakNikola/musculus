@@ -40,7 +40,10 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
-      <span className="sporedno" style={{ marginTop: -8 }}>{opis ?? `about ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>
+      <span className="red razmak pregled-info">
+        <span className="sporedno">{opis ?? `about ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>
+        {misici && <Link to="/plan" className="tekst-gumb mali">Change your plan</Link>}
+      </span>
       {biljeska && (
         <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
           <h2>Note from last time</h2>
@@ -78,9 +81,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
       <span className="sporedno" style={{ textAlign: 'center' }}>{spremno}</span>
       <div className="pregled-dno">
         <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />Let's go</button>
-        {misici
-          ? <Link to="/plan" className="tekst-gumb mali">Change your plan</Link>
-          : <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}
+        {!misici && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}
       </div>
     </Sheet>
   );

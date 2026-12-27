@@ -54,7 +54,7 @@ export function PripremaPopis({ zagrijavanje, razgibavanje, otvoreno, stanje, on
       <button type="button" className={`vj-red${stanje ? ' gotova' : ''}`} onClick={onOtvori}>
         <span className="vj-ikona"><Ikona ime="plamen" velicina={26} /></span>
         <span className="vj-ime"><strong>Warm-up</strong><span className="sporedno">{stanje === 'gotovo' ? 'Done' : stanje ? 'Skipped' : kraj ? `${formatVrijeme(ostalo)} left` : 'About 9 min'}</span></span>
-        <Krug gotov={stanje === 'gotovo'} />
+        <Krug gotov={stanje === 'gotovo'} preskocen={stanje === 'preskoceno'} />
       </button>
     );
   }

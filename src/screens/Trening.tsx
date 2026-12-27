@@ -27,7 +27,7 @@ import { pomakni, utipkaj, type Polje } from '../lib/tipkovnica';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, MJESTA, NAZIV_MISICA, ZGLOBOVI } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { br, ciljVremena, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
+import { br, ciljVremena, imeIOprema, mn, oznakaNapora, opisSerije, parseBroj, pocetneSerije, serijeUkratko, formatVrijeme, trajanjeSerije, uMinutama } from '../lib/format';
 import { kontekstIz, zamjene } from '../lib/plan';
 import { korak, najmanjiKorak, prijedlogIzProslih, prosliTreninziVjezbe } from '../lib/progresija';
 import { ciljUTreningu, donosi } from '../lib/rangCilj';
@@ -792,7 +792,7 @@ export function Trening() {
 
   const oznakaKutije = (k: Kutija) => k === 'kg' ? (smith ? `Plates (${jed})` : `Weight (${jed}${v!.poRuci ? ' each' : sipkaVjezbe !== null ? ', with bar' : ''})`)
     : k === 'sipka' ? `Bar (${jed})` : k === 'pomoc' ? `Assistance (${jed})` : k === 'rep' ? 'Reps' : minute ? 'Minutes' : 'Seconds';
-  const glavaStupca: Record<Kutija, string> = { kg: smith ? 'Plates' : jed, sipka: 'Bar', pomoc: 'Assist', rep: 'Reps', sek: minute ? 'Min' : 'Sec' };
+  const glavaStupca: Record<Kutija, string> = { kg: smith ? 'Plates' : v?.poRuci ? `${jed} each` : jed, sipka: 'Bar', pomoc: 'Assist', rep: 'Reps', sek: minute ? 'Min' : 'Sec' };
   /** What a saved set, or a planned one in grey, shows in the column of a box. */
   const izSerije = (k: Kutija, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'sipka'>): string => k === 'rep' ? (s.ponavljanja ? String(s.ponavljanja) : '')
     : k === 'pomoc' ? broj(s.pomoc, jed) : k === 'sipka' ? broj(s.sipka ?? sipkaUnosa, jed)
@@ -879,11 +879,11 @@ export function Trening() {
         {/* The figure is one tap from how it's done, where the question comes up. */}
         {v.vlastita ? <span className="vj-ikona"><Ikona ime="sipka" velicina={24} /></span> : <button type="button" className="vj-slika" aria-label="How to do it" onClick={() => setSheet('kako')}><SlicicaVjezbe v={v} /></button>}
         <div className="vj-ime">
-          <h1>{oznakaUSuperseriji(idx) && <span className="ss-znak">{oznakaUSuperseriji(idx)}</span>}{v.naziv}</h1>
+          <h1 aria-label={[oznakaUSuperseriji(idx), v.naziv].filter(Boolean).join(' ')}>{oznakaUSuperseriji(idx) && <span className="ss-znak">{oznakaUSuperseriji(idx)}</span>}{imeIOprema(v)[0]}</h1>
           <span className="sporedno">
-            {pv.serije} {pv.serije === 1 ? 'set' : 'sets'} · {v.tip === 'vrijeme' ? ciljVremena(v) : pv.repMin === pv.repMax ? `${pv.repMin} reps` : `${pv.repMin}–${pv.repMax} reps`}
-            {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}{v.poRuci ? ` · ${jed} per dumbbell` : ''}
-            {!minute && ` · rest ${formatVrijeme(pv.odmor ?? zadaniOdmor(v))}`}
+            {imeIOprema(v)[1] && `${imeIOprema(v)[1]} · `}{v.tip === 'vrijeme' ? `${mn(pv.serije, 'set')} · ${ciljVremena(v)}` : opisPlana(pv, v)}
+            {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}
+            {!minute && ` · rest\u00A0${formatVrijeme(pv.odmor ?? zadaniOdmor(v))}`}
           </span>
         </div>
         <button type="button" className="vise-gumb" aria-label="More for this exercise" onClick={() => setSheet('vise')}><Ikona ime="vise" velicina={20} debljina={3} /></button>

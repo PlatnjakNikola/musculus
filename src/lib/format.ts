@@ -40,6 +40,15 @@ export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string 
   return s.ocjena ? OCJENA_NAZIV[s.ocjena] : null;
 }
 
+/** The same in a list of old sets: nearly all of them were just right, so only an easy or a hard one says it. */
+export const iznimkaNapora = (s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>) => (s.rir === undefined && s.rpe === undefined && s.ocjena === 'taman' ? null : oznakaNapora(s));
+
+/** "Hammer Curl (Dumbbell)" as its name and what it's done with. A name someone gave themselves stays whole. */
+export function imeIOprema(v: Pick<Vjezba, 'naziv' | 'vlastita'>): [ime: string, oprema: string | null] {
+  const m = v.vlastita ? null : /^(.+?)\s*\(([^()]+)\)$/.exec(v.naziv);
+  return m ? [m[1], m[2]] : [v.naziv, null];
+}
+
 /** 3861 as "3,861". */
 export const tisuce = (n: number) => n.toLocaleString('en');
 

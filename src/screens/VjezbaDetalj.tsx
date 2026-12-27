@@ -10,7 +10,7 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, rekordneSerije, vrijednostSerije } from '../lib/analiza';
-import { br, najboljeTekst, opisSerije, oznakaNapora, uMinutama } from '../lib/format';
+import { br, najboljeTekst, opisSerije, iznimkaNapora, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
@@ -106,7 +106,7 @@ export function VjezbaDetalj() {
                       <span className="sporedno">{i + 1}</span>
                       <span className={rekordne.has(s.id!) ? 'zlatna' : undefined}>{opisSerije(s, v)}</span>
                       {rekordne.has(s.id!) && <span className="pr-pecat">PR</span>}
-                      {oznakaNapora(s) && <span className="sporedno mali">{oznakaNapora(s)}</span>}
+                      {iznimkaNapora(s) && <span className="sporedno mali">{iznimkaNapora(s)}</span>}
                     </li>
                   ))}
                 </ol>

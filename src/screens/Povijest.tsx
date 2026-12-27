@@ -10,7 +10,7 @@ import { Ucitavanje } from '../components/Ucitavanje';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { najtezaSerija } from '../lib/analiza';
-import { mn, oznakaNapora, opisSerije, trajanje } from '../lib/format';
+import { iznimkaNapora, mn, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
 import { imaRaspored, jeDanTreninga } from '../lib/raspored';
@@ -192,18 +192,20 @@ export function Povijest() {
           </div>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />
           <RedPlana />
-          <div className="red razmak">
-            <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : 'Workouts'}</h2>
-            {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
-          </div>
-          {prikazani.length > 0 ? (
-            <ul className="popis kartica">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>
-          ) : (
-            <section className="kartica" style={{ alignItems: 'flex-start' }}>
-              <span>{dan ? 'Nothing logged that day.' : 'Nothing logged this month.'}</span>
-              {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mali"><Ikona ime="plus" velicina={16} />Add a workout for it</Link>}
-            </section>
-          )}
+          <section className="stup">
+            <div className="red razmak">
+              <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : 'Workouts'}</h2>
+              {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
+            </div>
+            {prikazani.length > 0 ? (
+              <ul className="popis kartica">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>
+            ) : (
+              <div className="kartica" style={{ alignItems: 'flex-start' }}>
+                <span>{dan ? 'Nothing logged that day.' : 'Nothing logged this month.'}</span>
+                {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mali"><Ikona ime="plus" velicina={16} />Add a workout for it</Link>}
+              </div>
+            )}
+          </section>
         </>
       )}
     </main>
@@ -244,7 +246,7 @@ export function TreningDetalj() {
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">
                   <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">W</span> : radne.indexOf(s) + 1}</span>
-                  <span>{v && opisSerije(s, v)}{oznakaNapora(s) && <span className="sporedno"> · {oznakaNapora(s)}</span>}</span>
+                  <span>{v && opisSerije(s, v)}{iznimkaNapora(s) && <span className="sporedno"> · {iznimkaNapora(s)}</span>}</span>
                 </li>
               ))}
             </ol>
@@ -301,7 +303,7 @@ function OcjenaTreningaKartica({ t }: { t: Trening }) {
       <span className="stup" style={{ gap: 4 }}>
         <strong>{o.naziv} workout</strong>
         <span className="sporedno" style={{ fontSize: 14 }}>
-          {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1 PR' : `${o.rekordi} PRs`}` : ''}
+          {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : `${o.rekordi}\u00A0PRs`}` : ''}
         </span>
       </span>
     </section>

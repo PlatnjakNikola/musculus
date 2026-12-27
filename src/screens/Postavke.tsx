@@ -37,10 +37,11 @@ function PostavkeRacuna() {
   );
 }
 
-/** Too little for a screen of their own: these two open as a window over the list, also from a link elsewhere. */
-type Prozor = 'racun' | 'brisanje';
+/** Too little for a screen of their own: these open as a window over the list, also from a link elsewhere. */
+type Prozor = 'racun' | 'obavijesti' | 'brisanje';
 const PROZORI: Record<Prozor, [naslov: string, sadrzaj: ComponentType]> = {
   racun: ['Account', PostavkeRacuna],
+  obavijesti: ['Notifications', ObavijestiPostavke],
   brisanje: ['Delete all data', PostavkeBrisanja]
 };
 
@@ -49,7 +50,6 @@ const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
   vjezbe: ['My exercises', PostavkeVjezbi],
   upis: ['Units, bars and effort', PostavkeUpisa],
   zagrijavanje: ['Warm-up', PostavkeZagrijavanja],
-  obavijesti: ['Notifications', ObavijestiPostavke],
   izgled: ['Look and sound', PostavkeIzgleda],
   profil: ['About you', PostavkeOsobe],
   aplikacija: ['Android app', AplikacijaPostavke],
@@ -75,17 +75,17 @@ export function PostavkeDio() {
   );
 }
 
-function Redak({ put, ikona, naziv, sada }: { put: string; ikona: ImeIkone; naziv: string; sada?: string }) {
-  return (
-    <li>
-      <Link to={put} className="popis-red postavka">
-        <span className="postavka-ikona"><Ikona ime={ikona} velicina={19} /></span>
-        <span className="postavka-naziv">{naziv}</span>
-        {sada && <span className="sporedno postavka-sada">{sada}</span>}
-        <Ikona ime="strelica" velicina={16} />
-      </Link>
-    </li>
+/** A row of the list: to a screen of its own, or a window over the list. */
+function Redak({ put, onOtvori, ikona, naziv, sada }: { put?: string; onOtvori?: () => void; ikona: ImeIkone; naziv: string; sada?: string }) {
+  const sadrzaj = (
+    <>
+      <span className="postavka-ikona"><Ikona ime={ikona} velicina={19} /></span>
+      <span className="postavka-naziv">{naziv}</span>
+      {sada && <span className="sporedno postavka-sada">{sada}</span>}
+      <Ikona ime="strelica" velicina={16} />
+    </>
   );
+  return <li>{put ? <Link to={put} className="popis-red postavka">{sadrzaj}</Link> : <button type="button" className="popis-red postavka" onClick={onOtvori}>{sadrzaj}</button>}</li>;
 }
 
 /** Links from before each part had its own screen (/postavke#racun). */
@@ -136,7 +136,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
       <section className="stup">
         <h2>App</h2>
         <ul className="popis kartica postavke-popis">
-          <Redak put="/postavke/obavijesti" ikona="zvono" naziv="Notifications" sada={javlja || 'Off'} />
+          <Redak onOtvori={() => setProzor('obavijesti')} ikona="zvono" naziv="Notifications" sada={javlja || 'Off'} />
           <Redak put="/postavke/izgled" ikona="izgled" naziv="Look and sound" sada={TEME.find(([t]) => t === prof.tema)?.[1]} />
           <Redak put="/postavke/profil" ikona="osobna" naziv="About you" sada={prof.ime || `${prof.visina} cm`} />
           {ANDROID && <Redak put="/postavke/aplikacija" ikona="mobitel" naziv="Android app" sada={apk.star ? `${apk.verzija ?? 'Older'}, update` : apk.verzija ?? 'Get it'} />}

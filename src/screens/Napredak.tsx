@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { pitaj } from '../components/Potvrda';
@@ -13,16 +13,16 @@ import { SJedinicom } from '../components/SJedinicom';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
-import { NAJVISE_BODOVA, RANG_NAZIVI, RANGOVI, sljedeciNaziv, type RangInfo } from '../lib/rang';
+import { NAJVISE_BODOVA, rangIzBodova, RANG_NAZIVI, RANGOVI, sljedeciNaziv, type RangInfo } from '../lib/rang';
 import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
 import { useStanje } from '../kontekst';
-import { kolikoFali, RANG_KATEGORIJE } from '../lib/analiza';
+import { kolikoFali, PROZOR_DANA, RANG_KATEGORIJE } from '../lib/analiza';
 import { padoviRanga } from '../lib/rangCilj';
 import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
 import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
-import { granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
+import { bodoviTesta, granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { danasKljuc, dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
@@ -261,9 +261,9 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
   const iduci = sljedeciNaziv(u);
   const posto = Math.floor(u.napredak * 100);
   return (
-    <Prizor klasa=" ploca rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} onZatvori={onZatvori} velicina={176}
+    <Prizor klasa=" rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} onZatvori={onZatvori} velicina={176}
       grb={(v, stoji) => <RankIcon rang={u.rang} size={v} stupanj={u.stupanj} ziv klik={stoji ? 'vrti' : undefined} />}
-      naslov={u.naziv} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
+      naslov={<span className="rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>{u.naziv}</span>} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
       {/* One way through all seven, as the league has through its divisions: how far you are is where the line ends. */}
       <section className="rd-dio">
         <div className="put-rangova" role="img" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
@@ -293,7 +293,7 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
 
       {sljedece && (
         <section className="rd-dio">
-          <h3 className="rd-naslov" style={{ color: 'var(--liga)' }}>Fastest way up</h3>
+          <h3 className="rd-naslov rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>Fastest way up</h3>
           <span style={{ fontSize: 16 }}>{sljedece}</span>
         </section>
       )}
@@ -302,6 +302,7 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
 }
 
 const TESTOVI: TipTesta[] = ['milja', '5km', 'sklekovi'];
+const KRATKI: Record<TipTesta, string> = { milja: '1 mile', '5km': '5 km', sklekovi: 'Push-ups' };
 /** The steps shown before the first test: Rookie, Athlete and Elite. */
 const RAZINE_TESTA = [1, 2, 3];
 
@@ -314,58 +315,69 @@ function Kondicija() {
   const k = pr.kondicija;
   const broj = tip === 'sklekovi' ? parseBroj(vrijednost) : parseVrijeme(vrijednost);
   const greska = provjeriTest(tip, broj);
-  const zadnji = [...p.testovi].reverse().slice(0, 5);
+  const zadnjih5 = [...p.testovi].reverse().slice(0, 5);
   const prikaz = (t: Pick<Test, 'tip' | 'vrijednost'>) => (t.tip === 'sklekovi' ? String(t.vrijednost) : formatVrijeme(t.vrijednost));
-  const prazno = p.testovi.length === 0;
+  const granica = (t: TipTesta, rang: number) => granicaTesta(t, p.profil.spol, pr.dob, rang);
+  const zadnji = p.testovi.at(-1);
+  const info = zadnji && rangIzBodova(bodoviTesta(zadnji.tip, zadnji.vrijednost, p.profil.spol, pr.dob));
+  const iduci = info && RANGOVI[RANGOVI.indexOf(info.rang) + 1];
   return (
     <>
-      {prazno ? (
+      {/* One number large on top, as on Body: the last result, or the first time worth running for. */}
+      <section className="kartica kardio-vrh">
+        {zadnji && info ? (<>
+          <span className="sporedno">{KRATKI[zadnji.tip]} · {formatDatum(new Date(zadnji.datum))}</span>
+          <span className="heroj-broj">{prikaz(zadnji)}</span>
+          <span className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <RankIcon rang={info.rang} size={30} />
+            <strong style={{ fontSize: 20, color: BOJA_RANGA[info.rang] }}>{info.naziv}</strong>
+            {iduci && <span className="sporedno">{RANG_NAZIVI[iduci]} from {prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) })}</span>}
+          </span>
+        </>) : (<>
+          <span className="sporedno">Run 5 km in</span>
+          <span className="heroj-broj">{prikaz({ tip: '5km', vrijednost: granica('5km', 1) })}</span>
+          <span style={{ fontSize: 20 }}>and you're a <strong style={{ color: BOJA_RANGA[RANGOVI[1]] }}>{RANG_NAZIVI[RANGOVI[1]]}</strong> for your age.</span>
+        </>)}
+      </section>
+      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
+      {zadnji ? (
+        <section className="kartica" style={{ gap: 0 }}>
+          <div className="red razmak"><h2>All tests</h2>{k.ukupno && <span style={{ fontWeight: 600, fontSize: 14, color: BOJA_RANGA[k.ukupno.rang] }}>{k.ukupno.naziv} overall</span>}</div>
+          <ul className="popis">
+            {TESTOVI.map((t) => {
+              const r = k.testovi[t];
+              return (
+                <li key={t} className="kardio-red">
+                  <strong>{KRATKI[t]}</strong>
+                  {r ? <span className="tablicni">{prikaz({ tip: t, vrijednost: r.vrijednost })}</span> : <span className="sporedno tablicni">{prikaz({ tip: t, vrijednost: granica(t, 1) })}</span>}
+                  {r ? <span className="red" style={{ gap: 8, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno">for {RANG_NAZIVI[RANGOVI[1]]}</span>}
+                </li>
+              );
+            })}
+          </ul>
+          <span className="sporedno mali" style={{ paddingTop: 8 }}>Best of the last {PROZOR_DANA / 7} weeks. Test every 6 to 8.</span>
+        </section>
+      ) : (
         <section className="kartica">
-          <h2>How fit are you?</h2>
-          <span className="sporedno">What a rank takes at your age.</span>
+          <h2>What a rank takes</h2>
           <table className="trofej granice">
             <thead><tr><th scope="col"><span className="sr">Test</span></th>{RAZINE_TESTA.map((r) => <th key={r} scope="col" style={{ color: BOJA_RANGA[RANGOVI[r]] }}>{RANG_NAZIVI[RANGOVI[r]]}</th>)}</tr></thead>
             <tbody>
               {TESTOVI.map((t) => (
                 <tr key={t}>
-                  <td><strong>{t === 'milja' ? '1 mile' : t === '5km' ? '5 km' : 'Push-ups'}</strong></td>
-                  {RAZINE_TESTA.map((r) => <td key={r}>{prikaz({ tip: t, vrijednost: granicaTesta(t, p.profil.spol, pr.dob, r) })}</td>)}
+                  <td><strong>{KRATKI[t]}</strong></td>
+                  {RAZINE_TESTA.map((r) => <td key={r}>{prikaz({ tip: t, vrijednost: granica(t, r) })}</td>)}
                 </tr>
               ))}
             </tbody>
           </table>
-          <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
         </section>
-      ) : (<>
-      <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <span style={{ color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--muted)', display: 'flex' }}><Ikona ime="trcanje" velicina={36} /></span>
-        <div className="stup" style={{ gap: 4 }}>
-          <span className="sporedno mali">Conditioning rank</span>
-          <span className="broj" style={{ fontSize: 20, color: k.ukupno ? BOJA_RANGA[k.ukupno.rang] : 'var(--text2)' }}>{k.ukupno?.naziv ?? 'No test yet'}</span>
-          <span className="sporedno mali">Test every 6 to 8 weeks.</span>
-        </div>
-      </section>
-      <section>
-        <ul className="popis kartica">
-          {(['milja', '5km', 'sklekovi'] as TipTesta[]).map((t) => {
-            const r = k.testovi[t];
-            return (
-              <li key={t} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', alignItems: 'center', gap: 12, minHeight: 50 }}>
-                <span>{TEST_NAZIVI[t]}</span>
-                <span className="tablicni">{r ? prikaz({ tip: t, vrijednost: r.vrijednost }) : '–'}</span>
-                {r ? <span className="red" style={{ justifyContent: 'flex-end', gap: 8, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno mali" style={{ textAlign: 'right' }}>not tested</span>}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
-      </>)}
-      {zadnji.length > 0 && (
+      )}
+      {zadnjih5.length > 0 && (
         <section className="kartica" style={{ gap: 0 }}>
           <h2>Recent tests</h2>
           <ul className="popis">
-            {zadnji.map((t) => (
+            {zadnjih5.map((t) => (
               <li key={t.id} className="red razmak" style={{ minHeight: 48 }}>
                 <span>{TEST_NAZIVI[t.tip]}</span>
                 <span className="red" style={{ gap: 4 }}>
@@ -380,7 +392,7 @@ function Kondicija() {
       {otvoreno && (
         <Sheet naslov="Add test" onZatvori={() => setOtvoreno(false)}>
           <div className="segmenti" role="tablist">
-            {(['milja', '5km', 'sklekovi'] as TipTesta[]).map((t) => <button key={t} type="button" role="tab" aria-selected={tip === t} onClick={() => { setTip(t); setVrijednost(''); }}>{t === 'milja' ? 'Mile' : t === '5km' ? '5 km' : 'Push-ups'}</button>)}
+            {TESTOVI.map((t) => <button key={t} type="button" role="tab" aria-selected={tip === t} onClick={() => { setTip(t); setVrijednost(''); }}>{t === 'milja' ? 'Mile' : t === '5km' ? '5 km' : 'Push-ups'}</button>)}
           </div>
           <p className="sporedno">{tip === 'sklekovi' ? 'Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.' : 'Minutes and seconds (25:40), or just minutes (25).'}</p>
           <label className="unos"><span>{tip === 'sklekovi' ? 'Reps' : 'Time'}</span>

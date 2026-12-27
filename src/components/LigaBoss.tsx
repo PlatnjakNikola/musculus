@@ -39,7 +39,7 @@ export function TrakaLige({ r }: { r: Pick<StanjeRanga, 'liga' | 'divizija' | 'x
       <div className="rang-traka"><span style={{ width: `${posto}%` }} /></div>
       <div className="red razmak rang-traka-tekst">
         <span><strong>{tisuce(r.xp)}</strong>{vrh ? ' XP · no top here' : ` / ${tisuce(r.velicina)} XP`}</span>
-        {!vrh && <span>{r.divizija < 2 ? <Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /> : 'to the boss'}</span>}
+        {!vrh && <span>{r.divizija < 2 ? <>Next: <Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /></> : 'to the boss'}</span>}
       </div>
     </div>
   );

@@ -59,7 +59,7 @@ function NovaKartica({ r, grb = false }: { r: StanjeRanga; grb?: boolean }) {
   const skriveno = grb ? undefined : ({ visibility: 'hidden' } as const);
   return (
     <div className="pl-blok pl-nova">
-      <section className="liga-hero ploca" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
+      <section className="liga-hero" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
         <span className="pl-mj-grb" style={{ width: 150, height: 150 }}>{grb && <GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj />}</span>
         <span className="oznaka-promaknut pl-mj-oznaka" style={skriveno}>Promoted</span>
         <span className="liga-hero-mjesto pl-mj-ime" style={skriveno}>{LIGE[r.liga][0]}</span>
@@ -183,10 +183,13 @@ function Film({ prije, poslije }: { prije: StanjeRanga; poslije: StanjeRanga }) 
     });
 
     // Its name, then all of it comes down into the card in one move.
+    // White on the dark stage, the card's own ink once it lands there.
+    const tinta = getComputedStyle(F).getPropertyValue('--text').trim() || '#F3EDE3';
     const oznaka = $('.pl-oznaka'), natpis = $('.pl-ime'), oh = oznaka.offsetHeight / 2, ih = natpis.offsetHeight / 2;
     const v = Math.min(1.8, (W - 48) / natpis.firstElementChild!.getBoundingClientRect().width) * Math.max(0.8, f), oY = Y + V * 0.8, iY = oY + 24 + ih * v;
     a(oznaka, [[4.28 + S, { opacity: 0, transform: `translateY(${oY - oh}px) scale(.3)` }, OPRUGA], [4.55 + S, { opacity: 1, transform: `translateY(${oY - oh}px) scale(1.12)` }], [6 + S, { transform: `translateY(${oY - oh}px) scale(1.12)` }, MEKO], [6.95 + S, { transform: `translateY(${oy - oh}px) scale(${kn})` }]]);
     a(natpis, [[4.12 + S, { opacity: 0, transform: `translateY(${iY - ih}px) scale(${v * 1.7})` }, ULAZ], [4.4 + S, { opacity: 1, transform: `translateY(${iY - ih}px) scale(${v * 0.94})` }, IZLAZ], [4.6 + S, { transform: `translateY(${iY - ih}px) scale(${v})` }], [6 + S, { transform: `translateY(${iY - ih}px) scale(${v * 1.03})` }, MEKO], [6.95 + S, { transform: `translateY(${iy - ih}px) scale(${kn})` }]]);
+    a(natpis, [[6.45 + S, { color: '#F3EDE3' }, MEKO], [6.95 + S, { color: tinta }]]);
     return () => animacije.forEach((x) => x.cancel());
     // One film per opening: the two states never change while it plays.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -201,7 +204,7 @@ function Film({ prije, poslije }: { prije: StanjeRanga; poslije: StanjeRanga }) 
         <div className="pl-blok pl-stara">
           <div className="liga-sve budan">
             <i className="boss-boja" />
-            <section className="liga-hero ploca na-rubu" style={{ '--liga': bojaLige(prije.liga) } as CSSProperties}>
+            <section className="liga-hero na-rubu" style={{ '--liga': bojaLige(prije.liga) } as CSSProperties}>
               <span className="pl-mj-stari" style={{ width: 150, height: 150 }} />
               <span className="liga-hero-naziv">League {prije.liga + 1} of {LIGE.length}</span>
               <span className="liga-hero-mjesto">{LIGE[prije.liga][0]}</span>

@@ -40,7 +40,7 @@ function useNovo(r: StanjeRanga): { promaknut: boolean; novaSezona: boolean; bud
 }
 
 /**
- * Your league on a dark card, the way up under it. The next league stays out of sight until your third light: then its
+ * Your league on a card in its own colour, the way up under it. The next league stays out of sight until your third light: then its
  * boss sits on the card's edge in shadow, and a full bar wakes it. Tap the crest for the details.
  */
 export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: number; od: number } | null }) {
@@ -64,7 +64,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       )}
       <div className={`liga-sve${r.boss ? ' budan' : ''}${budi ? ' budi' : ''}`} style={{ '--boss': bojaLige(straza) } as CSSProperties}>
         {r.boss && <i className="boss-boja" aria-hidden="true" />}
-        <section className={`liga-hero ploca rang-hero${promaknut ? ' slavi' : ''}${r.boss || uSjeni ? ' na-rubu' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
+        <section className={`liga-hero${promaknut ? ' slavi' : ''}${r.boss || uSjeni ? ' na-rubu' : ''}`} style={{ '--liga': bojaLige(r.liga) } as CSSProperties} role={promaknut ? 'status' : undefined}>
           {promaknut && <span className="or-zatamni" aria-hidden="true" />}
           {promaknut && ISKRE.concat(ISKRE, ISKRE).map((c, i) => {
             const kut = (i / 18) * Math.PI * 2;

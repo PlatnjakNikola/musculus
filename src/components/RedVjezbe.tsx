@@ -1,3 +1,4 @@
+import { imeIOprema } from '../lib/format';
 import type { Vjezba } from '../types';
 import { SlicicaVjezbe } from './SlicicaVjezbe';
 
@@ -10,13 +11,15 @@ export function RedVjezbe({ v, naziv, opis, oznaka, gotovih, ukupno, rekord, pre
   onOtvori: (red: HTMLElement) => void;
 }) {
   const gotova = preskocena || gotovih >= ukupno;
+  // The equipment goes to the small line: long names stay in one row.
+  const [ime, oprema] = v ? imeIOprema(v) : [naziv, null];
   return (
     <button type="button" className={`vj-red${gotova ? ' gotova' : ''}`} onClick={(e) => onOtvori(e.currentTarget)}
       aria-label={`${oznaka ? `${oznaka} ` : ''}${naziv}, ${preskocena ? 'skipped' : `${gotovih} of ${ukupno} sets done`}`}>
       {v ? <SlicicaVjezbe v={v} /> : <span className="vj-ikona" />}
       <span className="vj-ime">
-        <strong>{oznaka && <span className="ss-znak">{oznaka}</span>}{naziv}</strong>
-        <span className="sporedno">{preskocena ? 'Skipped' : opis}</span>
+        <strong>{oznaka && <span className="ss-znak">{oznaka}</span>}{ime}</strong>
+        <span className="sporedno">{preskocena ? 'Skipped' : [oprema, opis].filter(Boolean).join(' · ')}</span>
       </span>
       {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}
       {ukupno > 6 ? <span className="sporedno tablicni">{gotovih}/{ukupno}</span>
