@@ -406,7 +406,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .uputa-popis { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
 .istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; flex: none; }
 
-/* The workout preview after Start: supersets and drop sets marked next to the exercise. */
+/* The whole workout in a window: supersets and drop sets marked next to the exercise. */
 /* The button of a long list stays in sight while the list runs under it. Sticking counts from inside the sheet's padding, so it goes down by that much. */
 .pregled-dno { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom) + 20px)); z-index: 1; margin: -16px -20px calc(-1 * (env(safe-area-inset-bottom) + 20px)); padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .pregled-dno .gumb { align-self: stretch; }

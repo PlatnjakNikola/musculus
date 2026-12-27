@@ -57,8 +57,8 @@ export function Danas() {
   const [, osvjeziPad] = useState(0);
   const pad = padZaDanas(p, pr);
   const [krece, setKrece] = useState(false);
-  // The whole workout in a window: Start opens it to be confirmed there, a tap on the figure adds both sides of the body.
-  const [pregled, setPregled] = useState<'start' | 'tijelo' | null>(null);
+  // The whole workout in a window, a tap on the figure or on "+ N more" away.
+  const [pregled, setPregled] = useState(false);
   // Free workout: start empty and add as you go, or a ready day from the program library.
   const [slobodni, setSlobodni] = useState(false);
   const [izvjestaj, setIzvjestaj] = useState(false);
@@ -139,6 +139,11 @@ export function Danas() {
     navigate('/trening');
   }
 
+  // Start is the biggest thing on the screen, so a stray tap must not start the clock.
+  async function pitajPaKreni() {
+    if (planDan && await pitaj({ naslov: `Start ${planDan.naziv}?`, tekst: 'The warm-up comes first.', da: "Let's go", ne: 'Not now' })) await kreni(dan);
+  }
+
   // This week's version of each exercise (a drop set in this week's wave), as the workout will start it.
   const uTjednu = useMemo(() => planDan?.vjezbe.map((v) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null)) ?? [], [planDan, gdje?.tjedanCiklusa, gdje?.faza]);
   const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
@@ -170,8 +175,8 @@ export function Danas() {
       )}
 
       {pregled && planDan && (
-        <PregledTreninga naziv={planDan.naziv} vjezbe={uTjednu} minuta={procjena} katalog={p.vjezbe} krece={krece} stavke={stavke} misici={pregled === 'tijelo' ? misici : undefined} biljeska={biljeska}
-          onKreni={() => kreni(dan)} onZatvori={() => setPregled(null)} />
+        <PregledTreninga naziv={planDan.naziv} vjezbe={uTjednu} minuta={procjena} katalog={p.vjezbe} krece={krece} stavke={stavke} misici={misici} biljeska={biljeska}
+          onKreni={() => kreni(dan)} onZatvori={() => setPregled(false)} />
       )}
 
       {biraDan && p.plan && (
@@ -277,7 +282,7 @@ export function Danas() {
           }}
           kava={brojKave(kavaDanas)} onKava={popijKavu} />
       ) : planDan ? (
-        <PlakatDana naziv={planDan.naziv} misici={misici} onVise={() => setPregled('tijelo')} jos={biljeska ? 'and your note' : undefined}
+        <PlakatDana naziv={planDan.naziv} misici={misici} onVise={() => setPregled(true)} jos={biljeska ? 'and your note' : undefined}
           cilj={(boss || ciljevi.dolje) && <CiljRed boss={boss} cilj={ciljevi.dolje} />}
           info={<>
             <span className="red plakat-info">
@@ -299,7 +304,7 @@ export function Danas() {
               ))}
             </div>
           )}
-          <button type="button" className="gumb glavni" onClick={() => setPregled('start')} aria-haspopup="dialog"><Ikona ime="igraj" velicina={18} />Start</button>
+          <button type="button" className="gumb glavni" disabled={krece} onClick={() => void pitajPaKreni()} aria-haspopup="dialog"><Ikona ime="igraj" velicina={18} />Start</button>
           {ipakDanas && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </PlakatDana>
       ) : null}

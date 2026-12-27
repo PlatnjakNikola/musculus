@@ -11,8 +11,7 @@ import type { PlanVjezba, Vjezba } from '../types';
 
 /**
  * The whole workout before it starts: every exercise, with supersets and drop sets marked, then one button that starts it.
- * Supersets get the same letters as in the workout (A, B, ...). Today's workout also has its weights, and opened from the
- * figure both sides of the body.
+ * Supersets get the same letters as in the workout (A, B, ...). Today's workout also has its weights and both sides of the body.
  */
 export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The warm-up comes first.', katalog, biljeska, stavke, misici, krece, onKreni, onZatvori }: {
   naziv: string;
@@ -27,7 +26,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
   katalog: Map<string, Vjezba>;
   /** Today's workout: what to lift, exercise by exercise. */
   stavke?: StavkaDana[];
-  /** The muscles of it, when the body is what was tapped; before the start there is only the list. */
+  /** The muscles of it, drawn on the body. */
   misici?: MisiciDana;
   krece: boolean;
   onKreni: () => void;

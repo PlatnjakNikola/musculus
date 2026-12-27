@@ -27,7 +27,7 @@ export function PotvrdaProzor() {
   return createPortal(
     <Sheet naslov={p.naslov} onZatvori={() => p.rijesi(false)}>
       {p.tekst && <p className="sporedno" style={{ fontSize: 16 }}>{p.tekst}</p>}
-      <div className="stup potvrda" style={{ gap: 8 }}>
+      <div className="stup prozor-pitanje">
         <button type="button" className={`gumb ${p.opasno ? 'opasan' : 'glavni'}`} onClick={() => p.rijesi(true)}>{p.da}</button>
         <button type="button" className="gumb" onClick={() => p.rijesi(false)}>{p.ne ?? 'Cancel'}</button>
       </div>

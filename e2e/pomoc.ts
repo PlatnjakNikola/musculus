@@ -85,9 +85,9 @@ export async function prijaviSe(prozor: Locator) {
   await prozor.getByRole('button', { name: 'Google account picker' }).click();
 }
 
-/** Says yes to every question before something that can't be undone (components/Potvrda.tsx), as someone who means it would. */
+/** Says yes to every question before something that can't be undone (components/Potvrda.tsx), as someone who means it would. Not to Start: a test does that itself. */
 export async function potvrdjuj(page: Page) {
-  const da = page.locator('.potvrda .gumb').first();
+  const da = page.locator('.prozor-pitanje .gumb:first-child:not(:text-is("Let\'s go"))');
   await page.addLocatorHandler(da, () => da.click());
 }
 
