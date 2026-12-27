@@ -76,6 +76,13 @@ export function Profil() {
           </Link>
         </li>
         <li>
+          <Link to="/povijest" className="popis-red postavka">
+            <span className="postavka-ikona"><Ikona ime="povijest" velicina={19} /></span>
+            <strong style={{ flex: 1 }}>History</strong>
+            <Ikona ime="strelica" velicina={18} />
+          </Link>
+        </li>
+        <li>
           <Link to="/postavke" className="popis-red postavka">
             <span className="postavka-ikona"><Ikona ime="postavke" velicina={19} /></span>
             <strong style={{ flex: 1 }}>Settings</strong>

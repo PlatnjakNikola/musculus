@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test } from './pomoc';
+import { odradjen, prvaPitanja, test } from './pomoc';
 
 test('left open overnight, the app wakes up on the new day', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T19:00:00') });
@@ -197,10 +197,19 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
   await expect(page.getByRole('link', { name: /^Squat \(Barbell\)/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Bench Press/ })).toHaveCount(0);
 
-  // History lists only what was done, so it leads here with what was searched for.
-  await page.goto('/povijest?t=vjezbe');
-  await page.getByRole('link', { name: 'Browse all exercises' }).click();
-  await expect(page.getByRole('heading', { name: 'All exercises' })).toBeVisible();
+  // Only what you've done yourself, once there is something.
+  await expect(page.getByRole('button', { name: 'Yours', exact: true })).toHaveCount(0);
+  await odradjen(page, 1, 80);
+  await page.goto('/vjezbe');
+  await page.getByRole('button', { name: 'Yours', exact: true }).click();
+  await expect.poll(koliko).toBe(1);
+  await page.getByRole('link', { name: /^Bench Press \(Barbell\)/ }).click();
+  // Its guide first, with the results a tap away.
+  await expect(page.getByRole('tab', { name: 'Guide' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Records' }).click();
+  await expect(page.getByText('Best set')).toBeVisible();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect.poll(koliko).toBe(1);
 });
 
 test('the search box keeps every letter typed quickly on a slow phone', async ({ page }) => {

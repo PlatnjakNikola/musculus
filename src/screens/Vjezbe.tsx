@@ -22,6 +22,7 @@ export function Vjezbe() {
   // Kept in the address, so coming back lands on the same search.
   const [par, setPar] = useSearchParams();
   const skupina = SKUPINE_FILTER.find((s) => s === par.get('m')) ?? null;
+  const samoMoje = par.get('m') === 'yours';
   const oprema = OPREMA_FILTER.find(([o]) => o === par.get('o'))?.[0] ?? null;
   const trazi = par.get('q') ?? '';
   const adresa = par.toString();
@@ -39,14 +40,14 @@ export function Vjezbe() {
   const bolni = useMemo(() => new Set(p.profil.problemi.map(zglobProblema)), [p.profil.problemi]);
   const odjeljci = useMemo(() => {
     const upit = rijeciUpita(trazi);
-    const sve = [...p.vjezbe.values()].filter((v) => !v.ukinuta && (!oprema || v.oprema === oprema) && odgovara(v, upit, drugaImena));
+    const sve = [...p.vjezbe.values()].filter((v) => (samoMoje ? moje.has(v.id) : !v.ukinuta) && (!oprema || v.oprema === oprema) && odgovara(v, upit, drugaImena));
     const redMisica = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m]) => m));
     return [
       ...SKUPINE_MISICA.flatMap((g) => g.misici.map(([m, n]) => ({ skupina: g.naziv, naslov: g.naziv === n ? n : `${g.naziv} · ${n}`, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === m) }))),
       { skupina: KARDIO, naslov: KARDIO, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === 'kardio') },
       { skupina: ISTEZANJE, naslov: 'Stretching and mobility', vjezbe: sve.filter((v) => v.istezanje).sort((a, b) => redMisica.indexOf(misicVjezbe(a)) - redMisica.indexOf(misicVjezbe(b))) }
     ].filter((o) => o.vjezbe.length && (!skupina || o.skupina === skupina));
-  }, [p.vjezbe, trazi, oprema, skupina, drugaImena]);
+  }, [p.vjezbe, trazi, oprema, skupina, samoMoje, moje, drugaImena]);
   const ukupno = odjeljci.reduce((n, o) => n + o.vjezbe.length, 0);
 
   const mjera = useRef({ adresa, koliko });
@@ -81,14 +82,15 @@ export function Vjezbe() {
       <Trazilica vrijednost={trazi} onChange={(v) => postavi({ q: v })} ime="Search exercises" primjer="e.g. single arm cable row" />
       <div className="stup" style={{ gap: 8 }}>
         <div className="cipovi klizni" role="group" aria-label="Muscle group">
-          <button type="button" className="cip" aria-pressed={!skupina} onClick={() => postavi({ m: null })}>All</button>
+          <button type="button" className="cip" aria-pressed={!skupina && !samoMoje} onClick={() => postavi({ m: null })}>All</button>
+          {(moje.size > 0 || samoMoje) && <button type="button" className="cip" aria-pressed={samoMoje} onClick={() => postavi({ m: samoMoje ? null : 'yours' })}>Yours</button>}
           {SKUPINE_FILTER.map((g) => <button key={g} type="button" className="cip" aria-pressed={skupina === g} onClick={() => postavi({ m: skupina === g ? null : g })}>{g}</button>)}
         </div>
         <div className="cipovi klizni" role="group" aria-label="Equipment">
           {OPREMA_FILTER.map(([o, n]) => <button key={o} type="button" className="cip" aria-pressed={oprema === o} onClick={() => postavi({ o: oprema === o ? null : o })}>{n}</button>)}
         </div>
       </div>
-      <span className="sporedno mali" role="status">{ukupno ? mn(ukupno, 'exercise') : 'No such exercise. Try other words or fewer filters.'}</span>
+      <span className="sporedno mali" role="status">{ukupno ? mn(ukupno, 'exercise') : samoMoje && !moje.size ? 'Every exercise you do will show up here.' : 'No such exercise. Try other words or fewer filters.'}</span>
       {odjeljci.map((o) => {
         const u = o.vjezbe.slice(0, Math.max(0, ostalo));
         ostalo -= o.vjezbe.length;

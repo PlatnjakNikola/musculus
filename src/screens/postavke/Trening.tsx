@@ -117,7 +117,7 @@ export function PostavkeVjezbi() {
       </section>
       <section className="kartica">
         <h3>Excluded{prof.iskljuceneVjezbe.length > 0 && ` (${prof.iskljuceneVjezbe.length})`}</h3>
-        {prof.iskljuceneVjezbe.length === 0 ? <span className="sporedno">None. You can exclude an exercise from its page in History.</span> : (
+        {prof.iskljuceneVjezbe.length === 0 ? <span className="sporedno">None. You can exclude an exercise from its page in All exercises.</span> : (
           <ul className="popis">
             {prof.iskljuceneVjezbe.map((id) => (
               <li key={id} className="popis-red">

@@ -1,5 +1,5 @@
 import { KakoSeRadi } from '../components/KakoSeRadi';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
 import { iskljuciVjezbu, vratiVjezbu } from '../akcije';
 import { Graf } from '../components/Graf';
@@ -9,20 +9,26 @@ import { Natrag } from '../components/Natrag';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
-import { kolikoFali, najtezaSerija, vrijednostSerije } from '../lib/analiza';
-import { br, najboljeTekst, opisSerije, serijeUkratko, uMinutama } from '../lib/format';
+import { kolikoFali, najtezaSerija, rekordneSerije, vrijednostSerije } from '../lib/analiza';
+import { br, najboljeTekst, opisSerije, oznakaNapora, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
 import type { RangKategorija, Serija } from '../types';
 
+const PO_STRANICI = 20;
+type Dio = 'kako' | 'povijest' | 'rekordi';
+const DIJELOVI: [Dio, string][] = [['kako', 'Guide'], ['povijest', 'History'], ['rekordi', 'Records']];
+
 export function VjezbaDetalj() {
   const { id } = useParams();
   const { p, pr } = useStanje();
-  // From Progress and History you come for your numbers, from everywhere else to see how it's done.
+  // From Progress you come for your records, from a workout for what you did before, from everywhere else to see how it's done.
   const [upit, setUpit] = useSearchParams();
   const v = id ? p.vjezbe.get(id) : undefined;
+
+  const [koliko, setKoliko] = useState(PO_STRANICI);
 
   const podaci = useMemo(() => {
     if (!v) return null;
@@ -44,11 +50,11 @@ export function VjezbaDetalj() {
       .map(([tid, ss]) => ({ tid, ss, datum: new Date(p.treninzi.find((t) => t.id === tid)?.datum ?? ss[0].datum), vrijednost: Math.max(...ss.map(vrijednost)) }))
       .sort((x, y) => x.datum.getTime() - y.datum.getTime());
     const najbolja = !radne.length ? null : sPomoci ? radne.reduce((a, s) => (vrijednost(s) > vrijednost(a) ? s : a)) : najtezaSerija(radne);
-    return { treninzi, po1RM, sPomoci, najbolja, ukupnoSerija: radne.length };
+    return { treninzi, radne, po1RM, sPomoci, najbolja };
   }, [v, p, pr.kilaza]);
 
   if (!v || !podaci) return <Navigate to="/povijest" replace />;
-  const { treninzi, po1RM, sPomoci, najbolja, ukupnoSerija } = podaci;
+  const { treninzi, radne, po1RM, sPomoci, najbolja } = podaci;
   const tocke = treninzi.filter((t) => t.vrijednost > 0).map((t) => (uMinutama(v) ? { ...t, vrijednost: Math.round(t.vrijednost / 6) / 10 } : t));
   const vrh = tocke.length ? Math.max(...tocke.map((t) => t.vrijednost)) : null;
   const kat = v.kategorija !== 'ostalo' ? pr.kategorije[v.kategorija as RangKategorija] : undefined;
@@ -57,7 +63,8 @@ export function VjezbaDetalj() {
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
-  const rezultati = !!najbolja && upit.get('dio') === 'rezultati';
+  // Before the first set there is only the guide.
+  const dio = (najbolja && DIJELOVI.find(([d]) => d === upit.get('dio'))?.[0]) || 'kako';
 
   const kako = (
     <>
@@ -76,18 +83,45 @@ export function VjezbaDetalj() {
 
       {najbolja && (
         <div className="segmenti" role="tablist" aria-label="Exercise">
-          {([['kako', 'How to do it'], ['rezultati', 'Your results']] as const).map(([d, naziv]) => (
-            <button key={d} type="button" role="tab" aria-selected={rezultati === (d === 'rezultati')} onClick={() => setUpit(d === 'rezultati' ? { dio: d } : {}, { replace: true })}>{naziv}</button>
+          {DIJELOVI.map(([d, naziv]) => (
+            <button key={d} type="button" role="tab" aria-selected={dio === d} onClick={() => setUpit(d === 'kako' ? {} : { dio: d }, { replace: true })}>{naziv}</button>
           ))}
         </div>
       )}
-      {!rezultati && kako}
+      {dio === 'kako' && kako}
 
-      {rezultati && najbolja && (
+      {dio === 'povijest' && (
+        <>
+          {[...treninzi].reverse().slice(0, koliko).map((t) => {
+            const rekordne = rekordneSerije(t.tid, radne, p.vjezbe, pr.kilaza);
+            return (
+              <section key={t.tid} className="kartica vjezba-dan">
+                <Link to={`/povijest/${t.tid}`} className="red razmak">
+                  <h2>{formatDatum(t.datum, true)}{t.datum.getFullYear() !== new Date().getFullYear() ? ` ${t.datum.getFullYear()}` : ''}</h2>
+                  <span className="red sporedno"><span>{p.treninzi.find((x) => x.id === t.tid)?.danNaziv}</span><Ikona ime="strelica" velicina={18} /></span>
+                </Link>
+                <ol>
+                  {t.ss.map((s, i) => (
+                    <li key={s.id} className="tablicni">
+                      <span className="sporedno">{i + 1}</span>
+                      <span className={rekordne.has(s.id!) ? 'zlatna' : undefined}>{opisSerije(s, v)}</span>
+                      {rekordne.has(s.id!) && <span className="pr-pecat">PR</span>}
+                      {oznakaNapora(s) && <span className="sporedno mali">{oznakaNapora(s)}</span>}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            );
+          })}
+          {treninzi.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>Show more</button>}
+        </>
+      )}
+
+      {dio === 'rekordi' && najbolja && (
         <>
           <dl className="mreza2 vjezba-brojke">
             <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>
-            <div><dt className="sporedno mali">Total working sets</dt><dd>{ukupnoSerija}</dd></div>
+            <div><dt className="sporedno mali">Total working sets</dt><dd>{radne.length}</dd></div>
           </dl>
 
           <section className="kartica">
@@ -117,29 +151,10 @@ export function VjezbaDetalj() {
               </section>
             );
           })()}
-
-          {treninzi.length > 0 && (
-            <section className="kartica">
-              <h2>Recent workouts</h2>
-              <ul className="popis">
-                {[...treninzi].reverse().slice(0, 8).map((t) => (
-                  <li key={t.tid}>
-                    <Link to={`/povijest/${t.tid}`} className="popis-red">
-                      <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                        <span className="sporedno mali">{formatDatum(t.datum, true)}</span>
-                        <span className="tablicni">{serijeUkratko(t.ss, v)}</span>
-                      </span>
-                      <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </>
       )}
 
-      {(rezultati || !najbolja) && kat && (
+      {(dio === 'rekordi' || !najbolja) && kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 4 }}>
@@ -150,12 +165,12 @@ export function VjezbaDetalj() {
         </section>
       )}
 
-      {!v.vlastita && (
+      {dio === 'kako' && !v.vlastita && (
         <button type="button" className="gumb" onClick={() => void (iskljucena ? vratiVjezbu : iskljuciVjezbu)(v.id)}>
           {iskljucena ? 'Bring back to my plans' : 'I don\'t want this exercise'}
         </button>
       )}
-      {!iskljucena && !v.vlastita && <p className="sporedno mali">Swaps it for another one from the same group, for good.</p>}
+      {dio === 'kako' && !iskljucena && !v.vlastita && <p className="sporedno mali">Swaps it for another one from the same group, for good.</p>}
     </main>
   );
 }

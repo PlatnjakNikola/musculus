@@ -209,8 +209,8 @@ export function Danas() {
         </Link>
       </header>
 
-      {/* The week with its dots; a tap opens the plan behind it. */}
-      <Link to="/plan" className="tjedan-dana" aria-label={`Your plan. This week ${pr.odmor.uOdmoru ? 'is your rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno} workouts done`}`}>
+      {/* The week with its dots; a tap opens the whole month, with the plan and every workout behind it. */}
+      <Link to="/povijest" className="tjedan-dana" aria-label={`History and plan. This week ${pr.odmor.uOdmoru ? 'is your rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno} workouts done`}`}>
         <h2 className="sr">This week</h2>
         {DANI_KRATKO.map((d, i) => {
           const gotov = pr.daniOvajTjedan.includes(i);

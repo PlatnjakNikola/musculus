@@ -379,8 +379,9 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('workout detail numbers only working sets', async () => {
-    await page.getByRole('navigation').getByRole('link', { name: 'History' }).click();
-    await page.locator('a.popis-red').first().click();
+    await page.getByRole('navigation').getByRole('link', { name: 'Profile' }).click();
+    await page.getByRole('link', { name: 'History' }).click();
+    await page.locator('a.pov-red').first().click();
     await page.waitForURL('**/povijest/*');
     await page.locator('section.kartica', { has: page.locator('h2') }).first().locator('li').first().waitFor();
     const brojevi = await page.locator('section.kartica', { has: page.locator('h2') }).first().locator('li > span:first-child').allInnerTexts();
@@ -439,7 +440,8 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('an exercise swap in the plan stays and can be undone', async () => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Your plan' }).click();
+    await page.getByRole('link', { name: /^History and plan/ }).click();
+    await page.getByRole('link', { name: /^Your plan/ }).click();
     await page.locator('li .popis-red', { hasText: 'Bench Press (Barbell)' }).first().click();
     await page.getByRole('dialog').getByRole('button', { name: 'Change this exercise' }).click();
     await page.getByRole('dialog').locator('.popis-red').filter({ has: page.getByText('Bench Press (Dumbbell)', { exact: true }) }).click();
@@ -1085,7 +1087,8 @@ Sandbag carry 3x40m`);
 
   await test.step('later: a Hevy export becomes the plan and brings its history', async () => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Your plan' }).click();
+    await page.getByRole('link', { name: /^History and plan/ }).click();
+    await page.getByRole('link', { name: /^Your plan/ }).click();
     await page.getByRole('link', { name: 'Import your own' }).click();
     await page.waitForURL('**/uvoz');
     // The screen loads on demand.

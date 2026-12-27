@@ -93,33 +93,36 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
   await trazi.fill('zumba');
   await expect(page.getByText(/Nothing for "zumba"/)).toBeVisible();
   await page.getByRole('button', { name: 'Clear search' }).click();
-  await page.getByRole('tab', { name: 'Exercises' }).click();
-  await trazi.fill('quads');
-  await expect(page.getByRole('link', { name: /Squat/ })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Bench/ })).toHaveCount(0);
+  // The same by muscle, among the exercises done so far.
+  await page.goto('/vjezbe?m=yours');
+  await page.getByLabel('Search exercises').fill('quads');
+  await expect(page.locator('.vjezba-red', { hasText: 'Squat' })).toBeVisible();
+  await expect(page.locator('.vjezba-red', { hasText: 'Bench' })).toHaveCount(0);
 
   // Two taps in the same instant, before the screen is drawn again: neither undoes the other.
   await page.evaluate(() => {
-    const kartica = [...document.querySelectorAll<HTMLElement>('[role="tab"]')].find((x) => x.textContent === 'Workouts')!;
+    const cip = [...document.querySelectorAll<HTMLElement>('.cip')].find((x) => x.textContent === 'Legs')!;
     const brisi = document.querySelector<HTMLElement>('[aria-label="Clear search"]')!;
-    kartica.click();
+    cip.click();
     brisi.click();
   });
-  await expect(page.getByRole('tab', { name: 'Workouts' })).toHaveAttribute('aria-selected', 'true');
-  await expect(trazi).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Legs', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Search exercises')).toHaveValue('');
 });
 
-test('the plan is one tap from Today, and only asks to save when something changed', async ({ page }) => {
+test('the week on Today opens the month with the plan in it, and the plan only asks to save when something changed', async ({ page }) => {
   await prvaPitanja(page);
   // On Today it's behind the week with its dots, not a card of its own.
   await page.goto('/');
-  await page.getByRole('link', { name: /^Your plan\. This week/ }).click();
+  await page.getByRole('link', { name: /^History and plan\. This week/ }).click();
+  await expect(page.getByRole('heading', { name: 'History', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: /^Your plan/ }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
   // Nowhere else a second time.
   await page.goto('/profil');
   await expect(page.getByRole('link', { name: /^All exercises/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /plan/i })).toHaveCount(0);
-  await page.goto('/');
+  await page.getByRole('link', { name: 'History' }).click();
   await page.getByRole('link', { name: /^Your plan/ }).click();
   await expect(page.getByRole('heading', { name: 'Your plan', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Full body A');

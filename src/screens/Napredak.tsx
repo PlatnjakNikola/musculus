@@ -219,7 +219,7 @@ function Snaga() {
             return (
               <li key={k}>
                 {r ? (
-                  <Link to={`/vjezba/${r.vjezbaId}?dio=rezultati`} style={red}>
+                  <Link to={`/vjezba/${r.vjezbaId}?dio=rekordi`} style={red}>
                     {naziv}
                     <div className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></div>
                     <RankIcon rang={r.info.rang} size={28} />
@@ -236,7 +236,7 @@ function Snaga() {
                   </div>
                 )}
                 {najslabija && fali && vSlaba && (
-                  <Link to={`/vjezba/${slaba!.vjezbaId}?dio=rezultati`} className="put-gore">
+                  <Link to={`/vjezba/${slaba!.vjezbaId}?dio=rekordi`} className="put-gore">
                     <span>{vSlaba.naziv.replace(/\s*\([^)]*\)$/, '')} <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
                     <span>for {fali.cilj}</span>
                   </Link>

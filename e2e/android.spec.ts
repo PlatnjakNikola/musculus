@@ -141,7 +141,8 @@ test('back closes what is open, and goes one question back instead of closing th
 
   // An edited plan asks before it's left, and staying keeps the change.
   await page.goto('/');
-  await page.getByRole('link', { name: 'Your plan' }).click();
+  await page.getByRole('link', { name: /^History and plan/ }).click();
+  await page.getByRole('link', { name: /^Your plan/ }).click();
   await page.locator('.popis-red').first().click();
   await page.getByRole('button', { name: 'Remove from plan' }).click();
   const redova = await page.locator('main .popis li').count();
@@ -155,6 +156,9 @@ test('back closes what is open, and goes one question back instead of closing th
   expect(await page.locator('main .popis li').count()).toBe(redova);
   await natrag(page);
   await pitanje.getByRole('button', { name: 'Leave' }).click();
+  // Back the way it was opened: the month, then Today.
+  await expect(page).toHaveURL(/\/povijest$/);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 

@@ -7,13 +7,12 @@ import { OcjenaKrug } from '../components/OcjenaKrug';
 import { Trazilica } from '../components/Trazilica';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
-import { misicVjezbe, NAZIV_MISICA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { najtezaSerija } from '../lib/analiza';
 import { mn, oznakaNapora, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
-import { mojiRezultati } from '../lib/mojiRezultati';
+import { imaRaspored, jeDanTreninga } from '../lib/raspored';
 import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi, type Zapis } from '../lib/povijest';
 import { DANI_KRATKO, danasKljuc, formatDatum } from '../lib/vrijeme';
 import type { Trening } from '../types';
@@ -47,11 +46,12 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
 
 const nazivMjeseca = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 
-/** A month at a glance: every trained day filled in, a dot for a PR. A day with one workout opens it. */
+/** A month at a glance: every trained day filled in, a dot for a PR, a ring for a training day still ahead. A day with one workout opens it. */
 function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
   mjesec: string; prvi: string; svi: Map<string, Zapis[]>; odabran: string | null; onMjesec: (m: string) => void; onDan: (dan: string) => void;
 }) {
   const danas = danasKljuc();
+  const { p } = useStanje();
   return (
     <section className="kartica kalendar" aria-label="Calendar">
       <div className="red razmak">
@@ -68,16 +68,32 @@ function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
           const k = danasKljuc(d);
           const z = svi.get(k) ?? [];
           const trening = z.some((x) => x.t.vrsta !== 'oporavak');
-          const opis = z.length ? z.map((x) => x.t.danNaziv).join(' and ') : 'no workout';
+          const planiran = k > danas && !!p.plan && imaRaspored(p.profil) && jeDanTreninga(p.profil, d);
+          const opis = planiran ? 'training day' : z.length ? z.map((x) => x.t.danNaziv).join(' and ') : 'no workout';
           return (
             <button key={k} type="button" disabled={k > danas} aria-label={`${formatDatum(d, true)}: ${opis}`} aria-pressed={odabran === k}
-              className={`kal-dan${trening ? ' odraden' : z.length ? ' oporavak' : ''}${k === danas ? ' danas' : ''}`} onClick={() => onDan(k)}>
+              className={`kal-dan${trening ? ' odraden' : z.length ? ' oporavak' : ''}${k === danas ? ' danas' : ''}${planiran ? ' planiran' : ''}`} onClick={() => onDan(k)}>
               {d.getDate()}{z.some((x) => x.rekord) && <i aria-hidden="true" />}
             </button>
           );
         })}
       </div>
     </section>
+  );
+}
+
+/** The way to the plan, under the days it fills. */
+function RedPlana() {
+  const { p } = useStanje();
+  if (!p.plan?.dani.length) return null;
+  return (
+    <Link to="/plan" className="popis-red red-plana">
+      <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
+        <strong>Your plan</strong>
+        <span className="sporedno mali">{p.plan.dani.map((d) => d.naziv).join(', ')}</span>
+      </span>
+      <Ikona ime="strelica" velicina={18} />
+    </Link>
   );
 }
 
@@ -88,7 +104,6 @@ export function Povijest() {
   const navigate = useNavigate();
   // Kept in the address, so coming back from a workout lands on the same month and search.
   const [par, setPar] = useSearchParams();
-  const kartica = par.get('t') === 'vjezbe' ? 'vjezbe' : 'treninzi';
   const upit = par.get('q') ?? '';
   const postavi = (x: Record<string, string | null>) => {
     // From the address itself: the router's own copy is as old as the last drawing, so a quick second tap would undo the first.
@@ -113,10 +128,7 @@ export function Povijest() {
   const mjesec = /^\d{4}-\d{2}$/.test(trazeni) && trazeni >= prvi && trazeni <= ovaj ? trazeni : ovaj;
   const dan = par.get('d')?.startsWith(mjesec) ? par.get('d') : null;
 
-  const vjezbe = useMemo(() => mojiRezultati(p, pr.kilaza).sort((a, b) => a.v.naziv.localeCompare(b.v.naziv, 'en')), [p, pr.kilaza]);
-  const nadjeneVjezbe = vjezbe.filter(({ v }) => odgovara(`${v.naziv} ${NAZIV_MISICA[misicVjezbe(v)]}`, upit));
-
-  const nadjeni = kartica === 'treninzi' && upit.trim() ? sve.filter((z) => odgovara(z.tekst, upit)) : null;
+  const nadjeni = upit.trim() ? sve.filter((z) => odgovara(z.tekst, upit)) : null;
   const uMjesecu = sve.filter((z) => z.dan.startsWith(mjesec));
   const prikazani = dan ? poDanu.get(dan) ?? [] : uMjesecu;
   const treninga = uMjesecu.filter((z) => z.t.vrsta !== 'oporavak');
@@ -133,7 +145,7 @@ export function Povijest() {
   return (
     <main className="ekran">
       <div className="red razmak">
-        <h1>History</h1>
+        <div className="red zaglavlje"><Natrag /><h1>History</h1></div>
         <span className="red" style={{ gap: 8 }}>
           {sve.length > 0 && (
             <button type="button" className="ikona-gumb" aria-label={trazilica ? 'Close search' : 'Search'} aria-expanded={trazilica} onClick={() => { setTrazi(trazilica ? 'ne' : 'sad'); if (upit) postavi({ q: null }); }}><Ikona ime={trazilica ? 'zatvori' : 'trazi'} velicina={20} /></button>
@@ -141,17 +153,14 @@ export function Povijest() {
           <Link to="/povijest/novi" className="ikona-gumb" aria-label="Past workout"><Ikona ime="plus" velicina={20} /></Link>
         </span>
       </div>
-      <div className="segmenti" role="tablist">
-        <button type="button" role="tab" aria-selected={kartica === 'treninzi'} onClick={() => postavi({ t: null })}>Workouts</button>
-        <button type="button" role="tab" aria-selected={kartica === 'vjezbe'} onClick={() => postavi({ t: 'vjezbe' })}>Exercises</button>
-      </div>
       {sve.length > 0 && trazilica && (
-        <Trazilica fokus={trazi === 'sad'} vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer={kartica === 'vjezbe' ? 'Exercise or muscle' : 'Exercise, note or month'} />
+        <Trazilica fokus={trazi === 'sad'} vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer="Exercise, note or month" />
       )}
 
-      {kartica === 'treninzi' && (sve.length === 0 ? (
+      {sve.length === 0 ? (
         <>
           <Kalendar mjesec={ovaj} prvi={ovaj} svi={poDanu} odabran={null} onMjesec={() => {}} onDan={(k) => navigate(`/povijest/novi?dan=${k}`)} />
+          <RedPlana />
           <section className="kartica">
             <h2>No workouts yet</h2>
             <span className="sporedno">Every workout fills its day. Did one before you got here? Tap the day and write it in.</span>
@@ -180,6 +189,7 @@ export function Povijest() {
             </span>
           </div>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />
+          <RedPlana />
           <div className="red razmak">
             <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : 'Workouts'}</h2>
             {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
@@ -193,25 +203,7 @@ export function Povijest() {
             </section>
           )}
         </>
-      ))}
-
-      {kartica === 'vjezbe' && (vjezbe.length === 0 ? (
-        <p className="prazno">Every exercise you do will show up here, with a chart and your PRs.</p>
-      ) : nadjeneVjezbe.length === 0 ? (
-        <p className="sporedno" role="status">You haven't done anything called "{upit.trim()}" yet.</p>
-      ) : (
-        <ul className="popis kartica">
-          {nadjeneVjezbe.map(({ v, tekst }) => (
-            <li key={v.id}>
-              <Link to={`/vjezba/${v.id}?dio=rezultati`} className="popis-red">
-                <span className="stup" style={{ gap: 0, minWidth: 0 }}><strong>{v.naziv}</strong><span className="sporedno mali">{NAZIV_MISICA[misicVjezbe(v)]}</span></span>
-                <span className="red" style={{ gap: 4 }}><span className="sporedno vrijednost">{tekst}</span><Ikona ime="strelica" velicina={18} /></span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ))}
-      {kartica === 'vjezbe' && <Link to={`/vjezbe${upit.trim() && !nadjeneVjezbe.length ? `?q=${encodeURIComponent(upit.trim())}` : ''}`} className="gumb">Browse all exercises</Link>}
+      )}
     </main>
   );
 }
@@ -243,7 +235,7 @@ export function TreningDetalj() {
         const radne = ove.filter((s) => !s.zagrijavanje);
         return (
           <section key={vid} className="kartica">
-            <Link to={`/vjezba/${vid}?dio=rezultati`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
+            <Link to={`/vjezba/${vid}?dio=povijest`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
             <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
               {ove.map((s) => (
                 <li key={s.id} className="red razmak tablicni">

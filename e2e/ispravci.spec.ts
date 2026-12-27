@@ -96,6 +96,15 @@ test('a finished workout can be corrected, and a forgotten one written down', as
   await expect(page.getByText('450')).toHaveCount(0);
   await expect(page.getByText('77.5 kg × 8')).toHaveCount(2);
 
+  // The exercise itself keeps every workout it was in, newest first, with the record stamped on the set that made it.
+  await page.getByRole('link', { name: 'Bench Press (Barbell)' }).click();
+  await expect(page.getByRole('tab', { name: 'History' })).toHaveAttribute('aria-selected', 'true');
+  const dani = page.locator('.vjezba-dan');
+  await expect(dani).toHaveCount(2);
+  await expect(dani.first().locator('.pr-pecat')).toHaveCount(1);
+  await dani.last().getByRole('link', { name: /Bench day/ }).click();
+  await page.waitForURL(/povijest\/\d+$/);
+
   // The forgotten one, three days ago.
   await page.goto('/povijest');
   await page.getByRole('link', { name: 'Past workout' }).click();
@@ -205,7 +214,8 @@ test('a screen that breaks says so, and the rest of the app still works', async 
     db.close();
   });
   await page.goto('/napredak');
-  await page.locator('nav.tabbar a', { hasText: 'History' }).click();
+  await page.locator('nav.tabbar a', { hasText: 'Profile' }).click();
+  await page.getByRole('link', { name: 'History' }).click();
   await expect(page.getByRole('heading', { name: 'This screen broke' })).toBeVisible();
   await expect(page.getByText(/Your workouts are safe/)).toBeVisible();
   await snimi(page, 'greska');

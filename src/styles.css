@@ -424,7 +424,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .vrijednost { white-space: nowrap; }
 
 /* Centred with margins, not a transform: half a pixel of one blurs the text on Android. */
-.tabbar { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); z-index: 20; }
+.tabbar { position: fixed; inset-inline: 0; margin-inline: auto; bottom: 0; width: 100%; max-width: 520px; padding: 8px 6px calc(env(safe-area-inset-bottom) + 10px); background: var(--nav); border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); z-index: 20; }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text2); min-height: 48px; justify-content: center; }
 .tabbar a.active { color: var(--text); font-weight: 700; }
 .tabbar a:not(.active) svg { opacity: .7; }
@@ -1404,6 +1404,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .kal-dan.oporavak { background: color-mix(in srgb, var(--emerald) 20%, transparent); color: var(--emerald); font-weight: 700; }
 .kal-dan.danas:not(.odraden) { box-shadow: inset 0 0 0 2px var(--primary); color: var(--text); font-weight: 700; }
 .kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.kal-dan.planiran { box-shadow: inset 0 0 0 1.5px var(--muted); color: var(--text2); }
 .kal-dan[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 /* A PR that day: a gold bead on the edge of the day. */
 .kal-dan i { position: absolute; top: -1px; right: -1px; width: 13px; height: 13px; border-radius: 50%; background: var(--gold-fill); border: 2px solid var(--surface); }
@@ -1412,6 +1413,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .trazilica input { flex: 1; min-width: 0; min-height: 46px; padding: 0; border: 0; outline: none; background: transparent; color: var(--text); font-size: 16px; }
 .trazilica input::placeholder { color: var(--text2); opacity: .85; }
 .trazilica button { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+.red-plana .sporedno { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pov-red { gap: 12px; }
 .pov-red > svg { color: var(--text2); }
 .pov-desno { flex: none; font-size: 14px; }
@@ -1462,6 +1464,14 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 @media (max-width: 350px) { .postavka-sada { display: none; } }
 
 /* The rank over time: crests of the bands down the left side, the line over the bands. */
+.vjezba-dan { gap: 4px; }
+.vjezba-dan .red.sporedno { gap: 4px; flex: none; max-width: 45%; }
+.vjezba-dan .red.sporedno > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vjezba-dan ol { list-style: none; margin: 0; padding: 0; }
+.vjezba-dan li { display: flex; align-items: center; gap: 12px; min-height: 32px; }
+.vjezba-dan li > :first-child { flex: none; min-width: 16px; }
+.vjezba-dan .zlatna { color: var(--gold); font-weight: 700; }
+.vjezba-dan .pr-pecat { font-size: 14px; }
 .vjezba-brojke { margin: 0; }
 .vjezba-brojke dd { margin: 4px 0 0; font: 400 clamp(20px, 7vw, 32px)/1.1 var(--f-naslov); }
 .put-ranga { display: grid; grid-template-columns: 78px minmax(0, 1fr) 72px; align-items: center; gap: 16px; min-height: 48px; }
@@ -1507,6 +1517,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
   --drugi-red: clamp(0px, calc((var(--visina) - var(--od) - var(--uz) - var(--ispod)) * 999), 18px); --red: calc(40px + var(--drugi-red));
   --ime-visina: clamp(56px, calc(var(--visina) - var(--ostalo) - var(--uz) - var(--ispod) - 3 * var(--red)), var(--ime-najvise)); }
 .plakat.redova-3 { --od: 806px; }
+@media (max-height: 600px) { .danas-ekran { gap: 10px; } .plakat { gap: 6px; } }
 .plakat:has(> .cilj-dana) { --ime-sirina: min(222px, 56.5vw); --ime-najvise: 186px; --ostalo: 552px; --od: 838px; }
 .plakat.redova-2:has(> .cilj-dana), .plakat.redova-3:has(> .cilj-dana) { --od: 880px; }
 .plakat:has(.plakat-uz) { --uz: 24px; } .plakat:has(.plakat-uz + .plakat-uz) { --uz: 44px; }
