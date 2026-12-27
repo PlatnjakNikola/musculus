@@ -672,7 +672,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .pov-heroj strong { font-size: 20px; line-height: 1.2; }
 .prva-tocka { width: 100%; fill: var(--text); overflow: visible; }
 .prva-tocka path { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .1 10; }
-/* A time to beat, not one's own: grey, as a number in the workout before it's typed. */
+/* Dashes where the first result will stand: grey, as a number in the workout before it's typed. */
 .kardio-vrh .cilj { font-size: min(96px, 26vw); color: color-mix(in srgb, var(--text) 52%, var(--bg)); }
 .rekord-heroj { display: flex; flex-direction: column; gap: 8px; }
 .rekord-heroj > strong { font-size: 20px; line-height: 1.2; }

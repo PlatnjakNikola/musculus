@@ -8,8 +8,8 @@ const pv = (vjezbaId: string, serije = 3, x = {}) => ({ vjezbaId, serije, repMin
 const serija = (vjezbaId: string, kg: number, ponavljanja: number, x: Partial<S> = {}): S => ({ vjezbaId, kg, ponavljanja, ocjena: 'taman', ...x });
 
 /** An open workout with sets already in it, and one finished a week ago. */
-async function otvori(page: Page, vjezbe: ReturnType<typeof pv>[], ove: S[] = [], prosle: S[] = []) {
-  await page.evaluate(async ({ vjezbe, ove, prosle }) => {
+async function otvori(page: Page, vjezbe: ReturnType<typeof pv>[], ove: S[] = [], prosle: S[] = [], prije = 25) {
+  await page.evaluate(async ({ vjezbe, ove, prosle, prije }) => {
     const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
     const tx = db.transaction(['treninzi', 'serije', 'profil'], 'readwrite');
     const u = (min: number) => new Date(Date.now() - min * 6e4).toISOString();
@@ -20,12 +20,12 @@ async function otvori(page: Page, vjezbe: ReturnType<typeof pv>[], ove: S[] = []
     const osnova = { izPlana: false, zagrijavanje: true, zglobovi: true, istezanje: false };
     const tjedan = 7 * 24 * 60;
     if (prosle.length) dodaj({ ...osnova, datum: u(tjedan), zavrseno: u(tjedan - 60), danNaziv: 'Last week', vjezbe, xp: 50 }, prosle, tjedan - 5);
-    dodaj({ ...osnova, datum: u(25), danNaziv: 'Upper', vjezbe }, ove, 20);
+    dodaj({ ...osnova, datum: u(prije), danNaziv: 'Upper', vjezbe }, ove, prije - 5);
     const p = tx.objectStore('profil').get('ja');
     p.onsuccess = () => tx.objectStore('profil').put({ ...p.result, uputaPrvogTreninga: true, uputaZagrijavanja: true, smithSipka: 20 });
     await new Promise((r) => { tx.oncomplete = r; });
     db.close();
-  }, { vjezbe, ove, prosle });
+  }, { vjezbe, ove, prosle, prije });
   await page.goto('/trening');
   await expect(page.locator('main h1')).toBeVisible();
 }
@@ -215,6 +215,34 @@ test('a stretch counts down both sides by itself and is ticked off, or sooner wi
   await prvo.click();
   await expect(prvo).toContainText('Done');
 });
+
+for (const [kakav, minuta] of [['short', 9], ['usual', 40]] as const) {
+  test(`a ${kakav} first workout on a coffee day, two exercises left out: the cup turns into a tick and the badge is won`, async ({ page }) => {
+    await page.evaluate(async () => {
+      const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+      const tx = db.transaction('profil', 'readwrite'), s = tx.objectStore('profil'), p = s.get('ja');
+      const d = new Date(), danas = (d.getDay() + 6) % 7;
+      const kljuc = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      p.onsuccess = () => s.put({ ...p.result, daniTreninga: [1, 3, 5].map((k) => (danas + k) % 7).sort(), kavaDani: [kljuc] });
+      await new Promise((r) => { tx.oncomplete = r; });
+      db.close();
+    });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Rest day' })).toBeVisible();
+    await expect(page.getByLabel(/: coffee day$/)).toHaveCount(1);
+    await otvori(page, [pv('bench'), pv('veslanje_kabel'), pv('cekic'), pv('face_pull')], [serija('bench', 60, 8), serija('bench', 60, 8), serija('veslanje_kabel', 45, 10)], [], minuta);
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await page.getByRole('button', { name: 'Skip stretching' }).click();
+    await page.getByRole('button', { name: 'Finish and see points' }).click();
+    await page.waitForURL('**/kraj/*');
+    while (!(await page.getByRole('heading', { name: 'Workout done' }).isVisible())) await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByRole('heading', { name: 'New badge' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'First workout' })).toBeVisible();
+    await page.getByRole('link', { name: 'Done' }).click();
+    await expect(page.getByLabel(/: workout done$/)).toHaveCount(1);
+    await expect(page.getByLabel(/: coffee day$/)).toHaveCount(0);
+  });
+}
 
 test('stretching opened by accident goes back to the workout', async ({ page }) => {
   await otvori(page, [pv('bench')], [serija('bench', 60, 8)]);

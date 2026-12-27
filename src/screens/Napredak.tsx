@@ -324,7 +324,7 @@ function Kondicija() {
   const iduci = info && RANGOVI[RANGOVI.indexOf(info.rang) + 1];
   return (
     <>
-      {/* One number large on top, as on Body: the last result, or the first time worth running for, grey because it isn't theirs yet. */}
+      {/* One number large on top, as on Body: the last result, and dashes until there is one. A time to aim at here would look like one's own. */}
       <section className="kartica kardio-vrh">
         {zadnji && info ? (<>
           <span className="sporedno">{KRATKI[zadnji.tip]} · {formatDatum(new Date(zadnji.datum))}</span>
@@ -335,9 +335,9 @@ function Kondicija() {
             {iduci && <span className="sporedno">{RANG_NAZIVI[iduci]} from {prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) })}</span>}
           </span>
         </>) : (<>
-          <span className="sporedno">No test yet. The first time to beat on 5 km:</span>
-          <span className="heroj-broj cilj"><small>under </small>{prikaz({ tip: '5km', vrijednost: granica('5km', 1) })}</span>
-          <span style={{ fontSize: 20 }}>That makes you a <strong style={{ color: BOJA_RANGA[RANGOVI[1]] }}>{RANG_NAZIVI[RANGOVI[1]]}</strong> for your age.</span>
+          <span className="sporedno">5 km · no test yet</span>
+          <span className="heroj-broj cilj" aria-hidden="true">--:--</span>
+          <span style={{ fontSize: 20 }}>Your first test puts a time and a rank here.</span>
         </>)}
       </section>
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
@@ -350,8 +350,8 @@ function Kondicija() {
               return (
                 <li key={t} className="kardio-red">
                   <strong>{KRATKI[t]}</strong>
-                  {r ? <span className="tablicni">{prikaz({ tip: t, vrijednost: r.vrijednost })}</span> : <span className="sporedno tablicni">{prikaz({ tip: t, vrijednost: granica(t, 1) })}</span>}
-                  {r ? <span className="red" style={{ gap: 8, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno">for {RANG_NAZIVI[RANGOVI[1]]}</span>}
+                  {r ? <span className="tablicni">{prikaz({ tip: t, vrijednost: r.vrijednost })}</span> : <span className="sporedno" aria-label="No test yet">{t === 'sklekovi' ? '--' : '--:--'}</span>}
+                  {r ? <span className="red" style={{ gap: 8, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno mali">{RANG_NAZIVI[RANGOVI[1]]}: {prikaz({ tip: t, vrijednost: granica(t, 1) })}</span>}
                 </li>
               );
             })}

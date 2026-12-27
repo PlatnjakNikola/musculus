@@ -72,7 +72,8 @@ export interface Pregled {
   niz: number;
   staz: number;
   ovajTjedan: number;
-  daniOvajTjedan: number[]; // 0 = Monday
+  /** Days this week with a workout done, 0 = Monday; also one too short for `ovajTjedan`. */
+  daniOvajTjedan: number[];
   /** Days this week with mobility or a walk on a rest day, 0 = Monday. */
   oporavakOvajTjedan: number[];
   xpOvajTjedan: number;
@@ -99,6 +100,12 @@ export function praviTreninzi(p: Pick<Podaci, 'treninzi' | 'serije'>): Trening[]
     if (s.datum === pocetak.get(s.treningId)) uvezeni.add(s.treningId);
   }
   return p.treninzi.filter((t) => !t.vrsta && vrijedi(t, radnih.get(t.id!) ?? 0, uvezeni.has(t.id!)));
+}
+
+/** Every finished workout with a working set, also one too short to count: it was done, so its day gets a tick and the first one its badge. */
+export function odradjeniTreninzi(p: Pick<Podaci, 'treninzi' | 'serije'>): Trening[] {
+  const saSerijom = new Set(p.serije.filter((s) => !s.zagrijavanje).map((s) => s.treningId));
+  return p.treninzi.filter((t) => !t.vrsta && t.zavrseno && saSerijom.has(t.id!));
 }
 
 /**
@@ -154,7 +161,8 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const datumi = glavni.map((t) => new Date(t.datum));
   const tjedan = kljucTjedna(sada);
   const ovaj = glavni.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan);
-  const daniOvajTjedan = [...new Set(ovaj.map((t) => (new Date(t.datum).getDay() + 6) % 7))];
+  const odradjeni = odradjeniTreninzi(p);
+  const daniOvajTjedan = [...new Set(odradjeni.filter((t) => kljucTjedna(new Date(t.datum)) === tjedan).map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const oporavakOvajTjedan = [...new Set(p.treninzi.filter((t) => t.vrsta === 'oporavak' && kljucTjedna(new Date(t.datum)) === tjedan).map((t) => (new Date(t.datum).getDay() + 6) % 7))];
   const xpOvajTjedan = p.xp.filter((x) => kljucTjedna(new Date(x.datum)) === tjedan).reduce((a, x) => a + x.xp, 0);
 
@@ -172,6 +180,7 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
   const niz = nizTjedana(datumi, sada, pauzirani).tjedana;
 
   const kontekstZnacki: ZnackaKontekst = {
+    odradjenTrening: odradjeni.length > 0,
     brojTreninga: glavni.length,
     treninziSaZagrijavanjem: glavni.filter((t) => t.zagrijavanje && t.zglobovi).length,
     nizTjedana: niz,

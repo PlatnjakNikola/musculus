@@ -257,7 +257,7 @@ export function Danas() {
         <Link to={`/povijest/${prekratak.id}`} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
             <strong>Short one saved: {trajanje(Math.max(1, minutaTreninga(prekratak)))}</strong>
-            <span className="sporedno mali">Under {XP.minMinuta} minutes, so only your ranks count it.</span>
+            <span className="sporedno mali">Under {XP.minMinuta} minutes, so it earns no XP and your plan stays where it was.</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>

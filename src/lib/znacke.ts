@@ -6,6 +6,9 @@ import { OPIS_ZVJEZDICA } from './trofej';
 export type IkonaZnacke = 'zastava' | 'plamen' | 'broj' | 'sipka' | 'metar' | 'termometar' | 'stoperica' | 'trcanje' | 'zgib' | 'hibrid';
 
 export interface ZnackaKontekst {
+  /** Any workout done, also one too short to count. */
+  odradjenTrening: boolean;
+  /** Workouts that count. */
   brojTreninga: number;
   treninziSaZagrijavanjem: number;
   nizTjedana: number;
@@ -56,7 +59,7 @@ function zbroj(cilj: number): Znacka {
 }
 
 export const ZNACKE: Znacka[] = [
-  { id: 'prvi_trening', naziv: 'First workout', opis: 'Your first workout done', ikona: 'zastava', osvojena: (k) => k.brojTreninga >= 1 },
+  { id: 'prvi_trening', naziv: 'First workout', opis: 'Your first workout done', ikona: 'zastava', osvojena: (k) => k.odradjenTrening },
   { id: 'prvi_tjedan', naziv: 'First full week', opis: 'Weekly goal reached', ikona: 'zastava', osvojena: (k) => k.tjedniCiljIspunjen },
   { id: 'prvo_mjerenje', naziv: 'First waist measurement', opis: 'Waist logged', ikona: 'metar', osvojena: (k) => k.imaMjerenjeStruka },
   niz(4), niz(12), niz(26), niz(52),

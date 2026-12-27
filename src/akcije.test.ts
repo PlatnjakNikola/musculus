@@ -680,6 +680,9 @@ describe('a workout that is over', () => {
     expect(p.treninzi).toHaveLength(1);
     const pr = izracunajPregled(p);
     expect([pr.ovajTjedan, pr.niz, pr.sljedeciDan, pr.kontekstZnacki.brojTreninga]).toEqual([0, 0, 0, 0]);
+    // It was done all the same: the day has its tick, and the first one its badge.
+    expect(pr.daniOvajTjedan).toHaveLength(1);
+    expect((await db.znacke.toArray()).map((z) => z.id)).toContain('prvi_trening');
     expect(ulazRanga(p).treninzi).toEqual([]);
     // Its set still counts for what it is: a lift.
     expect(pr.kontekstZnacki.najbolje.bench).toBeGreaterThan(80);
