@@ -40,6 +40,14 @@ const zapisano = (page: Page) => page.evaluate(async () => {
   return serije.filter((s) => s.treningId === id);
 });
 const naslov = (page: Page) => page.locator('main h1');
+/** The profile in the database, changed first when asked to. */
+const profil = (page: Page, promijeni?: (p: Record<string, unknown>) => void) => page.evaluate(async (kod) => {
+  const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+  const tx = db.transaction('profil', 'readwrite'), s = tx.objectStore('profil'), o = s.get('ja');
+  await new Promise((r) => { o.onsuccess = () => { if (kod) { new Function('p', `(${kod})(p)`)(o.result); s.put(o.result); } }; tx.oncomplete = r; });
+  db.close();
+  return o.result as { sipka?: number; smithSipka?: number; ezSipka?: number };
+}, promijeni?.toString());
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -58,6 +66,79 @@ test('on a Smith machine, last time\'s total goes into the boxes as plates and b
   await page.getByRole('button', { name: /^Save \d/ }).click();
   await page.getByRole('button', { name: 'Just right' }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[50, 20]]);
+});
+
+test('a Smith bar is asked about once and remembered; a change is for this workout only', async ({ page }) => {
+  await otvori(page, [pv('smith_kosi', 2), pv('bench_press_smith', 1)], [], [serija('smith_kosi', 50, 9)]);
+  const red = page.locator('.sipka-red'), ploce = page.getByLabel('Plates (kg)'), sipka = page.getByLabel('Bar (kg)'), rep = page.getByLabel('Reps', { exact: true });
+  await profil(page, (p) => { delete p.smithSipka; });
+  await page.reload();
+  // Not known yet, so nothing can be saved without it, warm-up sets included: the circle leads to its box, and one tap takes the usual 20 kg.
+  await expect(red).toContainText('How heavy is the empty bar?');
+  await expect(ploce).toHaveAttribute('placeholder', '–');
+  await expect(page.getByRole('button', { name: 'Save bar, 20 kg' })).toBeEnabled();
+  await page.getByRole('button', { name: /^Done: warm-up/ }).first().click();
+  await expect(sipka).toBeFocused();
+  expect(await zapisano(page)).toEqual([]);
+  await sipka.fill('80');
+  await expect(page.getByRole('alert')).toHaveText('No bar weighs 80 kg: check the number.');
+  await sipka.fill('8');
+  await page.getByRole('button', { name: 'Save bar, 8 kg' }).click();
+  await expect(red).toHaveText('Smith bar 8 kgChange');
+  await expect.poll(async () => (await profil(page)).smithSipka).toBe(8);
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  // 50 kg last time is 42 of plates on it.
+  await expect(page.getByRole('button', { name: 'Use last time: 42 × 9' })).toBeVisible();
+  await ploce.fill('40');
+  await rep.fill('10');
+  await expect(page.getByText('48 kg with the bar: 20 per side').or(page.getByText('48 kg · 20 per side'))).toBeVisible();
+  await page.getByRole('button', { name: 'Save 40 × 10' }).click();
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[48, 8]]);
+  // Another machine: from now on in this workout, and the set already done keeps its own.
+  await red.getByRole('button', { name: 'Change' }).click();
+  await expect(red).toContainText('For this workout only. Settings keep 8 kg.');
+  await sipka.fill('10');
+  await page.getByRole('button', { name: 'Save bar, 10 kg' }).click();
+  await expect(red).toHaveText('Smith bar 10 kg, today onlyChange');
+  await page.getByRole('button', { name: 'Edit set 1' }).click();
+  await expect(red).toContainText('Smith bar 8 kg');
+  await expect(ploce).toHaveValue('40');
+  await page.getByRole('button', { name: 'Cancel editing' }).click();
+  await otvoriVjezbu(page, 'Bench Press');
+  await expect(red).toHaveText('Smith bar 10 kg, today onlyChange');
+  expect((await profil(page)).smithSipka).toBe(8);
+});
+
+test('the barbell is 20 kg and the EZ bar 10 without asking, the weight is typed with them, and either can be changed for a workout', async ({ page }) => {
+  await otvori(page, [pv('bench', 1), pv('ez_bar_curl', 1), pv('preacher_curl_ez', 1)], [], [serija('bench', 60, 8), serija('ez_bar_curl', 30, 9)]);
+  const red = page.locator('.sipka-red'), kg = page.getByLabel(/^Weight/), sipka = page.getByLabel('Bar (kg)');
+  await expect(red).toHaveText('Bar 20 kgChange');
+  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await kg.fill('60');
+  await expect(page.getByText('20 per side', { exact: true })).toBeVisible();
+  await red.getByRole('button', { name: 'Change' }).click();
+  await expect(sipka).toBeFocused();
+  await sipka.fill('15');
+  await page.getByRole('button', { name: 'Save bar, 15 kg' }).click();
+  await expect(red).toHaveText('Bar 15 kg, today onlyChange');
+  await expect(kg).toHaveValue('60');
+  await expect(page.getByText('20 + 2.5 per side', { exact: true })).toBeVisible();
+  await otvoriVjezbu(page, /^Biceps Curl/);
+  await expect(red).toHaveText('EZ bar 10 kgChange');
+  await kg.fill('30');
+  await expect(page.getByText('10 per side', { exact: true })).toBeVisible();
+  await page.getByLabel('Reps', { exact: true }).fill('10');
+  await page.getByRole('button', { name: 'Save 30 × 10' }).click();
+  await page.getByRole('button', { name: 'Just right' }).click();
+  await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([30]);
+  await expect(naslov(page)).toHaveText(/^Preacher Curl/);
+  await red.getByRole('button', { name: 'Change' }).click();
+  await sipka.fill('7');
+  await page.getByRole('button', { name: 'Save bar, 7 kg' }).click();
+  await expect(red).toHaveText('EZ bar 7 kg, today onlyChange');
+  const p = await profil(page);
+  expect([p.sipka, p.ezSipka]).toEqual([undefined, undefined]);
 });
 
 test('an exercise skipped today isn\'t asked for again, unless a set of it is done after all', async ({ page }) => {

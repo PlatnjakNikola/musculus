@@ -17,14 +17,33 @@ export interface Utovar {
 /** A Smith machine exercise: by its id, or by name for one of your own. */
 export const jeSmith = (v: { id: string; naziv: string }) => v.id.includes('smith') || /smith/i.test(v.naziv);
 
-/**
- * The bar under an exercise's weight: the barbell from Settings for barbell lifts, the Smith bar for Smith machine
- * lifts (once it is set), none for the rest.
- */
-export function sipkaZa(v: { id: string; naziv: string; oprema: string; tip: string }, profil: { sipka?: number; smithSipka?: number }): number | null {
+/** An exercise with the short bent EZ bar. */
+const jeEz = (v: { id: string; naziv: string }) => /(^|_)ez(_|$)/.test(v.id) || /\bez\b/i.test(v.naziv);
+
+/** The bars that weigh different: the usual barbell, a Smith machine's and the EZ bar. */
+export type VrstaSipke = 'obicna' | 'smith' | 'ez';
+/** Where each one's weight is kept, in the profile for every workout and in a workout for that one only. */
+export const POLJE_SIPKE = { obicna: 'sipka', smith: 'smithSipka', ez: 'ezSipka' } as const;
+export type Sipke = { sipka?: number; smithSipka?: number; ezSipka?: number };
+
+export function vrstaSipke(v: { id: string; naziv: string; oprema: string; tip: string }): VrstaSipke | null {
   if (v.tip !== 'kg') return null;
-  if (jeSmith(v)) return profil.smithSipka ?? null;
-  return v.oprema === 'sipka' ? profil.sipka ?? obicnaSipka(jedinicaZa(v)) : null;
+  if (jeSmith(v)) return 'smith';
+  return v.oprema !== 'sipka' ? null : jeEz(v) ? 'ez' : 'obicna';
+}
+
+/** What a bar usually weighs, in kilos: 20 kg or 45 lbs, an EZ bar 10 kg or 20 lbs. */
+export const cestaSipka = (vrsta: VrstaSipke, j: Jedinica) => (vrsta === 'ez' ? (j === 'lbs' ? uKg(20, 'lbs') : 10) : obicnaSipka(j));
+
+/**
+ * The bar under an exercise's weight: this workout's when it was changed for it, else the one from Settings. The barbell
+ * and the EZ bar have their usual weight until told otherwise; a Smith machine's can be anything, so it's null until asked.
+ */
+export function sipkaZa(v: Parameters<typeof vrstaSipke>[0], profil: Sipke, trening?: Sipke): number | null {
+  const vrsta = vrstaSipke(v);
+  if (!vrsta) return null;
+  const polje = POLJE_SIPKE[vrsta];
+  return trening?.[polje] ?? profil[polje] ?? (vrsta === 'smith' ? null : cestaSipka(vrsta, jedinicaZa(v)));
 }
 
 /** Plates per side for a barbell total, greedy from the heaviest plate; bar, plates and total in the same unit. Below the bar weight there is nothing to load. */

@@ -12,7 +12,7 @@ import { useStanje } from '../../kontekst';
 import { parseBroj } from '../../lib/format';
 import { izKg, jedinicaZa, tezina, uKg } from '../../lib/jedinice';
 import { glavniCilj } from '../../lib/plan';
-import { obicnaSipka } from '../../lib/ploce';
+import { cestaSipka, obicnaSipka, POLJE_SIPKE } from '../../lib/ploce';
 import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../../lib/zagrijavanje';
 import type { Cilj, Jedinica, TipUnosa } from '../../types';
 
@@ -146,26 +146,28 @@ export function PostavkeVjezbi() {
 }
 
 /**
- * The Smith machine's bar: they weigh anything from 6 to 20 kg, so it's asked. A chip for the usual ones, or type it.
- * Sets are logged as the total, bar and plates, like a barbell.
+ * A bar that weighs different from place to place: a Smith machine's anything from 6 to 20 kg, so the workout asks for it
+ * once, and an EZ bar 7 to 12, taken as 10. A chip for the usual ones, or type it.
  */
-function SmithSipka({ kg }: { kg?: number }) {
+function DrugaSipka({ vrsta, kg }: { vrsta: 'smith' | 'ez'; kg?: number }) {
   const jed = jedinicaZa();
-  const OBICNE = jed === 'lbs' ? [15, 20, 25, 30, 45] : [8, 10, 13, 15, 20];
-  const sada = kg === undefined ? undefined : izKg(kg, jed);
+  const [naziv, OBICNE] = vrsta === 'smith' ? ['Smith machine bar', jed === 'lbs' ? [15, 20, 25, 30, 45] : [8, 10, 13, 15, 20]] as const
+    : ['EZ bar', jed === 'lbs' ? [15, 20, 25, 30] : [7, 8, 10, 12]] as const;
+  const obicne: readonly number[] = OBICNE;
+  const postavi = (n: number) => void azurirajProfil({ [POLJE_SIPKE[vrsta]]: uKg(n, jed) });
+  const sada = kg !== undefined ? izKg(kg, jed) : vrsta === 'ez' ? izKg(cestaSipka('ez', jed), jed) : undefined;
   const spremi = (s: string) => {
     const n = parseBroj(s);
-    if (n != null && n > 0 && uKg(n, jed) <= 40) void azurirajProfil({ smithSipka: uKg(n, jed) });
+    if (n != null && n > 0 && uKg(n, jed) <= 40) postavi(n);
   };
   return (
     <section className="kartica">
-      <h3>Smith machine bar ({jed})</h3>
-      <Cipovi oznaka="Smith machine bar" jedinica={jed} opcije={OBICNE.map((n) => [n, String(n)] as [number, string])} vrijednost={sada ?? -1}
-        onChange={(n) => void azurirajProfil({ smithSipka: uKg(n, jed) })} />
+      <h3>{naziv} ({jed})</h3>
+      <Cipovi oznaka={naziv} jedinica={jed} opcije={obicne.map((n) => [n, String(n)] as [number, string])} vrijednost={sada ?? -1} onChange={postavi} />
       <label className="polje"><span>Other weight ({jed})</span>
-        <PoljeKojePamti key={kg ?? 'nema'} inputMode="decimal" pocetno={sada !== undefined && !OBICNE.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : 'e.g. 6'} onSpremi={spremi} />
+        <PoljeKojePamti key={kg ?? 'nema'} aria-label={`${naziv}, other weight (${jed})`} inputMode="decimal" pocetno={sada !== undefined && !obicne.includes(sada) ? String(sada) : ''} placeholder={sada !== undefined ? String(sada) : vrsta === 'smith' ? 'e.g. 6' : 'e.g. 9'} onSpremi={spremi} />
       </label>
-      <span className="sporedno mali">{kg === undefined ? 'Not set. Look for a sticker on the machine.' : `Your Smith bar weighs ${tezina(kg)}.`} Old workouts stay as they are.</span>
+      <span className="sporedno mali">{vrsta === 'ez' ? 'Type the total, bar included.' : `${kg === undefined ? 'Not set. You\'ll be asked before the first set.' : `Your Smith bar weighs ${tezina(kg)}.`} Type only the plates in a workout. Old workouts stay as they are.`}</span>
     </section>
   );
 }
@@ -205,7 +207,8 @@ export function PostavkeUpisa() {
         <Cipovi oznaka="Barbell weight" jedinica={jed} opcije={sipke.map((n) => [n, String(n)] as [number, string])} vrijednost={izKg(prof.sipka ?? obicnaSipka(jed), jed)} onChange={(n) => azurirajProfil({ sipka: uKg(n, jed) })} />
         <span className="sporedno mali">Type the total, bar included.</span>
       </section>
-      <SmithSipka key={jed} kg={prof.smithSipka} />
+      <DrugaSipka key={`smith-${jed}`} vrsta="smith" kg={prof.smithSipka} />
+      <DrugaSipka key={`ez-${jed}`} vrsta="ez" kg={prof.ezSipka} />
       <section className="kartica">
         <Prekidac naziv="Rest week after 8 weeks" opis="Your streak stays." vrijednost={prof.tjedanOdmora !== false} onChange={(da) => azurirajProfil({ tjedanOdmora: da })} />
       </section>

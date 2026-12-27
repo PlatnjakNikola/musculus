@@ -154,7 +154,7 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   // Over the number pad only the plates; the bar with them once it's closed.
   await expect(page.getByText('45 + 2.5 per side', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Close the number pad' }).click();
-  await expect(page.getByText('45 lbs bar + 45 + 2.5 per side')).toBeVisible();
+  await expect(page.getByText('45 + 2.5 per side', { exact: true })).toBeVisible();
   await page.getByLabel('Reps', { exact: true }).fill('8');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/lbs-trening.png` });
   await page.getByRole('button', { name: /^Save \d/ }).click();

@@ -635,14 +635,15 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await promijeniSerije('One set fewer today');
   await promijeniSerije('One set fewer today');
   await expect(page.locator('.vj-glava', { hasText: ' · 2 × ' })).toBeVisible();
-  // Smith machine: plates, bar and reps side by side. No bar in Settings yet, so the bar box is empty with a hint;
-  // the first bar typed goes to Settings, and the set is saved as the total.
+  // Smith machine: the bar is asked about once, before the warm-up sets, and remembered; then only the plates are typed
+  // and the set is saved as the total.
   const ploce = page.getByLabel('Plates (kg)');
   const sipka = page.getByLabel('Bar (kg)');
-  await expect(sipka).toHaveValue('');
-  await expect(page.getByText("Type your Smith bar's weight once")).toBeVisible();
+  await expect(page.locator('.sipka-red')).toContainText('How heavy is the empty bar?');
   await upisi(sipka, '10');
-  await sipka.blur();
+  await page.getByRole('button', { name: 'Save bar, 10 kg' }).click();
+  await expect(page.locator('.sipka-red')).toHaveText(/^Smith bar 10 kgChange$/);
+  await expect(sipka).toHaveCount(0);
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(10);
   await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
   await upisi(ploce, '30');
@@ -654,7 +655,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   // An edit splits the total back into plates and the bar it was done with.
   await page.getByRole('button', { name: 'Edit set 1' }).click();
   await expect(ploce).toHaveValue('30');
-  await expect(sipka).toHaveValue('10');
+  await expect(page.locator('.sipka-red')).toContainText('Smith bar 10 kg');
   await page.getByRole('button', { name: 'Cancel editing' }).click();
   // Short on time: one fewer and the exercise is done. A set already done can't be taken away.
   await promijeniSerije('One set fewer today');
@@ -782,7 +783,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(kg).toHaveValue('');
   await expect(kg).toHaveAttribute('placeholder', '35');
   await expect(rep).toHaveAttribute('placeholder', '5');
-  await expect(page.getByText('20 kg bar + 5 + 2.5 per side')).toBeVisible();
+  await expect(page.getByText('5 + 2.5 per side', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Weight (kg, with bar)')).toBeVisible();
   // Nothing typed yet: the button is off and says what to do.
   await expect(page.getByRole('button', { name: 'Type your set' })).toBeDisabled();
@@ -927,8 +928,8 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.goto('/postavke/upis');
   await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '8 kg' }).click();
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(8);
-  await page.getByLabel('Other weight (kg)').fill('6');
-  await page.getByLabel('Other weight (kg)').blur();
+  await page.getByLabel('Smith machine bar, other weight (kg)').fill('6');
+  await page.getByLabel('Smith machine bar, other weight (kg)').blur();
   await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(6);
   await expect(page.getByText('Your Smith bar weighs 6 kg.', { exact: false })).toBeVisible();
 

@@ -133,8 +133,10 @@ export interface Profil {
   jedinicaVjezbi?: Record<string, Jedinica>;
   /** Barbell weight for the plate calculator, kg. */
   sipka?: number;
-  /** The Smith machine's bar, kg (they differ a lot: 6 to 20). Unset: not known, so no plate maths for it. */
+  /** The Smith machine's bar, kg (they differ a lot: 6 to 20). Unset: not known yet, so it's asked before the first set. */
   smithSipka?: number;
+  /** The EZ bar, kg; 10 unless set. */
+  ezSipka?: number;
   /** Weekdays to train, 0 = Monday. The rest are rest days on Today. Empty: no fixed days; missing: not asked yet. */
   daniTreninga?: number[];
   /**
@@ -241,8 +243,10 @@ export interface Trening {
   izPlana: boolean;
   /** Where it was done, when not at the main place. */
   mjesto?: Oprema;
-  /** The Smith bar for this workout, when it differs from Settings (another gym). */
+  /** The bars of this workout, when they differ from Settings (another gym). */
+  sipka?: number;
   smithSipka?: number;
+  ezSipka?: number;
   /** 'trup' is the short core session at home, 'oporavak' mobility or a walk on a rest day: small XP, not a workout
    * for the weekly goal. */
   vrsta?: 'trup' | 'oporavak';
