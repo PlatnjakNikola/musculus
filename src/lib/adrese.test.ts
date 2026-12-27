@@ -17,7 +17,8 @@ describe('addresses', () => {
     const { rewrites } = JSON.parse(procitaj('vercel.json')) as { rewrites: { source: string; destination: string }[] };
     expect(rewrites.map((r) => r.destination)).toEqual(['/index.html']);
     const app = new RegExp(`^${rewrites[0].source}$`);
-    for (const o of Object.keys(ADRESE)) if (o !== '/') expect(app.test(o.replace(/:\w+/g, 'x1')), o).toBe(true);
+    // With a slash at the end too, as some chats write a link.
+    for (const o of Object.keys(ADRESE)) if (o !== '/') for (const kraj of ['', '/']) expect(app.test(o.replace(/:\w+/g, 'x1') + kraj), o + kraj).toBe(true);
     for (const x of ['/wp-admin', '/login', '/vjezba', '/vjezbe/x', '/treninga', '/kraj/1/2', '/api/odmor', '/assets/x.js', '/robots.txt']) expect(app.test(x), x).toBe(false);
   });
 

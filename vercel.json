@@ -9,7 +9,7 @@
   },
   "rewrites": [
     {
-      "source": "/(trening|napredak|povijest|vjezbe|liga|profil|postavke|plan|programi|uvoz|kraj/[^/]+|povijest/[^/]+|povijest/[^/]+/uredi|vjezba/[^/]+|liga/[^/]+|postavke/[^/]+|pridruzi/[^/]+)",
+      "source": "/((?:trening|napredak|povijest|vjezbe|liga|profil|postavke|plan|programi|uvoz|kraj/[^/]+|povijest/[^/]+|povijest/[^/]+/uredi|vjezba/[^/]+|liga/[^/]+|postavke/[^/]+|pridruzi/[^/]+)/?)",
       "destination": "/index.html"
     }
   ],
