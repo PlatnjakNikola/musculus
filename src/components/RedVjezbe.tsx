@@ -18,7 +18,7 @@ export function RedVjezbe({ v, naziv, opis, oznaka, gotovih, ukupno, rekord, pre
       aria-label={`${oznaka ? `${oznaka} ` : ''}${naziv}, ${preskocena ? 'skipped' : `${gotovih} of ${ukupno} sets done`}`}>
       {v ? <SlicicaVjezbe v={v} /> : <span className="vj-ikona" />}
       <span className="vj-ime">
-        <strong>{oznaka && <span className="ss-znak">{oznaka}</span>}{ime}</strong>
+        <strong>{ime}{oznaka && <>{'\u00A0'}<span className="ss-znak">{oznaka}</span></>}</strong>
         <span className="sporedno">{preskocena ? 'Skipped' : [oprema, opis].filter(Boolean).join(' · ')}</span>
       </span>
       {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}

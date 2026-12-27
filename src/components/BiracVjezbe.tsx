@@ -3,10 +3,12 @@ import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { StanjeKontekst } from '../kontekst';
 import { idVlastite } from '../lib/csv';
+import { imeIOprema } from '../lib/format';
 import { odrezi } from '../lib/tekst';
 import { ISTEZANJE, KARDIO, odgovara, OPREMA_FILTER, rijeciUpita, SKUPINE_FILTER, useDrugaImena } from '../lib/trazenjeVjezbi';
 import type { Misic, Oprema, OpremaVjezbe, Problem, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
+import { ImeVjezbe } from './ImeVjezbe';
 import { Sheet } from './Sheet';
 
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
@@ -112,7 +114,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
     const jako = x.opterecuje.filter((z) => bolni.has(z));
     if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
     if (x.vlastita) return 'Your exercise';
-    return `${x.istezanje ? NAZIV_MISICA[misicVjezbe(x)] : OPREMA_NAZIVI[x.oprema]}${x.standard ? ' · counts for rank' : ''}`;
+    return `${x.istezanje ? NAZIV_MISICA[misicVjezbe(x)] : imeIOprema(x)[1] ?? OPREMA_NAZIVI[x.oprema]}${x.standard ? ' · counts for rank' : ''}`;
   };
   const ukupno = odjeljci.reduce((n, o) => n + o.vjezbe.length, 0);
 
@@ -144,7 +146,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
                     <li key={x.id}>
                       <button type="button" className="popis-red" onClick={() => onOdaberi(x)}>
                         <span className="stup" style={{ gap: 0 }}>
-                          <span>{x.naziv}</span>
+                          <span><ImeVjezbe v={x} /></span>
                           <span className="sporedno mali" style={{ color: x.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(x)}</span>
                         </span>
                         <Ikona ime="strelica" velicina={18} />

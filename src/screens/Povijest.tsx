@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { obrisiTrening } from '../akcije';
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { DodajSliku, SlikaTreninga } from '../components/SlikaTreninga';
@@ -9,8 +10,8 @@ import { Trazilica } from '../components/Trazilica';
 import { Ucitavanje } from '../components/Ucitavanje';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { useJosUcitava, useStanje } from '../kontekst';
-import { najtezaSerija } from '../lib/analiza';
-import { iznimkaNapora, mn, opisSerije, trajanje } from '../lib/format';
+import { najtezaSerija, rekordneSerije } from '../lib/analiza';
+import { imeIOprema, iznimkaNapora, mn, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
 import { imaRaspored, jeDanTreninga } from '../lib/raspored';
@@ -36,8 +37,8 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
         <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
           <strong className="pov-naziv"><span>{z.t.danNaziv}</span>{z.rekord && <span className="pr-pecat">PR</span>}</strong>
           <span className="sr">{formatDatum(d, true)}. </span>
-          {v && najbolja && <span className="sporedno">{v.naziv}: {opisSerije(najtezaSerija(najbolja), v)}</span>}
-          {!najbolja && glavna && <span className="pov-serija"><span>{glavna.naziv.replace(/\s*\([^)]*\)$/, '')}</span> <b className={rekord && 'zlatna'}>{opisSerije(rekord?.serija ?? najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
+          {v && najbolja && <span className="sporedno"><ImeVjezbe v={v} />: {opisSerije(najtezaSerija(najbolja), v)}</span>}
+          {!najbolja && glavna && <span className="pov-serija"><span><ImeVjezbe v={glavna} /></span> <b className={rekord && 'zlatna'}>{opisSerije(rekord?.serija ?? najtezaSerija(z.vjezbe.get(glavna.id)!), glavna)}</b></span>}
         </span>
         <span className="sporedno tablicni pov-desno">{trajanje(z.minuta)}</span>
         <Ikona ime="strelica" velicina={18} />
@@ -214,7 +215,7 @@ export function Povijest() {
 
 export function TreningDetalj() {
   const { id } = useParams();
-  const { p } = useStanje();
+  const { p, pr } = useStanje();
   const navigate = useNavigate();
   const [potvrda, setPotvrda] = useState(false);
   const josUcitava = useJosUcitava();
@@ -239,14 +240,20 @@ export function TreningDetalj() {
         const v = p.vjezbe.get(vid);
         const ove = serije.filter((s) => s.vjezbaId === vid);
         const radne = ove.filter((s) => !s.zagrijavanje);
+        const rekordne = rekordneSerije(t.id!, p.serije.filter((s) => s.vjezbaId === vid && !s.zagrijavanje), p.vjezbe, pr.kilaza);
         return (
-          <section key={vid} className="kartica">
-            <Link to={`/vjezba/${vid}?dio=povijest`} className="red razmak"><h2>{v?.naziv ?? vid}</h2><Ikona ime="strelica" velicina={18} /></Link>
-            <ol className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 4 }}>
+          <section key={vid} className="kartica vjezba-dan">
+            <Link to={`/vjezba/${vid}?dio=povijest`} className="red razmak">
+              <h2>{v ? <ImeVjezbe v={v} /> : vid}</h2>
+              <span className="red sporedno">{v && <span>{imeIOprema(v)[1]}</span>}<Ikona ime="strelica" velicina={18} /></span>
+            </Link>
+            <ol>
               {ove.map((s) => (
-                <li key={s.id} className="red razmak tablicni">
+                <li key={s.id} className="tablicni">
                   <span className="sporedno">{s.zagrijavanje ? <span className="zag-oznaka">W</span> : radne.indexOf(s) + 1}</span>
-                  <span>{v && opisSerije(s, v)}{iznimkaNapora(s) && <span className="sporedno"> · {iznimkaNapora(s)}</span>}</span>
+                  <span className={rekordne.has(s.id!) ? 'zlatna' : undefined}>{v && opisSerije(s, v)}</span>
+                  {rekordne.has(s.id!) && <span className="pr-pecat">PR</span>}
+                  {iznimkaNapora(s) && <span className="sporedno mali">{iznimkaNapora(s)}</span>}
                 </li>
               ))}
             </ol>

@@ -146,7 +146,7 @@ export function Danas() {
 
   // This week's version of each exercise (a drop set in this week's wave), as the workout will start it.
   const uTjednu = useMemo(() => planDan?.vjezbe.map((v) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null)) ?? [], [planDan, gdje?.tjedanCiklusa, gdje?.faza]);
-  const ime = (id: string) => p.vjezbe.get(id)?.naziv ?? id;
+  const ime = (id: string) => (p.vjezbe.has(id) ? kratkoIme(p.vjezbe.get(id)!) : id);
   const procjena = uTjednu.reduce((z, v) => z + (p.vjezbe.get(v.vjezbaId)?.kategorija === 'trup' ? 3 : 8), 14);
   // The muscles, the weights and what today can bring, all from this workout's own exercises.
   const misici = useMemo(() => misiciDana(uTjednu, p.vjezbe), [uTjednu, p.vjezbe]);
@@ -612,7 +612,7 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
       misici: misiciDana(svi.map(([vjezbaId, s]) => ({ vjezbaId, serije: s.length })), p.vjezbe),
       redovi: svi.map(([id, s]): RedPlakata => {
         const v = p.vjezbe.get(id)!;
-        return { kljuc: id, naziv: kratkoIme(v), desno: <span className="red">{rekordi.has(id) && <span className="pr-pecat">PR</span>}<b>{opisSerije(rekordi.get(id) ?? najtezaSerija(s), v, true)}</b></span> };
+        return { kljuc: id, naziv: kratkoIme(v), ispod: mn(s.length, 'set'), desno: <>{rekordi.has(id) && <span className="pr-pecat">PR</span>}<b>{opisSerije(rekordi.get(id) ?? najtezaSerija(s), v, true)}</b></> };
       })
     };
   }, [t, p.serije, p.vjezbe, pr.kilaza]);

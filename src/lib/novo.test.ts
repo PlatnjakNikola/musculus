@@ -4,7 +4,7 @@ import { misicVjezbe, OPREMA_NAZIVI, SKUPINE_MISICA, VJEZBE } from '../data/vjez
 import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
 import { ploceZaKilazu } from './ploce';
-import { planIzPrograma, PROGRAMI } from './programi';
+import { naglasakPrograma, planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
 import { prijedlogManjegSplita } from './manjiSplit';
@@ -492,4 +492,14 @@ describe('the score of a workout', () => {
     expect(usporedi('zgibovi', { pomoc: 30, ponavljanja: 8 }, { pomoc: 40, ponavljanja: 8 })).toEqual([0, 69]);
     expect(usporedi('zgibovi', { pomoc: 30, ponavljanja: 8 }, { ponavljanja: 1 })).toEqual([1, 90]);
   });
+});
+
+it('a program shows what it works most, and no two look the same', () => {
+  const katalog = new Map(VJEZBE.map((v) => [v.id, v]));
+  const sve = PROGRAMI.map((pr) => naglasakPrograma(planIzPrograma(pr, { oprema: 'teretana', problemi: [], iskljuceneVjezbe: [] }, []).dani, katalog));
+  for (const n of sve) expect(Math.max(...Object.values(n))).toBe(1);
+  expect(new Set(sve.map((n) => JSON.stringify(n))).size).toBe(PROGRAMI.length);
+  const nogu = sve[PROGRAMI.findIndex((pr) => pr.id === 'glute_focus')];
+  expect(nogu.gluteus).toBe(1);
+  expect(nogu.triceps ?? 0).toBeLessThan(0.3);
 });

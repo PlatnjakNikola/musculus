@@ -1,3 +1,4 @@
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { RangNakonTreninga } from '../components/RangLige';
 import { rangLige } from '../lib/rangLiga';
 import { ulazRanga } from '../stanje';
@@ -17,7 +18,7 @@ import { Ucitavanje } from '../components/Ucitavanje';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang, type Rekord } from '../lib/analiza';
-import { br, mn, opisSerije, trajanje } from '../lib/format';
+import { br, imeIOprema, mn, opisSerije, trajanje } from '../lib/format';
 import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
@@ -239,7 +240,7 @@ export function Kraj() {
           <ul className="popis jos-rekorda">
             {rekordi.slice(1, 5).map((r) => {
               const v = p.vjezbe.get(r.vjezbaId)!;
-              return <li key={r.vjezbaId} className="red razmak"><span>{v.naziv}</span><strong>{opisSerije(r.serija, v)}</strong></li>;
+              return <li key={r.vjezbaId} className="red razmak"><span className="stup" style={{ gap: 0 }}><span><ImeVjezbe v={v} /></span>{imeIOprema(v)[1] && <span className="sporedno mali">{imeIOprema(v)[1]}</span>}</span><strong>{opisSerije(r.serija, v)}</strong></li>;
             })}
           </ul>
         </section>
@@ -327,13 +328,14 @@ export function Kraj() {
 
 /** The record of the day, as big as the screen lets it be, stamped as it was in the workout. */
 function RekordHeroj({ r, v }: { r: Rekord; v: Vjezba }) {
-  const serija = opisSerije(r.serija, v);
+  const serija = opisSerije(r.serija, v), oprema = imeIOprema(v)[1];
   const rast = v.tip === 'kg' && r.staro !== null ? tezina(r.novo - r.staro, v, 1) : null;
   return (
     <section className="rekord-heroj" aria-label={`New PR: ${v.naziv}, ${serija}`}>
-      <strong>{v.naziv}</strong>
+      <strong><ImeVjezbe v={v} /></strong>
       <span className="heroj-broj" style={{ '--znakova': serija.replace(/ (kg|lbs)\b/, '.').length } as CSSProperties}><SJedinicom tekst={serija} /><span className="pr-pecat" aria-hidden="true">PR</span></span>
-      {rast && <span className="sporedno">Estimated 1RM {tezina(r.novo, v, 1)}{!rast.startsWith('0 ') && <>, <b>up {rast}</b></>}</span>}
+      {!rast && oprema && <span className="sporedno">{oprema}</span>}
+      {rast && <span className="sporedno">{oprema && `${oprema} · `}Estimated 1RM {tezina(r.novo, v, 1)}{!rast.startsWith('0 ') && <>, <b>up {rast}</b></>}</span>}
     </section>
   );
 }

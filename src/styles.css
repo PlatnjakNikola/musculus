@@ -42,7 +42,7 @@
   --primary: #C9431A; --primary-soft: rgba(255, 106, 51, 0.13); --on-primary: #FFFFFF; --primary-tekst: #E8602F;
   --misic: #FF6A33; --misic2: #A9563A;
   --cta: #F2EEE6; --on-cta: #0B0A09;
-  --ceka: #403930; --na-ceka: #D8D0C4;
+  --ceka: #312B25; --na-ceka: #B0A698;
   --kava: #D3A277; --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --diamond: #6F9BFF; --emerald: #3DCB8B; --master: #C08BFF; --legend: #FF7F2A; --mythic: #FF4D5E;
@@ -438,7 +438,19 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .uputa-red.zag { background: var(--reward-soft); }
 .uputa-red .set-prekidac { display: inline-grid; place-items: center; min-width: 40px; height: 32px; }
 .uputa-popis { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
-.istezanje-vrijeme { font-size: 14px; font-weight: 600; color: var(--text2); white-space: nowrap; flex: none; }
+.istezanje-red { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; background: none; color: var(--text); text-align: left; }
+.istezanje-red strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
+.istezanje-red.gotovo strong { color: var(--text2); }
+.istezanje-slika { flex: none; }
+.istezanje-red.gotovo .istezanje-slika { opacity: .5; }
+/* Seconds to hold in a ring that runs out; done, it's the same tick as everywhere. */
+.istezanje-sat { flex: none; width: 60px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.istezanje-krug { position: relative; width: 52px; height: 52px; display: grid; place-items: center; }
+.istezanje-krug svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--muted); stroke-width: 2; }
+.istezanje-krug .tece { stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.istezanje-krug b { font-size: 18px; }
+.istezanje-strana { font-size: 13px; color: var(--text2); white-space: nowrap; }
+.istezanje-red.ide .istezanje-strana { color: var(--text); font-weight: 600; }
 
 /* The whole workout in a window: supersets and drop sets marked next to the exercise. */
 /* The button of a long list stays in sight while the list runs under it. Sticking counts from inside the sheet's padding, so it goes down by that much. */
@@ -474,9 +486,8 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 @keyframes sheetPozadina { from { background: transparent; } }
 @keyframes sheetUlaz { from { transform: translateY(40%); opacity: 0; } }
 
-/* Which exercise of a superset it is, on the corner of its picture, so the name keeps one left edge. */
-.vj-red, .vj-glava { position: relative; }
-.ss-znak { position: absolute; left: -2px; top: 4px; min-width: 24px; padding: 2px 4px; border-radius: 6px; background: var(--ss); color: var(--on-ss); font: 700 12px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; text-align: center; }
+/* Which exercise of a superset it is, right after the name: names keep one left edge and nothing covers the figure. */
+.ss-znak { padding: 2px 5px; border-radius: 5px; vertical-align: 2px; white-space: nowrap; background: var(--ss); color: var(--on-ss); font: 700 12px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; text-align: center; }
 
 @keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
@@ -661,6 +672,8 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .pov-heroj strong { font-size: 20px; line-height: 1.2; }
 .prva-tocka { width: 100%; fill: var(--text); overflow: visible; }
 .prva-tocka path { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .1 10; }
+/* A time to beat, not one's own: grey, as a number in the workout before it's typed. */
+.kardio-vrh .cilj { font-size: min(96px, 26vw); color: color-mix(in srgb, var(--text) 52%, var(--bg)); }
 .rekord-heroj { display: flex; flex-direction: column; gap: 8px; }
 .rekord-heroj > strong { font-size: 20px; line-height: 1.2; }
 /* As big as the row allows: a character is a bit under half as wide as it is tall (the small unit counts as one), and the
@@ -1230,9 +1243,10 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .boss-pecati b, .pl-pecat { padding: 7px 11px 5px; border: 1.5px dashed color-mix(in srgb, var(--text) 40%, transparent); border-radius: 5px; font: 400 20px/1 var(--f-naslov); letter-spacing: .04em; transform: rotate(-4deg); }
 .boss-pecati b.da, .pl-pecat { border: 1.5px solid transparent; background: var(--gold-fill); color: #0B0A09; }
 .boss-treninzi { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; width: 100%; margin-top: 6px; }
-.boss-treninzi i { height: 10px; border-radius: 99px; background: var(--boss-crta); }
-.boss-treninzi i.zadnji { background: var(--danger); }
-.boss-treninzi i.prosao { background: var(--track); }
+/* Empty until it's done, like the stamps above. */
+.boss-treninzi i { height: 10px; border: 1.5px solid var(--boss-crta); border-radius: 99px; }
+.boss-treninzi i.prosao { background: var(--boss-crta); }
+.boss-treninzi i.zadnji { border-color: var(--danger); }
 /* Met for the first time: out of the shadow, a shiver, a flash, and its colour spreads. */
 .budi .boss-grb { animation: bossBudi 1.7s var(--ease-out) .35s both; }
 .budi .boss-boja, .budi > .liga-hero::after { animation: orPojavi .7s var(--ease-out) 1.35s backwards; }
@@ -1341,6 +1355,11 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .rang-izbliza .rang-boja { color: var(--liga); }
 :root[data-theme='svijetla'] .rang-izbliza .ot-pozadina { background: radial-gradient(95% 46% at 50% 16%, color-mix(in srgb, var(--liga) 72%, #fff), color-mix(in srgb, var(--liga) 45%, transparent) 38%, transparent), var(--bg); }
 :root[data-theme='svijetla'] .rang-izbliza .ot-naslov { text-shadow: none; }
+/* Its light and its lightning are pale, so the crest stands in a deeper tone of its own colour. */
+:root[data-theme='svijetla'] .rang-izbliza .ot-mjesto { position: relative; isolation: isolate; }
+:root[data-theme='svijetla'] .rang-izbliza .ot-mjesto::before { content: ''; position: absolute; z-index: -1; inset: -64px; border-radius: 50%; --iza: color-mix(in oklab, var(--liga) 62%, #141A26);
+  background: radial-gradient(closest-side, var(--iza) 30%, color-mix(in srgb, var(--iza) 70%, transparent) 52%, color-mix(in srgb, var(--iza) 27%, transparent) 72%, color-mix(in srgb, var(--iza) 6%, transparent) 88%, transparent); }
+:root[data-theme='svijetla'] .rang-izbliza .ri-munja { filter: drop-shadow(0 0 2px #1B2433); }
 :root[data-theme='svijetla'] .rang-izbliza .rang-boja { color: var(--rang); }
 :root[data-theme='svijetla'] .rang-izbliza .odabran ~ .rang-ikona { filter: grayscale(1) opacity(.38); }
 .ot-traka, .ot-naslov, .ot-zaglavlje > .sporedno, .rd > *, .ot-zatvori { animation: otSlozi .6s var(--ease-out) both; animation-delay: calc(1.45s + var(--k, 0) * 70ms); }
@@ -1462,7 +1481,21 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .ikona-gumb:disabled { opacity: .3; }
 
 /* A program's week: seven dots, the training days filled. */
-.tockice { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; }
+.programi { list-style: none; margin: 0; padding: 0; }
+.programi > li + li { border-top: 1px solid var(--border); }
+/* The drawings of the ones below the screen wait until they're near it. */
+.programi > li { content-visibility: auto; contain-intrinsic-size: auto 250px; }
+.program { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 8px; width: 100%; padding: 0; border: 0; background: none; color: var(--text); text-align: left; }
+.programi .program { padding: 20px 0; }
+.program-tekst { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.programi .program h2 { border: 0; padding: 0; margin-bottom: 4px; font-size: min(34px, 9vw); line-height: 1.05; }
+.program-sada { font-size: 14px; font-weight: 600; color: var(--primary-tekst); }
+.program-tijelo { display: flex; }
+.program-tijelo .lik { width: min(78px, 20vw); aspect-ratio: 1 / 2; }
+.program-tijelo .lik + .lik { margin-left: -14px; }
+.program-opis { grid-column: 1 / -1; font-size: 14px; }
+.tockice { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.program .tockice { gap: 8px; }
 .tockice > span { display: flex; gap: 4px; }
 .tockice i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--muted); }
 .tockice i.da { border-color: var(--text); background: var(--text); }
@@ -1570,6 +1603,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .plakat-desno { flex: none; margin-left: 10px; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; white-space: nowrap; }
 .dva-reda > .plakat-desno { flex-flow: row wrap-reverse; justify-content: flex-end; align-items: center; gap: 0 8px; max-width: calc(76px + var(--drugi-red) * 9); }
 .dva-reda > .plakat-desno > .korak-ranga { order: -1; }
+.plakat-desno > .pr-pecat { margin: 0; padding: 3px 6px 2px; font-size: 14px; }
 .plakat-jos { flex: 1 1 44px; min-height: 44px; max-height: 58px; padding: 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text2); font: inherit; font-size: 16px; font-weight: 600; text-align: left; display: flex; align-items: center; }
 /* The figure: as tall as the poster's upper part allows, a little past the right edge, so there's room for the words. */
 .plakat-lik { position: absolute; right: 0; top: 50%; height: min(119%, 524px, 133vw); aspect-ratio: 1 / 2; transform: translate(40%, -50%); padding: 0; border: 0; background: none; color: inherit; -webkit-tap-highlight-color: transparent; }

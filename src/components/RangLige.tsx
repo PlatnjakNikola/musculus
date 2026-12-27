@@ -1,4 +1,4 @@
-import { opisSerije, tisuce } from '../lib/format';
+import { imeIOprema, opisSerije, tisuce } from '../lib/format';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
@@ -12,6 +12,7 @@ import { KARDIO_UMJESTO_TRENINGA, posteniBodovi } from '../lib/rad';
 import { RAD, XP } from '../lib/xp';
 import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
+import { ImeVjezbe } from './ImeVjezbe';
 import { Ikona } from './Ikona';
 import { CrticeTreninga, Pecati, stoTreba, TrakaLige } from './LigaBoss';
 import { LIGE } from './LigaDijelovi';
@@ -248,8 +249,8 @@ function BossMete({ b }: { b: Boss }) {
         <ul className="boss-mete" aria-label="PRs to aim at">
           {mete.map(({ v, s }) => (
             <li key={v.id}>
-              <strong>{v.naziv}</strong>
-              <span className="sporedno mali">best {opisSerije(s, v, true)}</span>
+              <strong><ImeVjezbe v={v} /></strong>
+              <span className="sporedno mali">{imeIOprema(v)[1] && `${imeIOprema(v)[1]} · `}best {opisSerije(s, v, true)}</span>
             </li>
           ))}
         </ul>

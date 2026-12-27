@@ -360,7 +360,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('conditioning test: an impossible time is rejected, minutes are understood, the test is deleted', async () => {
     await page.getByRole('tab', { name: 'Cardio' }).click();
     // One large number on top: the time worth running for, then the last result.
-    await expect(page.locator('.kardio-vrh')).toContainText(/^Run 5 km in\d+:\d\dand you're a Rookie for your age\.$/);
+    await expect(page.locator('.kardio-vrh')).toContainText(/^No test yet\. The first time to beat on 5 km:under \d+:\d\dThat makes you a Rookie for your age\.$/);
     await page.getByRole('button', { name: 'Add test' }).click();
     await page.getByRole('dialog').getByRole('tab', { name: '5 km' }).click();
     const vrijeme = page.getByRole('dialog').getByLabel('Time');
@@ -679,7 +679,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   // A superset stands in one outline on the list, its exercises lettered.
   const superserija = page.getByRole('group', { name: /^Superset A/ });
   await expect(superserija.locator('h1')).toHaveAccessibleName('A1 Pec Deck Fly (Machine)');
-  await expect(superserija.locator('button.vj-red')).toContainText('A2Preacher CurlMachine');
+  await expect(superserija.locator('button.vj-red')).toContainText(/^Preacher Curl\s*A2Machine/);
   await serija('40', '12');
   await expect(naslov, 'superset: straight to the second exercise').toHaveAccessibleName('A2 Preacher Curl (Machine)');
   await serija('20', '12');

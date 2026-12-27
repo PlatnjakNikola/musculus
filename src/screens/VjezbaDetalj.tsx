@@ -1,3 +1,4 @@
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { KakoSeRadi } from '../components/KakoSeRadi';
 import { useMemo, useState } from 'react';
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom';
@@ -10,7 +11,7 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, rekordneSerije, vrijednostSerije } from '../lib/analiza';
-import { br, najboljeTekst, opisSerije, iznimkaNapora, uMinutama } from '../lib/format';
+import { br, imeIOprema, iznimkaNapora, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
@@ -77,8 +78,8 @@ export function VjezbaDetalj() {
   return (
     <main className="ekran">
       <div className="stup" style={{ gap: 4 }}>
-        <div className="red zaglavlje"><Natrag /><h1>{v.naziv}</h1></div>
-        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
+        <div className="red zaglavlje"><Natrag /><h1><ImeVjezbe v={v} /></h1></div>
+        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
       {najbolja && (

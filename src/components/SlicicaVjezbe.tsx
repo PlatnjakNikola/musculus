@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { misicVjezbe, SKUPINE_MISICA } from '../data/vjezbe';
-import { boje } from '../lib/pokret/boje';
-import { kontekst2d } from '../lib/platno';
+import { crtajSliku } from '../lib/pokret/boje';
 import { mozdaPokret } from '../lib/pokret/ima';
 import { sporedniMisici } from '../lib/volumen';
 import type { Vjezba } from '../types';
 import { Ikona, type ImeIkone } from './Ikona';
 
-const VELICINA = 64, RUB = 2;
+const VELICINA = 64;
 const NOGE = new Set<string>(SKUPINE_MISICA.find((g) => g.naziv === 'Legs')!.misici.map(([m]) => m));
 /** Waiting to be drawn: one a frame, the newest first, so a fast scroll stays smooth and what is on screen isn't behind what was passed. */
 const red = new Set<() => void>();
@@ -30,15 +29,9 @@ export function SlicicaVjezbe({ v }: { v: Vjezba }) {
     if (bez || !el) return;
     let modul: typeof import('../lib/pokret/prikaz') | undefined, blizu = false;
     const nacrtaj = () => {
-      const s = modul!.slicica(v.id, NOGE.has(misicVjezbe(v))), c = kontekst2d(el, true);
+      const s = modul!.slicica(v.id, NOGE.has(misicVjezbe(v)));
       io.disconnect();
-      if (!s || !c) return setBez(true);
-      const gustoca = Math.min(3, window.devicePixelRatio || 1), { x0, x1, y0, y1 } = s.okvir;
-      el.width = el.height = VELICINA * gustoca;
-      c.setTransform(gustoca, 0, 0, gustoca, 0, 0);
-      const mj = Math.min((VELICINA - 2 * RUB) / (x1 - x0), (VELICINA - 2 * RUB) / (y1 - y0));
-      const glavni = misicVjezbe(v), pomocni = new Set<string>(sporedniMisici(v)), b = boje(el);
-      s.crtaj({ c, mj, ox: VELICINA / 2 - ((x0 + x1) / 2) * mj, oy: VELICINA / 2 + ((y0 + y1) / 2) * mj }, b, (d) => (d === glavni ? b.glavni : pomocni.has(d) ? b.pomocni : b.misic));
+      if (!s || !crtajSliku(el, s, VELICINA, VELICINA, misicVjezbe(v), sporedniMisici(v))) setBez(true);
     };
     // Only what is near the screen: the whole list would be hundreds of drawings.
     const io = new IntersectionObserver(async (e) => {

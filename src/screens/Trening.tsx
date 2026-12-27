@@ -879,7 +879,7 @@ export function Trening() {
         {/* The figure is one tap from how it's done, where the question comes up. */}
         {v.vlastita ? <span className="vj-ikona"><Ikona ime="sipka" velicina={24} /></span> : <button type="button" className="vj-slika" aria-label="How to do it" onClick={() => setSheet('kako')}><SlicicaVjezbe v={v} /></button>}
         <div className="vj-ime">
-          <h1 aria-label={[oznakaUSuperseriji(idx), v.naziv].filter(Boolean).join(' ')}>{oznakaUSuperseriji(idx) && <span className="ss-znak">{oznakaUSuperseriji(idx)}</span>}{imeIOprema(v)[0]}</h1>
+          <h1 aria-label={[oznakaUSuperseriji(idx), v.naziv].filter(Boolean).join(' ')}>{imeIOprema(v)[0]}{oznakaUSuperseriji(idx) && <>{'\u00A0'}<span className="ss-znak">{oznakaUSuperseriji(idx)}</span></>}</h1>
           <span className="sporedno">
             {imeIOprema(v)[1] && `${imeIOprema(v)[1]} · `}{v.tip === 'vrijeme' ? `${mn(pv.serije, 'set')} · ${ciljVremena(v)}` : opisPlana(pv, v)}
             {pv.rpe ? ` @ RPE ${br(pv.rpe)}` : ''}{pv.posto && !pv.setovi ? ` · ${br(pv.posto)}% of 1RM` : ''}{pv.amrap ? ' · last set all-out' : ''}

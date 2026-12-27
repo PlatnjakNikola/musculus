@@ -3,11 +3,10 @@ import { useNatrag } from '../lib/android';
 import { Ikona } from './Ikona';
 
 /**
- * A step of the workout on the whole screen (warm-up before, stretching after), so nothing else shows. It reads as one
+ * A step of the workout on the whole screen, so nothing else shows. It reads as one
  * page from top to bottom and is done in one go, not logged move by move. Done or skipped, it slides away.
  */
-export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, preskoci, onGotovo, onPreskoci, onNatrag }: {
-  oznaka: string;
+export function PunEkran({ naslov, uvod, children, gumb, napomena, preskoci, onGotovo, onPreskoci, onNatrag }: {
   naslov: string;
   uvod?: string;
   children: ReactNode;
@@ -37,7 +36,6 @@ export function PunEkran({ oznaka, naslov, uvod, children, gumb, napomena, presk
       <div className="priprema-sadrzaj">
         {/* The way back is there because an iPhone has no back button of its own, and Finish is easy to tap by accident. */}
         <div className="stup" style={{ gap: 8 }}>
-          <span className="oznaka">{oznaka}</span>
           <div className="red zaglavlje">
             {onNatrag && <button type="button" className="ikona-gumb" aria-label="Back to the workout" onClick={() => zatvori(onNatrag)}><Ikona ime="natrag" velicina={20} /></button>}
             <h1>{naslov}</h1>

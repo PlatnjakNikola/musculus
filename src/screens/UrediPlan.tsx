@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { azurirajProfil, postaviMaks, spremiPlan } from '../akcije';
 import { mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA } from '../lib/faze';
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
@@ -11,7 +12,7 @@ import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
-import { mn, parseBroj, pocetneSerije } from '../lib/format';
+import { imeIOprema, mn, parseBroj, pocetneSerije } from '../lib/format';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { odrezi } from '../lib/tekst';
 import { misicVjezbe } from '../data/vjezbe';
@@ -237,7 +238,8 @@ export function UrediPlan() {
                   <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setOtvoren({ dan: k, i })}>
                     <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                       {x.uz && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
-                      <span>{ime(x.vjezbaId)}</span>
+                      <span>{v ? <ImeVjezbe v={v} /> : x.vjezbaId}</span>
+                      {v && imeIOprema(v)[1] && <span className="sporedno mali">{imeIOprema(v)[1]}</span>}
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>

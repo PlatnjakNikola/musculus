@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { pitaj } from '../components/Potvrda';
 import { Graf } from '../components/Graf';
 import { GrafRanga } from '../components/GrafRanga';
@@ -20,7 +21,7 @@ import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from
 import { useStanje } from '../kontekst';
 import { kolikoFali, PROZOR_DANA, RANG_KATEGORIJE } from '../lib/analiza';
 import { padoviRanga } from '../lib/rangCilj';
-import { br, formatVrijeme, opisSerije, parseBroj } from '../lib/format';
+import { br, formatVrijeme, imeIOprema, opisSerije, parseBroj } from '../lib/format';
 import { izKg, jedinicaZa, procitajTezinu, tezina } from '../lib/jedinice';
 import { bodoviTesta, granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } from '../lib/kondicija';
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
@@ -70,7 +71,7 @@ function RangoviMisica() {
                   {r ? <RankIcon rang={r.info.rang} size={30} /> : <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: '50%', border: '2px dashed var(--muted)' }} />}
                   <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                     <span>{naziv}</span>
-                    <span className="sporedno" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r && v ? v.naziv : v ? `Try ${v.naziv}` : 'No standard yet'}</span>
+                    <span className="sporedno" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v ? `${r ? '' : 'Try '}${imeIOprema(v).filter(Boolean).join(' · ')}` : 'No standard yet'}</span>
                   </span>
                   <span className="stup" style={{ gap: 0, alignItems: 'flex-end' }}>
                     <span className="broj" style={{ fontSize: 16, color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
@@ -129,7 +130,7 @@ function SerijeMisica() {
               ? <span className="sporedno mali">Nothing for this muscle {U_RAZDOBLJU[razdoblje]}.</span>
               : doprinosi.slice(0, 6).map((d) => (
                 <div key={d.vjezba.id} className="red razmak" style={{ fontSize: 14 }}>
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{d.vjezba.naziv}</span>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{imeIOprema(d.vjezba)[0]}{imeIOprema(d.vjezba)[1] && <span className="sporedno"> · {imeIOprema(d.vjezba)[1]}</span>}</span>
                   <span className="sporedno tablicni" style={{ flex: 'none' }}>{br(d.serije)} {d.glavni ? '' : '(helping)'}</span>
                 </div>
               ))}
@@ -237,7 +238,7 @@ function Snaga() {
                 )}
                 {najslabija && fali && vSlaba && (
                   <Link to={`/vjezba/${slaba!.vjezbaId}?dio=rekordi`} className="put-gore">
-                    <span>{vSlaba.naziv.replace(/\s*\([^)]*\)$/, '')} <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
+                    <span><ImeVjezbe v={vSlaba} /> <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
                     <span>for {fali.cilj}</span>
                   </Link>
                 )}
@@ -323,7 +324,7 @@ function Kondicija() {
   const iduci = info && RANGOVI[RANGOVI.indexOf(info.rang) + 1];
   return (
     <>
-      {/* One number large on top, as on Body: the last result, or the first time worth running for. */}
+      {/* One number large on top, as on Body: the last result, or the first time worth running for, grey because it isn't theirs yet. */}
       <section className="kartica kardio-vrh">
         {zadnji && info ? (<>
           <span className="sporedno">{KRATKI[zadnji.tip]} · {formatDatum(new Date(zadnji.datum))}</span>
@@ -334,9 +335,9 @@ function Kondicija() {
             {iduci && <span className="sporedno">{RANG_NAZIVI[iduci]} from {prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) })}</span>}
           </span>
         </>) : (<>
-          <span className="sporedno">Run 5 km in</span>
-          <span className="heroj-broj">{prikaz({ tip: '5km', vrijednost: granica('5km', 1) })}</span>
-          <span style={{ fontSize: 20 }}>and you're a <strong style={{ color: BOJA_RANGA[RANGOVI[1]] }}>{RANG_NAZIVI[RANGOVI[1]]}</strong> for your age.</span>
+          <span className="sporedno">No test yet. The first time to beat on 5 km:</span>
+          <span className="heroj-broj cilj"><small>under </small>{prikaz({ tip: '5km', vrijednost: granica('5km', 1) })}</span>
+          <span style={{ fontSize: 20 }}>That makes you a <strong style={{ color: BOJA_RANGA[RANGOVI[1]] }}>{RANG_NAZIVI[RANGOVI[1]]}</strong> for your age.</span>
         </>)}
       </section>
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>

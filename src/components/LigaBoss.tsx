@@ -21,11 +21,11 @@ export function Pecati({ od, imam }: { od: number; imam: number }) {
   );
 }
 
-/** A dash for every workout the boss waits for. The last one left is red. */
+/** A dash for every workout the boss waits for: they fill from the left as the workouts are done, and the last one left is red. */
 export function CrticeTreninga({ od, ostalo }: { od: number; ostalo: number }) {
   return (
     <span className="boss-treninzi" aria-hidden="true">
-      {Array.from({ length: od }, (_, i) => <i key={i} className={i >= ostalo ? 'prosao' : ostalo === 1 ? 'zadnji' : undefined} />)}
+      {Array.from({ length: od }, (_, i) => <i key={i} className={i < od - ostalo ? 'prosao' : ostalo === 1 ? 'zadnji' : undefined} />)}
     </span>
   );
 }

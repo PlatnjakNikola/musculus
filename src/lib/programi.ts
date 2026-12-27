@@ -1,5 +1,7 @@
-import type { CiljSerije, Faza, Oprema, Plan, PlanDan, PlanVjezba, Profil, TjedanVjezbe, Vjezba } from '../types';
+import { misicVjezbe } from '../data/vjezbe';
+import type { CiljSerije, Faza, Misic, Oprema, Plan, PlanDan, PlanVjezba, Profil, TjedanVjezbe, Vjezba } from '../types';
 import { kontekstIz, odaberi } from './plan';
+import { brojeniSporedni } from './volumen';
 
 /** One exercise in a program: the first choice that fits the equipment and joints is used. */
 export interface StavkaPrograma {
@@ -227,4 +229,17 @@ export function planIzPrograma(pr: Program, profil: Pick<Profil, 'oprema' | 'pro
     return { naziv: d.naziv, vjezbe };
   });
   return { id: 'aktivni', splitId: `program:${pr.id}`, splitNaziv: pr.naziv, dani, programId: pr.id, pocetak: sada.toISOString(), ...(pr.faze ? { faze: pr.faze } : {}) };
+}
+
+/** What a program works most: every muscle's share of its weekly sets against the muscle that gets the most, 0 to 1. */
+export function naglasakPrograma(dani: Pick<PlanDan, 'vjezbe'>[], katalog: Map<string, Vjezba>): Partial<Record<Misic, number>> {
+  const serija: Partial<Record<Misic, number>> = {};
+  for (const { vjezbaId, serije } of dani.flatMap((d) => d.vjezbe)) {
+    const v = katalog.get(vjezbaId);
+    if (!v || v.istezanje || misicVjezbe(v) === 'kardio') continue;
+    serija[misicVjezbe(v)] = (serija[misicVjezbe(v)] ?? 0) + serije;
+    for (const m of brojeniSporedni(v)) if (m !== 'kardio') serija[m] = (serija[m] ?? 0) + serije / 2;
+  }
+  const najvise = Math.max(1, ...Object.values(serija));
+  return Object.fromEntries(Object.entries(serija).map(([m, n]) => [m, n / najvise]));
 }

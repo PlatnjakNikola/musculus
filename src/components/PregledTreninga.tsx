@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ImeVjezbe } from './ImeVjezbe';
 import { bojaDana } from './PlakatDana';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
@@ -6,7 +7,7 @@ import { TijeloKarta } from './TijeloKarta';
 import { NAZIV_MISICA } from '../data/vjezbe';
 import { opisPlana, teretDana, type MisiciDana, type StavkaDana } from '../lib/danas';
 import { grupa } from '../lib/tok';
-import { mn } from '../lib/format';
+import { imeIOprema, mn } from '../lib/format';
 import type { PlanVjezba, Vjezba } from '../types';
 
 /**
@@ -66,8 +67,8 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
           return (
             <li key={`${pv.vjezbaId}-${i}`} className="red razmak" style={{ gap: 12, minHeight: stavke ? 60 : 48 }}>
               <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                <strong style={{ fontWeight: 600 }}>{v?.naziv ?? pv.vjezbaId}</strong>
-                {stavke && v && <span className="sporedno">{opisPlana(pv, v)}</span>}
+                <strong style={{ fontWeight: 600 }}>{v ? <ImeVjezbe v={v} /> : pv.vjezbaId}</strong>
+                {v && (stavke || imeIOprema(v)[1]) && <span className="sporedno">{[imeIOprema(v)[1], stavke && opisPlana(pv, v)].filter(Boolean).join(' · ')}</span>}
               </span>
               <span className="red" style={{ gap: 8, flex: 'none' }}>
                 {g.length > 1 && <span className="pregled-oznaka ss">Superset {slovo(g[0])}</span>}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigationType, useSearchParams } from 'react-router-dom';
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { Ikona } from '../components/Ikona';
 import { Natrag } from '../components/Natrag';
 import { SlicicaVjezbe } from '../components/SlicicaVjezbe';
@@ -8,7 +9,7 @@ import { misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema
 import { useStanje } from '../kontekst';
 import { mojiRezultati } from '../lib/mojiRezultati';
 import { naVisinu, visinaEkrana } from '../lib/naVrh';
-import { mn } from '../lib/format';
+import { imeIOprema, mn } from '../lib/format';
 import { ISTEZANJE, KARDIO, odgovara, OPREMA_FILTER, rijeciUpita, SKUPINE_FILTER, useDrugaImena } from '../lib/trazenjeVjezbi';
 import type { Vjezba } from '../types';
 
@@ -73,7 +74,7 @@ export function Vjezbe() {
     const jako = v.opterecuje.filter((z) => bolni.has(z));
     if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
     if (v.vlastita) return 'Your exercise';
-    return v.istezanje ? NAZIV_MISICA[misicVjezbe(v)] : OPREMA_NAZIVI[v.oprema];
+    return v.istezanje ? NAZIV_MISICA[misicVjezbe(v)] : imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema];
   };
   let ostalo = koliko;
   return (
@@ -104,7 +105,7 @@ export function Vjezbe() {
                   <Link to={`/vjezba/${v.id}`} className="popis-red vjezba-red" onClick={zapamti}>
                     <SlicicaVjezbe v={v} />
                     <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
-                      <strong>{v.naziv}</strong>
+                      <strong><ImeVjezbe v={v} /></strong>
                       <span className="sporedno mali" style={{ color: v.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(v)}{moje.has(v.id) ? ` · best ${moje.get(v.id)}` : ''}</span>
                     </span>
                     <Ikona ime="strelica" velicina={18} />

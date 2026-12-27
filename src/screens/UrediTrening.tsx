@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { ispraviTrening, upisiProsliTrening, type SerijaUnos } from '../akcije';
+import { ImeVjezbe } from '../components/ImeVjezbe';
 import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Cipovi } from '../components/Cipovi';
@@ -9,7 +10,7 @@ import { Natrag, natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { useNatrag } from '../lib/android';
-import { br, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
+import { br, imeIOprema, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
 import { poljaNapora } from '../lib/rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
@@ -244,8 +245,8 @@ export function UrediTrening() {
         return (
           <section key={v.id} className="kartica" style={{ gap: 12 }} aria-label={v.naziv}>
             <div className="stup" style={{ gap: 0 }}>
-              <h3>{v.naziv}</h3>
-              {prosli && <span className="sporedno mali">Last time: {prosli.map((s) => opisSerije(s, v, true)).join(' · ')}</span>}
+              <h3><ImeVjezbe v={v} /></h3>
+              {(prosli || imeIOprema(v)[1]) && <span className="sporedno mali">{[imeIOprema(v)[1], prosli && `Last time: ${prosli.map((s) => opisSerije(s, v, true)).join(' · ')}`].filter(Boolean).join(' · ')}</span>}
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">
               <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>

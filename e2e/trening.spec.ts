@@ -191,6 +191,31 @@ test('the number pad types, adds a plate, goes on to the next box and saves', as
   await expect(tipke).toHaveCount(0);
 });
 
+test('a stretch counts down both sides by itself and is ticked off, or sooner with another tap', async ({ page }) => {
+  await page.clock.install();
+  await otvori(page, [pv('bench')], [serija('bench', 60, 8)]);
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const istezanja = page.getByRole('list', { name: 'Stretches' });
+  const prvo = istezanja.getByRole('button', { name: /^Doorway chest stretch/ });
+  await expect(prvo).toContainText('30 seconds');
+  await expect(prvo).toContainText('each side');
+  await prvo.click();
+  await expect(prvo).toContainText('first side');
+  await page.clock.runFor(10_000);
+  await expect(prvo).toContainText('20 seconds');
+  await page.clock.runFor(21_000);
+  await expect(prvo).toContainText('other side');
+  await page.clock.runFor(31_000);
+  await expect(prvo).toContainText('Done');
+  // Undone, started again, and ticked off before the time is up.
+  await prvo.click();
+  await expect(prvo).toContainText('30 seconds');
+  await prvo.click();
+  await expect(prvo).toContainText('first side');
+  await prvo.click();
+  await expect(prvo).toContainText('Done');
+});
+
 test('stretching opened by accident goes back to the workout', async ({ page }) => {
   await otvori(page, [pv('bench')], [serija('bench', 60, 8)]);
   await page.getByRole('button', { name: 'Finish', exact: true }).click();

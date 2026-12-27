@@ -1,4 +1,5 @@
 import { POKRETI, SPRIJEDA } from '../../data/pokreti';
+import { HLADJENJE } from '../../data/pokreti/hladjenje';
 import { NAIZMJENCE, SLIKE } from '../../data/pokreti/slike';
 import { crtajBok, pomakDaljih, type BojaMisica, type Boje, type Platno } from './bok';
 import { okvirBok, type Okvir } from './okvir';
@@ -161,4 +162,15 @@ export function slicica(id: string, noge = false): Slika | null {
   const { x0, x1, y0, y1 } = s.okvir;
   if (y1 - y0 <= POLA || (x1 - x0) / (y1 - y0) > 0.42) return s;
   return { ...s, okvir: noge ? { ...s.okvir, y1: y0 + POLA } : { ...s.okvir, y0: y1 - POLA } };
+}
+
+/** A stretch after the workout, in the stretch itself. */
+export function slikaIstezanja(id: string): Slika | null {
+  const f = HLADJENJE[id];
+  if (!f) return null;
+  if (typeof f === 'string') {
+    const p = prikaz(f);
+    return p?.pogledi[p.pocetni]?.at(-1) ?? null;
+  }
+  return ('bok' in f ? odStrane(f.bok, f.bok.poze.map(slozi)) : odPrednjeg(f.sprijeda, [...f.sprijeda.poze])[f.sprijeda.pogled]!).at(-1) ?? null;
 }
