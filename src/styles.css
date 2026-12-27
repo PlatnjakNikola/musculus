@@ -345,7 +345,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .sipka-red { min-height: 36px; margin-bottom: -4px; font-size: 15px; line-height: 36px; color: var(--text2); }
 .sipka-red strong { color: var(--text); font-variant-numeric: tabular-nums; }
 /* The weight is its own link: tapped, it opens the box for another one. */
-.sipka-red .tekst-gumb { margin: -6px -10px; padding: 0 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration-thickness: 2px; text-decoration-color: var(--primary); }
+.sipka-red .tekst-gumb { margin: -6px -10px; padding: 0 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration-color: currentColor; text-underline-offset: 4px; }
 .sipka-red.pita { display: flex; align-items: center; gap: 12px; line-height: inherit; margin: 0 -10px; padding: 12px; border: 1.5px solid var(--border); border-radius: 16px; background: var(--surface); }
 .sipka-red.pita > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.25; }
 .sipka-red.pita > :first-child .sporedno { font-size: 14px; line-height: 1.35; }
