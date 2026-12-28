@@ -428,7 +428,7 @@ test('a swap asks whether it is for this workout or for good, and only the secon
     db.close();
     return plan.dani.flatMap((d) => d.vjezbe.map((x) => x.vjezbaId));
   });
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Close' }).click();
@@ -456,7 +456,7 @@ test('a swap asks whether it is for this workout or for good, and only the secon
 });
 
 test('the first workout: the 1 tapped in the window is a warm-up set on the screen behind it', async ({ page }) => {
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   const uputa = page.getByRole('dialog', { name: 'Your first workout' });

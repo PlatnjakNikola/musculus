@@ -129,7 +129,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(kraj).toContainText('First up');
     await kraj.getByRole('button', { name: "Let's go" }).click();
     await expect(kraj).toHaveCount(0);
-    await expect(page.locator('.plakat')).toBeVisible();
+    await expect(page.locator('.dan-kartica')).toBeVisible();
     const plan = (await tablica(page, 'plan'))[0];
     expect.soft(plan.uredjen).toBe(true);
     expect.soft(plan.dani[1].vjezbe[0].vjezbaId).not.toBe(plan.dani[3].vjezbe[0].vjezbaId);
@@ -144,7 +144,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('discarding a workout takes a one-second hold', async () => {
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
@@ -189,15 +189,15 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('a double Start opens one workout', async () => {
-    // The whole workout, with both sides of the body, is a tap on the figure or on what's left out of the list.
-    await page.getByRole('button', { name: /See the whole workout$/ }).click();
+    // Start shows the whole workout, with both sides of the body, and starts nothing by itself.
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     const cijeli = page.getByRole('dialog');
     await expect(cijeli.getByRole('list', { name: 'The whole workout' })).toBeVisible();
-    await expect(cijeli.getByRole('img', { name: /^Back of the body: .*: main/ })).toBeVisible();
+    await expect(cijeli.getByRole('img', { name: /^Works / })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(cijeli).toHaveCount(0);
-    // Start shows the whole workout first; its own button starts it.
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    // Its own button does, once.
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).dblclick();
     await page.waitForURL('**/trening');
     await expect(page.locator('h1').first()).toBeVisible();
@@ -489,12 +489,12 @@ test('from the first launch to the second workout', async ({ page, context }, in
   await test.step('second workout: last time, a record and the card', async () => {
     await page.goto('/');
     // Today's workout is done: the screen says how it went, without a score or points, and training again is one tap away.
-    const gotovo = page.locator('section.plakat', { hasText: 'Done for today' });
+    const gotovo = page.locator('section.dan-kartica', { hasText: 'Done in' });
     await expect(gotovo).toContainText(/\d+( of \d+)? sets?/);
     await expect(gotovo).not.toContainText(/XP|of 100/);
-    await expect(page.getByRole('link', { name: 'View summary' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'See how it went' })).toBeVisible();
     // Today's dot in the week is filled with its tick.
-    const danas = page.locator('.dan-kruzic.danas');
+    const danas = page.locator('.tjedan-dan.danas');
     await expect(danas).toHaveClass(/gotov/);
     expect(await danas.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
     if (process.env.SNIMKE) {
@@ -503,23 +503,26 @@ test('from the first launch to the second workout', async ({ page, context }, in
     }
     await page.getByRole('button', { name: 'Train again today' }).click();
     // No gym today: a recovery day swaps the workout for the rest-day options, and stays after a reload.
-    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
     await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
     await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Easy walk/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Something else/ })).toBeVisible();
-    await expect(page.getByText(/15 minutes of cardio today and the league takes no XP/)).toBeVisible();
+    await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
+    const kretanje = page.getByRole('dialog', { name: 'Feel like moving?' });
+    await expect(kretanje.getByRole('button', { name: /^Easy walk/ })).toBeVisible();
+    await expect(kretanje.getByRole('button', { name: /^Something else/ })).toBeVisible();
+    await expect(kretanje.getByText(/15 minutes of cardio today and the league takes no XP/)).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect.poll(async () => (await tablica(page, 'profil'))[0].danOporavka).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     if (process.env.SNIMKE) await page.locator('.danas-mir').screenshot({ path: `${process.env.SNIMKE}/dan-oporavka.png` });
     await page.reload();
     await page.getByRole('button', { name: 'Train again today' }).click();
     await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
     await page.getByRole('button', { name: "Back to today's workout" }).click();
-    await expect(page.locator('.plakat')).toBeVisible();
+    await expect(page.locator('.dan-kartica')).toBeVisible();
     expect.soft((await tablica(page, 'profil'))[0].danOporavka).toBeUndefined();
-    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
     await page.getByRole('button', { name: 'Upper', exact: true }).click();
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
@@ -566,7 +569,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await drzi(page.getByRole('button', { name: 'Hold to delete all data' }));
     await page.getByRole('button', { name: 'Have a backup file? Restore it' }).waitFor();
     await page.locator('input[type=file]').setInputFiles(datoteka);
-    await expect(page.getByText('Done for today')).toBeVisible();
+    await expect(page.getByText(/^Done in /)).toBeVisible();
     expect((await tablica(page, 'treninzi')).length).toBe(treninga);
   });
 
@@ -619,7 +622,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
@@ -762,7 +765,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
 
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
@@ -866,7 +869,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
-  await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('button', { name: 'Start workout' })).toBeVisible();
   await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
 
   // The last three weeks: 3, 3 and 4 workouts of 5, counted from before the plan was set.
@@ -891,7 +894,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await expect(page.getByText('The last three weeks you trained 3, 3 and 4 times, and your plan has 5 days.')).toBeVisible();
   await page.getByRole('button', { name: 'Go to 3 days' }).click();
   await expect(page.getByText('Fewer days might fit better')).toHaveCount(0);
-  await expect(page.locator('.plakat-ime')).toHaveText('Full body A');
+  await expect(page.locator('.dan-ime')).toHaveText('Full body A');
   await expect(page.getByRole('link', { name: /This week \d of 3 workouts done/ })).toBeVisible();
   expect((await tablica(page, 'profil'))[0].daniTjedno).toBe(3);
   expect((await tablica(page, 'plan'))[0].splitId).toBe('fb3');
@@ -920,7 +923,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await citat.getByRole('button', { name: "Let's go" }).click();
   await expect(citat).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('main').getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('button', { name: 'Start workout' })).toBeVisible();
   await expect(citat).toHaveCount(0);
 
   // The Smith machine bar is set in Settings: a usual weight, or typed in.
@@ -948,7 +951,6 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   // A rest day is coffee day: a cup and the joke of the day, above the optional activities.
   await expect(page.locator('.kava-dana')).toBeVisible();
   await expect(page.locator('.kava-naslov')).not.toBeEmpty();
-  await expect(page.getByText(/Doing nothing/)).toHaveCount(0);
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/odmor-kava.png` });
   // Tapping the cup is a coffee: a sip, then the caffeine kicks in. Today's circle in the week turns into a cup.
   await page.getByRole('button', { name: "Coffee day: have today's coffee" }).click();
@@ -973,13 +975,15 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   expect((await tablica(page, 'profil'))[0].daniTreninga).toHaveLength(3);
   expect((await tablica(page, 'profil'))[0].daniTreninga).not.toContain(danas);
   // Training anyway brings the next workout of the week, the one the rest day named.
+  await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
   const ipak = page.getByRole('button', { name: /^Train anyway/ });
   const sljedeci = (await ipak.innerText()).replace('Train anyway: ', '');
   await ipak.click();
-  await expect(page.locator('.plakat-ime')).toHaveText(sljedeci);
+  await expect(page.locator('.dan-ime')).toHaveText(sljedeci);
   // And back: the rest day is one tap away, with an activity of your own besides mobility and a walk.
   await page.getByRole('button', { name: 'Back to rest day' }).click();
   await expect(page.locator('main').getByRole('heading', { name: 'Rest day' })).toBeVisible();
+  await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
   await page.getByRole('button', { name: /^Something else/ }).click();
   const aktivnosti = page.getByRole('dialog', { name: 'Your own activity' });
   await aktivnosti.getByLabel('Search').fill('tread');
@@ -988,6 +992,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.keyboard.press('Escape');
   await page.reload();
   // A tap shows what it is first; Let's go starts it, with no warm-up screen in the way.
+  await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
   await page.getByRole('button', { name: /^Mobility/ }).click();
   await expect(page.getByRole('dialog', { name: 'Mobility' }).getByRole('list', { name: 'The whole workout' })).toContainText('Cat-Cow');
   await page.getByRole('button', { name: "Let's go" }).click();

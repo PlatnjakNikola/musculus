@@ -2,8 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { VJEZBE } from '../data/vjezbe';
 import type { PlanVjezba, Serija, Trening } from '../types';
 import { rangoviKategorija } from './analiza';
-import { ciljeviDana, misiciDana, stavkeDana } from './danas';
-import { redoviNaziva, sirinaRetka } from './plakat';
+import { ciljeviDana, misiciDana, rijecimaDana, serijeIPonavljanja, stavkeDana } from './danas';
 
 const vjezbe = new Map(VJEZBE.map((v) => [v.id, v]));
 const plan = (...x: [string, number, number?, number?][]): PlanVjezba[] => x.map(([vjezbaId, serije, repMin = 6, repMax = 10]) => ({ vjezbaId, serije, repMin, repMax }));
@@ -13,19 +12,43 @@ describe('misiciDana', () => {
     const push = misiciDana(plan(['smith_kosi', 3], ['lateralno_sprava', 3], ['letenje_sprava', 2], ['pregib_sprava', 2], ['potisak_iznad_sprava', 2], ['biceps_kosa', 2], ['cekic', 2], ['list', 3]), vjezbe);
     expect([...push.glavni].sort()).toEqual(['biceps', 'bocno_rame', 'listovi', 'prednje_rame', 'prsa']);
     expect([...push.pomocni]).toEqual(['triceps']);
-    expect(push).toMatchObject({ strana: 'prednji', obje: false });
-  });
-  it('turns around when most of the work is on the back', () => {
-    const pull = misiciDana(plan(['zgibovi', 3], ['veslanje_oslonac', 2], ['lat_pull', 2], ['obrnuto_razvlacenje', 2], ['triceps_kabel', 2], ['triceps_iznad_kabel', 2], ['lateralno_sprava', 3], ['dead_hang', 3], ['list', 3]), vjezbe);
-    expect(pull).toMatchObject({ strana: 'straznji', obje: false });
-  });
-  it('shows both sides when the work is split', () => {
-    expect(misiciDana(plan(['bench', 4], ['zgibovi', 3], ['bucice_kosa', 2], ['veslanje_kabel', 2], ['lateralno_sprava', 3], ['cekic', 3], ['face_pull', 2], ['biceps_kosa', 2], ['triceps_iznad_kabel', 2]), vjezbe).obje).toBe(true);
-    expect(misiciDana(plan(['rumunjsko', 4], ['ekstenzija_nogu', 2], ['pregib_nogu', 2], ['list_sjedeci', 3], ['trbusnjaci_sprava', 3], ['podizanje_koljena', 2], ['rotacija_kabel', 2], ['dead_hang', 2]), vjezbe)).toMatchObject({ strana: 'straznji', obje: true });
   });
   it('has nothing to colour in a workout without muscles', () => {
-    expect(misiciDana([], vjezbe)).toMatchObject({ strana: 'prednji', obje: false });
+    expect(misiciDana([], vjezbe).glavni.size).toBe(0);
     expect(misiciDana(plan(['running', 1]), vjezbe).glavni.size).toBe(0);
+  });
+});
+
+describe('rijecimaDana', () => {
+  const kaze = (...x: Parameters<typeof plan>) => rijecimaDana(plan(...x), vjezbe);
+  it('names what is trained in the order it is read, whatever stands first in the plan', () => {
+    expect(kaze(['biceps_kosa', 2], ['smith_kosi', 3], ['lateralno_sprava', 3], ['triceps_kabel', 2], ['list', 3])).toBe('Chest, shoulders, arms, calves');
+    expect(kaze(['lat_pull', 3], ['obrnuto_razvlacenje', 2], ['triceps_kabel', 2])).toBe('Back, rear delts, triceps');
+  });
+  it('says the whole upper body or the whole body instead of listing it, and still names the calves', () => {
+    const gore: Parameters<typeof plan> = [['bench', 4], ['zgibovi', 3], ['lateralno_sprava', 3], ['biceps_kosa', 2], ['triceps_iznad_kabel', 2]];
+    expect(kaze(...gore)).toBe('Whole upper body');
+    expect(kaze(...gore, ['list', 3])).toBe('Whole upper body and calves');
+    expect(kaze(...gore, ['trbusnjaci_sprava', 3], ['list', 3])).toBe('Whole upper body, core and calves');
+    expect(kaze(['bench', 3], ['zgibovi', 3], ['cucanj', 3])).toBe('Whole body');
+  });
+  it('names the parts of a leg day, and one word for legs beside other work', () => {
+    expect(kaze(['cucanj', 3], ['rumunjsko', 3], ['trbusnjaci_sprava', 3], ['dead_hang', 2])).toBe('Thighs, hamstrings, core');
+    expect(kaze(['bench', 3], ['cucanj', 3], ['rumunjsko', 3])).toBe('Chest, legs');
+  });
+  it('is empty when there is nothing to name', () => {
+    expect(kaze()).toBe('');
+    expect(kaze(['running', 1])).toBe('');
+  });
+});
+
+describe('serijeIPonavljanja', () => {
+  const od = (id: string, x: Partial<PlanVjezba> = {}) => serijeIPonavljanja({ ...plan([id, 3])[0], ...x }, vjezbe.get(id)!);
+  it('tells the sets and the reps apart, also for a wave and a hold', () => {
+    expect(od('bench')).toEqual({ serija: 3, ponavljanja: '6–10' });
+    expect(od('bench', { setovi: [5, 3, 1].map((ponavljanja) => ({ ponavljanja, posto: 80 })) })).toEqual({ serija: 3, ponavljanja: '5, 3, 1' });
+    expect(od('plank')).toEqual({ serija: 3, ponavljanja: 'hold' });
+    expect(od('running')).toBeNull();
   });
 });
 
@@ -109,21 +132,5 @@ describe('ciljeviDana', () => {
   it('is empty the first time and with exercises that have no rank', () => {
     expect(ciljevi(plan(['bench', 3]), { treninzi: [], serije: [] }, { pr: [] })).toMatchObject({ dolje: null });
     expect(ciljevi(plan(['running', 1]), povijest([['bench', 60, [8]]])).uPopisu.size).toBe(0);
-  });
-});
-
-describe('redoviNaziva', () => {
-  it('breaks a name where its letters can be the largest', () => {
-    expect(redoviNaziva('Upper').redovi).toEqual(['Upper']);
-    expect(redoviNaziva('Lower and core B').redovi).toEqual(['Lower', 'and', 'core B']);
-    expect(redoviNaziva('Legs and core').redovi).toEqual(['Legs', 'and core']);
-    expect(redoviNaziva('Noge i trbuh 60').redovi.join(' ')).toBe('Noge i trbuh 60');
-  });
-  it('survives odd names', () => {
-    expect(redoviNaziva('   ').redovi).toEqual([]);
-    const dugo = redoviNaziva('Hipertrofija gornjeg dijela tijela s naglaskom na ramena');
-    expect(dugo.redovi.length).toBeGreaterThan(1);
-    expect(redoviNaziva('Anterior/Posterior A').redovi).toEqual(['Anterior/', 'Posterior A']);
-    expect(dugo.em).toBeCloseTo(Math.max(...dugo.redovi.map(sirinaRetka)));
   });
 });

@@ -19,7 +19,7 @@ test.beforeEach(async ({ context }) => {
 
 async function klupa(page: Page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');

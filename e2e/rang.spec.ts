@@ -55,7 +55,7 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
 
   await test.step('in the workout: what the next step takes, then that this set is it, then that it happened', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
     await page.getByRole('button', { name: 'Free workout' }).click();
     await page.getByRole('button', { name: /Start empty/ }).click();
     await page.waitForURL('**/trening');
@@ -185,7 +185,7 @@ test('the next league shows from the third light: its boss in shadow, awake with
   });
   await test.step('a PR beats it: the film plays to its end, and the league is yours', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Other day' }).click();
+    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
     await page.getByRole('button', { name: 'Free workout' }).click();
     await page.getByRole('button', { name: /Start empty/ }).click();
     await page.waitForURL('**/trening');

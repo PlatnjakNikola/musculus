@@ -50,11 +50,13 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
 
   // Windows that open over a screen.
   await page.goto('/');
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await neMozeUStranu(page, 'the other days');
   await page.getByRole('button', { name: 'Recovery day' }).click();
   await neMozeUStranu(page, 'the recovery day');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/android-oporavak.png` });
+  await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
+  await neMozeUStranu(page, 'the ways to move');
   await page.getByRole('button', { name: /^Something else/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await neMozeUStranu(page, 'the exercise list');
@@ -66,7 +68,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   // One bench set earns a rank and badges: the reveal stands in the middle.
   await page.goto('/');
   await page.getByRole('button', { name: "Back to today's workout" }).click();
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
@@ -131,7 +133,7 @@ test('back closes what is open, and goes one question back instead of closing th
   await page.reload();
 
   await prvaPitanja(page);
-  await page.getByRole('button', { name: /See the whole workout$/ }).click();
+  await page.getByRole('button', { name: 'Start workout' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await natrag(page);
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -162,7 +164,7 @@ test('back closes what is open, and goes one question back instead of closing th
 
 test('a workout comes back where it was after Android closes the app', async ({ page }) => {
   await prvaPitanja(page);
-  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
   await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
@@ -332,7 +334,7 @@ test.describe('an Android app older than the one on the site', () => {
 
   test('a workout forgotten in the morning doesn\'t hold the update back', async ({ page, context }) => {
     await prvaPitanja(page);
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     const app = await context.newPage();
@@ -344,7 +346,7 @@ test.describe('an Android app older than the one on the site', () => {
 
   test('waits while a workout is on, and never shows on the website', async ({ page, context }) => {
     await prvaPitanja(page);
-    await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
     const app = await context.newPage();

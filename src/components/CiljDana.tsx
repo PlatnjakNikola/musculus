@@ -25,7 +25,7 @@ function ucinak(b: Boss, c: CiljDana): string {
   const ime = LIGE[b.liga][0];
   const zadnji = b.potrebno - b.pr.length === 1;
   if (c.rang) return `${zadnji ? `Beats the ${ime}` : `${REDNI[b.pr.length]} PR`}, ${cilja(c)}`;
-  return zadnji ? `New PR, beats the ${ime}` : `${REDNI[b.pr.length]} PR of ${BROJEVI[b.potrebno]}`;
+  return zadnji ? 'New PR, moves you up' : `${REDNI[b.pr.length]} PR of ${BROJEVI[b.potrebno]}`;
 }
 
 /** How far the new rank is, said the way it's lifted: by a rep or by a plate. */
@@ -72,16 +72,5 @@ export function CiljRed({ boss, cilj }: { boss: Boss | null; cilj: CiljDana | nu
       </span>
       <span className="cilj-rang"><RankIcon rang={cilj.rang.info.rang} size={100} stupanj={cilj.rang.info.stupanj} /></span>
     </Link>
-  );
-}
-
-/** A small rank step beside its exercise: the reps that bring it, and its crest. */
-export function KorakRanga({ c }: { c: CiljDana }) {
-  const { v } = c.stavka;
-  const cijelo = `${opisSerije(c, v)} takes your ${cilja(c)}`;
-  return (
-    <span className="korak-ranga" role="img" aria-label={cijelo} title={cijelo}>
-      <RankIcon rang={c.rang!.info.rang} size={20} stupanj={c.rang!.info.stupanj} />{v.tip === 'vrijeme' ? opisSerije(c, v) : `× ${c.ponavljanja}`}
-    </span>
   );
 }

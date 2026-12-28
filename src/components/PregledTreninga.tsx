@@ -1,20 +1,18 @@
 import { Link } from 'react-router-dom';
 import { ImeVjezbe } from './ImeVjezbe';
-import { bojaDana } from './PlakatDana';
+import { LikoviDana } from './KarticaDana';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
-import { TijeloKarta } from './TijeloKarta';
-import { NAZIV_MISICA } from '../data/vjezbe';
-import { opisPlana, teretDana, type MisiciDana, type StavkaDana } from '../lib/danas';
+import { rijecimaDana, serijeIPonavljanja, type MisiciDana } from '../lib/danas';
 import { grupa } from '../lib/tok';
 import { imeIOprema, mn } from '../lib/format';
 import type { PlanVjezba, Vjezba } from '../types';
 
 /**
  * The whole workout before it starts: every exercise, with supersets and drop sets marked, then one button that starts it.
- * Supersets get the same letters as in the workout (A, B, ...). Today's workout also has its weights and both sides of the body.
+ * Supersets get the same letters as in the workout (A, B, ...). Today's workout also has its muscles, in words and on the body.
  */
-export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The warm-up comes first.', katalog, biljeska, stavke, misici, krece, onKreni, onZatvori }: {
+export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog, biljeska, misici, krece, onKreni, onZatvori }: {
   naziv: string;
   /** The note written at the end of the last workout of this day, shown only when there was one. */
   biljeska?: string;
@@ -25,9 +23,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
   /** The line above the button: rest-day activities have no warm-up to mention. */
   spremno?: string;
   katalog: Map<string, Vjezba>;
-  /** Today's workout: what to lift, exercise by exercise. */
-  stavke?: StavkaDana[];
-  /** The muscles of it, drawn on the body. */
+  /** Today's workout: its muscles, drawn on the body. */
   misici?: MisiciDana;
   krece: boolean;
   onKreni: () => void;
@@ -39,47 +35,51 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno = 'The wa
     return String.fromCharCode(64 + n);
   };
 
+  // The equipment is said only where the name alone would leave two rows the same.
+  const imena = vjezbe.map((pv) => { const v = katalog.get(pv.vjezbaId); return v ? imeIOprema(v)[0] : pv.vjezbaId; });
+
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
-      <span className="red razmak pregled-info">
-        <span className="sporedno">{opis ?? `about ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>
-        {misici && <Link to="/plan" className="tekst-gumb mali">Change your plan</Link>}
-      </span>
+      {misici ? (
+        <div className="red razmak pregled-info">
+          <span className="stup" style={{ gap: 6 }}>
+            <strong>{rijecimaDana(vjezbe, katalog)}</strong>
+            <span className="sporedno">About {minuta} min with warm-up</span>
+          </span>
+          <LikoviDana m={misici} />
+        </div>
+      ) : <span className="sporedno">{opis ?? `About ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>}
       {biljeska && (
         <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
           <h2>Note from last time</h2>
           <span style={{ whiteSpace: 'pre-wrap' }}>{biljeska}</span>
         </section>
       )}
-      {misici && misici.glavni.size > 0 && (
-        <div className="pregled-tijelo">
-          <TijeloKarta boja={bojaDana(misici)}
-            opis={(m) => `${NAZIV_MISICA[m]}${misici.glavni.has(m) ? ': main' : misici.pomocni.has(m) ? ': helping' : ''}`}
-            legenda={[['var(--misic)', 'Main'], ...(misici.pomocni.size ? [['var(--misic2)', 'Helping'] as [string, string]] : [])]} />
-        </div>
-      )}
       <ol className="popis" aria-label="The whole workout">
         {vjezbe.map((pv, i) => {
           const g = grupa(vjezbe, i);
           const v = katalog.get(pv.vjezbaId);
-          const stavka = stavke?.find((s) => s.pv === pv);
-          const teret = stavka && teretDana(stavka);
+          const koliko = v && serijeIPonavljanja(pv, v);
+          const oprema = v && imena.filter((x) => x === imena[i]).length > 1 && imeIOprema(v)[1];
           return (
-            <li key={`${pv.vjezbaId}-${i}`} className="red razmak" style={{ gap: 12, minHeight: stavke ? 60 : 48 }}>
-              <span className="stup" style={{ gap: 0, minWidth: 0 }}>
+            <li key={`${pv.vjezbaId}-${i}`} className="red razmak">
+              <span className="stup" style={{ gap: 2, minWidth: 0 }}>
                 <strong style={{ fontWeight: 600 }}>{v ? <ImeVjezbe v={v} /> : pv.vjezbaId}</strong>
-                {v && (stavke || imeIOprema(v)[1]) && <span className="sporedno">{[imeIOprema(v)[1], stavke && opisPlana(pv, v)].filter(Boolean).join(' · ')}</span>}
+                {(oprema || g.length > 1 || pv.dropset) && (
+                  <span className="red sporedno" style={{ gap: 8, flexWrap: 'wrap' }}>
+                    {oprema}
+                    {g.length > 1 && <span className="pregled-oznaka ss">Superset {slovo(g[0])}</span>}
+                    {pv.dropset && <span className="pregled-oznaka">Drop set</span>}
+                  </span>
+                )}
               </span>
-              <span className="red" style={{ gap: 8, flex: 'none' }}>
-                {g.length > 1 && <span className="pregled-oznaka ss">Superset {slovo(g[0])}</span>}
-                {pv.dropset && <span className="pregled-oznaka">Drop set</span>}
-                {teret && <strong className="tablicni">{teret}</strong>}
-              </span>
+              {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {koliko.serija === 1 ? 'set' : 'sets'} · <b>{koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ' reps'}</span>}
             </li>
           );
         })}
       </ol>
-      <span className="sporedno" style={{ textAlign: 'center' }}>{spremno}</span>
+      {misici && <Link to="/plan" className="tekst-gumb mali" style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center' }}>Change your plan</Link>}
+      {spremno && <span className="sporedno" style={{ textAlign: 'center' }}>{spremno}</span>}
       <div className="pregled-dno">
         <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />Let's go</button>
         {!misici && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}

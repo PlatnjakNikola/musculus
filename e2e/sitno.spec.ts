@@ -6,7 +6,7 @@ test('left open overnight, the app wakes up on the new day', async ({ page }) =>
   await page.addInitScript(() => localStorage.setItem('citat-dana', '2026-12-22'));
   await prvaPitanja(page);
   await expect(page.getByText('Tuesday, 22 December')).toBeVisible();
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
   await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
 
@@ -17,7 +17,7 @@ test('left open overnight, the app wakes up on the new day', async ({ page }) =>
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.clock.runFor(1000);
   await expect(page.getByText('Wednesday, 23 December')).toBeVisible();
-  await expect(page.locator('.plakat')).toBeVisible();
+  await expect(page.locator('.dan-kartica')).toBeVisible();
 });
 
 test('a mistyped bodyweight gives its badges back when it is deleted', async ({ page }) => {

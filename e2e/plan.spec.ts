@@ -102,7 +102,7 @@ test('going down to three days takes the fixed days down with it, to the ones tr
 test('a workout that arrives while Today is open moves it to the next day of the plan', async ({ page, context }) => {
   await prvaPitanja(page);
   // Without a name to greet, the title is the workout itself.
-  const naslov = page.locator('.plakat-ime');
+  const naslov = page.locator('.dan-ime');
   await expect(naslov).toHaveText('Full body A');
   // Another tab stands in for the other phone: what it writes reaches this one by itself.
   const drugi = await context.newPage();
@@ -115,7 +115,7 @@ test('a workout that arrives while Today is open moves it to the next day of the
   await drugi.waitForURL(/\/povijest\/\d+$/);
   await expect(naslov).toHaveText('Full body B');
   // A day picked by hand stays picked.
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await page.getByRole('button', { name: 'Full body C', exact: true }).click();
   await expect(naslov).toHaveText('Full body C');
 });

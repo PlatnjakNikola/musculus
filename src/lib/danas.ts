@@ -14,24 +14,14 @@ import { brojeniSporedni } from './volumen';
 // ---------------------------------------------------------------------------------------------------------------
 // The body
 
-/** Muscles seen from the front and from behind. The forearms show on both, so they don't decide. */
-const SPRIJEDA: readonly Misic[] = ['prsa', 'kosi', 'trbuh', 'biceps', 'prednje_rame', 'bocno_rame', 'aduktori', 'kvadriceps', 'tibijalis'];
-const STRAGA: readonly Misic[] = ['lats', 'gornja_ledja', 'donja_ledja', 'straznje_rame', 'rotatori', 'triceps', 'trapez', 'gluteus', 'abduktori', 'loza', 'listovi'];
-
 /** Sets a muscle has to get from helping before it shows: with fewer, half the body would light up every day. */
 const POMAZE_OD = 1.5;
-/** One side is shown alone when it has at least this share of the work. */
-const JEDNA_STRANA = 0.6;
 
 export interface MisiciDana {
   /** The main muscle of any exercise in the workout. */
   glavni: ReadonlySet<Misic>;
   /** Muscles that only help, with enough sets to matter. */
   pomocni: ReadonlySet<Misic>;
-  /** The side with more of the work. */
-  strana: 'prednji' | 'straznji';
-  /** The work is split between the two sides, so both are shown. */
-  obje: boolean;
 }
 
 /** The muscles a workout works, from its exercises and their sets, never from its name: calves on a push day light up too. */
@@ -45,14 +35,54 @@ export function misiciDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], ka
     if (m !== 'kardio') glavni.set(m, (glavni.get(m) ?? 0) + serije);
     for (const x of brojeniSporedni(v)) if (x !== 'kardio') pomocni.set(x, (pomocni.get(x) ?? 0) + serije / 2);
   }
-  const rad = (strana: readonly Misic[]) => strana.reduce((z, m) => z + (glavni.get(m) ?? 0) + (pomocni.get(m) ?? 0), 0);
-  const [naprijed, straga] = [rad(SPRIJEDA), rad(STRAGA)];
   return {
     glavni: new Set(glavni.keys()),
-    pomocni: new Set([...pomocni].filter(([m, n]) => !glavni.has(m) && n >= POMAZE_OD).map(([m]) => m)),
-    strana: straga > naprijed ? 'straznji' : 'prednji',
-    obje: naprijed + straga > 0 && Math.max(naprijed, straga) / (naprijed + straga) < JEDNA_STRANA
+    pomocni: new Set([...pomocni].filter(([m, n]) => !glavni.has(m) && n >= POMAZE_OD).map(([m]) => m))
   };
+}
+
+/** Muscles in the words a beginner knows, in the order they are read: large ones above the waist, then the legs, then core and calves. */
+const RIJECI: [string, readonly Misic[]][] = [
+  ['chest', ['prsa']], ['back', ['lats', 'gornja_ledja', 'donja_ledja', 'trapez']], ['shoulders', ['prednje_rame', 'bocno_rame', 'straznje_rame', 'rotatori']],
+  ['arms', ['biceps', 'triceps']], ['thighs', ['kvadriceps', 'aduktori']], ['hamstrings', ['loza']], ['glutes', ['gluteus', 'abduktori']],
+  ['core', ['trbuh', 'kosi']], ['calves', ['listovi', 'tibijalis']]
+];
+const GORE = ['chest', 'back', 'shoulders', 'arms'];
+const NOGE = ['thighs', 'hamstrings', 'glutes'];
+/** When only this much of a group works, it has a truer word of its own. */
+const TOCNIJE: Partial<Record<Misic, string>> = { biceps: 'biceps', triceps: 'triceps', straznje_rame: 'rear delts' };
+/** More than this and nobody reads it. */
+const NAJVISE_RIJECI = 4;
+
+/**
+ * What the workout trains, in one short line: "Chest, shoulders, arms, calves". A day for everything above the waist says so
+ * instead of naming it all. Beside upper body work the legs are one word; on their own day each part has its name.
+ */
+export function rijecimaDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], katalog: Map<string, Vjezba>): string {
+  const po = new Map<Misic, number>();
+  for (const { vjezbaId, serije } of vjezbe) {
+    const v = katalog.get(vjezbaId);
+    const m = v && !v.istezanje ? misicVjezbe(v) : 'kardio';
+    if (m !== 'kardio') po.set(m, (po.get(m) ?? 0) + serije);
+  }
+  let grupe = RIJECI.map(([ime, misici]) => {
+    const rade = misici.filter((m) => po.has(m));
+    return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || ime, serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
+  }).filter((g) => g.serija > 0);
+  const ima = (ime: string) => grupe.some((g) => g.ime === ime);
+  if (ima('chest') && ima('back') && NOGE.some(ima)) return 'Whole body';
+  if (GORE.every(ima)) grupe = [{ ime: 'gore', rijec: 'whole upper body', serija: 0 }, ...grupe.filter((g) => !GORE.includes(g.ime))];
+  else if (GORE.some(ima)) {
+    const noge = grupe.filter((g) => NOGE.includes(g.ime));
+    if (noge.length) grupe = grupe.flatMap((g) => (g === noge[0] ? [{ ime: 'legs', rijec: 'legs', serija: noge.reduce((z, x) => z + x.serija, 0) }] : noge.includes(g) ? [] : [g]));
+  }
+  while (grupe.length > NAJVISE_RIJECI) {
+    const najmanje = Math.min(...grupe.map((g) => g.serija));
+    grupe.splice(grupe.map((g) => g.serija).lastIndexOf(najmanje), 1);
+  }
+  const rijeci = grupe.map((g) => g.rijec);
+  const tekst = grupe[0]?.ime === 'gore' && rijeci.length > 1 ? `${rijeci.slice(0, -1).join(', ')} and ${rijeci.at(-1)}` : rijeci.join(', ');
+  return tekst && tekst[0].toUpperCase() + tekst.slice(1);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -102,6 +132,14 @@ export function opisPlana(pv: PlanVjezba, v: Vjezba): string {
   return `${pv.serije} × ${setovi[0] ?? raspon(pv)}`;
 }
 
+/** The same in words, for the summary before the workout: sets and reps apart, so the numbers can stand out. */
+export function serijeIPonavljanja(pv: PlanVjezba, v: Vjezba): { serija: number; ponavljanja: string } | null {
+  if (uMinutama(v)) return null;
+  if (v.tip === 'vrijeme') return { serija: pv.serije, ponavljanja: 'hold' };
+  const setovi = pv.setovi?.map((x) => x.ponavljanja) ?? [];
+  return { serija: setovi.length || pv.serije, ponavljanja: new Set(setovi).size > 1 ? setovi.join(', ') : String(setovi[0] ?? raspon(pv)) };
+}
+
 /** What to load or how long to hold today; nothing for plain reps and for a weight that isn't known yet. */
 export function teretDana(s: StavkaDana): string | undefined {
   if (s.v.tip === 'vrijeme') return s.sekunde ? trajanjeSerije(s.sekunde) : undefined;
@@ -125,7 +163,7 @@ export interface CiljDana {
 }
 
 /** Reps over today's suggestion a record may take and still be an aim while a boss waits. */
-const VISAK_ZA_PR = 2;
+export const VISAK_ZA_PR = 2;
 
 /**
  * What today's exercises can bring, and only today's: a squat a rep away from a new rank waits for the day with squats.
@@ -201,7 +239,7 @@ type Pokusaj = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>;
  * The easiest set of today that does it: today's weight with as few reps as it takes, from the bottom of the planned range
  * up to the suggestion and `visak` reps over it. The weight is never raised past what the progression gives.
  */
-function najmanje(s: StavkaDana, donosiLi: (x: Pokusaj) => boolean, visak: number): { x: Pokusaj; visak: number } | null {
+export function najmanje(s: StavkaDana, donosiLi: (x: Pokusaj) => boolean, visak: number): { x: Pokusaj; visak: number } | null {
   const { v, pv } = s;
   if (v.istezanje || misicVjezbe(v) === 'kardio') return null;
   if (v.tip === 'vrijeme') {

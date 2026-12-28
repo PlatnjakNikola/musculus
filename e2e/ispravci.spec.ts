@@ -18,7 +18,7 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await prvaPitanja(page);
   await odradjen(page, 2, 73.5);
   await page.goto('/');
-  await page.getByRole('button', { name: 'Other day' }).click();
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
@@ -58,8 +58,8 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await expect(page.getByText(/No points: under 15 minutes/)).toBeVisible();
   await page.getByRole('link', { name: 'Done' }).click();
   await expect(page.getByText(/Short one saved/)).toBeVisible();
-  await expect(page.getByText('Done for today')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await expect(page.getByText(/^Done in /)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
   await snimi(page, 'prekratak');
 });
 
