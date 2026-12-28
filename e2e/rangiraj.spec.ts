@@ -136,10 +136,16 @@ test('from the first launch to the second workout', async ({ page, context }, in
   });
 
   await test.step('home today: the same day with dumbbells, then back to the gym', async () => {
+    const vjezbe = page.getByRole('list', { name: 'The whole workout' });
     await page.getByRole('button', { name: 'Home with dumbbells' }).click();
-    await expect.soft(page.locator('main')).toContainText('One-Arm Row');
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
+    await expect.soft(vjezbe).toContainText('One-Arm Row');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Gym', exact: true }).click();
-    await expect(page.getByRole('list', { name: 'Exercises' }).getByRole('listitem')).toContainText(['Bench Press', 'Pull-Up', '']);
+    await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
+    await expect(vjezbe.getByRole('listitem').first()).toContainText('Bench Press');
+    await expect(vjezbe).not.toContainText('One-Arm Row');
+    await page.keyboard.press('Escape');
     await expect.soft(page.getByText('Home core')).toBeVisible();
   });
 

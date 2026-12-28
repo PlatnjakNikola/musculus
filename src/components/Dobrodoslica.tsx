@@ -71,7 +71,7 @@ function stanje(p: number) {
 }
 
 /**
- * The very first screen, in the app's paper, ink and ember: what the name means, a big emblem climbing the seven
+ * The very first screen, in the app's paper, ink and yellow: what the name means, a big emblem climbing the seven
  * ranks inside a ring, and the line that stays with you. Without motion (reduced motion) it opens on Titan.
  */
 export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => void; onKopija: () => void; greska: string | null }) {

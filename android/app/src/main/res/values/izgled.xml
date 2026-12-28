@@ -4,14 +4,14 @@
     <color name="pozadina">@color/svijetla_pozadina</color>
     <color name="slova">#131514</color>
     <color name="slova_tiha">#4F5350</color>
-    <color name="narancasta">#A8330F</color>
+    <color name="zuta">#805A00</color>
     <color name="gumb">#131514</color>
     <color name="na_gumbu">#FFFFFF</color>
 
     <!-- The oldest phones only have white signs in the system's bars, so there the bars stay dark; from Android 8.1 see values-v27. -->
     <style name="Azuriranje" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/pozadina</item>
-        <item name="android:colorAccent">@color/narancasta</item>
+        <item name="android:colorAccent">@color/zuta</item>
         <item name="android:statusBarColor">@color/ikona_pozadina</item>
         <item name="android:navigationBarColor">@color/ikona_pozadina</item>
     </style>

@@ -132,10 +132,11 @@ test('the week tells a missed day from one still to come, and the greeting knows
   await expect(poruka).toHaveText('Tuesday is gone. Today is not.');
   await slika(page, 'propusten');
 
+  // Every new day opens with its quote.
+  await page.addLocatorHandler(page.locator('.citat'), () => page.getByRole('button', { name: "Let's go" }).click());
   // The next Monday the whole week is ahead again, and nothing is held against it.
   const dan = async (d: string) => {
     await page.clock.setSystemTime(new Date(`${d}T12:00:00`));
-    await page.evaluate((x) => localStorage.setItem('citat-dana', x), d);
     await page.reload();
   };
   await dan('2027-01-04');

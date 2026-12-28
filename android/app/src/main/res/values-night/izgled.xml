@@ -3,13 +3,13 @@
     <color name="pozadina">@color/tamna_pozadina</color>
     <color name="slova">#F2EEE6</color>
     <color name="slova_tiha">#A89E91</color>
-    <color name="narancasta">#FF6A33</color>
+    <color name="zuta">#FFC91F</color>
     <color name="gumb">#F2EEE6</color>
     <color name="na_gumbu">#0B0A09</color>
 
     <style name="Azuriranje" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/pozadina</item>
-        <item name="android:colorAccent">@color/narancasta</item>
+        <item name="android:colorAccent">@color/zuta</item>
         <item name="android:statusBarColor">@color/pozadina</item>
         <item name="android:navigationBarColor">@color/pozadina</item>
     </style>

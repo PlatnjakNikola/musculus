@@ -140,7 +140,7 @@ export const BOJA_VOLUMENA: Record<StanjeVolumena, string> = {
   nista: 'var(--tijelo)',
   malo: 'color-mix(in srgb, var(--misic) 45%, var(--tijelo))',
   taman: 'var(--misic)',
-  puno: 'var(--reward)'
+  puno: 'var(--danger)'
 };
 
 /** Sets a muscle got in a week against what it needs: the colour deepens up to the target, gold past its top. */
@@ -154,5 +154,5 @@ export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
     return `color-mix(in srgb, var(--misic) ${Math.round(35 + 65 * udio)}%, var(--tijelo))`;
   },
   opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--misic) 55%, var(--tijelo))', 'Under'], ['var(--misic)', 'On target'], ['var(--reward)', 'Above']] as [string, string][]
+  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--misic) 55%, var(--tijelo))', 'Under'], ['var(--misic)', 'On target'], ['var(--danger)', 'Above']] as [string, string][]
 });

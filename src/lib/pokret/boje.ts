@@ -8,7 +8,7 @@ const TAMNA: typeof SVIJETLA = { pod: '#2B2620', dalje: '#211D18', misic: '#6A61
 /** The theme's colours as the canvas needs them. */
 export function boje(el: Element): Boje {
   const s = getComputedStyle(el), v = (ime: string) => s.getPropertyValue(ime).trim();
-  return { ...(s.colorScheme.includes('dark') ? TAMNA : SVIJETLA), glavni: v('--misic') || '#A8330F', pomocni: v('--misic2') || '#D58A70' };
+  return { ...(s.colorScheme.includes('dark') ? TAMNA : SVIJETLA), glavni: v('--misic') || '#D99A00', pomocni: v('--misic2') || '#E4C77C' };
 }
 
 /** A picture of a body fitted into a small canvas, the main muscle strong and the helping ones lighter. False without anything to draw on. */

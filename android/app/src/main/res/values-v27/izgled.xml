@@ -2,7 +2,7 @@
 <resources>
     <style name="Azuriranje" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/pozadina</item>
-        <item name="android:colorAccent">@color/narancasta</item>
+        <item name="android:colorAccent">@color/zuta</item>
         <item name="android:statusBarColor">@color/pozadina</item>
         <item name="android:navigationBarColor">@color/pozadina</item>
         <item name="android:windowLightStatusBar">true</item>

@@ -30,7 +30,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   // Canvas only uses a web font that is already loaded, so load the ones the card needs first.
   await Promise.all(['400 128px Anton', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
 
-  // Ink, ember and bone, like the app.
+  // Ink, yellow and bone, like the app.
   g.fillStyle = '#0B0A09';
   g.fillRect(0, 0, 1080, 1920);
   g.fillStyle = 'rgba(201,67,26,0.2)';
@@ -49,14 +49,14 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
       .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace('width="100%" height="100%"', 'width="560" height="560"');
     g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
-    g.fillStyle = '#E8602F';
+    g.fillStyle = '#FFC91F';
     g.font = '400 260px Anton, Impact, sans-serif';
     g.textAlign = 'center';
     g.fillText('PR', 540, 910);
   }
 
   g.textAlign = 'center';
-  g.fillStyle = '#E8602F';
+  g.fillStyle = '#FFC91F';
   g.font = '700 44px Inter, sans-serif';
   g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
   g.fillStyle = '#F2EEE6';

@@ -5,18 +5,18 @@
 }
 
 :root {
-  /* Chalk, ink and one ember orange, the same in either theme. It means one thing: the workout, or this is today. What is done or picked is ink, rewards are gold.
+  /* Chalk, ink and one yellow, that of the 15 kg plate, the same in either theme. It means one thing: the workout, today, or what you have won. What is picked is ink; ranks and leagues keep their own metals.
      Two typefaces: Anton for titles and big numbers, Inter for the rest (the quote of the day keeps its serif).
      Sizes 12, 14, 16, 20, 28, 44; gaps 4, 8, 12, 16, 24 with 20 at the edges; corners 12, 20 and round. */
   --bg: #EFF0EE; --surface: #FFFFFF; --border: #D9DBD8; --chip: #E4E6E3; --track: #DCDEDB; --nav: #FFFFFF;
   /* A body without a result on it: seen whole, never louder than a muscle that has one. */
   --tijelo: #BFC3BE; --tijelo-tiho: #D0D3CF;
   --text: #131514; --text2: #4F5350; --muted: #666A67;
-  --primary: #C9431A; --primary-soft: #F7E6E0; --on-primary: #FFFFFF;
-  /* The same orange where it is small text, a shade off so it reads on this ground. */
-  --primary-tekst: #BC3C15;
+  --primary: #FFC91F; --primary-soft: #FFF1C2; --on-primary: #14100A;
+  /* The same yellow where it is small text, and where it is only a line: on a light ground it has to be darker to be seen. */
+  --primary-tekst: #805A00; --primary-crta: #A67C00;
   /* Muscles at work on the figures and the map: the one that leads, and the ones that help. */
-  --misic: #A8330F; --misic2: #D58A70;
+  --misic: #D99A00; --misic2: #E4C77C;
   --cta: #131514; --on-cta: #FFFFFF;
   --ceka: #D5D8D4; --na-ceka: #4F5350;
   --kava: #7A4E2A; --reward: #8A6100; --reward-soft: #FFF2CC; --danger: #B42335;
@@ -39,11 +39,11 @@
   --bg: #0B0A09; --surface: #16130F; --border: #2A251F; --chip: #1F1B16; --track: #26211B; --nav: #110F0C;
   --tijelo: #5B5348; --tijelo-tiho: #433D34;
   --text: #F2EEE6; --text2: #A89E91; --muted: #8C8274;
-  --primary: #C9431A; --primary-soft: rgba(255, 106, 51, 0.13); --on-primary: #FFFFFF; --primary-tekst: #E8602F;
-  --misic: #FF6A33; --misic2: #A9563A;
+  --primary: #FFC91F; --primary-soft: rgba(255, 201, 31, .13); --on-primary: #14100A; --primary-tekst: #FFC91F; --primary-crta: #FFC91F;
+  --misic: #FFC91F; --misic2: #A08030;
   --cta: #F2EEE6; --on-cta: #0B0A09;
   --ceka: #312B25; --na-ceka: #B0A698;
-  --kava: #D3A277; --reward: #F2C230; --reward-soft: rgba(242, 194, 48, 0.14); --danger: #FF7A80;
+  --kava: #D3A277; --reward: #FFC91F; --reward-soft: rgba(255, 201, 31, .14); --danger: #FF7A80;
   --bronze: #D9925A; --silver: #C3CAD3; --silver-fill: #C3CAD3; --gold: #E9BE4A; --gold-fill: #E9BE4A;
   --platinum: #7FD3DC; --platinum-fill: #7FD3DC; --diamond: #6F9BFF; --emerald: #3DCB8B; --master: #C08BFF; --legend: #FF7F2A; --mythic: #FF4D5E;
   --ss: #A78BFA; --ss-soft: rgba(167, 139, 250, 0.14); --on-ss: #0B0A09;
@@ -330,7 +330,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 /* The set being logged: a stripe at the edge of the screen. */
 .trening .serije .aktivna { position: relative; }
 .trening .serije .aktivna td:first-child { position: relative; }
-.trening .serije .aktivna td:first-child::before { content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 3px; background: var(--misic); }
+.trening .serije .aktivna td:first-child::before { content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 3px; background: var(--primary-crta); }
 .trening .serije td.za-krug { text-align: right; }
 /* Clear of the gold row's end. */
 .za-krug .krug { margin-right: 6px; }
@@ -340,18 +340,18 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 :is(.za-krug, .st-stoperica) button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--text); display: inline-grid; place-items: center end; vertical-align: middle; }
 :is(.st-stoperica, .pod-ocjenom) button { place-items: center; }
 .st-stoperica button.tece { color: var(--primary-tekst); }
-.trening .aktivna .za-krug .krug { border-color: var(--primary); }
+.trening .aktivna .za-krug .krug { border-color: var(--primary-crta); }
 .siva { display: grid; place-items: center; height: 46px; color: var(--text2); font-size: 17px; font-variant-numeric: tabular-nums; }
 /* The line is a shadow inside, so a thicker one moves nothing. */
 :is(.st-kutija input, .kutija-ocjene) { display: block; width: 100%; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -2px var(--crta, var(--text2)); color: var(--text); font: 700 21px/1 Inter, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
-.st-kutija input { caret-color: var(--primary); outline: none; }
+.st-kutija input { caret-color: var(--primary-crta); outline: none; }
 .st-kutija input::placeholder { color: var(--text2); font-weight: 500; opacity: 1; }
-.st-kutija input:focus { box-shadow: inset 0 -3px var(--primary); }
+.st-kutija input:focus { box-shadow: inset 0 -3px var(--primary-crta); }
 /* Just opened: the next digit starts it over. */
 .st-kutija input.svjeze { color: var(--text2); }
 .kutija-ocjene { white-space: nowrap; }
-.kutija-ocjene.ceka { box-shadow: inset 0 -2px var(--primary); color: var(--primary-tekst); font: 400 24px/1 var(--f-naslov); }
-.kutija-ocjene[aria-expanded="true"] { box-shadow: inset 0 -3px var(--primary); }
+.kutija-ocjene.ceka { box-shadow: inset 0 -2px var(--primary-crta); color: var(--primary-tekst); font: 400 24px/1 var(--f-naslov); }
+.kutija-ocjene[aria-expanded="true"] { box-shadow: inset 0 -3px var(--primary-crta); }
 .upisano { position: relative; width: 100%; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 :is(.upisano, .kutija-ocjene).rijec { font-size: 14px; letter-spacing: -.01em; }
 .upisano.upravo { animation: ocjenaSjela .36s var(--ease-out); }
@@ -385,7 +385,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .odmor-gumb { flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700; }
 .odmor-gumb:active { transform: scale(.94); }
 .odmor-traka { position: absolute; inset: auto 0 0; height: 5px; background: var(--track); }
-.odmor-traka span { display: block; height: 100%; background: var(--misic); transform-origin: left; transition: transform 1s linear; }
+.odmor-traka span { display: block; height: 100%; background: var(--primary-crta); transform-origin: left; transition: transform 1s linear; }
 .odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
 .odmor.gotov .odmor-broj { color: var(--primary-tekst); }
 @keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
@@ -395,13 +395,13 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .koraci { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
 .koraci button { min-width: 0; height: 36px; padding: 0 0 4px; border: 0; background: none; box-shadow: inset 0 -2px var(--border); color: var(--text2); font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .koraci b { font-weight: 600; color: var(--text); }
-.koraci [aria-current] { box-shadow: inset 0 -3px var(--primary); color: var(--text); }
+.koraci [aria-current] { box-shadow: inset 0 -3px var(--primary-crta); color: var(--text); }
 .tipke { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 12px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .tipke button { height: 48px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font-size: 27px; font-weight: 500; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
 .tipke button:active { background: var(--chip); }
 .tipke button:disabled { color: color-mix(in srgb, var(--text2) 45%, transparent); }
 .tipke button:nth-child(3n + 5) { grid-column: 1; }
-.tipke .zadnja { grid-area: 4 / 4; box-shadow: inset 0 -3px var(--primary); color: var(--primary-tekst); font-size: 18px; font-weight: 700; }
+.tipke .zadnja { grid-area: 4 / 4; box-shadow: inset 0 -3px var(--primary-crta); color: var(--primary-tekst); font-size: 18px; font-weight: 700; }
 .tipke .zadnja:disabled { box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); }
 
 /* The rating, in the place of the number pad: the same lines, but the numbers of a title, so it's plain they aren't keys. */
@@ -412,7 +412,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .ocjena-pitanje strong { font-weight: 700; color: var(--primary-tekst); }
 .ocjena-red { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
 .ocjena-red button { min-width: 0; height: 58px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font: 400 38px/1 var(--f-naslov); white-space: nowrap; }
-.ocjena-red button:active, .ocjena-red button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--primary); color: var(--primary-tekst); }
+.ocjena-red button:active, .ocjena-red button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--primary-crta); color: var(--primary-tekst); }
 .ocjena.osjecaj .ocjena-red button { height: 56px; font-size: 24px; text-transform: uppercase; }
 .ocjena.rpe .ocjena-red button { height: 54px; font-size: 35px; }
 .ocjena.rpe .ocjena-red.pola { padding: 0 10%; }
@@ -474,7 +474,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .istezanje-sat { flex: none; width: 60px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
 .istezanje-krug { position: relative; width: 52px; height: 52px; display: grid; place-items: center; }
 .istezanje-krug svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--muted); stroke-width: 2; }
-.istezanje-krug .tece { stroke: var(--primary); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
+.istezanje-krug .tece { stroke: var(--primary-crta); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
 .istezanje-krug b { font-size: 18px; }
 .istezanje-strana { font-size: 13px; color: var(--text2); white-space: nowrap; }
 .istezanje-red.ide .istezanje-strana { color: var(--text); font-weight: 600; }
@@ -550,7 +550,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .serije tr.rekord td:last-child { border-radius: 0 12px 12px 0; }
 .serije tr.rekord.upravo td { animation: pozlata .5s var(--ease-out) both; }
 @keyframes pozlata { from { background: transparent; } }
-.pr-pecat { display: inline-block; margin-left: 8px; padding: 4px 8px 3px; border-radius: 4px; background: var(--gold-fill); color: #0B0A09; font: 400 16px/1 var(--f-naslov); letter-spacing: .04em; vertical-align: middle; transform: rotate(-6deg); }
+.pr-pecat { display: inline-block; margin-left: 8px; padding: 4px 8px 3px; border-radius: 4px; background: var(--primary); color: var(--on-primary); font: 400 16px/1 var(--f-naslov); letter-spacing: .04em; vertical-align: middle; transform: rotate(-6deg); }
 .upravo .pr-pecat { animation: pecat .45s var(--ease-opruga) .12s both; }
 @keyframes pecat { from { opacity: 0; transform: rotate(14deg) scale(2.6); } }
 .kvacica { display: inline-flex; width: 28px; height: 28px; border-radius: 50%; background: var(--text); color: var(--bg); align-items: center; justify-content: center; }
@@ -757,7 +757,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 /* Speaker in the corner of the stage: replays the climb with sound. */
 .dd-zvuk { align-self: start; justify-self: end; margin: -6px -26px 0 0; width: 40px; height: 40px; display: grid; place-items: center; border: 1.5px solid color-mix(in srgb, var(--c-tinta) 18%, transparent); border-radius: 50%; background: none; color: var(--c-tinta2); cursor: pointer; z-index: 1; animation: ddUp .5s var(--ease-out) .3s both; }
 .dd-zvuk[aria-pressed='true'] { color: var(--c-zar-tekst); border-color: color-mix(in srgb, var(--c-zar) 45%, transparent); }
-.dd-zvuk:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 2px; }
+.dd-zvuk:focus-visible { outline: 3px solid var(--c-zar-tekst); outline-offset: 2px; }
 .dd-prsten { width: 100%; height: 100%; animation: ddUp .6s var(--ease-out) .1s both; }
 .dd-prsten-unutra { stroke: currentColor; stroke-opacity: .14; stroke-width: 1.5; stroke-dasharray: 2 5; }
 .dd-grbovi { display: grid; place-items: center; perspective: 520px; }
@@ -822,7 +822,10 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .dd-red { display: block; overflow: hidden; padding: .02em 0 .06em; margin-bottom: -.06em; }
 .dd-red > span { display: block; animation: ddRed 1s var(--ease-out) both; animation-delay: calc(.1s + var(--k) * .09s); }
 @keyframes ddRed { from { transform: translateY(108%); } }
-.dd-zar { color: var(--c-zar-tekst); }
+/* Yellow letters are lost on a light wall, so there the word is ink on a yellow plate; on black it is the yellow itself. */
+.dd-zar { width: fit-content; color: var(--c-na-zaru); background: var(--c-zar); padding: 0 .09em 0 0; box-shadow: -.09em 0 0 var(--c-zar); }
+:root[data-theme='tamna'] .dd-zar { color: var(--c-zar); background: none; box-shadow: none; }
+:root:not([data-theme='tamna']) .dd-punch { color: var(--c-tinta); } :root:not([data-theme='tamna']) :is(.dd-punch path) { stroke: var(--c-zar); stroke-width: 4; }
 .dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--c-zar-tekst); transform-origin: 0 60%; animation: ddPunch .7s var(--ease-opruga) .9s both; }
 .dd-punch svg { position: absolute; left: 0; bottom: -9px; width: 100%; height: 12px; overflow: visible; }
 .dd-punch path { fill: none; stroke: var(--c-zar-tekst); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s var(--ease-out) 1.35s both; }
@@ -835,7 +838,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .dd-start svg { transition: transform .2s var(--ease-out); }
 .dd-start:hover svg { transform: translateX(4px); }
 .dd-start:active { transform: scale(.975); }
-.dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar); outline-offset: 3px; }
+.dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar-tekst); outline-offset: 3px; }
 .dd-sitno { font-size: 12px; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
 .dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
@@ -843,8 +846,8 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 @media (max-height: 700px) { .dd-scena { width: 124px; height: 124px; margin-top: 8px; } .dd-scena .dd-grb .rang-ikona { width: 64px !important; height: 64px !important; --vel: 64px !important; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
-.dd, .citat { --c-bg: #E9EBE8; --c-tinta: #131514; --c-tinta2: rgba(19, 21, 20, .72); --c-zar: #C9431A; --c-na-zaru: #FFFFFF; --c-zar-tekst: #B83A14; }
-:root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .68); --c-zar-tekst: #E8602F; }
+.dd, .citat { --c-bg: #E9EBE8; --c-tinta: #131514; --c-tinta2: rgba(19, 21, 20, .72); --c-zar: #FFC91F; --c-na-zaru: #14100A; --c-zar-tekst: #805A00; }
+:root[data-theme='tamna'] :is(.dd, .citat) { --c-bg: #0B0A09; --c-tinta: #F2EEE6; --c-tinta2: rgba(242, 238, 230, .68); --c-zar-tekst: #FFC91F; }
 /* An old Android app: update before anything else (components/NovaVerzija.tsx). */
 .nova-verzija {
   position: fixed; inset: 0; z-index: 110; overflow: hidden auto; display: flex; flex-direction: column; gap: 24px;
@@ -872,7 +875,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .citat-sadrzaj { margin: auto 0; display: flex; flex-direction: column; max-width: 560px; }
 .citat-oznaka { font: 400 13px/1 Anton, sans-serif; letter-spacing: .26em; text-transform: uppercase; color: var(--c-tinta2); animation: ddUp .6s var(--ease-out) .05s both; }
 .citat-datum { color: var(--c-zar-tekst); }
-.citat-navodnik { display: block; height: 78px; margin: 22px 0 -6px -8px; font: 400 170px/1 'Instrument Serif', Georgia, serif; color: var(--c-zar-tekst); transform-origin: 30% 30%; animation: citatNavodnik .8s var(--ease-opruga) .15s both; }
+.citat-navodnik { display: block; height: 78px; margin: 22px 0 -6px -8px; font: 400 170px/1 'Instrument Serif', Georgia, serif; color: var(--c-zar); transform-origin: 30% 30%; animation: citatNavodnik .8s var(--ease-opruga) .15s both; }
 @keyframes citatNavodnik { from { opacity: 0; transform: translateY(-24px) rotate(-14deg) scale(.6); } }
 .citat-tekst { margin: 0; font: 400 clamp(31px, 8.8vw, 44px)/1.1 'Instrument Serif', Georgia, serif; letter-spacing: -.012em; text-wrap: balance; }
 .citat-tekst span { display: inline-block; animation: citatRijec .6s var(--ease-out) both; animation-delay: calc(.45s + var(--k) * .045s); }
@@ -991,7 +994,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .dvoboj-prsten svg { position: absolute; inset: 0; transform: rotate(-90deg); overflow: visible; }
 .dvoboj-prsten circle { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 6; }
 .dvoboj-prsten .puni { stroke: #CFC6B8; stroke-linecap: round; stroke-dashoffset: var(--do); animation: dvobojPuni 1s var(--ease-out) both; }
-.dvoboj-strana.ja .puni { stroke: var(--primary); }
+.dvoboj-strana.ja .puni { stroke: var(--primary-crta); }
 @keyframes dvobojPuni { from { stroke-dashoffset: var(--od); } }
 .dvoboj-ime { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
 .dvoboj-postotak { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
@@ -1076,7 +1079,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .put-rangova .ljestvica-rangova .rang-ikona { opacity: 1; }
 .put-rangova .odabran ~ .rang-ikona { filter: grayscale(1) brightness(.45); }
 .grb-gumb { padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; flex: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
-.grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.grb-gumb:focus-visible { outline: 2px solid var(--primary-crta); outline-offset: 4px; }
 .rang-ikona.vrti .rang-svg { animation: riVrti 1.1s cubic-bezier(.2, .8, .25, 1); }
 @keyframes riVrti { from { transform: rotateY(0); } to { transform: rotateY(720deg); } }
 .ri-cestica { position: absolute; z-index: 3; width: calc(var(--vel) * .035); height: calc(var(--vel) * .035); min-width: 2px; min-height: 2px; border-radius: 50%; background: var(--sjaj); box-shadow: 0 0 6px 2px var(--sjaj); opacity: 0; pointer-events: none; animation: riCestica 1.6s var(--ease-out) 2 both; }
@@ -1229,7 +1232,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 /* ---------- The league ladder: division, bar, boss, standings ---------- */
 .rang-traka-okvir { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .rang-traka { position: relative; height: 12px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 65%, var(--track)); border: 1px solid var(--border); overflow: hidden; }
-.rang-traka > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga, var(--primary)) 70%, #000), var(--liga, var(--primary)), color-mix(in srgb, var(--liga, var(--primary)) 55%, #fff)); box-shadow: 0 0 12px color-mix(in srgb, var(--liga, var(--primary)) 60%, transparent); transition: width 1.1s var(--ease-out); }
+.rang-traka > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, color-mix(in srgb, var(--liga, var(--primary)) 70%, #000), var(--liga, var(--primary)), color-mix(in srgb, var(--liga, var(--primary)) 55%, #fff)); box-shadow: 0 0 12px color-mix(in srgb, var(--liga, var(--primary-crta)) 60%, transparent); transition: width 1.1s var(--ease-out); }
 .rang-traka > span::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-100%); animation: rangSjaj 2.8s ease-in-out infinite; }
 @keyframes rangSjaj { 0%, 40% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
 .rang-traka-tekst { font-size: 14px; color: var(--text2); }
@@ -1258,7 +1261,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 @media (min-width: 560px) { .boss-boja { -webkit-mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); mask: linear-gradient(90deg, transparent, #000 16% 84%, transparent); } }
 .boss-pecati { display: flex; justify-content: center; gap: 10px; margin-top: 4px; color: var(--text2); }
 .boss-pecati b, .pl-pecat { padding: 7px 11px 5px; border: 1.5px dashed color-mix(in srgb, var(--text) 40%, transparent); border-radius: 5px; font: 400 20px/1 var(--f-naslov); letter-spacing: .04em; transform: rotate(-4deg); }
-.boss-pecati b.da, .pl-pecat { border: 1.5px solid transparent; background: var(--gold-fill); color: #0B0A09; }
+.boss-pecati b.da, .pl-pecat { border: 1.5px solid transparent; background: var(--primary); color: var(--on-primary); }
 .boss-treninzi { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; width: 100%; margin-top: 6px; }
 /* Empty until it's done, like the stamps above. */
 .boss-treninzi i { height: 10px; border: 1.5px solid var(--boss-crta); border-radius: 99px; }
@@ -1288,7 +1291,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 
 /* The crest in the league hero is a button: a tap lifts it into the full-screen reveal (.ot below). */
 .grb-gumb { position: relative; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; border-radius: 50%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 6px; }
+.grb-gumb:focus-visible { outline: 2px solid var(--primary-crta); outline-offset: 6px; }
 .grb-udarac { position: relative; z-index: 1; display: grid; }
 .grb-udarac.skriven { visibility: hidden; }
 .liga-hero-gumb { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1464,8 +1467,8 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .kal-dan:disabled { color: var(--muted); cursor: default; }
 .kal-dan.odraden { background: var(--text); color: var(--bg); font-weight: 700; }
 .kal-dan.oporavak { background: color-mix(in srgb, var(--emerald) 20%, transparent); color: var(--emerald); font-weight: 700; }
-.kal-dan.danas:not(.odraden) { box-shadow: inset 0 0 0 2px var(--primary); color: var(--text); font-weight: 700; }
-.kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary); }
+.kal-dan.danas:not(.odraden) { box-shadow: inset 0 0 0 2px var(--primary-crta); color: var(--text); font-weight: 700; }
+.kal-dan.danas.odraden { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary-crta); }
 .kal-dan.planiran { box-shadow: inset 0 0 0 1.5px var(--muted); color: var(--text2); }
 .kal-dan[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text); }
 /* A PR that day: a gold bead on the edge of the day. */
@@ -1616,6 +1619,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .tjedan-dan.plan { border-color: var(--muted); color: var(--text); }
 .tjedan-dan.prosao { border: 2px dashed var(--border); font-weight: 400; }
 .tjedan-dan.danas { border: 3px solid var(--primary); color: var(--text); font-weight: 700; }
+:root:not([data-theme='tamna']) .tjedan-dan.danas:not(.gotov, .oporavak, .kava) { background: var(--primary-soft); }
 .tjedan-dan.gotov { border: 0; background: var(--primary); color: var(--on-primary); }
 .tjedan-dan.oporavak { border: 0; background: color-mix(in srgb, var(--emerald) 22%, transparent); color: var(--emerald); }
 .tjedan-dan.kava { border: 0; background: #6F4E37; color: #F3E6D3; }
@@ -1652,14 +1656,14 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .nagrada-tekst strong { font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--text); }
 .nagrada-znak { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--reward-soft); color: var(--reward); }
 /* Dashed like the boss's stamps: a record still to be won. */
-.nagrada-pr { padding: 5px 7px 4px; border: 1.5px dashed color-mix(in srgb, var(--gold) 75%, transparent); border-radius: 5px; color: var(--gold); font: 400 18px/1 var(--f-naslov); rotate: -4deg; }
+.nagrada-pr { padding: 5px 7px 4px; border: 1.5px dashed color-mix(in srgb, var(--primary-tekst) 75%, transparent); border-radius: 5px; color: var(--primary-tekst); font: 400 18px/1 var(--f-naslov); rotate: -4deg; }
 /* The big prize: the boss in shadow, and in front of it the rank the same set brings. */
 .cilj-dana { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 122px; }
 .cilj-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .cilj-naslov { font-size: 21px; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 .cilj-serija { font-size: 18px; line-height: 1.25; margin-top: 2px; }
-.cilj-dana .boss-pecati { justify-content: flex-start; gap: 8px; margin: 0; color: var(--gold); }
-.cilj-dana .boss-pecati b { padding: 5px 8px 3px; border-color: color-mix(in srgb, var(--gold) 75%, transparent); border-radius: 4px; font-size: 16px; }
+.cilj-dana .boss-pecati { justify-content: flex-start; gap: 8px; margin: 0; color: var(--primary-tekst); }
+.cilj-dana .boss-pecati b { padding: 5px 8px 3px; border-color: color-mix(in srgb, var(--primary-tekst) 75%, transparent); border-radius: 4px; font-size: 16px; }
 .cilj-dana .boss-pecati b.da { border-color: transparent; }
 .cilj-dana > .medalja { flex: none; }
 .cilj-grbovi { position: relative; flex: none; width: clamp(100px, calc(100vw - 281px), 128px); height: 122px; }
