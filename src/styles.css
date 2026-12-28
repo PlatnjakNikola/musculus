@@ -1581,7 +1581,7 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .rang-hero:active > .grb-udarac { transform: scale(.95); }
 .rang-hero-ime { font: 400 clamp(40px, 13.2vw, 52px)/1.05 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; color: var(--rang); }
 /* The arrow beside a name whose crest opens. It hangs beside the name, which stays under its crest, and moves twice when the screen opens. */
-.rang-hero-ime, .liga-hero-gumb { position: relative; }
+.rang-hero-ime { position: relative; }
 .otvara { position: absolute; left: calc(100% - 2px); top: 0; bottom: 0; display: flex; align-items: center; animation: otvara 2s ease-in-out .8s 2; }
 @media (prefers-reduced-motion: reduce) { .otvara { animation: none; } }
 @keyframes otvara { 0%, 36%, 100% { transform: none; } 18% { transform: translateX(7px); } }
