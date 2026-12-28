@@ -5,7 +5,7 @@ import { ImeVjezbe } from '../components/ImeVjezbe';
 import { pitaj } from '../components/Potvrda';
 import { Graf } from '../components/Graf';
 import { GrafRanga } from '../components/GrafRanga';
-import { Ikona } from '../components/Ikona';
+import { Ikona, Otvara } from '../components/Ikona';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from '../components/RankIcon';
 import { Prizor } from '../components/Prizor';
 import { RangPravila } from '../components/RangPravila';
@@ -189,13 +189,11 @@ function Snaga() {
           aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji('dodir')}>
           <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={166} stupanj={u.stupanj} /></span>
           <span className="liga-hero-naziv">Rank {RANGOVI.indexOf(u.rang) + 1} of {RANGOVI.length}</span>
-          <span className="rang-hero-ime">{u.naziv}</span>
+          <span className="rang-hero-ime">{u.naziv}<Otvara /></span>
           <span className="rang-traka-okvir">
             <span className="rang-traka"><span style={{ width: `${u.napredak * 100}%` }} /></span>
             <span className="red razmak rang-traka-tekst"><strong>{Math.floor(u.napredak * 100)}%</strong><span>{sljedeciNaziv(u) ? `Next: ${sljedeciNaziv(u)}` : 'The top'}</span></span>
           </span>
-          {/* Nothing about a picture says it opens, so this does, with what is behind it. */}
-          <span className="rang-hero-otvori">Legs, push, pull and more<Ikona ime="strelica" velicina={16} /></span>
         </button>
       ) : (
         <div className="rang-glavni">

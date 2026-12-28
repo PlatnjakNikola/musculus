@@ -1580,12 +1580,15 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .rang-hero > .grb-udarac { transition: transform .2s var(--ease-out); }
 .rang-hero:active > .grb-udarac { transform: scale(.95); }
 .rang-hero-ime { font: 400 clamp(40px, 13.2vw, 52px)/1.05 var(--f-naslov); letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; color: var(--rang); }
+/* The arrow beside a name whose crest opens. It hangs beside the name, which stays under its crest, and moves twice when the screen opens. */
+.rang-hero-ime, .liga-hero-gumb { position: relative; }
+.otvara { position: absolute; left: calc(100% - 2px); top: 0; bottom: 0; display: flex; align-items: center; animation: otvara 2s ease-in-out .8s 2; }
+@media (prefers-reduced-motion: reduce) { .otvara { animation: none; } }
+@keyframes otvara { 0%, 36%, 100% { transform: none; } 18% { transform: translateX(7px); } }
 .rang-hero .rang-traka-okvir { max-width: none; text-align: left; }
 .rang-hero .rang-traka, .rang-hero .rang-traka-tekst { display: flex; }
-.rang-hero-otvori { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-top: 8px; padding: 0 12px 0 16px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; }
-.rang-hero:active > .rang-hero-otvori { background: var(--chip); }
-/* A short screen keeps the button above the tabs. */
-@media (max-height: 700px) { .rang-hero .rang-ikona { width: 118px !important; height: 118px !important; --vel: 118px !important; } .rang-hero::before, .rang-hero::after { top: 62px; } .rang-hero-otvori { margin-top: 2px; } }
+/* A short screen leaves room for the lines below. */
+@media (max-height: 700px) { .rang-hero .rang-ikona { width: 118px !important; height: 118px !important; --vel: 118px !important; } .rang-hero::before, .rang-hero::after { top: 62px; } }
 /* Before there is a rank. */
 .rang-glavni { display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .rang-glavni > .stup { flex: 1; min-width: 0; }

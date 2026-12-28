@@ -78,3 +78,8 @@ export function Ikona({ ime, velicina = 22, debljina = 1.8 }: { ime: ImeIkone; v
     </svg>
   );
 }
+
+/** The arrow beside the name of a crest that opens: nothing else about a picture says that a tap does something. */
+export function Otvara() {
+  return <span className="otvara" aria-hidden="true"><Ikona ime="strelica" velicina={40} debljina={2.6} /></span>;
+}

@@ -13,7 +13,7 @@ import { RAD, XP } from '../lib/xp';
 import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { ImeVjezbe } from './ImeVjezbe';
-import { Ikona } from './Ikona';
+import { Ikona, Otvara } from './Ikona';
 import { CrticeTreninga, Pecati, stoTreba, TrakaLige } from './LigaBoss';
 import { LIGE } from './LigaDijelovi';
 import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } from './LigaPrikaz';
@@ -77,7 +77,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
           {promaknut && <span className="or-bljesak" aria-hidden="true" />}
           {promaknut ? <span className="oznaka-promaknut">Promoted</span> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
           <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
-            {naziv}
+            {naziv}<Otvara />
           </button>
         </section>
         {r.boss ? (
