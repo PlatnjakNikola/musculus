@@ -110,6 +110,12 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
   }
   // The groups are in the details only: their ranks, what the ones without a rank need, and the fastest way up.
   await expect(page.locator('main .skupina-ranga')).toHaveCount(0);
+  // The button says what a tap opens, above the tabs on a short phone too.
+  const velicina = page.viewportSize()!;
+  await page.setViewportSize({ width: 320, height: 568 });
+  const otvori = page.getByText('Legs, push, pull and more');
+  await expect.poll(async () => { const [o, t] = [(await otvori.boundingBox())!, (await page.locator('.tabbar').boundingBox())!]; return o.y + o.height <= t.y; }).toBe(true);
+  await page.setViewportSize(velicina);
   await page.getByRole('button', { name: /show your overall rank up close$/ }).click();
   const detalji = page.getByRole('dialog', { name: /^Overall strength rank/ });
   await expect(page.locator('.ot.faza-otvoreno')).toBeVisible({ timeout: 20_000 });

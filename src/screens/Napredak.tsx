@@ -185,15 +185,17 @@ function Snaga() {
     <>
       {detalji && u && <RangIzbliza u={u} odmah={detalji === 'povratak'} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)} />}
       {u ? (
-        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji('dodir')}>
-          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={96} stupanj={u.stupanj} /></span>
-          <span className="stup">
-            <span className="sporedno">Strength rank</span>
-            <span className="broj" style={{ color: BOJA_RANGA[u.rang] }}>{u.naziv}</span>
-            <span className="traka"><span style={{ width: `${u.napredak * 100}%`, background: ISPUNA_RANGA[u.rang] }} /></span>
-            <span className="sporedno">{sljedeciNaziv(u) ? `Next: ${sljedeciNaziv(u)}` : 'The top'}</span>
+        <button type="button" className="rang-hero" style={{ '--rang': BOJA_RANGA[u.rang], '--liga': ISPUNA_RANGA[u.rang] } as CSSProperties}
+          aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji('dodir')}>
+          <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={166} stupanj={u.stupanj} /></span>
+          <span className="liga-hero-naziv">Rank {RANGOVI.indexOf(u.rang) + 1} of {RANGOVI.length}</span>
+          <span className="rang-hero-ime">{u.naziv}</span>
+          <span className="rang-traka-okvir">
+            <span className="rang-traka"><span style={{ width: `${u.napredak * 100}%` }} /></span>
+            <span className="red razmak rang-traka-tekst"><strong>{Math.floor(u.napredak * 100)}%</strong><span>{sljedeciNaziv(u) ? `Next: ${sljedeciNaziv(u)}` : 'The top'}</span></span>
           </span>
-          <span className="strelica-reda"><Ikona ime="strelica" velicina={18} /></span>
+          {/* Nothing about a picture says it opens, so this does, with what is behind it. */}
+          <span className="rang-hero-otvori">Legs, push, pull and more<Ikona ime="strelica" velicina={16} /></span>
         </button>
       ) : (
         <div className="rang-glavni">

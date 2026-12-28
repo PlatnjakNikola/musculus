@@ -90,6 +90,14 @@ describe('the rank over time', () => {
     expect(t.at(-1)!.ukupno!).toBeGreaterThan(t[0].ukupno!);
   });
 
+  it('a weaker group added later does not bend the overall line down', () => {
+    const jednako = ['bench', 'cucanj', 'mrtvo'].flatMap((v) => [s(v, 100, 5, 40), s(v, 100, 5, 1)]);
+    const t = povijestRanga([...jednako, s('ohp', 30, 5, 3)], vjezbe, profil, mjerenja);
+    expect(t[0].kategorije.iznad).toBeUndefined();
+    expect(t[0].ukupno).toBeCloseTo(t.at(-1)!.ukupno!, 6);
+    expect(t.at(-1)!.ukupno).toBeCloseTo(ukupniRang(kat([...jednako, s('ohp', 30, 5, 3)]))!.bodovi, 6);
+  });
+
   it('has no overall rank before three groups have a result, and copes with nothing at all', () => {
     expect(povijestRanga([s('bench', 60, 5, 3)], vjezbe, profil, mjerenja).at(-1)).toMatchObject({ ukupno: null, kategorije: { potisak: expect.any(Number) } });
     expect(povijestRanga([], vjezbe, profil, mjerenja)).toEqual([]);

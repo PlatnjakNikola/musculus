@@ -143,7 +143,8 @@ const TOCAKA = 60;
 
 /**
  * The rank as it stood week by week, each time from the 12 weeks before and the bodyweight of that time. The last point
- * is now, the same as everywhere else in the app.
+ * is now, the same as everywhere else in the app. A group counts in the overall line from its start, with its first result:
+ * joining the average later would bend the line down without anyone getting weaker.
  */
 export function povijestRanga(serije: Serija[], vjezbe: Map<string, Vjezba>, profil: Tko, mjerenja: Mjerenje[], sada = new Date()): TockaRanga[] {
   const zapisi = serije.filter((s) => !s.zagrijavanje && vjezbe.get(s.vjezbaId)?.standard).map((s) => ({ t: new Date(s.datum).getTime(), s, v: vjezbe.get(s.vjezbaId)! }))
@@ -159,7 +160,7 @@ export function povijestRanga(serije: Serija[], vjezbe: Map<string, Vjezba>, pro
   let od = 0;
   let doKraja = 0;
   let m = 0;
-  return trenuci.map((t) => {
+  const tocke = trenuci.map((t) => {
     while (doKraja < zapisi.length && zapisi[doKraja].t <= t) doKraja++;
     while (od < doKraja && zapisi[od].t < t - PROZOR_DANA * 864e5) od++;
     while (m < poredana.length && new Date(poredana[m].datum).getTime() <= t) m++;
@@ -173,7 +174,11 @@ export function povijestRanga(serije: Serija[], vjezbe: Map<string, Vjezba>, pro
       const k = v.kategorija as RangKategorija;
       if (b > (kategorije[k] ?? -1)) kategorije[k] = b;
     }
-    const sve = RANG_KATEGORIJE.flatMap((k) => (kategorije[k] === undefined ? [] : [kategorije[k]!]));
-    return { datum: new Date(t), ukupno: sve.length < 3 ? null : sve.reduce((a, b) => a + b, 0) / sve.length, kategorije };
+    return { datum: new Date(t), kategorije };
+  });
+  const prva = RANG_KATEGORIJE.map((k) => tocke.findIndex((t) => t.kategorije[k] !== undefined));
+  return tocke.map((t, i) => {
+    const sve = RANG_KATEGORIJE.flatMap((k, n) => (i < prva[n] ? tocke[prva[n]] : t).kategorije[k] ?? []);
+    return { ...t, ukupno: Object.keys(t.kategorije).length < 3 ? null : sve.reduce((a, b) => a + b, 0) / sve.length };
   });
 }
