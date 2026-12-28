@@ -113,7 +113,7 @@ export function kolikoFali(
   v: Vjezba,
   profil: Pick<Profil, 'spol' | 'godinaRodjenja'>,
   kilaza: number | null
-): { cilj: string; tekst: string } | null {
+): { cilj: string; tekst: string; serija: string } | null {
   if (!v.standard) return null;
   const ciljBodovi = Math.floor(rk.info.bodovi) + 1;
   if (ciljBodovi >= NAJVISE_BODOVA) return null;
@@ -121,12 +121,13 @@ export function kolikoFali(
   const potrebno = potrebnoZaBodove(v.standard, ciljBodovi, profil.spol, kilaza, dob(profil.godinaRodjenja));
   if (potrebno === null) return null;
   const zaVjezbu = potrebno / v.faktor;
-  if (v.tip === 'vrijeme') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Now ${Math.round(rk.vrijednost)} s.` };
-  if (v.tip === 'ponavljanja') return { cilj, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} reps. Now ${Math.round(rk.vrijednost)}.` };
+  if (v.tip === 'vrijeme') return { cilj, serija: `${Math.ceil(zaVjezbu)} s`, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Now ${Math.round(rk.vrijednost)} s.` };
+  if (v.tip === 'ponavljanja') return { cilj, serija: `${Math.ceil(zaVjezbu)} reps`, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} reps. Now ${Math.round(rk.vrijednost)}.` };
   const zaPet = zaVjezbu / (1 + 5 / 30);
   const poRuci = v.poRuci ? ' per dumbbell' : '';
   const j = jedinicaZa(v);
-  return { cilj, tekst: `${v.naziv}: 1RM ${gore(zaVjezbu, j)}${poRuci}, for example ${gore(zaPet, j)} × 5. Now ${j === 'kg' ? `${Math.round(rk.vrijednost * 2) / 2} kg` : tezina(rk.vrijednost, v, 0)}.` };
+  const serija = `${gore(zaPet, j)} × 5`;
+  return { cilj, serija, tekst: `${v.naziv}: 1RM ${gore(zaVjezbu, j)}${poRuci}, for example ${serija}. Now ${j === 'kg' ? `${Math.round(rk.vrijednost * 2) / 2} kg` : tezina(rk.vrijednost, v, 0)}.` };
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */

@@ -1081,7 +1081,6 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .put-rangova .ljestvica-rangova { position: relative; }
 .put-rangova .ljestvica-rangova .rang-ikona { opacity: 1; }
 .put-rangova .odabran ~ .rang-ikona { filter: grayscale(1) brightness(.45); }
-.rd-skupina { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 12px; font-size: 16px; }
 .grb-gumb { padding: 0; border: 0; background: none; cursor: pointer; display: inline-flex; flex: none; border-radius: 12px; -webkit-tap-highlight-color: transparent; }
 .grb-gumb:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
 .rang-ikona.vrti .rang-svg { animation: riVrti 1.1s cubic-bezier(.2, .8, .25, 1); }
@@ -1574,10 +1573,12 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .rang-glavni { display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .rang-glavni > .stup { flex: 1; min-width: 0; }
 .rang-glavni .broj { text-transform: uppercase; font: 400 clamp(32px, 11vw, 44px)/1 var(--f-naslov); letter-spacing: .01em; white-space: nowrap; }
-/* The set that lifts the weakest group, under its row. */
-.put-gore { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding-bottom: 8px; margin-top: -8px; font-size: 14px; color: var(--text2); }
-.put-gore strong { color: var(--text); font-weight: 600; white-space: nowrap; }
-.put-gore > span:last-child { flex: none; }
+/* A group and its rank: the crest, the name, the way to the next step. */
+.skupina-ranga { display: grid; grid-template-columns: 24px 74px minmax(16px, 1fr) 88px 16px; align-items: center; gap: clamp(6px, 2.4vw, 10px); min-height: 48px; }
+.skupina-ranga > .sporedno { grid-column: 3 / -1; }
+.skupina-stanje { display: flex; flex-direction: column; text-align: right; white-space: nowrap; }
+.skupina-stanje strong { font-weight: 600; }
+.bez-ranga { width: 20px; height: 20px; margin: 2px; border: 2px dashed var(--muted); border-radius: 50%; }
 /* Three numbers in a row, big enough to be the point. */
 .brojevi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
 .brojevi dd { margin: 0; font: 400 44px/1 var(--f-naslov); }

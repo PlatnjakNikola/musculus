@@ -108,6 +108,25 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
       await expect(page.locator('.grb-udarac.skriven')).toHaveCount(0);
     }
   }
+  // The groups are in the details only: their ranks, what the ones without a rank need, and the fastest way up.
+  await expect(page.locator('main .skupina-ranga')).toHaveCount(0);
+  await page.getByRole('button', { name: /show your overall rank up close$/ }).click();
+  const detalji = page.getByRole('dialog', { name: /^Overall strength rank/ });
+  await expect(page.locator('.ot.faza-otvoreno')).toBeVisible({ timeout: 20_000 });
+  await expect(detalji.locator('.skupina-ranga')).toHaveCount(6);
+  await expect(detalji.locator('.skupina-ranga', { hasText: 'Core' })).toContainText('Do a plank');
+  await expect(detalji.getByRole('link', { name: / to (Beginner|Rookie|Athlete|Elite|Champion|Legend|Titan)/ })).toContainText(/\d kg × 5/);
+  // A group opens its exercise, and back leads to the details as they were, without the show again.
+  await detalji.getByRole('link', { name: /^Legs/ }).click();
+  await expect(page.getByRole('tab', { name: 'Records' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(detalji.getByRole('link', { name: /^Legs/ })).toBeVisible();
+  await expect(page.locator('.ot-bljesak')).toHaveCount(0);
+  await detalji.getByRole('button', { name: 'Close' }).first().click();
+  await expect(detalji).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Rank over time' })).toBeVisible();
+  await expect(detalji).toHaveCount(0);
   // The ranks explain themselves at the end of Strength, not among the league's rules.
   await page.getByRole('button', { name: /^Ranks and rules/ }).click();
   const pravila = page.getByRole('dialog', { name: 'How ranks work' });

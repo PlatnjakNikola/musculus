@@ -47,13 +47,15 @@ function Efekti() {
  * spins as a silhouette, a flash, and it lands in the header while the details build up around it. Closing flies it back.
  * `grb` draws it in a given size, in flight or standing in its place; `izvor` is where on the page it came from.
  */
-export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, podnaslov, children, klasa = '' }: {
+export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, podnaslov, children, klasa = '', odmah = false }: {
+  /** Straight to the details, when the person comes back to them. */
+  odmah?: boolean;
   oznaka: string; boja: string; izvor: () => DOMRect | null; onZatvori: () => void; velicina: number;
   grb: (velicina: number, stoji: boolean) => ReactNode; naslov: ReactNode; podnaslov: ReactNode; children: ReactNode; klasa?: string;
 }) {
   // ulaz: the crest flies to the middle, puts on the show and lands in the header while the screen builds around it.
   // otvoreno: the details, with the crest in its place. izlaz: the screen comes apart and the crest flies home.
-  const [faza, setFaza] = useState<'ulaz' | 'otvoreno' | 'izlaz'>(() => (mirnije() ? 'otvoreno' : 'ulaz'));
+  const [faza, setFaza] = useState<'ulaz' | 'otvoreno' | 'izlaz'>(() => (odmah || mirnije() ? 'otvoreno' : 'ulaz'));
   const let_ = useRef<HTMLDivElement>(null);
   const mjestoGrba = useRef<HTMLDivElement>(null);
   const zatvoriGumb = useRef<HTMLButtonElement>(null);

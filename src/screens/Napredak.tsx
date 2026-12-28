@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { ImeVjezbe } from '../components/ImeVjezbe';
 import { pitaj } from '../components/Potvrda';
@@ -171,24 +171,21 @@ function SerijeMisica() {
 const PRIMJER: Record<string, string> = { noge: 'squats or goblet squats', kuk: 'deadlifts or Romanian deadlifts', potisak: 'bench or dumbbell press', iznad: 'overhead press', vuca: 'pull-ups or rows', trup: 'a plank' };
 
 function Snaga() {
-  const { p, pr } = useStanje();
+  const { pr } = useStanje();
   const u = pr.ukupno;
-  const slaba = pr.najslabija;
-  const vSlaba = slaba ? p.vjezbe.get(slaba.vjezbaId) : undefined;
-  const fali = slaba && vSlaba ? kolikoFali(slaba, vSlaba, p.profil, pr.kilaza) : null;
+  // Back from an exercise opened in the details they stand open again, without the show. A reload starts with the page itself.
+  const navigate = useNavigate();
+  const { state } = useLocation();
+  const [vracen] = useState(() => !!(state as { rang?: boolean } | null)?.rang);
+  useEffect(() => { if (vracen) navigate('/napredak', { replace: true, state: null }); }, [vracen, navigate]);
   // A tap lifts the crest out of the page into the full-screen show; it flies back here when the details close.
-  const [detalji, setDetalji] = useState(false);
+  const [detalji, setDetalji] = useState<false | 'dodir' | 'povratak'>(vracen && 'povratak');
   const grb = useRef<HTMLSpanElement>(null);
-  const padovi = useMemo(() => padoviRanga(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
   return (
     <>
-      {detalji && u && (
-        <RangIzbliza u={u} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)}
-          kategorije={RANG_KATEGORIJE.flatMap((k) => (pr.kategorije[k] ? [[KATEGORIJE_NAZIVI[k], pr.kategorije[k]!.info] as [string, RangInfo]] : []))}
-          sljedece={fali ? `${KATEGORIJE_NAZIVI[slaba!.kategorija]} to ${fali.cilj}. ${fali.tekst}` : null} />
-      )}
+      {detalji && u && <RangIzbliza u={u} odmah={detalji === 'povratak'} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)} />}
       {u ? (
-        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji(true)}>
+        <button type="button" className="rang-glavni" aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji('dodir')}>
           <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={96} stupanj={u.stupanj} /></span>
           <span className="stup">
             <span className="sporedno">Strength rank</span>
@@ -209,44 +206,8 @@ function Snaga() {
         </div>
       )}
 
-      <section>
-        <ul className="popis kartica">
-          {RANG_KATEGORIJE.map((k) => {
-            const r = pr.kategorije[k];
-            const najslabija = slaba?.kategorija === k;
-            const pad = padovi.find((x) => x.kategorija === k);
-            const red = { display: 'grid', gridTemplateColumns: 'clamp(62px, 21vw, 92px) minmax(16px, 1fr) 28px 88px 16px', alignItems: 'center', gap: 'clamp(4px, 2vw, 8px)', minHeight: pad ? 56 : 48 } as const;
-            const naziv = <span>{KATEGORIJE_NAZIVI[k]}</span>;
-            return (
-              <li key={k}>
-                {r ? (
-                  <Link to={`/vjezba/${r.vjezbaId}?dio=rekordi`} style={red}>
-                    {naziv}
-                    <div className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></div>
-                    <RankIcon rang={r.info.rang} size={28} />
-                    <span className="stup" style={{ gap: 0 }}>
-                      <span style={{ fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[r.info.rang] }}>{r.info.naziv}</span>
-                      {pad && <span className="mali" style={{ fontWeight: 600, color: 'var(--danger)' }}>Drops {kratkiDatum(pad.dan)}</span>}
-                    </span>
-                    <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
-                  </Link>
-                ) : (
-                  <div style={red}>
-                    {naziv}
-                    <span className="sporedno mali" style={{ gridColumn: 'span 3' }}>Do {PRIMJER[k]}</span>
-                  </div>
-                )}
-                {najslabija && fali && vSlaba && (
-                  <Link to={`/vjezba/${slaba!.vjezbaId}?dio=rekordi`} className="put-gore">
-                    <span><ImeVjezbe v={vSlaba} /> <strong>{fali.tekst.match(/for example (.+?)\. /)?.[1] ?? ''}</strong></span>
-                    <span>for {fali.cilj}</span>
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      {/* Without an overall rank there is nothing to tap yet, so what each group needs stands here. */}
+      {!u && <SkupineRanga />}
 
       <GrafRanga />
       <RangPravila />
@@ -254,15 +215,55 @@ function Snaga() {
   );
 }
 
+/** A rank for every group from its best exercise, how far its next step is and the day it drops; without one, what to do for it. */
+function SkupineRanga({ prijeVjezbe }: { prijeVjezbe?: () => void }) {
+  const { p, pr } = useStanje();
+  const padovi = useMemo(() => padoviRanga(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
+  return (
+    <ul className="popis">
+      {RANG_KATEGORIJE.map((k) => {
+        const r = pr.kategorije[k];
+        const pad = padovi.find((x) => x.kategorija === k);
+        return (
+          <li key={k}>
+            {r ? (
+              <Link to={`/vjezba/${r.vjezbaId}?dio=rekordi`} className="skupina-ranga" onClick={prijeVjezbe}>
+                <RankIcon rang={r.info.rang} size={24} />
+                <span>{KATEGORIJE_NAZIVI[k]}</span>
+                <span className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></span>
+                <span className="skupina-stanje">
+                  <strong style={{ color: BOJA_RANGA[r.info.rang] }}>{r.info.naziv}</strong>
+                  {pad && <strong className="mali" style={{ color: 'var(--danger)' }}>Drops {kratkiDatum(pad.dan)}</strong>}
+                </span>
+                <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
+              </Link>
+            ) : (
+              <div className="skupina-ranga">
+                <span className="bez-ranga" aria-hidden="true" />
+                <span>{KATEGORIJE_NAZIVI[k]}</span>
+                <span className="sporedno mali">Do {PRIMJER[k]}</span>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** The overall rank up close: how far the next step is, where it sits among the seven, and the groups it is made of. */
-function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
-  u: RangInfo; kategorije: [string, RangInfo][]; sljedece: string | null; izvor: () => DOMRect | null; onZatvori: () => void;
-}) {
+function RangIzbliza({ u, izvor, odmah, onZatvori }: { u: RangInfo; izvor: () => DOMRect | null; odmah: boolean; onZatvori: () => void }) {
+  const { p, pr } = useStanje();
+  const navigate = useNavigate();
+  const zapamti = () => navigate('/napredak', { replace: true, state: { rang: true } });
+  const slaba = pr.najslabija;
+  const vSlaba = slaba ? p.vjezbe.get(slaba.vjezbaId) : undefined;
+  const fali = slaba && vSlaba ? kolikoFali(slaba, vSlaba, p.profil, pr.kilaza) : null;
   const t = RANGOVI.indexOf(u.rang);
   const iduci = sljedeciNaziv(u);
   const posto = Math.floor(u.napredak * 100);
   return (
-    <Prizor klasa=" rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} onZatvori={onZatvori} velicina={176}
+    <Prizor klasa=" rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} odmah={odmah} onZatvori={onZatvori} velicina={176}
       grb={(v, stoji) => <RankIcon rang={u.rang} size={v} stupanj={u.stupanj} ziv klik={stoji ? 'vrti' : undefined} />}
       naslov={<span className="rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>{u.naziv}</span>} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
       {/* One way through all seven, as the league has through its divisions: how far you are is where the line ends. */}
@@ -279,23 +280,21 @@ function RangIzbliza({ u, kategorije, sljedece, izvor, onZatvori }: {
         </div>
       </section>
 
-      {kategorije.length > 0 && (
-        <section className="rd-dio">
-          <span className="sporedno mali">Your overall rank is the average of these</span>
-          {kategorije.map(([naziv, info]) => (
-            <div key={naziv} className="rd-skupina">
-              <RankIcon rang={info.rang} size={24} />
-              <span>{naziv}</span>
-              <span style={{ fontWeight: 600, color: BOJA_RANGA[info.rang], whiteSpace: 'nowrap' }}>{info.naziv}</span>
-            </div>
-          ))}
-        </section>
-      )}
+      <section className="rd-dio" style={{ gap: 4 }}>
+        <span className="sporedno mali">Your overall rank is the average of these</span>
+        <SkupineRanga prijeVjezbe={zapamti} />
+      </section>
 
-      {sljedece && (
-        <section className="rd-dio">
+      {slaba && vSlaba && fali && (
+        <section className="rd-dio" style={{ gap: 4 }}>
           <h3 className="rd-naslov rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>Fastest way up</h3>
-          <span style={{ fontSize: 16 }}>{sljedece}</span>
+          <Link to={`/vjezba/${slaba.vjezbaId}?dio=rekordi`} className="popis-red" onClick={zapamti}>
+            <span className="stup" style={{ gap: 0 }}>
+              <span><ImeVjezbe v={vSlaba} /> <strong style={{ whiteSpace: 'nowrap' }}>{fali.serija}</strong></span>
+              <span className="sporedno">{KATEGORIJE_NAZIVI[slaba.kategorija]} to {fali.cilj}</span>
+            </span>
+            <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
+          </Link>
         </section>
       )}
     </Prizor>
