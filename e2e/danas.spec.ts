@@ -98,6 +98,8 @@ test('Today is a poster of the workout: its weights, the muscles of its exercise
 });
 
 test('Start asks before it starts, and a workout left open or done keeps the same poster', async ({ page }) => {
+  // At noon, or a workout from fifty minutes ago is yesterday's when the test runs right after midnight.
+  await page.clock.setSystemTime(new Date().setHours(12, 0, 0, 0));
   await bezCitata(page);
   await prvaPitanja(page);
   await upisi(page, { plan: PLAN });
