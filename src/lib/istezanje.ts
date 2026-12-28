@@ -1,4 +1,6 @@
+import { NAZIV_MISICA } from '../data/vjezbe';
 import type { Misic, Problem, Serija, Vjezba } from '../types';
+import { zaVjezbe } from './razgibavanje';
 
 /** A static stretch for after the workout: what it stretches, how to get into it, and how long to hold. */
 export interface Istezanje {
@@ -72,6 +74,14 @@ export function istezanjaZa(serije: Serija[], vjezbe: Map<string, Vjezba>, probl
     for (const mis of najbolji.i.misici) ostalo.set(mis, 0);
   }
   return odabrana.sort((a, b) => Number(!!a.naPodu) - Number(!!b.naPodu));
+}
+
+/** "Chest, after Incline Press and Pec Deck Fly": the exercises that worked what this stretches. */
+export function zastoIstezanje(i: Istezanje, vjezbe: Vjezba[]): string {
+  const radile = (f: (v: Vjezba) => boolean) => vjezbe.filter((v) => !v.istezanje && v.misic !== 'kardio' && f(v));
+  const [glavni] = i.misici, bas = radile((v) => v.misic === glavni);
+  const nakon = bas.length ? bas : radile((v) => !!v.misic && i.misici.includes(v.misic) || (v.sporedni ?? []).includes(glavni));
+  return NAZIV_MISICA[glavni] + (nakon.length ? `, after ${zaVjezbe(nakon)}` : '');
 }
 
 /** About how long the stretches take, in minutes. */

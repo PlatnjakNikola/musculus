@@ -12,6 +12,8 @@ export function grupa(vjezbe: PlanVjezba[], i: number): number[] {
 
 /** Drop sets only make sense with a weight to drop. */
 export const imaDrop = (pv: PlanVjezba, v: Vjezba | undefined) => !!pv.dropset && v?.tip === 'kg';
+/** How many drops come after the last working set. */
+export const brojDropova = (pv: PlanVjezba, v: Vjezba | undefined) => (imaDrop(pv, v) ? Math.max(1, pv.dropova ?? 1) : 0);
 
 export interface Napravljeno {
   /** Working sets done today, without warm-ups and drop sets. */
@@ -22,7 +24,7 @@ export interface Napravljeno {
 /** What the next set of one exercise is: a planned one, the drop set, or nothing (done). */
 export function sljedecaSerija(pv: PlanVjezba, v: Vjezba | undefined, n: Napravljeno): 'radna' | 'drop' | null {
   if (n.radne < pv.serije) return 'radna';
-  if (imaDrop(pv, v) && n.drop === 0) return 'drop';
+  if (n.drop < brojDropova(pv, v)) return 'drop';
   return null;
 }
 

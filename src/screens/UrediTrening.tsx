@@ -11,7 +11,7 @@ import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { useNatrag } from '../lib/android';
 import { br, imeIOprema, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
-import { poljaNapora } from '../lib/rpe';
+import { nacinOcjene, poljaNapora } from '../lib/rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
@@ -200,7 +200,8 @@ export function UrediTrening() {
     navigate(noviId ? `/povijest/${noviId}` : '/povijest', { replace: true });
   }
 
-  const nacin = p.profil.ocjenjivanje ?? 'osjecaj';
+  // Not rated any more: only sets that already are keep the choice.
+  const nacin = nacinOcjene(p.profil);
   const starije = novi && !!dan && (Date.now() - new Date(`${dan}T19:00:00`).getTime()) / 864e5 > DANA_ZA_NAKNADNO;
 
   return (
@@ -250,7 +251,7 @@ export function UrediTrening() {
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">
               <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>
-              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, {jedinicaZa(v)}</span>}{v.tip !== 'vrijeme' && <span>Effort</span>}<i />
+              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, {jedinicaZa(v)}</span>}{v.tip !== 'vrijeme' && (nacin || n.redovi.some((r) => r.napor)) && <span>Effort</span>}<i />
             </div>
             <ol className="uredi-serije">
               {n.redovi.map((r) => {
@@ -267,11 +268,11 @@ export function UrediTrening() {
                       ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? 'minutes' : 'seconds'}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
                       : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={`${opis}: reps`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
                     {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: ${jedinicaZa(v)} of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
-                    {v.tip !== 'vrijeme' && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
+                    {v.tip !== 'vrijeme' && (nacin || n.redovi.some((q) => q.napor)) && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
                       <select value={r.napor} aria-label={`${opis}: how hard`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>
                         <option value="">–</option>
-                        {NAPOR[nacin].map(([k, ime]) => <option key={k} value={k}>{ime}</option>)}
-                        {r.napor && !NAPOR[nacin].some(([k]) => k === r.napor) && <option value={r.napor}>{r.napor.startsWith('rir') ? `${r.napor.slice(3)} RIR` : r.napor.startsWith('rpe') ? `RPE ${r.napor.slice(3)}` : r.napor}</option>}
+                        {NAPOR[nacin ?? 'osjecaj'].map(([k, ime]) => <option key={k} value={k}>{ime}</option>)}
+                        {r.napor && !NAPOR[nacin ?? 'osjecaj'].some(([k]) => k === r.napor) && <option value={r.napor}>{r.napor.startsWith('rir') ? `${r.napor.slice(3)} RIR` : r.napor.startsWith('rpe') ? `RPE ${r.napor.slice(3)}` : r.napor}</option>}
                       </select>
                     ))}
                     <button type="button" className="uredi-brisi" aria-label={`Delete ${opis}`} onClick={() => brisiRed(v.id, r.kljuc)}><Ikona ime="kanta" velicina={18} /></button>

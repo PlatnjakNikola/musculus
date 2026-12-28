@@ -1,16 +1,19 @@
 import type { Serija, Trening } from '../types';
+import type { Nacrti, PlanZag } from './redovi';
 
 /**
- * Where the open workout stands on screen: the exercise, the rest timer, a running stopwatch, and the exercises and
- * warm-up sets skipped today.
+ * Where the open workout stands on screen: the exercise, the rest timer, a running stopwatch, the numbers typed and not
+ * done yet, the warm-up sets changed by hand and the exercises skipped today.
  * Kept outside the screen, so going back to Today, or Android closing the app while music is open, loses none of it.
  */
 export interface Tijek {
   idx: number;
   odmorDo: number | null;
   odmorUkupno: number;
-  stoperica: number | null;
-  bezRampe: string[];
+  stoperica: { vjezbaId: string; kljuc: string; od: number } | null;
+  /** By exercise. */
+  nacrti: Record<string, Nacrti>;
+  zag: Record<string, PlanZag[]>;
   /** Exercises left out today: the workout goes on without them, unless a set of one is logged after all. */
   preskocene: string[];
 }
@@ -23,15 +26,21 @@ const oznaka = (t: Pick<Trening, 'id' | 'datum'>) => `${t.id}|${t.datum}`;
 export function procitajTijek(t: Pick<Trening, 'id' | 'datum' | 'vjezbe'> | undefined, sada = Date.now()): Tijek | null {
   if (!t) return null;
   const popis = (x: unknown) => (Array.isArray(x) ? x.map(String) : []);
+  const poVjezbi = <T>(x: unknown, uredi: (y: unknown) => T): Record<string, T> => (x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, y]) => [k, uredi(y)])) : {});
+  const niz = <T>(x: unknown) => (Array.isArray(x) ? x.filter((y) => y && typeof y === 'object') as T[] : []);
   try {
-    const z = JSON.parse(localStorage.getItem(KLJUC) ?? 'null') as (Tijek & { trening: string }) | null;
+    // An app updated in the middle of a workout finds the older shape: the stopwatch a bare number, and the exercises whose warm-up sets were skipped.
+    const z = JSON.parse(localStorage.getItem(KLJUC) ?? 'null') as (Omit<Tijek, 'stoperica'> & { trening: string; stoperica: Tijek['stoperica'] | number; bezRampe?: string[] }) | null;
     if (!z || z.trening !== oznaka(t)) return null;
+    const idx = Math.min(Math.max(0, Math.trunc(Number(z.idx) || 0)), Math.max(0, t.vjezbe.length - 1));
+    const st = typeof z.stoperica === 'number' ? { vjezbaId: t.vjezbe[idx]?.vjezbaId, kljuc: 'radna-0', od: z.stoperica } : z.stoperica;
     return {
-      idx: Math.min(Math.max(0, Math.trunc(Number(z.idx) || 0)), Math.max(0, t.vjezbe.length - 1)),
+      idx,
       odmorDo: typeof z.odmorDo === 'number' && z.odmorDo > sada ? z.odmorDo : null,
       odmorUkupno: Number(z.odmorUkupno) || 120,
-      stoperica: typeof z.stoperica === 'number' && z.stoperica <= sada ? z.stoperica : null,
-      bezRampe: popis(z.bezRampe),
+      stoperica: st && typeof st.vjezbaId === 'string' && typeof st.od === 'number' && st.od <= sada ? { vjezbaId: st.vjezbaId, kljuc: String(st.kljuc), od: st.od } : null,
+      nacrti: poVjezbi(z.nacrti, (y) => { const n = (y ?? {}) as Partial<Nacrti>; return { zag: niz(n.zag), radna: niz(n.radna), drop: niz(n.drop) }; }),
+      zag: { ...Object.fromEntries(popis(z.bezRampe).map((id) => [id, []])), ...poVjezbi(z.zag, (y) => niz<PlanZag>(y)) },
       preskocene: popis(z.preskocene)
     };
   } catch {

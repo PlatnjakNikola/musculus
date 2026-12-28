@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test, ocijeni } from './pomoc';
+import { ocijeni, prvaPitanja, serijaBr, test, upisi, zagrijano } from './pomoc';
 import { APK_VERZIJA, NAJNOVIJI_APK } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
@@ -72,18 +72,16 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
-  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-  // The two windows for a first workout: how it goes, and the warm-up sets.
-  await page.getByRole('button', { name: 'Okay' }).click();
+  await neMozeUStranu(page, 'the warm-up');
+  await zagrijano(page);
   await neMozeUStranu(page, 'the workout');
-  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
-  await page.getByLabel(/^Weight/).fill('90');
-  await page.getByLabel('Reps').fill('8');
-  await ocijeni(page);
+  const klupa = serijaBr(page, 'Bench Press', 1);
+  await upisi(page, { kg: '90', rep: '8' }, klupa);
+  await neMozeUStranu(page, 'the number pad');
+  await ocijeni(page, undefined, klupa);
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await page.getByRole('button', { name: 'Skip stretching' }).click();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
   await page.waitForURL('**/kraj/*');
   let otkrivanja = 0;
@@ -167,22 +165,24 @@ test('a workout comes back where it was after Android closes the app', async ({ 
   await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
   await page.waitForURL('**/trening');
-  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('button', { name: 'Okay' }).click();
-  await page.locator('button.vj-red:not(.gotova)').nth(1).click();
-  const vjezba = (await page.locator('.vj-otvorena h1').textContent())!;
+  await zagrijano(page);
+  // A set of the fourth exercise: the first ones are taken.
+  const druga = page.locator('.vk:has(.serija)').nth(3), vjezba = (await druga.locator('h2').first().textContent())!;
+  await upisi(page, { rep: '9' }, druga.locator('.serija.radna').first());
+  if (await druga.getByRole('button', { name: /^Weight, set 1/ }).count()) await upisi(page, { kg: '10' }, druga.locator('.serija.radna').first());
+  await ocijeni(page, undefined, druga.locator('.serija.radna').first());
   await page.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('musculus-tijek')!);
     localStorage.setItem('musculus-tijek', JSON.stringify({ ...t, odmorDo: Date.now() + 90_000, odmorUkupno: 120 }));
   });
   await page.reload();
-  await expect(page.locator('.vj-otvorena h1')).toHaveText(vjezba);
-  await expect(page.locator('.vj-otvorena')).toBeInViewport();
+  await expect(page.locator('.vk.ak h2').first()).toHaveText(vjezba);
+  await expect(page.locator('.vk.ak')).toBeInViewport();
   await expect(page.locator('.odmor-broj')).toHaveText(/^1:[12]\d$/);
   // The same through Today.
   await page.getByRole('button', { name: /^Back to Today/ }).click();
   await page.getByRole('link', { name: 'Continue' }).click();
-  await expect(page.locator('.vj-otvorena h1')).toHaveText(vjezba);
+  await expect(page.locator('.vk.ak h2').first()).toHaveText(vjezba);
   await expect(page.locator('.odmor-broj')).toBeVisible();
 });
 

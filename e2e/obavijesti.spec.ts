@@ -1,5 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test, ocijeni } from './pomoc';
+import { expect } from '@playwright/test';
+import { klupa, ocijeni, prvaPitanja, serijaBr, test, upisi } from './pomoc';
 
 // Notifications: turning them on, leaving the app during a rest, and what the service worker shows for a message. The
 // push service itself (Apple, Google) can't be reached from a test, so the subscription is a stand-in.
@@ -16,19 +16,6 @@ test.beforeEach(async ({ context }) => {
     PushManager.prototype.subscribe = async () => ({ toJSON: () => telefon }) as unknown as PushSubscription;
   }, TELEFON);
 });
-
-async function klupa(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Free workout' }).click();
-  await page.getByRole('button', { name: /Start empty/ }).click();
-  await page.waitForURL('**/trening');
-  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
-  await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-  await page.getByRole('button', { name: 'Okay' }).click();
-  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
-}
 
 test('turned on in Settings, a rest is announced when the app is left, once, and a skipped one is forgotten', async ({ page }) => {
   test.skip(test.info().project.name === 'iphone', 'This WebKit has no push messages; Safari on an iPhone does');
@@ -55,10 +42,10 @@ test('turned on in Settings, a rest is announced when the app is left, once, and
   expect(zahtjevi).toEqual([{ pretplata: TELEFON, za: 5, proba: true }]);
   if (process.env.SNIMKE) { await kartica.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SNIMKE}/obavijesti.png` }); }
 
+  await page.goto('/');
   await klupa(page);
-  await page.getByLabel(/^Weight/).fill('60');
-  await page.getByLabel('Reps', { exact: true }).fill('8');
-  await ocijeni(page);
+  await upisi(page, { kg: '60', rep: '8' }, serijaBr(page, 'Bench Press', 1));
+  await ocijeni(page, undefined, serijaBr(page, 'Bench Press', 1));
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const sakrij = (da: boolean) => page.evaluate((s) => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (s ? 'hidden' : 'visible') });
@@ -84,10 +71,10 @@ test('a rest is announced from any screen, once, and ends with the workout', asy
   await page.goto('/postavke/obavijesti');
   await page.locator('#obavijesti').getByRole('switch', { name: /End of a rest/ }).click();
   await expect(page.locator('#obavijesti').getByRole('switch', { name: /End of a rest/ })).toBeChecked();
+  await page.goto('/');
   await klupa(page);
-  await page.getByLabel(/^Weight/).fill('60');
-  await page.getByLabel('Reps', { exact: true }).fill('8');
-  await ocijeni(page);
+  await upisi(page, { kg: '60', rep: '8' }, serijaBr(page, 'Bench Press', 1));
+  await ocijeni(page, undefined, serijaBr(page, 'Bench Press', 1));
   await expect(page.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
   const zakljucaj = () => page.evaluate(() => {
     for (const s of ['hidden', 'visible']) {
@@ -110,7 +97,6 @@ test('a rest is announced from any screen, once, and ends with the workout', asy
   await expect.poll(spremljeno).toBe(krajevi[0]);
   await page.getByRole('link', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await page.getByRole('button', { name: 'Skip stretching' }).click();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
   await page.waitForURL('**/kraj/*');
   await expect.poll(spremljeno).toBe(0);

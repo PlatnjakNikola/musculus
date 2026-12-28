@@ -17,7 +17,7 @@ const BOLNO: Record<Problem, string> = {
   rame: 'shoulders', lakat: 'elbows', zapesce: 'wrists'
 };
 const MJESTO: Record<Oprema, string> = { teretana: 'gym', doma: 'home with dumbbells', bez: 'no equipment' };
-const NAPOR = { osjecaj: 'easy / just right / hard', rir: 'reps in reserve (RIR)', rpe: 'RPE' } as const;
+const NAPOR = { osjecaj: 'easy / just right / hard', rir: 'reps in reserve (RIR)', rpe: 'RPE', bez: 'not rated' } as const;
 
 // "Tue 15 Dec 2026"
 const datum = (d: Date) => `${d.toLocaleDateString('en-GB', { weekday: 'short' })} ${d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`;

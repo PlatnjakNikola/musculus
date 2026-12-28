@@ -41,7 +41,7 @@ interface Odgovori {
 const PITANJA = [
   ["Who's lifting?", 'Be honest. Your ranks depend on it.'], ["What's it for?", 'Pick one or more. Beach counts.'], ['How often?', "The plan you'll keep wins."],
   ['How long a workout?', 'Not counting the mirror.'], ['Where?', 'Pick every place you train.'], ['Been lifting long?', 'Roughly is fine.'],
-  ['How will you rate a set?', "That's how the weight goes up."], ['Anything hurt?', 'The plan goes around it.']
+  ['How will you rate a set?', 'It helps the app pick your next weight.'], ['Anything hurt?', 'The plan goes around it.']
 ];
 const KORACI = PITANJA.length;
 
@@ -257,7 +257,8 @@ export function PrvoPokretanje() {
               <Izbor vrijednost={o.ocjenjivanje} onChange={(ocjenjivanje) => postavi({ ocjenjivanje })} opcije={[
                 { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. Good for starting out.' },
                 { v: 'rir', naziv: 'Reps in reserve (RIR)', opis: 'How many more reps you could have done.' },
-                { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two.' }
+                { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two.' },
+                { v: 'bez', naziv: 'No rating', opis: 'Only the weight and the reps. You can turn it on in Settings.' }
               ]} />
             </>
           )}

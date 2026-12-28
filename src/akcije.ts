@@ -360,7 +360,7 @@ export async function zamijeniVjezbu(treningId: number, i: number, staraId: stri
       return i;
     }
     const planirano = stara.planirano ?? stara.serije;
-    const { dropset: _drop, amrap: _amrap, ...bezZadnje } = stara;
+    const { dropset: _drop, dropova: _dropova, amrap: _amrap, ...bezZadnje } = stara;
     await db.treninzi.update(treningId, {
       vjezbe: [
         ...vjezbe.slice(0, i),
@@ -384,6 +384,25 @@ export async function promijeniSerije(treningId: number, i: number, promjena: nu
     if (!t || !v) return;
     const serije = Math.min(12, Math.max(najmanje, 1, v.serije + promjena));
     if (serije !== v.serije) await db.treninzi.update(treningId, { vjezbe: t.vjezbe.map((x, j) => (j === i ? { ...x, serije, planirano: x.planirano ?? x.serije } : x)) });
+  });
+}
+
+/** More or fewer drops after the last set of one exercise, for this workout only; none takes the drop set away. */
+export async function promijeniDropove(treningId: number, i: number, dropova: number): Promise<void> {
+  await db.transaction('rw', db.treninzi, async () => {
+    const vjezbe = (await db.treninzi.get(treningId))?.vjezbe;
+    if (!vjezbe?.[i]) return;
+    const n = Math.min(4, Math.max(0, dropova));
+    await db.treninzi.update(treningId, { vjezbe: vjezbe.map((x, j) => (j === i ? { ...x, dropset: n > 0, dropova: n > 1 ? n : undefined } : x)) });
+  });
+}
+
+/** Sets deleted by a slip, back as they were and when they were done. As new ones: the old ones are already written down as deleted. */
+export async function vratiSerije(serije: Serija[]): Promise<number[]> {
+  return db.transaction('rw', db.serije, async () => {
+    const id: number[] = [];
+    for (const { id: _id, uid: _uid, izmjena: _izmjena, ...s } of serije) id.push((await db.serije.add(s)) as number);
+    return id;
   });
 }
 

@@ -3,7 +3,7 @@ import { VJEZBE } from '../data/vjezbe';
 import { HLADJENJE } from '../data/pokreti/hladjenje';
 import type { Serija } from '../types';
 import { ISTEZANJA, istezanjaZa, minutaIstezanja } from './istezanje';
-import { slikaIstezanja } from './pokret/prikaz';
+import { slikaPokreta } from './pokret/prikaz';
 
 const vjezbe = new Map(VJEZBE.map((v) => [v.id, v]));
 let id = 0;
@@ -48,7 +48,7 @@ describe('stretching after the workout follows what was trained', () => {
 it('every stretch is drawn, on the floor and not under it', () => {
   expect(Object.keys(HLADJENJE).sort()).toEqual(ISTEZANJA.map((i) => i.id).sort());
   for (const { id } of ISTEZANJA) {
-    const s = slikaIstezanja(id);
+    const s = slikaPokreta(id);
     expect(s, id).not.toBeNull();
     expect(s!.okvir.y0, id).toBeGreaterThan(-0.09);
     expect(s!.okvir.y1 - s!.okvir.y0, id).toBeLessThan(2.3);

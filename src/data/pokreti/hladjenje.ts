@@ -3,11 +3,14 @@ import type { Pokret } from '../../lib/pokret/tipovi';
 import { ravno } from './pomoc';
 import { STOJI } from './sprijedaOsnove';
 
+/** A still body: an exercise of the library that looks the same, or a pose of its own, from the side or from the front. */
+export type Crtez = string | { bok: Pokret } | { sprijeda: PokretPrednji };
+
 /**
  * How each stretch after the workout looks: an exercise of the library that is the same stretch, or a body of its own,
  * from the side or from the front.
  */
-export const HLADJENJE: Record<string, string | { bok: Pokret } | { sprijeda: PokretPrednji }> = {
+export const HLADJENJE: Record<string, Crtez> = {
   prsa_vrata: 'doorway_chest_stretch',
   // The hand stays on the wall behind, the chest goes forward.
   biceps_zid: { bok: { poze: [{ kuk: [0.03, 0.895], t: 3, b: -4, n: { ...ravno(0.14), s: 0 }, d: { ...ravno(-0.12), s: 0 }, a: { c: [-0.52, 1.24], dlan: true, s: -170, z: 0.2, l: [0, -1, 0.2] }, e: { k: [4, 10], dlan: true } }], oprema: [{ v: 'zid', x: -0.56 }] } },

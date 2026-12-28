@@ -5,7 +5,6 @@ import { NovaVjezba } from '../../components/BiracVjezbe';
 import { Cipovi, Poruka, Prekidac } from '../../components/Cipovi';
 import { PostavkeDana } from '../../components/DaniTreninga';
 import { Ikona } from '../../components/Ikona';
-import { ZagDemo } from '../../components/ZagDemo';
 import { PoljeKojePamti } from '../../components/PoljeKojePamti';
 import { glavnoIDrugo, misicVjezbe, MJESTA, NAZIV_MISICA, PROBLEMI, razvijeniProblemi } from '../../data/vjezbe';
 import { useStanje } from '../../kontekst';
@@ -13,7 +12,7 @@ import { parseBroj } from '../../lib/format';
 import { izKg, jedinicaZa, tezina, uKg } from '../../lib/jedinice';
 import { glavniCilj } from '../../lib/plan';
 import { cestaSipka, obicnaSipka, POLJE_SIPKE } from '../../lib/ploce';
-import { PREDLOZENO_RAZGIBAVANJE, PREDLOZENO_ZAGRIJAVANJE } from '../../lib/zagrijavanje';
+import { PREDLOZENO_ZAGRIJAVANJE } from '../../lib/zagrijavanje';
 import type { Cilj, Jedinica, TipUnosa } from '../../types';
 
 export const CILJEVI: [Cilj, string][] = [['snaga', 'Strength'], ['misici', 'Muscle'], ['mrsavljenje', 'Weight loss'], ['zdravlje', 'Health']];
@@ -199,8 +198,8 @@ export function PostavkeUpisa() {
       </section>
       <section className="kartica">
         <h3>Rate each set by</h3>
-        <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
-        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'How many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? '10 is all-out, 9 is one rep left, 8 is two.' : 'Two easy sets in a row and the weight goes up next time.'}</span>
+        <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE'], ['bez', 'Off']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
+        <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'How many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? '10 is all-out, 9 is one rep left, 8 is two.' : prof.ocjenjivanje === 'bez' ? 'Only the weight and the reps. The weight goes up once every set reaches its top reps.' : 'Two easy sets in a row and the weight goes up next time.'}</span>
       </section>
       <section className="kartica">
         <h3>Barbell ({jed})</h3>
@@ -226,9 +225,8 @@ export function PostavkeZagrijavanja() {
         <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets: 40%, 60% and 80%" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
       </section>
       <section className="kartica">
-        <h3>Any set can be a warm-up</h3>
-        <span className="sporedno">Tap its number and it turns into W. It won't count for rank.</span>
-        <ZagDemo />
+        <h3>One more, when you need it</h3>
+        <span className="sporedno">Tap a set's number and a light warm-up set, marked W, is added over it. Tap the W to take it away. It won't count for rank.</span>
       </section>
       <section className="kartica">
         <h3>Before the first set</h3>
@@ -238,12 +236,10 @@ export function PostavkeZagrijavanja() {
             onSpremi={(s) => { const t = s.trim(); void azurirajProfil({ zagrijavanje: t && t !== PREDLOZENO_ZAGRIJAVANJE ? t : undefined }); }} />
         </label>
         <label className="polje">
-          <span>Joint mobility, one step per line</span>
-          <PoljeKojePamti kao="textarea" style={{ padding: '12px 16px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={6} pocetno={(prof.razgibavanje ?? PREDLOZENO_RAZGIBAVANJE).join('\n')} maxLength={600}
-            onSpremi={(s) => {
-              const koraci = s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
-              void azurirajProfil({ razgibavanje: koraci.length && koraci.join('|') !== PREDLOZENO_RAZGIBAVANJE.join('|') ? koraci : undefined });
-            }} />
+          <span>Your own joint mobility, one step per line</span>
+          <PoljeKojePamti kao="textarea" style={{ padding: '12px 16px', lineHeight: 1.5, resize: 'vertical' }} key={`r-${(prof.razgibavanje ?? []).join('|')}`} rows={5} pocetno={(prof.razgibavanje ?? []).join('\n')} maxLength={900}
+            placeholder={'Left empty, the app picks the moves for the exercises of the day.\nHips: standing circles, 10 each way'}
+            onSpremi={(s) => { const koraci = s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12); void azurirajProfil({ razgibavanje: koraci.length ? koraci : undefined }); }} />
         </label>
         {(prof.zagrijavanje || prof.razgibavanje) && (
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => azurirajProfil({ zagrijavanje: undefined, razgibavanje: undefined })}>Back to the suggested warm-up</button>

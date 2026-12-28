@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { prvaPitanja, test, ocijeni } from './pomoc';
+import { kutija, ocijeni, prvaPitanja, serijaBr, test, upisi as upisiSet, zagrijano } from './pomoc';
 
 // History as a calendar with a search, the plan one tap from Today, and weights in pounds.
 test.use({ viewport: { width: 384, height: 830 } });
@@ -140,21 +140,21 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByRole('button', { name: 'Free workout' }).click();
   await page.getByRole('button', { name: /Start empty/ }).click();
   await page.waitForURL('**/trening');
-  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await zagrijano(page);
 
-  // This exercise only: the boxes, last time and the plates change over, the rest of the app stays in kilos.
-  await page.getByRole('button', { name: 'More for this exercise' }).click();
+  // This exercise only: the boxes and last time change over, the rest of the app stays in kilos.
+  await page.getByRole('button', { name: 'More for Bench Press (Barbell)' }).click();
   await page.getByRole('button', { name: 'This one is in lbs' }).click();
-  await expect(page.getByLabel(/^Weight \(lbs/)).toBeVisible();
-  await expect(page.locator('table.serije')).toContainText('137.8 × 8');
-  await page.getByLabel(/^Weight \(lbs/).fill('140');
-  await expect(page.getByText('45 + 2.5 per side', { exact: true })).toBeVisible();
-  await page.getByLabel('Reps', { exact: true }).fill('8');
+  const prva = serijaBr(page, 'Bench Press', 1);
+  await expect(prva).toContainText('lbs');
+  await expect(page.locator('.sipka-broj')).toHaveText('45 lbs');
+  await kutija(prva, 'kg').click();
+  await expect(page.getByRole('button', { name: 'Use last time: 137.8 × 8' })).toBeVisible();
+  await upisiSet(page, { kg: '140', rep: '8' }, prva);
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/lbs-trening.png` });
-  await ocijeni(page);
+  await ocijeni(page, undefined, prva);
   await expect.poll(async () => (await tablica(page, 'serije')).map((s) => s.kg)).toEqual([62.5, 62.5, 63.5029]);
   expect((await tablica(page, 'profil'))[0]).toMatchObject({ jedinicaVjezbi: { bench: 'lbs' } });
 

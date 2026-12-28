@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { idi, odradjen, prvaPitanja, test, ocijeni } from './pomoc';
+import { idi, klupa, ocijeni, odradjen, prvaPitanja, serijaBr, test, upisi } from './pomoc';
 
 /** The rank around a workout: the warning before it drops, how it moved over time, and the goal while lifting. */
 test.beforeEach(async ({ context }) => {
@@ -53,38 +53,24 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
     await slika('graf');
   });
 
-  await test.step('in the workout: what the next step takes, then that this set is it, then that it happened', async () => {
+  await test.step('in the workout: what the next step takes is one tap away, and that set brings it', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-    await page.getByRole('button', { name: 'Free workout' }).click();
-    await page.getByRole('button', { name: /Start empty/ }).click();
-    await page.waitForURL('**/trening');
-    await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-    await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
-    await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-    const okay = page.getByRole('button', { name: 'Okay' });
-    await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
-    if (await okay.isVisible()) await okay.click();
-    await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
-    const cip = page.locator('.cilj-cip');
-    await expect(cip).toContainText(/^\d+([.,]\d+)? × \d+ for \w+ I/);
-    await slika('cilj');
-    await page.getByLabel(/^Weight/).fill('110');
-    await page.getByLabel(/^Weight/).press('Enter');
-    await expect(page.getByLabel('Reps', { exact: true })).toBeFocused();
-    await page.getByLabel('Reps', { exact: true }).fill('8');
-    // The step this set really brings, not just the next one: the same as after it's done.
-    await expect(cip).toContainText('This set = ');
-    const obecano = (await cip.innerText()).replace('This set = ', '').trim();
-    await slika('cilj-pali');
-    // Enter on a real keyboard in the last box goes on to the rating, like Next.
-    await page.getByLabel('Reps', { exact: true }).press('Enter');
-    await expect(page.getByRole('group', { name: 'How did it feel?' })).toBeFocused();
-    await ocijeni(page);
-    const jesi = page.getByRole('dialog').locator('.gumb').first();
-    if (await jesi.isVisible().catch(() => false)) await jesi.click();
-    await expect(cip).toContainText(`${obecano} reached`);
-    await slika('cilj-dosegnut');
+    await klupa(page);
+    const cilj = async () => {
+      await page.getByRole('button', { name: 'More for Bench Press (Barbell)' }).click();
+      const t = await page.locator('.vjezba-prozor').innerText();
+      await slika('cilj');
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click();
+      return /^([\d.]+) kg × (\d+) brings (\w+) to (.+)\.$/m.exec(t);
+    };
+    const prije = (await cilj())!;
+    expect(prije).not.toBeNull();
+    const prva = serijaBr(page, 'Bench Press', 1);
+    await upisi(page, { kg: prije[1], rep: prije[2] }, prva);
+    await ocijeni(page, undefined, prva);
+    await expect(prva).toHaveClass(/gotova/);
+    // The next one is a step further.
+    await expect.poll(async () => (await cilj())?.[4]).not.toBe(prije[4]);
   });
 });
 
@@ -185,21 +171,11 @@ test('the next league shows from the third light: its boss in shadow, awake with
   });
   await test.step('a PR beats it: the film plays to its end, and the league is yours', async () => {
     await page.goto('/');
-    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-    await page.getByRole('button', { name: 'Free workout' }).click();
-    await page.getByRole('button', { name: /Start empty/ }).click();
-    await page.waitForURL('**/trening');
-    await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-    await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
-    await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-    const okay = page.getByRole('button', { name: 'Okay' });
-    await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
-    if (await okay.isVisible()) await okay.click();
-    await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
-    await page.getByLabel(/^Weight/).fill('77.5');
-    await page.getByLabel('Reps', { exact: true }).fill('8');
-    await ocijeni(page);
-    await expect(page.getByRole('button', { name: 'Edit set 1' })).toHaveText('77.5');
+    await klupa(page);
+    const prva = serijaBr(page, 'Bench Press', 1);
+    await upisi(page, { kg: '77.5', rep: '8' }, prva);
+    await ocijeni(page, undefined, prva);
+    await expect(prva).toHaveClass(/gotova/);
     // Long enough to earn points: the workout opened forty minutes ago.
     await page.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
@@ -210,7 +186,6 @@ test('the next league shows from the third light: its boss in shadow, awake with
     });
     await page.reload();
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
-    await page.getByRole('button', { name: 'Skip stretching' }).click();
     await page.getByRole('button', { name: 'Finish and see points' }).click();
     const film = page.locator('.prijelaz-lige');
     await expect(film.getByRole('heading', { name: 'New league: Snake' })).toBeAttached();

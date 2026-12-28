@@ -20,16 +20,8 @@ export const kratkaRampa = () => RAMPA.map(([u, n]) => `${Math.round(u * 100)}% 
 export const jeSlozena = (v: Vjezba) => v.tip === 'kg' && !v.raspon && !v.istezanje && v.misic !== 'kardio'
   && (['potisak', 'vuca', 'noge', 'kuk', 'iznad'] as string[]).includes(v.kategorija);
 
-/** The general warm-up and joint mobility the app suggests; each user can write their own in Settings. */
-export const PREDLOZENO_ZAGRIJAVANJE = '5 min on a bike, treadmill or brisk walk';
-export const PREDLOZENO_RAZGIBAVANJE = [
-  'Neck: slow circles, 5 each way',
-  'Shoulders: big arm circles, 10 forward and 10 back',
-  'Elbows and wrists: circles, 10 each way',
-  'Hips: standing hip circles, 10 each way',
-  'Knees: gentle circles, then 10 slow half squats',
-  'Ankles: circles, 10 each way on each foot'
-];
+/** What the app suggests for getting warm; each user can write their own in Settings. The joints have lib/razgibavanje. */
+export const PREDLOZENO_ZAGRIJAVANJE = '5 min on a treadmill, bike or incline walk';
 
 /**
  * Warm-up sets for a working weight, rounded down to a step that exists (bar, plates, dumbbells) and never

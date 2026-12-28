@@ -1,7 +1,10 @@
-import type { Ocjena, Serija } from '../types';
+import type { Ocjena, Profil, Serija } from '../types';
 
 /** How a set's effort is rated: a quick feel, reps in reserve, or RPE. */
 export type NacinOcjene = 'osjecaj' | 'rir' | 'rpe';
+
+/** The way this user rates sets, or null when they'd rather not. */
+export const nacinOcjene = (p: Pick<Profil, 'ocjenjivanje'>): NacinOcjene | null => (p.ocjenjivanje === 'bez' ? null : p.ocjenjivanje ?? 'osjecaj');
 
 export const RIR_OPCIJE: { v: number; naziv: string; opis: string }[] = [
   { v: 0, naziv: '0', opis: 'Nothing left' },

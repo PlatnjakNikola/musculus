@@ -154,36 +154,39 @@ if (radi) {
     await p.goto(ADRESA); await cekaj(800);
     await gumb('Start workout').click(); await gumb("Let's go").click(); await p.waitForURL('**/trening'); await cekaj(700);
     await slika('zagrijavanje');
-    await gumb('Skip warm-up').click(); await cekaj(800);
+    await prstom(gumb('Warm-up done')); await cekaj(900);
     const ok = gumb('Okay'); await ok.waitFor({ timeout: 8000 }).catch(() => {});
     if (await ok.isVisible()) await ok.click();
-    const zag = p.getByRole('dialog', { name: /warm-up sets$/i });
-    await zag.waitFor({ timeout: 8000 }).catch(() => {});
-    if (await zag.isVisible()) { await zag.getByRole('checkbox').check(); await zag.getByRole('button', { name: 'Start the workout' }).click(); }
-    const sk = gumb('Skip warm-up sets'); await cekaj(500); if (await sk.isVisible()) await sk.click();
     await cekaj(700); await slika('trening');
     return p.evaluate(() => ({ root: document.getElementById('root').scrollHeight - document.getElementById('root').clientHeight }));
   });
   const nasaTipka = (t) => prstom(p.getByRole('group', { name: 'Number pad' }).getByRole('button', { name: t, exact: true }));
+  const velika = () => prstom(p.locator('.ploca-unosa.da .ploca-dalje'));
+  // The first working set of the first exercise.
+  const prva = p.locator('.vk:has(.serija)').first().locator('.serija.radna').first();
+  const kutija = (k, red = prva) => red.getByRole('button', { name: new RegExp(`^${k},`) });
+  const broj = async (k, red = prva) => (await kutija(k, red).getAttribute('aria-label')).split(': ').pop();
+  const ploca = p.locator('.ploca-unosa.da');
   await korak('upis serije nasom tipkovnicom', async () => {
-    const kg = p.getByLabel(/^Weight/), rep = p.getByLabel('Reps', { exact: true }), tipke = p.getByRole('group', { name: 'Number pad' });
-    await prstom(kg); await cekaj(1200);
+    await prstom(kutija('Weight')); await cekaj(1200);
     const sustavova = tipkovnica();
     await slika('tipke-kg');
-    for (const t of ['4', '2', '.', '5']) await nasaTipka(t);
-    const upisano = await kg.inputValue();
-    await nasaTipka('Next'); await nasaTipka('8'); await slika('tipke-reps');
-    const vidljivo = await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(), d = document.querySelector('.dno').getBoundingClientRect(); return { redDno: Math.round(r.bottom), tipkeVrh: Math.round(d.top), prozor: innerHeight, dno: Math.round(d.bottom) }; });
+    // One touch is one digit: 11 is two of them.
+    for (const t of ['1', '1', 'Delete a digit', 'Delete a digit', '4', '2', 'Decimal point', '5']) await nasaTipka(t);
+    const upisano = await broj('Weight');
+    if (upisano !== '42.5') throw new Error(`typed 42.5, got ${upisano}`);
+    await velika(); await cekaj(500); await nasaTipka('8'); await slika('tipke-reps');
+    const vidljivo = await p.evaluate(() => { const r = document.querySelector('.kuc.da').getBoundingClientRect(), d = document.querySelector('.ploca-unosa').getBoundingClientRect(); return { redDno: Math.round(r.bottom), tipkeVrh: Math.round(d.top), prozor: innerHeight, dno: Math.round(d.bottom) }; });
+    if (vidljivo.redDno > vidljivo.tipkeVrh || Math.abs(vidljivo.dno - vidljivo.prozor) > 1) throw new Error(`the box is behind the pad: ${JSON.stringify(vidljivo)}`);
     // Back puts the pad away and stays in the workout. Chrome before 126 can't be asked for that.
     let natragZatvara = 'old Chrome';
-    if (await p.evaluate(() => 'CloseWatcher' in window)) { await natrag(); natragZatvara = !(await tipke.isVisible()); }
-    // Tapped with the pad open, a button under the table does its own thing although the page moves as the pad goes.
-    await prstom(rep); await prstom(gumb('Swap')); const zamjena = await p.getByRole('dialog').isVisible(); await slika('tipke-pa-swap');
+    if (await p.evaluate(() => 'CloseWatcher' in window)) { await natrag(); await cekaj(500); natragZatvara = !(await ploca.isVisible()); } else { await prstom(gumb('Close the number pad')); await cekaj(500); }
+    await prstom(gumb('Swap')); await cekaj(700); const zamjena = await p.getByRole('dialog').isVisible(); await slika('swap');
     await p.keyboard.press('Escape'); await cekaj(600);
-    return { sustavova, upisano, ponavljanja: await rep.inputValue(), vidljivo, natragZatvara, zamjena, put: await p.evaluate(() => location.pathname) };
+    return { sustavova, upisano, ponavljanja: await broj('Reps'), vidljivo, natragZatvara, zamjena, put: await p.evaluate(() => location.pathname) };
   });
   await korak('prozor i natrag', async () => {
-    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700); await slika('prozor-vise');
+    await p.getByRole('button', { name: /^More for/ }).first().click(); await cekaj(700); await slika('prozor-vise');
     const moze = await p.evaluate(() => 'CloseWatcher' in window);
     if (moze) await natrag(); else await p.keyboard.press('Escape');
     await cekaj(500);
@@ -191,30 +194,37 @@ if (radi) {
     return { sistemskiNatrag: moze, zatvoren, put: await p.evaluate(() => location.pathname), tipkovnicaDigla: tipkovnica() };
   });
   await korak('spremi seriju i odmor', async () => {
-    if (!(await p.getByLabel(/^Weight/).inputValue())) await p.getByLabel(/^Weight/).fill('42,5');
-    if (!(await p.getByLabel('Reps', { exact: true }).inputValue())) await p.getByLabel('Reps', { exact: true }).fill('8');
-    // From the number pad on to the rating, which takes its place and saves the set.
-    await prstom(p.getByLabel('Reps', { exact: true })); await cekaj(500);
-    await nasaTipka('Next'); await cekaj(700); await slika('ocjena');
+    // Done asks how hard it was, in the place of the digits, and the answer saves the set.
+    await prstom(prva.getByRole('button', { name: /^Done,/ })); await cekaj(700); await slika('ocjena');
     const tipkeOtisle = !(await p.getByRole('group', { name: 'Number pad' }).isVisible());
-    await prstom(gumb('Just right')); await cekaj(900); await slika('odmor');
-    const spremljeno = await p.locator('tr.gotova, tr.rekord').count(), ocjena = await p.getByRole('button', { name: 'Rating of set 1: just right' }).count();
+    await prstom(gumb('Just right')); await cekaj(1200); await slika('odmor');
+    const spremljeno = await p.locator('.serija.radna.gotova').count(), ocjena = await p.getByRole('button', { name: 'Rating, set 1: Just right' }).count();
     if (spremljeno !== 1 || ocjena !== 1) throw new Error(`saved ${spremljeno}, rated ${ocjena}`);
-    await prstom(gumb('Skip')); await cekaj(700); await slika('ocjena-spremna');
-    return { tipkeOtisle, spremljeno, ocjenaCeka: await p.locator('.ocjena').isVisible() };
+    await prstom(gumb('Skip')); await cekaj(700); await slika('sljedeca-serija');
+    return { tipkeOtisle, spremljeno, sljedeca: await p.locator('.serija.sada .znak').innerText() };
   });
-  await korak('druga vjezba s popisa, prstom', async () => {
-    const red = p.locator('button.vj-red:not(.gotova)', { has: p.locator('.tocke') }).nth(1), ime = await red.locator('strong').innerText();
-    await prstom(red); await cekaj(1200); await slika('druga-vjezba');
-    const r = await p.evaluate(() => { const o = document.querySelector('.vj-otvorena').getBoundingClientRect(); return { vrh: Math.round(o.top), glava: Math.round(document.querySelector('.trening-glava').getBoundingClientRect().bottom), prozor: innerHeight }; });
-    return { trazeno: ime, otvoreno: await p.locator('.vj-otvorena h1').innerText(), ...r };
+  await korak('povlacenje serije prstom', async () => {
+    const kartica = p.locator('.vk:has(.serija)').first(), broji = () => kartica.locator('.serija.radna').count(), prije = await broji();
+    const povuci = async (smjer) => { const red = kartica.locator('.serija.radna').last(), a = await tocka(red), d = Math.round(150 * (await p.evaluate(() => devicePixelRatio))); sh(`input swipe ${a.x} ${a.y} ${a.x + smjer * d} ${a.y} 350`); await cekaj(1300); };
+    await povuci(1); const dodano = await broji(); await slika('povuceno-desno');
+    await povuci(-1); const maknuto = await broji(); await slika('povuceno-lijevo');
+    if (dodano !== prije + 1 || maknuto !== prije) throw new Error(`${prije}, right ${dodano}, left ${maknuto}`);
+    return { prije, dodano, maknuto, stranica: await uStranu() };
+  });
+  await korak('serija druge vjezbe, prstom', async () => {
+    const kartica = p.locator('.vk:has(.serija)').nth(1), ime = await kartica.locator('h2').first().innerText(), red = kartica.locator('.serija.radna').first();
+    await prstom(red.locator('.kuc').first()); await cekaj(1200); await slika('druga-vjezba');
+    const r = await p.evaluate(() => { const o = document.querySelector('.kuc.da').getBoundingClientRect(); return { kutija: Math.round(o.top), glava: Math.round(document.querySelector('.trening-glava').getBoundingClientRect().bottom), ploca: Math.round(document.querySelector('.ploca-unosa').getBoundingClientRect().top) }; });
+    if (r.kutija < r.glava || r.kutija > r.ploca) throw new Error(`the box is out of sight: ${JSON.stringify(r)}`);
+    await prstom(gumb('Close the number pad')); await cekaj(600);
+    return { ime, aktivna: await p.locator('.vk.ak h2').first().innerText(), ...r };
   });
   await korak('prozor poslije tipkanja nema okvir', async () => {
-    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(700);
+    await p.getByRole('button', { name: /^More for/ }).first().click(); await cekaj(700);
     const o = await p.evaluate(() => getComputedStyle(document.querySelector('.sheet')).outlineStyle); await p.keyboard.press('Escape'); await cekaj(500); return o;
   });
   await korak('kako se radi, usred treninga', async () => {
-    await p.getByRole('button', { name: 'More for this exercise' }).click(); await cekaj(600);
+    await p.getByRole('button', { name: /^More for/ }).first().click(); await cekaj(600);
     await p.getByRole('dialog').getByRole('button', { name: /How to do it/ }).click(); await cekaj(1800); await slika('trening-kako');
     const r = { figura: await p.locator('[role=dialog] .polozaji canvas').count(), stranica: await uStranu() };
     await p.keyboard.press('Escape'); await cekaj(600); return r;
@@ -239,8 +249,7 @@ if (radi) {
   await korak('kraj treninga otvara sazetak', async () => {
     await p.goto(ADRESA + '/trening'); await cekaj(1500);
     const preskoci = gumb('Skip'); if (await preskoci.isVisible()) await preskoci.click();
-    await gumb('Finish').click(); await cekaj(700); await slika('zavrsi');
-    const istezanje = gumb('Skip stretching'); if (await istezanje.isVisible()) await istezanje.click();
+    await prstom(gumb('Finish')); await cekaj(900); await slika('zavrsi');
     await prstom(gumb('Finish and see points')); await cekaj(3500); await slika('kraj');
     const put = await p.evaluate(() => location.pathname);
     for (let i = 0; i < 3 && await gumb('Continue').isVisible(); i++) { await gumb('Continue').click(); await cekaj(1500); }

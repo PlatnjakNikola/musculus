@@ -99,8 +99,67 @@ export async function potvrdjuj(page: Page) {
   await page.addLocatorHandler(da, () => da.click());
 }
 
-/** Opens an exercise on the workout's list, wherever it stands. */
-export const otvoriVjezbu = (page: Page, naziv: string | RegExp) => page.locator('button.vj-red', { hasText: naziv }).first().click();
+/** The card of an exercise on the workout's list, wherever it stands. */
+export const kartica = (page: Page, naziv: string | RegExp) => page.locator('.vk').filter({ has: page.locator('h2', { hasText: naziv }) }).first();
+/** The set that is next, or the one being typed. */
+export const sad = (page: Page) => page.locator('.serija.sada');
+/** Set n of an exercise, from 1, warm-ups and drops not counted. */
+export const serijaBr = (page: Page, naziv: string | RegExp, n: number) => kartica(page, naziv).locator('.serija.radna').nth(n - 1);
+
+const KUTIJE = { kg: /^(Weight|Plates),/, rep: /^Reps,/, sek: /^(Seconds|Minutes),/, pomoc: /^Assistance,/ };
+export type Brojevi = Partial<Record<keyof typeof KUTIJE, string>>;
+export const kutija = (red: Locator, k: keyof typeof KUTIJE) => red.getByRole('button', { name: KUTIJE[k] });
+export const ploca = (page: Page) => page.locator('.ploca-unosa.da');
+
+/** Types a set's numbers: a tap on the box, then the digits. */
+export async function upisi(page: Page, brojevi: Brojevi, red = sad(page)) {
+  // The row stays the same one while it's typed in, whatever is next.
+  const oznaka = await red.first().evaluate((el) => { const o = `test-${Math.random()}`; el.setAttribute('data-test', o); return o; });
+  const ovaj = page.locator(`[data-test="${oznaka}"]`);
+  for (const [k, tekst] of Object.entries(brojevi) as [keyof typeof KUTIJE, string][]) {
+    // Right after a set is done the list takes no taps, for the length of a double tap.
+    await expect(async () => {
+      await kutija(ovaj, k).click();
+      await expect(kutija(ovaj, k)).toHaveClass(/ da( |$)/, { timeout: 300 });
+    }).toPass();
+    for (const z of tekst) await page.keyboard.press(z);
+  }
+}
+
+/** Done on a set that isn't rated: a warm-up, a hold, cardio. */
+export async function gotovo(page: Page, red = sad(page)) {
+  await red.first().getByRole('button', { name: /^Done,/ }).click();
+}
+
+/** Done, and how hard it was: the answer by its name, or the second one (3 reps left, Just right, RPE 7). */
+export async function ocijeni(page: Page, odgovor?: string | RegExp, red = sad(page)) {
+  const ocjena = ploca(page).locator('.ocjena');
+  // Pressed again too soon it is the tail of a double tap, and does nothing.
+  await expect(async () => {
+    if (!(await ocjena.isVisible())) await gotovo(page, red);
+    await expect(ocjena).toBeVisible({ timeout: 450 });
+  }).toPass();
+  await (odgovor ? ocjena.getByRole('button', { name: odgovor, exact: true }) : ocjena.getByRole('button').nth(1)).click();
+}
+
+/** Past the warm-up, and past the window of the very first workout when it comes up. */
+export async function zagrijano(page: Page) {
+  await page.getByRole('button', { name: 'Warm-up done' }).click();
+  const okay = page.getByRole('button', { name: 'Okay' });
+  await expect(okay.or(page.locator('.vk.ak:not([aria-label="Warm-up"])')).first()).toBeVisible();
+  if (await okay.isVisible()) await okay.click();
+}
+
+/** The free workout with a bench press, ready for its first working set. */
+export async function klupa(page: Page) {
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
+  await page.getByRole('button', { name: 'Free workout' }).click();
+  await page.getByRole('button', { name: /Start empty/ }).click();
+  await page.waitForURL('**/trening');
+  await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
+  await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
+  await zagrijano(page);
+}
 
 /** One finished bench workout some days ago. */
 export async function odradjen(page: Page, prijeDana: number, kg: number, vjezbaId = 'bench') {
@@ -116,19 +175,4 @@ export async function odradjen(page: Page, prijeDana: number, kg: number, vjezba
     }; tx.oncomplete = () => r(); });
     db.close();
   }, { dana: prijeDana, tezina: kg, vjezbaId });
-}
-
-/**
- * How hard the set was, which saves it: on from the number pad when it's open, then the answer by its name, or the second one
- * (3 reps left, Just right, RPE 7). Straight away while the rest runs: Skip first, or tap a box.
- */
-export async function ocijeni(page: Page, odgovor?: string | RegExp) {
-  const dalje = page.getByRole('group', { name: 'Number pad' }).getByRole('button', { name: 'Next', exact: true });
-  if (await dalje.isVisible()) {
-    while (await dalje.isVisible()) await dalje.click();
-    // An answer right under the finger that tapped Next is taken for a double tap, for a moment.
-    await page.waitForTimeout(420);
-  }
-  const ocjena = page.locator('.ocjena');
-  await (odgovor ? ocjena.getByRole('button', { name: odgovor, exact: true }) : ocjena.getByRole('button').nth(1)).click();
 }

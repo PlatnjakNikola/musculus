@@ -1,5 +1,6 @@
 import { POKRETI, SPRIJEDA } from '../../data/pokreti';
 import { HLADJENJE } from '../../data/pokreti/hladjenje';
+import { RAZGIBAVANJE_CRTEZI } from '../../data/pokreti/razgibavanje';
 import { NAIZMJENCE, SLIKE } from '../../data/pokreti/slike';
 import { crtajBok, pomakDaljih, type BojaMisica, type Boje, type Platno } from './bok';
 import { okvirBok, type Okvir } from './okvir';
@@ -164,9 +165,9 @@ export function slicica(id: string, noge = false): Slika | null {
   return { ...s, okvir: noge ? { ...s.okvir, y1: y0 + POLA } : { ...s.okvir, y0: y1 - POLA } };
 }
 
-/** A stretch after the workout, in the stretch itself. */
-export function slikaIstezanja(id: string): Slika | null {
-  const f = HLADJENJE[id];
+/** A move of the warm-up or a stretch after the workout, at its far end. */
+export function slikaPokreta(id: string): Slika | null {
+  const f = HLADJENJE[id] ?? RAZGIBAVANJE_CRTEZI[id];
   if (!f) return null;
   if (typeof f === 'string') {
     const p = prikaz(f);

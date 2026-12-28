@@ -127,8 +127,8 @@ export interface Profil {
   tjedanOdmora?: boolean;
   /** A quote of the day when the app opens; on unless turned off. */
   citatDana?: boolean;
-  /** How sets are rated: quick feel (default), reps in reserve, or RPE. */
-  ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe';
+  /** How sets are rated: quick feel (default), reps in reserve, RPE, or not at all. */
+  ocjenjivanje?: 'osjecaj' | 'rir' | 'rpe' | 'bez';
   /** Unit for typing and showing weights; kilos unless chosen (lib/jedinice.ts). */
   jedinica?: Jedinica;
   /** Exercises logged in the other unit, like one machine marked in pounds. */
@@ -165,6 +165,8 @@ export interface PlanVjezba {
   uz?: boolean;
   /** After the last set, one more with about 20 % less weight, to failure. */
   dropset?: boolean;
+  /** In a running workout: how many drops follow each other, when there is more than the one. */
+  dropova?: number;
   /** The last set goes for as many reps as possible. */
   amrap?: boolean;
   /** Working weight as a percentage of the exercise's 1RM. */

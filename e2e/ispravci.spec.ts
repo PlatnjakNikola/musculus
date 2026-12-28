@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { odradjen, prvaPitanja, test, ocijeni } from './pomoc';
+import { gotovo, klupa, kutija, ocijeni, odradjen, prvaPitanja, serijaBr, test, upisi as upisiSet } from './pomoc';
 
 // Mistakes in what was logged: a typo caught before it is saved, a finished workout corrected, a forgotten one written
 // down, one too short to count, and a screen that breaks.
@@ -18,22 +18,12 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await prvaPitanja(page);
   await odradjen(page, 2, 73.5);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Free workout' }).click();
-  await page.getByRole('button', { name: /Start empty/ }).click();
-  await page.waitForURL('**/trening');
-  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
-  await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
-  await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();
-  const okay = page.getByRole('button', { name: 'Okay' });
-  await expect(okay.or(page.locator('.serije')).first()).toBeVisible();
-  if (await okay.isVisible()) await okay.click();
-  await page.getByRole('button', { name: 'Skip warm-up sets' }).click();
+  await klupa(page);
+  const prva = serijaBr(page, 'Bench Press', 1);
 
   const upisi = async (kg: string) => {
-    await page.getByLabel(/^Weight/).fill(kg);
-    await page.getByLabel('Reps', { exact: true }).fill('8');
-    await ocijeni(page, 'Hard');
+    await upisiSet(page, { kg, rep: '8' }, prva);
+    await ocijeni(page, 'Hard', prva);
   };
   await upisi('735');
   const pitanje = page.getByRole('dialog', { name: '735 kg?' });
@@ -41,16 +31,16 @@ test('a typo asks before it is saved, and a short workout says it does not count
   await snimi(page, 'tipfeler');
   // Fix it: back to the numbers as typed, nothing saved.
   await pitanje.getByRole('button', { name: 'Fix it' }).click();
-  await expect(page.getByLabel(/^Weight/)).toHaveValue('735');
-  await ocijeni(page, 'Hard');
+  await expect(kutija(prva, 'kg')).toHaveAccessibleName('Weight, set 1: 735');
+  // The answer it was given is still there.
+  await gotovo(page, prva);
   await pitanje.getByRole('button', { name: 'I meant 73.5 kg × 8' }).click();
   await expect(pitanje).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Edit set 1' })).toHaveText('73.5');
+  await expect(kutija(prva, 'kg')).toHaveAccessibleName('Weight, set 1: 73.5');
   // With the rating it was given before the question.
-  await expect(page.getByRole('button', { name: 'Rating of set 1: hard' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rating, set 1: Hard' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Finish', exact: true }).click();
-  await page.getByRole('button', { name: 'Skip stretching' }).click();
   await expect(page.getByText(/Under 15 minutes: no XP/)).toBeVisible();
   await page.getByRole('button', { name: 'Finish and see points' }).click();
   await page.waitForURL('**/kraj/*');

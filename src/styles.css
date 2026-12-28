@@ -246,238 +246,245 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .unos input { width: 100%; min-height: 38px; padding: 0; border: 0; background: transparent; outline: none; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .unos input::placeholder { color: var(--muted); opacity: 1; font-weight: 500; }
 
-/* Before the first set: warm-up and joint mobility on the whole screen, one page read top to bottom. */
-.priprema-ekran { position: fixed; inset: 0; z-index: 150; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: pripremaUlazi .25s var(--ease-out); }
-.priprema-ekran.odlazi { animation: pripremaOdlazi .28s var(--ease-out) forwards; pointer-events: none; }
-@keyframes pripremaUlazi { from { opacity: 0; transform: translateY(16px); } }
-@keyframes pripremaOdlazi { to { opacity: 0; transform: translateY(-24px); } }
-.priprema-sadrzaj { flex: 1; width: 100%; max-width: 560px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 32px) 20px 16px; display: flex; flex-direction: column; gap: 24px; }
-.priprema-dno { position: sticky; bottom: 0; width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; gap: 8px; }
-.korak-red { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; text-align: left; }
-.korak-red > .stup { flex: 1; min-width: 0; }
-.priprema-grijanje { display: flex; align-items: center; gap: 12px; }
-.priprema-grijanje .korak-red { flex: 1; min-width: 0; }
-.korak-red > .krug { flex: none; }
-.korak-red strong { font-weight: 600; }
-.korak-red[aria-checked='true'] strong { color: var(--text2); }
-.mjerac { font-variant-numeric: tabular-nums; font-weight: 700; }
-.mjerac span { color: var(--primary-tekst); font-weight: 600; }
-.priprema-popis { list-style: none; margin: 0; padding: 0; }
-.priprema-popis li + li { border-top: 1px solid var(--border); }
-@media (prefers-reduced-motion: reduce) { .priprema-ekran, .priprema-ekran.odlazi { animation-duration: .01s; } }
+/* ---------- The workout: every exercise is the same card, from the warm-up to the stretching ---------- */
+.trening {
+  /* A box, the brass of a name, the frame around what is next, and the number pad with its keys: calm steps of one tone. */
+  --kutija: #EFF0EE; --ime: #765A14; --okvir: #E8B300; --ploca: #DCDEDB; --tipka: #FFFFFF; --tipka-dolje: #C9CCC8; --opasno: #B42335; --sada: var(--primary-soft);
+  --klizi: cubic-bezier(.32, .72, 0, 1); --opruga: cubic-bezier(.3, 1.6, .5, 1);
+}
+:root[data-theme='tamna'] .trening { --kutija: #241F19; --ime: #E3CD97; --okvir: #FFC91F; --ploca: #26211B; --tipka: #3D362D; --tipka-dolje: #5A5044; --opasno: #B23A3F; --sada: transparent; }
+.ekran.trening { min-height: calc(100dvh - 1px); padding: 0 12px; gap: 0; }
+/* Any box can be lifted over the number pad, the last one too. */
+.trening .vj-popis { position: relative; padding: 4px 0 52dvh; }
+.trening-glava { position: sticky; top: 0; z-index: 15; margin: 0 -12px; padding: calc(env(safe-area-inset-top) + 6px) 16px 10px 6px; background: var(--bg); }
+.trening-glava > div:first-child { display: flex; align-items: center; gap: 2px; min-height: 44px; }
+.trening-glava .ikona-gumb { flex: none; width: 40px; height: 44px; border: 0; background: none; }
+.trening-glava h1 { flex: 1; min-width: 0; font: 700 26px/1.15 Inter, system-ui, sans-serif; letter-spacing: -.03em; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trening-glava h1 small { font-size: 15px; font-weight: 500; letter-spacing: 0; color: var(--text2); }
+.trening-glava > div > .tablicni { font-size: 15px; font-weight: 500; color: var(--text2); }
+.kraj-gumb { min-height: 44px; margin: 0 -8px 0 6px; padding: 0 8px; border: 0; background: none; color: var(--text2); font-size: 15px; font-weight: 600; }
+/* A dash for every exercise, filled as its sets are done. */
+.crtice { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px 0 0 10px; }
+.crtice i { height: 6px; border-radius: 9px; background: linear-gradient(var(--primary), var(--primary)) no-repeat 0 / calc(var(--udio) * 100%) 100%, var(--border); transition: background-size .5s var(--klizi); }
 
-/* The workout has the app's full contrast: it's read from an arm's length, between two sets. Only supersets are quieter. */
-.trening { --ss: #7D62C9; --ss-soft: #F1ECFB; }
-:root[data-theme='tamna'] .trening { --ss: #9686CC; --ss-soft: rgba(150, 134, 204, 0.09); --on-ss: #12100E; }
+.vk { position: relative; display: block; width: 100%; margin-bottom: 12px; padding: 0 14px; border: 1px solid var(--border); border-radius: 20px; background: var(--surface); transition: opacity .28s, border-color .3s, box-shadow .3s; }
+.vk.ak { border-color: var(--okvir); box-shadow: 0 0 0 1px var(--okvir); }
+.trening.pise .vk:not(.sad) { opacity: .4; }
+.vk-dodaj { display: flex; align-items: center; justify-content: space-between; min-height: 60px; padding: 0 18px 0 16px; color: var(--text); font-size: 17px; font-weight: 600; text-align: left; }
+.vk-dodaj svg { color: var(--text2); }
+.vk-glava { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-height: 50px; transition: min-height .42s var(--klizi); }
+.vk-glava h2 { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--ime); font: 700 18px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.015em; text-transform: none; overflow-wrap: anywhere; transition: color .3s; }
+.vk-glava h2 small { font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--text2); }
+.vk-min { flex: none; padding-right: 2px; font-size: 14px; font-weight: 500; color: var(--text2); }
+.vk-glava .vise-gumb { position: relative; flex: none; width: 44px; height: 44px; margin-right: -10px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+/* A finished one is only its name, and a small line that opens it again. */
+.crtica { position: static; flex: none; width: 44px; height: 44px; margin-right: -8px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+.crtica svg { transition: transform .42s var(--klizi); }
+.vk:not(.sk) .crtica svg { transform: rotate(180deg); }
+.vk.sk .crtica::after { content: ''; position: absolute; inset: 0; }
+.vk.sk .vk-glava { min-height: 58px; }
+.vk.sk h2 { color: var(--text2); }
+.vk-tijelo { display: grid; grid-template-rows: 1fr; margin-top: -9px; transition: grid-template-rows .42s var(--klizi), margin .42s var(--klizi); }
+/* Clipped, not hidden: what waits beside a set for a finger must not make it scroll sideways. */
+.vk-tijelo > div { min-height: 0; margin: 0 -14px; padding: 0 14px; overflow: hidden; overflow: clip; transition: opacity .26s; }
+.vk-tijelo.sklopljeno { grid-template-rows: 0fr; margin-top: 0; }
+.vk-tijelo.sklopljeno > div { opacity: 0; visibility: hidden; transition: opacity .26s, visibility 0s .42s; }
+.vk-druga { margin: 0 -14px; padding: 0 14px; border-top: 1px solid var(--border); transition: border-color .2s; }
+.vk.sk .vk-druga { border-color: transparent; }
+.vk.sk .vk-druga .vk-glava { min-height: 40px; margin-top: -14px; }
+.vk-tijelo:has(> div > .superset-natpis) { margin: 0 0 -6px; }
+.vk-tijelo.sklopljeno:has(> div > .superset-natpis) { margin: 0; }
+.superset-natpis, .drop-natpis { margin: 0; font-size: 14px; font-weight: 500; color: var(--text2); }
+.superset-natpis { padding: 15px 0 2px; }
+.drop-natpis { padding: 6px 0 4px 42px; }
+:is(.superset-natpis, .drop-natpis) b { font-weight: 600; color: var(--text); }
+.vk-opis { margin: 0 0 9px; font-size: 14px; line-height: 19px; color: var(--text2); }
+.vk-opis + .vk-opis { margin-top: -5px; }
+.ne-lomi { white-space: nowrap; }
+/* What the bar weighs: a number that can be tapped. */
+.sipka-broj { position: relative; padding: 0; border: 0; border-bottom: 1.5px solid var(--text); background: none; color: var(--text); font: inherit; font-weight: 600; line-height: 17px; font-variant-numeric: tabular-nums; }
+.sipka-broj::after { content: ''; position: absolute; inset: -14px -12px; }
+.sipka-leti { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; color: var(--text); font-size: 17.5px; font-weight: 600; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
+.sipka-red { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .36s var(--klizi); }
+.sipka-red > div { min-height: 0; overflow: hidden; transition: opacity .2s; }
+.sipka-red.zatvoren { grid-template-rows: 0fr; }
+.sipka-red.zatvoren > div { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .36s; }
+.sipka-unutra { display: grid; grid-template-columns: 42px 86px 1fr; align-items: center; min-height: 52px; margin-bottom: 4px; }
+.sipka-unutra i { font-style: normal; font-size: 14px; font-weight: 600; color: var(--text2); }
+.sipka-unutra p { margin: 0 0 0 12px; font-size: 14px; font-weight: 500; line-height: 1.3; }
+.vk-biljeska { display: flex; gap: 8px; margin: 0 0 9px; font-size: 14px; }
+.vk-biljeska svg { flex: none; margin-top: 3px; color: var(--text2); }
+.vk-biljeska > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vk-napomena { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: var(--kutija); font-size: 14px; }
+.vk-napomena strong { display: flex; align-items: center; gap: 8px; color: var(--reward); }
+.vk-napomena p { margin: 2px 0 0; }
+.vk-napomena .tekst-gumb { margin-left: 0; padding-left: 0; color: var(--text2); }
+.vk-maks { width: 100%; margin-bottom: 10px; }
+.vk-noga { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 0 8px; }
+.zamijeni { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text2); font-size: 14px; font-weight: 600; }
+.koliko-serija { display: flex; align-items: center; height: 32px; border-radius: 99px; background: var(--kutija); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.koliko-serija button { position: relative; width: 36px; height: 32px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+.koliko-serija button::after { content: ''; position: absolute; inset: -7px 0; }
+.koliko-serija button:active { color: var(--text); }
 
-/* ---------- The workout: one list from the warm-up to the stretching, the exercise being done open in its place ---------- */
-.ekran.trening { gap: 16px; min-height: calc(100dvh - 1px); padding-top: 0; }
-.trening-glava { position: sticky; top: 0; z-index: 15; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; margin: 0 -20px -8px; padding: calc(env(safe-area-inset-top) + 10px) 20px 10px; background: var(--bg); }
-.trening-glava .ikona-gumb { width: 44px; height: 44px; }
-.trening-glava .gumb.mali { min-height: 44px; }
-.trening-glava-sredina { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
-.trening-glava-naziv { font: 400 20px/1.2 var(--f-naslov); text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vj-popis { display: flex; flex-direction: column; }
-/* A closed exercise, and the warm-up and stretching like one: a line above, a tap opens it. */
-.vj-red { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 0; border: 0; border-top: 1px solid var(--border); background: none; color: var(--text); text-align: left; }
-.vj-red .slicica, .vj-slika .slicica { flex: none; width: 60px; height: 56px; overflow: hidden; }
-.vj-ikona { flex: none; width: 60px; height: 56px; display: grid; place-items: center; color: var(--text2); }
-.vj-ime { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.35; padding: 8px 0; }
-.vj-red .vj-ime strong { font-size: 16px; font-weight: 600; }
-.vj-red .vj-ime .sporedno { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.vj-red > .krug { flex: none; }
-.vj-red.gotova strong { color: var(--text2); }
-.vj-red.gotova :is(.slicica, .vj-ikona) { opacity: .5; }
-.vj-red .pr-pecat { flex: none; margin: 0; font-size: 14px; }
-.tocke { flex: none; display: flex; gap: 5px; }
-.tocke i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--muted); }
-.tocke i.da { border-color: var(--text); background: var(--text); }
-/* The open one stands between two strong lines. */
-.vj-otvorena { display: flex; flex-direction: column; gap: 10px; padding: 12px 0 16px; border-top: 2px solid var(--text); scroll-margin-top: calc(env(safe-area-inset-top) + 64px); animation: vjOtvori .24s var(--ease-out); }
-.vj-otvorena + .vj-red, div:has(> .vj-otvorena) + .vj-red { border-top: 2px solid var(--text); }
-@keyframes vjOtvori { from { opacity: .2; } }
-.vj-glava { display: flex; align-items: center; gap: 12px; }
-.vj-glava h1 { font-size: 24px; line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
-.vj-glava .vj-ime { padding: 0; gap: 4px; }
-.vj-slika { flex: none; width: 60px; height: 56px; padding: 0; border: 0; background: none; }
-.vise-gumb { position: relative; flex: none; width: 44px; height: 36px; padding: 0; margin-right: -10px; display: grid; place-items: center; border: 0; background: none; color: var(--text); }
-.vise-gumb::after { content: ''; position: absolute; inset: -5px 0; }
-.vj-otvorena > :is(p, span) { margin: 0; font-size: 14px; }
-.vj-biljeska { display: flex; gap: 8px; }
-.vj-biljeska svg { flex: none; margin-top: 3px; color: var(--text2); }
-.vj-biljeska > span { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Warm-up and stretching: names only, a tap on one tells the rest. */
+.pokreti h3 { margin: 0; padding: 12px 0 2px; border-top: 1px solid var(--border); font: 600 13px/1.4 Inter, system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--text2); }
+.pokreti ul { margin: 0; padding: 0; list-style: none; }
+.pokreti li + li { border-top: 1px solid var(--border); }
+.pokret-red { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pokret-ime { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; color: var(--text); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: left; }
+.pokret-ime svg { flex: none; color: var(--muted); transition: transform .3s var(--klizi); }
+.otvoren > .pokret-red .pokret-ime svg { transform: rotate(180deg); }
+.pokret-koliko { flex: none; font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pokret-vise { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s var(--klizi); }
+.pokret-vise > div { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s .32s; }
+.otvoren > .pokret-vise { grid-template-rows: 1fr; }
+.otvoren > .pokret-vise > div { visibility: visible; transition: none; }
+.pokret-opis { display: grid; grid-template-columns: 64px 1fr; align-items: center; gap: 13px; min-height: 83px; padding: 0 0 12px; font-size: 14px; line-height: 1.35; }
+.pokret-opis p { margin: 0; color: var(--text2); }
+.pokret-opis em { display: block; margin-top: 4px; font-style: normal; font-size: 13px; color: var(--ime); }
+.slika-pokreta { display: block; }
+.mjerac { position: relative; flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 15px; background: var(--kutija); color: var(--text); font-size: 14px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.mjerac::after { content: ''; position: absolute; inset: -7px; }
+.mjerac.ide { box-shadow: inset 0 0 0 2px var(--primary-crta); }
+.mjerac.odmjereno { color: var(--primary-tekst); }
+.vk-tijelo .tipka.gumb.glavni { background: var(--primary); color: var(--on-primary); }
+.vk-tijelo .tipka.gumb { width: 100%; min-height: 50px; margin: 10px 0 14px; border: 0; border-radius: 14px; font-size: 17px; font-weight: 700; }
+.vk-tijelo .tipka.gumb:not(.glavni) { background: var(--kutija); color: var(--text); }
+
+/* A set. Its mark speaks as the week on Today does: a ring is still to come, a yellow ring is now. */
+.serija { position: relative; display: grid; grid-template-columns: 42px 1fr; align-items: center; min-height: 52px; font-variant-numeric: tabular-nums; touch-action: pan-y; transform: translateX(var(--x, 0px)); transition: transform .3s var(--klizi); }
+.serija.zag { min-height: 46px; }
+.znak { position: relative; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: 2px solid var(--border); border-radius: 50%; background: none; color: var(--text2); font-size: 14.5px; font-weight: 600; line-height: 1; transition: border-color .25s, background .25s, color .25s; }
+.znak::after { content: ''; position: absolute; inset: -7px -8px; }
+.znak b { font-weight: inherit; animation: znakUlazi .3s var(--opruga); }
+.znak.sada { border: 3px solid var(--primary); background: var(--sada); color: var(--text); font-weight: 700; }
+.znak.gotov { border-color: transparent; }
+.serija.zag .znak { width: 28px; height: 28px; margin-left: 3px; font-size: 12.5px; }
+@keyframes znakUlazi { from { transform: scale(.3) rotate(-30deg); opacity: 0; } }
+.kutije { position: relative; display: grid; grid-template-columns: 1.16fr 1fr .98fr 52px; align-items: center; gap: 5px; }
+.kutije.bez-ocjene { grid-template-columns: 1fr 1fr 52px; }
+.kuc { position: relative; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--kutija); color: var(--text2); text-align: center; white-space: nowrap; }
+.kuc.siroka { grid-column: span 2; }
+.kuc > span { display: flex; align-items: baseline; justify-content: center; gap: 3px; line-height: 44px; }
+.kuc b { font-size: 17.5px; font-weight: 600; letter-spacing: -.01em; transition: color .2s; }
+.kuc small { font-size: 13px; font-weight: 500; color: var(--text2); }
+.kuc.upisana b { color: var(--text); }
+.kuc b.rijec { font-size: 13.5px; }
+.kuc.ceka { border: 1.5px dashed color-mix(in srgb, var(--muted) 62%, transparent); background: none; }
+.kuc.ceka > span { line-height: 41px; }
+.kuc.ceka small { font-weight: 600; }
+.serija.gotova .kuc { background: none; }
+.serija.zag .kuc { height: 38px; border-radius: 11px; }
+.serija.zag .kuc > span { line-height: 38px; }
+.serija.zag .kuc.ceka > span { line-height: 35px; }
+.serija.zag .kuc b { font-size: 16px; }
+/* Where the next digit goes: before the number while it would be started over, after it once it's being typed. */
+.kuc.da:not(.ocjena) b::after, .kuc.da.svjeze b::before { content: ''; display: inline-block; width: 2px; height: 20px; margin-left: 2px; vertical-align: -3px; background: var(--primary-crta); animation: kursor 1.06s steps(1) infinite; }
+.kuc.da.svjeze b::before { margin: 0 2px 0 0; }
+.kuc.da.svjeze b::after { content: none; }
+@keyframes kursor { 50% { opacity: 0; } }
+.kuc-okvir { position: absolute; left: 0; top: 0; z-index: 3; border-radius: 12px; box-shadow: inset 0 0 0 2.5px var(--primary-crta); pointer-events: none; opacity: 0; transition: opacity .18s; will-change: transform; }
+.mjeri { height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: inset 0 0 0 1.5px var(--border); color: var(--text2); font-size: 13px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.mjeri.da { box-shadow: inset 0 0 0 1.5px var(--text2); color: var(--text); }
+/* Done: an outline while it waits, yellow once the set is written down, a tick when pressed. */
+.gotovo { justify-self: center; width: 100%; height: 44px; padding: 0; display: grid; place-items: center; border: 1.5px solid var(--border); border-radius: 12px; background: none; color: var(--text2); font-size: 14px; font-weight: 600; transition: width .32s var(--opruga), height .32s var(--opruga), border-radius .32s, background .2s, color .2s, border-color .2s; }
+.gotovo::after { content: ''; position: absolute; inset: -5px -4px; }
+.gotovo:active { transform: scale(.95); }
+.serija.zag .gotovo { height: 38px; }
+.gotovo.spremno { border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.serija .gotovo.da { width: 34px; height: 34px; border: 0; border-radius: 17px; background: var(--primary); color: var(--on-primary); }
+.gotovo.da svg { animation: kvacicaSjela .36s var(--opruga) .06s both; }
+@keyframes kvacicaSjela { from { opacity: 0; transform: scale(.2) rotate(-40deg); } }
+.kutije .pr-pecat, .vk-glava .pr-pecat { margin: 0; padding: 4px 5px 3px; font-size: 13px; }
+.kutije .pr-pecat { position: absolute; right: 44px; top: -7px; z-index: 4; animation: pecat .45s var(--opruga) .12s both; }
+.sve-zag { width: 100%; grid-template-columns: 42px 1fr 52px; padding: 0; border: 0; background: none; color: var(--text2); font-size: 14.5px; font-weight: 500; font-variant-numeric: normal; text-align: left; }
+.sve-zag .gotovo { justify-self: center; pointer-events: none; }
+.serija.nova { animation: serijaUlazi .36s var(--klizi); }
+@keyframes serijaUlazi { from { min-height: 0; height: 0; opacity: 0; transform: translateY(-14px); } to { height: 52px; } }
+/* Under a finger: to the right another one, to the left it goes. */
+.serija::before, .serija::after { position: absolute; top: 50%; width: 84px; height: 42px; margin-top: -21px; display: grid; place-items: center; border-radius: 12px; background: var(--tipka); font-size: 14.5px; font-weight: 700; opacity: 0; }
+.serija:not(.sve-zag)::before { content: '+ Set'; right: calc(100% + 16px); }
+.serija:not(.sve-zag)::after { content: 'Delete'; left: calc(100% + 16px); color: var(--danger); }
+.serija.vuce { transition: none; }
+.serija.vuce::before, .serija.vuce::after { opacity: 1; transition: background .15s, color .15s; }
+.serija.preko::before { background: var(--primary); color: var(--on-primary); }
+.serija.preko::after { background: var(--opasno); color: #FFFFFF; }
+.serija.odlazi { min-height: 0; height: 0 !important; overflow: hidden; opacity: 0; transform: translateX(-105%); transition: transform .22s ease-in, opacity .2s, height .24s .1s var(--klizi); }
+
+/* A key: on an iPhone the label of a switch, which only has to be there to be felt. */
+.tipka { position: relative; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+label.tipka { display: grid; place-items: center; text-align: center; }
+.tipka > input { position: absolute; left: 50%; top: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+
+/* The number pad comes up from below, over a list that stays where it was. */
+.ploca-unosa { position: fixed; inset-inline: 0; bottom: 0; z-index: 20; width: 100%; max-width: 520px; margin-inline: auto; overflow: hidden; border-radius: 20px 20px 0 0; background: var(--ploca); box-shadow: 0 -10px 34px rgba(30, 34, 32, .16); transform: translateY(calc(100% + 40px)); visibility: hidden; transition: transform .36s var(--klizi), height .3s var(--klizi), visibility 0s .36s; }
+:root[data-theme='tamna'] .ploca-unosa { box-shadow: 0 -12px 40px rgba(0, 0, 0, .55); }
+.ploca-unosa.da { transform: none; visibility: visible; transition: transform .36s var(--klizi), height .3s var(--klizi); }
+.ploca-unutra { --tipka-visina: clamp(42px, 6dvh, 50px); padding: 6px 12px calc(env(safe-area-inset-bottom) + 10px); }
+.ploca-glava { display: flex; align-items: center; gap: 10px; min-height: 48px; padding-left: 6px; }
+.ploca-glava .znak { flex: none; width: 28px; height: 28px; border: 2.5px solid var(--primary); color: var(--text); font-size: 13px; }
+.ploca-glava p { flex: 1; min-width: 0; margin: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ploca-uz { flex: none; min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--text2); font-size: 14px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+span.ploca-uz { min-height: 0; }
+.ploca-spusti { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--text2); }
+.tipke-polje { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: var(--tipka-visina); gap: 6px; }
+:is(.tipke-polje, .ocjena-red) .tipka { display: grid; place-content: center; justify-items: center; padding: 0; border: 0; border-radius: 999px; background: var(--tipka); color: var(--text); font-size: 24px; font-weight: 500; text-align: center; transition: background .2s; }
+:is(.tipke-polje, .ocjena-red) .tipka:active { background: var(--tipka-dolje); transition: none; }
+.tipke-polje .tipka.tiha { background: none; }
+.tipke, .ocjena { animation: tipkeUlaze .22s ease-out; }
+@keyframes tipkeUlaze { from { opacity: 0; } }
+.ocjena-red { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.ocjena-red + .ocjena-red { margin-top: 6px; }
+.ocjena-red .tipka { min-width: 0; height: 70px; border-radius: 22px; font-size: 23px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ocjena-red .tipka small { margin-top: 2px; font-size: 12.5px; font-weight: 500; color: var(--text2); }
+.ocjena-red .tipka[aria-pressed='true'] { box-shadow: inset 0 0 0 2.5px var(--primary-crta); }
+.ocjena.osjecaj .tipka { font-size: 17px; }
+.ocjena.rpe .ocjena-red + .ocjena-red .tipka { height: 52px; font-size: 18px; }
+.ocjena:not(:has(.ploca-dalje)) { padding-bottom: 6px; }
+.tipka.ploca-dalje { display: grid; place-items: center; width: 100%; height: 54px; margin-top: 9px; padding: 0; border: 0; border-radius: 14px; background: var(--primary); color: var(--on-primary); font-size: 17px; font-weight: 700; }
+.ploca-dalje:active { filter: brightness(.88); }
+
+/* The rest: one quiet line at the bottom, or what to do now. */
+.trening-dno { position: fixed; inset-inline: 0; bottom: 0; z-index: 10; width: 100%; max-width: 520px; margin-inline: auto; padding: 0 12px calc(env(safe-area-inset-bottom) + 12px); pointer-events: none; }
+.trening-dno:not(:empty) { padding-top: 36px; background: linear-gradient(transparent, var(--bg) 70%); }
+.trening-dno > * { pointer-events: auto; animation: dnoUlazi .36s var(--klizi); }
+@keyframes dnoUlazi { from { opacity: 0; transform: translateY(70px); } }
+.trening-dno > .gumb { width: 100%; background: var(--primary); color: var(--on-primary); font-size: 17px; border-radius: 16px; }
+.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 0 6px 0 18px; border: 1px solid var(--border); border-radius: 20px; background: var(--ploca); box-shadow: 0 8px 26px rgba(30, 34, 32, .18); }
+:root[data-theme='tamna'] .odmor { box-shadow: 0 8px 30px rgba(0, 0, 0, .35); }
+.odmor-broj { font-size: 24px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.odmor-tekst { flex: 1; min-width: 0; font-size: 14.5px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.odmor-tekst.sad { padding-right: 12px; font-size: 15.5px; font-weight: 600; color: var(--text); white-space: normal; }
+.odmor button { min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--text); font-size: 15px; font-weight: 600; }
+.odmor-crta { position: absolute; inset: auto 0 0; height: 4px; background: var(--primary); transform-origin: left; transition: transform .25s linear; }
+
+/* Quiet buttons in a row under something. */
 .vj-alati { display: flex; flex-wrap: wrap; gap: 0 24px; }
 .vj-alati button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--text2); font-size: 15px; font-weight: 600; }
-/* A superset keeps its exercises in one outline, its name on the line. */
-.superserija { margin: 12px 0; min-inline-size: 0; padding: 0 10px; border: 1.5px solid var(--ss); border-radius: 16px; background: var(--ss-soft); }
-.superserija-legenda { padding: 0 8px; margin-left: 2px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ss); line-height: 1.2; }
-/* The open one's strong lines run from one side of the outline to the other. */
-.superserija > .vj-otvorena { margin-inline: -10px; padding-inline: 10px; }
-.superserija > :nth-child(2) { border-top: 0; }
-.superserija + .vj-red { border-top: 0; }
 
-/* Its sets: the numbers are typed straight into the row, on lines, and the last column is how hard it was. */
-.trening .serije { table-layout: fixed; --crta: color-mix(in srgb, var(--text2) 70%, transparent); }
-.trening .serije th { padding: 0 0 4px; }
-.trening .serije td { height: 48px; }
-.trening .serije .aktivna td { height: 58px; }
-.trening .serije :is(td, th):nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.trening .serije :is(td, th):first-child { padding-left: 6px; }
-.trening .serije .st-kutija { text-align: center; padding-inline: 4px; }
-.trening .serije .st-kutija:last-child { padding-right: 0; }
-.trening .serije .rekord .st-kutija:last-child { padding-right: 5px; }
-.st-set { width: 38px; } .st-kg, .st-pomoc { width: 82px; } .st-rep { width: 58px; } .st-sek { width: 84px; } .st-krug { width: 44px; } .st-ocjena { width: 68px; }
-/* The set being logged: a stripe at the edge of the screen. */
-.trening .serije .aktivna { position: relative; }
-.trening .serije .aktivna td:first-child { position: relative; }
-.trening .serije .aktivna td:first-child::before { content: ''; position: absolute; left: -12px; top: 10px; bottom: 10px; width: 4px; border-radius: 3px; background: var(--primary-crta); }
-.trening .serije td.za-krug { text-align: right; }
-/* Clear of the gold row's end. */
-.za-krug .krug { margin-right: 6px; }
-/* In the column of the ratings the circles stand under its heading. */
-.trening .serije td.pod-ocjenom { padding: 0 0 0 4px; text-align: center; }
-.pod-ocjenom .krug { margin-right: 0; }
-:is(.za-krug, .st-stoperica) button { width: 44px; height: 46px; padding: 0; border: 0; background: none; color: var(--text); display: inline-grid; place-items: center end; vertical-align: middle; }
-:is(.st-stoperica, .pod-ocjenom) button { place-items: center; }
-.st-stoperica button.tece { color: var(--primary-tekst); }
-.trening .aktivna .za-krug .krug { border-color: var(--primary-crta); }
-.siva { display: grid; place-items: center; height: 46px; color: var(--text2); font-size: 17px; font-variant-numeric: tabular-nums; }
-/* The line is a shadow inside, so a thicker one moves nothing. */
-:is(.st-kutija input, .kutija-ocjene) { display: block; width: 100%; height: 40px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: inset 0 -2px var(--crta, var(--text2)); color: var(--text); font: 700 21px/1 Inter, sans-serif; text-align: center; font-variant-numeric: tabular-nums; }
-.st-kutija input { caret-color: var(--primary-crta); outline: none; }
-.st-kutija input::placeholder { color: var(--text2); font-weight: 500; opacity: 1; }
-.st-kutija input:focus { box-shadow: inset 0 -3px var(--primary-crta); }
-/* Just opened: the next digit starts it over. */
-.st-kutija input.svjeze { color: var(--text2); }
-.kutija-ocjene { white-space: nowrap; }
-.kutija-ocjene.ceka { box-shadow: inset 0 -2px var(--primary-crta); color: var(--primary-tekst); font: 400 24px/1 var(--f-naslov); }
-.kutija-ocjene[aria-expanded="true"] { box-shadow: inset 0 -3px var(--primary-crta); }
-.upisano { position: relative; width: 100%; height: 46px; padding: 0; border: 0; background: none; color: var(--text); font-size: 17px; font-weight: 700; line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-:is(.upisano, .kutija-ocjene).rijec { font-size: 14px; letter-spacing: -.01em; }
-.upisano.upravo { animation: ocjenaSjela .36s var(--ease-out); }
-@keyframes ocjenaSjela { from { transform: scale(1.35); color: var(--primary-tekst); } }
-.prosla { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
-/* The bar, said once over the table: a quiet line, or the box while it's asked about or changed. */
-.sipka-red { min-height: 36px; margin-bottom: -4px; font-size: 15px; line-height: 36px; color: var(--text2); }
-.sipka-red strong { color: var(--text); font-variant-numeric: tabular-nums; }
-/* The weight is its own link: tapped, it opens the box for another one. */
-.sipka-red .tekst-gumb { margin: -6px -10px; padding: 0 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; text-decoration-color: currentColor; text-underline-offset: 4px; }
-.sipka-red.pita { display: flex; align-items: center; gap: 12px; line-height: inherit; margin: 0 -10px; padding: 12px; border: 1.5px solid var(--border); border-radius: 16px; background: var(--surface); }
-.sipka-red.pita > :first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 16px; line-height: 1.25; }
-.sipka-red.pita > :first-child .sporedno { font-size: 14px; line-height: 1.35; }
-.sipka-red .st-kutija { flex: none; width: 84px; padding: 0; }
-.sipka-red .st-kutija input { height: 46px; }
-.uz-pecat { display: flex; align-items: center; }
-.uz-pecat > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.trening .serije .pr-pecat { flex: none; margin-left: 8px; font-size: 13px; padding: 3px 6px 2px; }
-.trening .serije .red-uputa td { height: auto; padding: 8px 6px 12px; border-top: 0; font-size: 14px; color: var(--text2); }
-.serije .drop-razdjel + tr td { border-top: 0; }
-.ispod-unosa { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
+.trening-poruka { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 72px); z-index: 30; width: max-content; max-width: min(400px, 94vw); transform: translate(-50%, -12px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; }
+.trening-poruka.da { opacity: 1; transform: translate(-50%, 0); }
+.trening-poruka > span { display: block; padding: 10px 15px; border-radius: 12px; background: var(--tipka); color: var(--text); box-shadow: 0 8px 24px rgba(0, 0, 0, .3); font-size: 14.5px; font-weight: 600; text-align: center; text-wrap: balance; }
+.trening-poruka button { margin: -8px 0 -8px 14px; padding: 8px 4px; border: 0; background: none; color: var(--ime); font-weight: 700; pointer-events: auto; }
+.trening-poruka[role='alert'] > span { box-shadow: 0 8px 24px rgba(0, 0, 0, .3), inset 0 0 0 1.5px var(--danger); }
 
-/* At the thumb: the rest, and then the number pad, the rating in its place, or the one button for what comes next. */
-.trening .dno { padding: 10px 20px calc(env(safe-area-inset-bottom) + 12px); gap: 10px; border-top: 0; box-shadow: 0 -1px 0 var(--border); }
-.trening .dno > p { margin: 0; font-size: 14px; color: var(--danger); }
-.trening .gumb.glavni { min-height: 56px; }
-.odmor { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 12px 12px 17px 18px; border-radius: 14px; background: var(--chip); }
-.odmor-broj { min-width: 2.25em; font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.odmor-oznaka { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text2); }
-.odmor-oznaka strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
-.odmor-gumb { flex: none; height: 46px; padding: 0 18px; border: 0; border-radius: 12px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 700; }
-.odmor-gumb:active { transform: scale(.94); }
-.odmor-traka { position: absolute; inset: auto 0 0; height: 5px; background: var(--track); }
-.odmor-traka span { display: block; height: 100%; background: var(--primary-crta); transform-origin: left; transition: transform 1s linear; }
-.odmor.gotov { background: var(--primary-soft); animation: odmorGotov .5s var(--ease-out); }
-.odmor.gotov .odmor-broj { color: var(--primary-tekst); }
-@keyframes odmorGotov { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } }
+/* Everything else about an exercise, its name clearly over the choices. */
+.trening .sheet:has(> .vjezba-prozor) h2 { color: var(--ime); font: 700 21px/1.2 Inter, system-ui, sans-serif; letter-spacing: -.02em; text-transform: none; }
+.vjezba-prozor { display: flex; flex-direction: column; gap: 4px; margin-top: -8px; font-size: 14.5px; color: var(--text2); }
+.vjezba-prozor p { margin: 0; }
+.trening .izbor-vjezbe { padding: 0 16px; border: 0; border-radius: 16px; background: var(--kutija); }
+.trening .izbor-vjezbe li + li { border-top: 1px solid var(--border); }
+.trening .izbor-vjezbe .popis-red { padding: 0; font-weight: 600; }
 
-/* The steps of a set, and the number pad: digits on lines. */
-.trening .dno.s-unosom { gap: 12px; padding-bottom: calc(env(safe-area-inset-bottom) + 14px); }
-.koraci { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
-.koraci button { min-width: 0; height: 36px; padding: 0 0 4px; border: 0; background: none; box-shadow: inset 0 -2px var(--border); color: var(--text2); font-size: 15px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.koraci b { font-weight: 600; color: var(--text); }
-.koraci [aria-current] { box-shadow: inset 0 -3px var(--primary-crta); color: var(--text); }
-.tipke { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px 12px; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-.tipke button { height: 48px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font-size: 27px; font-weight: 500; font-variant-numeric: tabular-nums; display: grid; place-items: center; }
-.tipke button:active { background: var(--chip); }
-.tipke button:disabled { color: color-mix(in srgb, var(--text2) 45%, transparent); }
-.tipke button:nth-child(3n + 5) { grid-column: 1; }
-.tipke .zadnja { grid-area: 4 / 4; box-shadow: inset 0 -3px var(--primary-crta); color: var(--primary-tekst); font-size: 18px; font-weight: 700; }
-.tipke .zadnja:disabled { box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); }
+@media (max-width: 345px) { .ekran.trening { padding-inline: 8px; } .trening-glava { margin-inline: -8px; } .kutije { gap: 4px; grid-template-columns: 1.2fr 1fr .98fr 48px; } .kutije.bez-ocjene { grid-template-columns: 1fr 1fr 48px; } .kuc b { font-size: 16px; } .kuc small, .kuc b.rijec { font-size: 12px; } }
+@media (prefers-reduced-motion: reduce) { .trening *, .trening *::before, .trening *::after { animation: none !important; transition: none !important; } }
 
-/* The rating, in the place of the number pad: the same lines, but the numbers of a title, so it's plain they aren't keys. */
-.ocjena { display: grid; gap: 8px; outline: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; animation: ocjenaUlaz .2s var(--ease-out); }
-@keyframes ocjenaUlaz { from { opacity: 0; } }
-.ocjena p { margin: 0; }
-.ocjena-pitanje { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; font-size: 15px; font-weight: 500; line-height: 1.3; color: var(--text2); }
-.ocjena-pitanje strong { font-weight: 700; color: var(--primary-tekst); }
-.ocjena-red { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
-.ocjena-red button { min-width: 0; height: 58px; padding: 0; border: 0; background: none; box-shadow: inset 0 -2px color-mix(in srgb, var(--text2) 30%, transparent); color: var(--text); font: 400 38px/1 var(--f-naslov); white-space: nowrap; }
-.ocjena-red button:active, .ocjena-red button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--primary-crta); color: var(--primary-tekst); }
-.ocjena.osjecaj .ocjena-red button { height: 56px; font-size: 24px; text-transform: uppercase; }
-.ocjena.rpe .ocjena-red button { height: 54px; font-size: 35px; }
-.ocjena.rpe .ocjena-red.pola { padding: 0 10%; }
-.ocjena.rpe .ocjena-red.pola button { height: 44px; font-size: 20px; color: var(--text2); }
-.ocjena.rpe .ocjena-red.pola button:is(:active, [aria-pressed="true"]) { color: var(--primary-tekst); }
-.ocjena-uputa { font-size: 14px; line-height: 1.35; color: var(--text2); }
-.uredi-red { margin: -6px 0; }
-
-/* On a short screen the running rest gives its place to the number pad; the rating leaves room for both. */
-@media (max-height: 740px) { .dno:has(.tipke) .odmor { display: none; } .tipke button { height: 44px; } .trening .dno.s-unosom { gap: 10px; } }
-@media (max-height: 600px) { .tipke button { height: 40px; } }
-@media (max-width: 374px) { .st-set { width: 34px; } .st-kg, .st-pomoc { width: 78px; } .st-rep { width: 54px; } .st-ocjena { width: 66px; } :is(.upisano, .kutija-ocjene).rijec { font-size: 13px; } .odmor { gap: 10px; padding-left: 14px; } .odmor-broj { font-size: 38px; } }
-@media (max-width: 345px) {
-  .trening-glava { gap: 8px; } .trening-glava .sporedno { font-size: 13px; white-space: nowrap; }
-  :is(.za-krug, .st-stoperica) button { width: 38px; }
-  .st-kg, .st-pomoc { width: 68px; } .st-rep { width: 46px; } .st-krug { width: 38px; } .st-ocjena { width: 60px; }
-  .trening .serije .st-kutija { padding-inline: 3px; } .st-kutija input, .kutija-ocjene { font-size: 19px; } :is(.upisano, .kutija-ocjene).rijec { font-size: 13px; letter-spacing: -.03em; }
-  .vj-red .slicica, .vj-red .vj-ikona { width: 48px; }
-  .koraci { gap: 8px; } .koraci button { font-size: 14px; } .ocjena-red { gap: 8px; } .ocjena.osjecaj .ocjena-red button { font-size: 21px; }
-}
-@media (prefers-reduced-motion: reduce) { .vj-otvorena, .ocjena, .upisano.upravo { animation: none; } }
-
-/* The drop set's rows under a labelled line. */
-.serije .drop-razdjel td { height: auto !important; border-top: 0; padding: 8px 0 4px; }
-.drop-razdjel span { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text2); white-space: nowrap; }
-.drop-razdjel span::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-.drop-razdjel strong { font-size: 12px; font-weight: 700; color: var(--text); }
-/* The number of the set being logged: tap it and the set is a warm-up (W), tap again and it's a working set. */
-.set-prekidac { position: relative; min-width: 32px; height: 28px; padding: 0 8px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); font: inherit; font-weight: 700; line-height: 1; display: inline-grid; place-items: center; }
-.set-prekidac::after { content: ''; position: absolute; inset: -8px -10px; }
-/* In the table it's a plain number like the others, but for the time a warm-up is asked for. */
-.trening .serije .set-prekidac:not(.zag, .nudi) { min-width: 0; padding: 0; border: 0; font-weight: 400; }
-.trening .serije .set-prekidac:is(.zag, .nudi) { min-width: 28px; margin-left: -4px; padding: 0 4px; }
-.set-prekidac.zag { border: 1.5px solid var(--reward); background: var(--reward-soft); color: var(--reward); }
-.cilj-cip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--chip); color: var(--text); font-size: 14px; font-weight: 500; white-space: nowrap; }
-.cilj-cip strong { font-weight: 700; font-variant-numeric: tabular-nums; }
-.cilj-cip > span:last-child { font-weight: 600; }
-.cilj-cip.pali { background: var(--surface); font-weight: 700; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--sjaj) 82%, #131514); animation: kontrolaPop .35s var(--ease-opruga); }
-.cilj-cip.dosegnut { background: color-mix(in srgb, var(--sjaj) 20%, var(--surface)); font-weight: 700; animation: kontrolaPop .5s var(--ease-opruga); }
-@media (prefers-reduced-motion: reduce) { .cilj-cip { animation: none !important; } }
-.krug { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--muted); vertical-align: middle; }
-.krug.zag { border-style: dashed; }
-.krug.gotov { border: 0; background: var(--text); color: var(--bg); }
-.krug.preskocen { border: 0; background: var(--chip); }
-.krug.preskocen::after { content: ''; width: 10px; height: 2px; border-radius: 2px; background: var(--text2); }
-.krug.puls { animation: kvacicaPuls .4s var(--ease-out); }
 .pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
-/* The first set as it stands in the table, to try its number on. */
-.uputa-red { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--primary-soft); color: var(--text); font: inherit; font-weight: 600; text-align: left; }
+/* The first set, to try its number on. */
+.uputa-red { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px; border: 0; border-radius: 12px; background: var(--primary-soft); color: var(--text); font: inherit; font-weight: 600; text-align: left; }
 .uputa-red.zag { background: var(--reward-soft); }
-.uputa-red .set-prekidac { display: inline-grid; place-items: center; min-width: 40px; height: 32px; }
 .uputa-popis { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 16px; line-height: 1.4; }
-.istezanje-red { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; background: none; color: var(--text); text-align: left; }
-.istezanje-red strong { font-size: 17px; font-weight: 600; line-height: 1.25; }
-.istezanje-red.gotovo strong { color: var(--text2); }
-.istezanje-slika { flex: none; }
-.istezanje-red.gotovo .istezanje-slika { opacity: .5; }
-/* Seconds to hold in a ring that runs out; done, it's the same tick as everywhere. */
-.istezanje-sat { flex: none; width: 60px; min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
-.istezanje-krug { position: relative; width: 52px; height: 52px; display: grid; place-items: center; }
-.istezanje-krug svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--muted); stroke-width: 2; }
-.istezanje-krug .tece { stroke: var(--primary-crta); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset .3s linear; }
-.istezanje-krug b { font-size: 18px; }
-.istezanje-strana { font-size: 13px; color: var(--text2); white-space: nowrap; }
-.istezanje-red.ide .istezanje-strana { color: var(--text); font-weight: 600; }
 
 /* The whole workout in a window: supersets and drop sets marked next to the exercise. */
 /* The button of a long list stays in sight while the list runs under it. Sticking counts from inside the sheet's padding, so it goes down by that much. */
@@ -518,8 +525,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 
 /* Which exercise of a superset it is, right after the name: names keep one left edge and nothing covers the figure. */
 .ss-znak { padding: 2px 5px; border-radius: 5px; vertical-align: 2px; white-space: nowrap; background: var(--ss); color: var(--on-ss); font: 700 12px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; text-align: center; }
-
-@keyframes kvacicaPuls { 0% { transform: scale(.5); box-shadow: 0 0 0 0 var(--primary-soft); } 60% { transform: scale(1.12); box-shadow: 0 0 0 8px var(--primary-soft); } 100% { transform: scale(1); box-shadow: 0 0 0 0 transparent; } }
 
 .tjedan-pregled { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; }
 .tjedan-pregled li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: 14px; }
@@ -1143,48 +1148,9 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .pl-red .oznaka-promaknut, .pl-nova .oznaka-promaknut { animation: none; }
 .pl-red .oznaka-promaknut { background: #3DCB8B; }
 
-/* ---------- Warm-up sets: the one-time window with its looping picture, and the ramp under the first compound lift ---------- */
-.zag-preporuka { font-size: 14px; color: var(--text2); }
-.zag-preporuka .zag-oznaka { margin-right: 4px; }
 .potvrda { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 16px; font-weight: 600; cursor: pointer; }
 .potvrda input { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--text); }
-
-.zag-demo { --zd: 4.2s; display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 16px; border-radius: 12px; background: var(--chip); }
-.zag-demo-glava, .zag-demo-red { display: grid; grid-template-columns: 48px 1fr 1fr 28px; align-items: center; padding: 0 8px; }
-.zag-demo-glava { font-size: 12px; color: var(--text2); }
-.zag-demo-red { height: 46px; border-radius: 12px; background: var(--primary-soft); font-variant-numeric: tabular-nums; }
-.zag-demo-prosli { font-size: 14px; color: var(--text2); text-decoration: underline dotted; text-underline-offset: 3px; }
-.zag-demo-danas { font-weight: 600; color: var(--primary-tekst); }
-.zag-demo-krug { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); justify-self: end; }
-.zag-demo-broj { position: relative; display: grid; place-items: center; width: 32px; height: 28px; border-radius: 12px; border: 1.5px dashed color-mix(in srgb, var(--text2) 60%, transparent); color: var(--text); font-weight: 700; animation: zdBroj var(--zd) infinite; }
-.zag-demo-broj > .zd-a, .zag-demo-broj > .zd-b, .zag-demo-gumb > span { grid-area: 1 / 1; }
-.zag-demo .zd-a { animation: zdA var(--zd) infinite; }
-.zag-demo .zd-b { opacity: 0; animation: zdB var(--zd) infinite; }
-.zag-demo-gumb { display: grid; place-items: center; height: 46px; margin-top: 6px; border-radius: 12px; background: var(--cta); color: var(--on-cta); font-weight: 700; }
-.zag-demo-prst { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; background: rgba(255, 255, 255, .5); box-shadow: 0 0 0 6px rgba(255, 255, 255, .15); opacity: 0; pointer-events: none; animation: zdPrst var(--zd) infinite; }
-@keyframes zdA { 0%, 33% { opacity: 1; } 37%, 86% { opacity: 0; } 91%, 100% { opacity: 1; } }
-@keyframes zdB { 0%, 33% { opacity: 0; } 37%, 86% { opacity: 1; } 91%, 100% { opacity: 0; } }
-@keyframes zdBroj {
-  0%, 34% { border-style: dashed; border-color: color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); }
-  36%, 87% { border-style: solid; border-color: var(--reward); background: var(--reward-soft); color: var(--reward); }
-  90%, 100% { border-style: dashed; border-color: color-mix(in srgb, var(--text2) 60%, transparent); background: transparent; color: var(--text); }
-}
-@keyframes zdPrst {
-  0%, 16% { opacity: 0; transform: translate(22px, 26px) scale(1.15); }
-  26% { opacity: 1; transform: translate(0, 0) scale(1); }
-  32% { opacity: 1; transform: scale(.78); }
-  42%, 100% { opacity: 0; transform: scale(1.35); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .zag-demo *, .zag-demo-broj { animation: none !important; }
-  .zag-demo .zd-a { opacity: 0; }
-  .zag-demo .zd-b { opacity: 1; }
-  .zag-demo-broj { border-style: solid; border-color: var(--reward); background: var(--reward-soft); color: var(--reward); }
-  .zag-demo-prst { display: none; }
-}
 @media (max-height: 700px) {
-  .zag-demo { padding: 12px 12px 12px; }
-  .zag-demo-red, .zag-demo-gumb { height: 40px; }
   .potvrda { min-height: 40px; }
 }
 /* Very narrow: a small phone, or a normal one with Android's text size turned up. */
