@@ -377,6 +377,7 @@ test('rating turned off in Settings: its box is gone, Done saves the set straigh
   await expect.poll(async () => (await zapisano(page)).length).toBe(3);
   await page.goto('/postavke/upis');
   await page.getByRole('group', { name: 'Rate sets by' }).getByRole('button', { name: 'Reps in reserve' }).click();
+  await expect(page.locator('main'), 'saved before the page goes').toContainText('How many more reps you could have done.');
   await page.goto('/trening');
   await expect(sad(page)).toContainText('reps left');
   expect(bezNje).toBeGreaterThan(await sirina() + 20);

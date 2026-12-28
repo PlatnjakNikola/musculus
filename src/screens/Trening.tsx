@@ -245,6 +245,8 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     sklapanje.current = window.setTimeout(() => { setUpravo(null); pracenje.naSljedece(kartica); }, SKLOPI_ZA);
   };
   // The bar's number goes from its box up to its place under the name.
+  // Numbers, ticks and stamps spring in when they change, not all of them at once as the workout opens.
+  useLayoutEffect(() => popis.current?.getAnimations?.({ subtree: true }).forEach((a) => a.finish()), []);
   const sipkaLeti = useRef<{ j: number; od: DOMRect } | null>(null);
   useLayoutEffect(() => {
     const l = sipkaLeti.current, cilj = l && karticaOd(l.j)?.querySelector<HTMLElement>(`[data-vjezba="${l.j}"] .sipka-broj`);
