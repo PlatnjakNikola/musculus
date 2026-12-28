@@ -111,6 +111,10 @@ export interface Profil {
   kavaDani?: string[];
   /** A training day turned into a recovery day (the date, YYYY-MM-DD): Today shows the rest-day options instead. */
   danOporavka?: string;
+  /** Another workout picked for one day (YYYY-MM-DD) instead of the plan's. */
+  umjestoDanas?: { dan: string; naziv: string; vjezbe: PlanVjezba[]; mjesto?: Oprema };
+  /** Plans that were replaced, the last one first, to go back to in one tap. */
+  stariPlanovi?: StariPlan[];
   /** Exercises swapped in the plan: original id → chosen id. They survive a new plan. */
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */
@@ -232,6 +236,9 @@ export interface Plan {
   /** When it was last changed by hand, in ms; missing on the plan from the first questions. */
   izmjena?: number;
 }
+
+/** A plan that was replaced: when, and the weekdays it had. */
+export type StariPlan = Plan & { doKad: string; daniTreninga?: number[] };
 
 export type Ocjena = 'lako' | 'taman' | 'tesko';
 

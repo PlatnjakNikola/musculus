@@ -490,8 +490,26 @@ span.ploca-uz { min-height: 0; }
 /* The whole workout in a window: supersets and drop sets marked next to the exercise. */
 /* The button of a long list stays in sight while the list runs under it. Sticking counts from inside the sheet's padding, so it goes down by that much. */
 .pregled-dno { position: sticky; bottom: calc(-1 * (env(safe-area-inset-bottom) + 20px)); z-index: 1; margin: -16px -20px calc(-1 * (env(safe-area-inset-bottom) + 20px)); padding: 24px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(transparent, var(--bg) 22px); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pregled-dno .gumb { align-self: stretch; } .pregled-dno .gumb.glavni:not(:disabled) { background: var(--primary); color: var(--on-primary); }
+.pregled-dno .gumb + .gumb { margin-top: 4px; } .pregled-dno .gumb { align-self: stretch; } .pregled-dno .gumb.glavni:not(:disabled) { background: var(--primary); color: var(--on-primary); }
 .sheet:has(> .pregled-dno) > .red > h2 { font: 700 27px/1.15 Inter, system-ui, sans-serif; letter-spacing: -.02em; text-transform: none; }
+/* Picking another workout for today. */
+.odabir-red { padding-block: 10px; } .odabir-red .stup { gap: 2px; min-width: 0; } .odabir-red strong { font-size: 17px; font-weight: 600; } .odabir-red > .sporedno { flex: none; }
+.odabir-vjezbe { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.odabir-natrag { display: inline-flex; align-items: center; gap: 2px; align-self: flex-start; margin: -10px 0 -4px -6px; }
+.odabir-naslov { margin: 8px 0 -12px; font-size: 16px; }
+.odabir-plocice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.odabir-plocica { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 4px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); color: var(--text); font: inherit; }
+.odabir-plocica:active { background: var(--chip); } .odabir-plocica .dan-likovi { margin-bottom: 6px; } .odabir-plocica .dan-likovi > .lik { width: 42px; height: 84px; }
+/* The plan was changed: what it is now, and the way back. */
+.plan-vraca { display: flex; align-items: center; gap: 8px; padding: 4px 6px 4px 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.plan-vraca > svg { flex: none; color: var(--emerald); } .plan-vraca > span { flex: 1; min-width: 0; } .plan-vraca .tekst-gumb { flex: none; padding: 0 10px; min-height: 40px; }
+/* A plan's week before it's taken: each day opens to its exercises. */
+.plan-ostaje { text-align: center; text-wrap: balance; }
+.plan-dani { margin-top: -4px; } .plan-dani details + details { border-top: 1px solid var(--border); }
+.plan-dani summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 0; list-style: none; cursor: pointer; } .plan-dani summary::-webkit-details-marker { display: none; }
+.plan-dani summary > svg { flex: none; color: var(--text2); transition: transform .2s; } .plan-dani details[open] summary > svg { transform: rotate(180deg); }
+.plan-dan { width: 34px; flex: none; font-size: 14px; font-weight: 700; color: var(--primary-tekst); } .plan-dani strong { font-weight: 600; }
+.plan-dani ul { list-style: none; margin: 0 0 12px 46px; padding: 0; } .plan-dani li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; } .plan-dani li > .sporedno { flex: none; }
 .pregled-info { margin-top: -8px; gap: 12px; } .pregled-info strong { font-size: 17px; font-weight: 600; line-height: 1.35; }
 .pregled-serije { flex: none; white-space: nowrap; } .pregled-serije b { font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
 .sheet > .popis li.red.razmak { gap: 12px; min-height: 52px; padding-block: 8px; }
@@ -1609,9 +1627,10 @@ h1.or-ime { font-size: 44px; line-height: 1.1; animation: orIme .8s var(--ease-o
 .dan-kartica > .gumb { min-height: 62px; border-radius: 14px; border-width: 2px; background: transparent; font-size: 18px; font-weight: 700; }
 .dan-kartica > .gumb.glavni { gap: 10px; border: 0; font-size: 19px; background: var(--primary); color: var(--on-primary); }
 .dan-kartica > .gumb.glavni:disabled { background: var(--ceka); color: var(--na-ceka); }
+.dan-veze { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 14px; }
 .dan-veza { align-self: center; padding: 0 12px; font-size: 15px; font-weight: 500; color: var(--text2); }
 .dan-sljedeci { text-align: center; font-size: 15px; color: var(--text2); } .dan-sljedeci strong { font-weight: 600; color: var(--text); }
-.dan-sljedeci + .dan-veza, .dan-veza + .dan-veza { margin-top: -10px; }
+.dan-sljedeci + .dan-veza, .dan-veza + .dan-veza { margin-top: -10px; } .dan-veze > .dan-veza { margin-top: 0; }
 /* What the workout can bring: one big prize at most and two small ones. */
 .nagrade { display: flex; flex-direction: column; gap: 10px; }
 .nagrade > h2 { font: 700 17px/1.25 Inter, system-ui, sans-serif; letter-spacing: -.01em; text-transform: none; }

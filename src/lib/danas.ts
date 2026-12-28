@@ -65,6 +65,8 @@ export function rijecimaDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], 
     const m = v && !v.istezanje ? misicVjezbe(v) : 'kardio';
     if (m !== 'kardio') po.set(m, (po.get(m) ?? 0) + serije);
   }
+  // A day for the arms alone names both.
+  if ([...po.keys()].every((m) => ['biceps', 'triceps', 'podlaktice'].includes(m)) && po.has('biceps') && po.has('triceps')) return 'Biceps, triceps';
   let grupe = RIJECI.map(([ime, misici]) => {
     const rade = misici.filter((m) => po.has(m));
     return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || ime, serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
@@ -84,6 +86,10 @@ export function rijecimaDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], 
   const tekst = grupe[0]?.ime === 'gore' && rijeci.length > 1 ? `${rijeci.slice(0, -1).join(', ')} and ${rijeci.at(-1)}` : rijeci.join(', ');
   return tekst && tekst[0].toUpperCase() + tekst.slice(1);
 }
+
+/** About how long it takes with the warm-up. */
+export const minutaDana = (vjezbe: Pick<PlanVjezba, 'vjezbaId'>[], katalog: Map<string, Vjezba>) =>
+  vjezbe.reduce((z, v) => z + (katalog.get(v.vjezbaId)?.kategorija === 'trup' ? 3 : 8), 14);
 
 // ---------------------------------------------------------------------------------------------------------------
 // The exercises

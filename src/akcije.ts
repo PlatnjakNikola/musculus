@@ -10,12 +10,13 @@ import { procitajObavijesti, zapisiObavijesti } from './lib/obavijesti';
 import { oznaciPromjenu } from './lib/racun';
 import { isto, istiXp, procitajStranu, spoji } from './lib/spajanje';
 import { pauze } from './lib/odmor';
-import { danZaMjesto, napraviPlan, zamijeniUDanima } from './lib/plan';
+import { danZaMjesto, napraviPlan, vratiPlanUUpotrebu, zamijeniUDanima } from './lib/plan';
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { ocistiTekst, odrezi } from './lib/tekst';
 import { krajTreninga, pocetakTreninga } from './lib/tijek';
 import { napravljeno } from './lib/tok';
+import { istiPlan } from './lib/baza';
 import { daniPlana, planIzPrograma, PROGRAMI } from './lib/programi';
 import { obrisiSliku, obrisiSveSlike, pocistiSlike } from './lib/slike';
 import { danasKljuc, dodajDane, kljucTjedna, pocetakTjedna } from './lib/vrijeme';
@@ -23,7 +24,7 @@ import { DANA_ZA_NAKNADNO, XP, xpOporavkaPoRadu, xpPoRadu, xpTrupaPoRadu, xpZaOp
 import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE, ZNACKE_DIZANJA } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, praviTreninzi, ucitajPodatke, type Podaci } from './stanje';
-import type { Jedinica, Mjerenje, Oprema, OsvojenaZnacka, Plan, PlanDan, PlanVjezba, Profil, Serija, Test, Trening, Vjezba } from './types';
+import type { Jedinica, Mjerenje, Oprema, OsvojenaZnacka, Plan, PlanDan, PlanVjezba, Profil, Serija, StariPlan, Test, Trening, Vjezba } from './types';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
@@ -107,20 +108,49 @@ function uzRaspored(stari: Profil | undefined, promjene: Partial<Profil>): Parti
   return { ...promjene, rasporedi: [...(stari.rasporedi ?? [{ od: '', ...prije }]).filter((r) => r.od !== danas), { od: danas, ...poslije }] };
 }
 
+/** How many replaced plans are kept. */
+const STARIH_PLANOVA = 5;
+
+/** The replaced plans with this one on top, with the weekdays it had; the new plan is never among them. */
+const uzStare = (profil: Profil, stari: Plan | undefined, novi: Plan): StariPlan[] =>
+  [...(stari && !istiPlan(stari, novi) ? [{ ...stari, doKad: sad(), daniTreninga: profil.daniTreninga }] : []), ...(profil.stariPlanovi ?? []).filter((x) => !istiPlan(x, novi))].slice(0, STARIH_PLANOVA);
+
 /**
- * Starts a program from the library as the plan: its exercises fitted to this user's equipment and joints.
- * Phases already set stay, and the program's weeks count from today.
+ * Makes another plan the plan, on the given weekdays. The one it replaces is kept with its changes and its week, so going
+ * back is one tap. Phases someone set go on, with their week, in a new plan that has none of its own; an earlier plan comes back as it was,
+ * only without what was excluded or deleted since. During the first questions there is nothing worth keeping yet.
  */
-export async function zapocniProgram(programId: string): Promise<void> {
-  const program = PROGRAMI.find((p) => p.id === programId);
-  if (!program) return;
+export async function postaviPlan(novi: Plan | StariPlan, daniTreninga?: number[], prvi = false): Promise<void> {
   await db.transaction('rw', db.profil, db.plan, db.vlastiteVjezbe, async () => {
+    const [profil, stari, vlastite] = await Promise.all([db.profil.get('ja'), db.plan.get('aktivni'), db.vlastiteVjezbe.toArray()]);
+    if (!profil) return;
+    const { doKad, daniTreninga: _dani, ...cisti } = novi as StariPlan;
+    const plan = doKad ? vratiPlanUUpotrebu(cisti, profil, vlastite) : cisti.faze || !stari?.faze ? cisti
+      : { ...cisti, faze: stari.faze, ...(cisti.dani.some((d) => d.vjezbe.some((v) => v.tjedni)) ? {} : { pocetak: stari.pocetak }) };
+    await db.plan.put({ ...plan, id: 'aktivni' });
+    await db.profil.update('ja', uzRaspored(profil, {
+      ...(prvi ? {} : { stariPlanovi: uzStare(profil, stari, plan) }), umjestoDanas: undefined, ...(daniTreninga ? { daniTreninga } : {}), ...daniOd(profil, daniPlana(plan))
+    }));
+  });
+}
+
+/** Takes the last change of the whole plan back: the plan before it, its weekdays, and the kept ones as they were. */
+export async function ponistiPlan(prije: { plan: Plan; profil: Pick<Profil, 'daniTreninga' | 'daniTjedno' | 'stariPlanovi'> }): Promise<void> {
+  await db.transaction('rw', db.profil, db.plan, async () => {
     const profil = await db.profil.get('ja');
     if (!profil) return;
-    const stari = await db.plan.get('aktivni');
-    const plan = planIzPrograma(program, profil, await db.vlastiteVjezbe.toArray());
-    await db.plan.put(plan.faze || !stari?.faze ? plan : { ...plan, faze: stari.faze });
-    await db.profil.update('ja', uzRaspored(profil, daniOd(profil, program.daniTjedno)));
+    await db.plan.put(prije.plan);
+    await db.profil.update('ja', uzRaspored(profil, { stariPlanovi: prije.profil.stariPlanovi, daniTreninga: prije.profil.daniTreninga, ...daniOd(profil, prije.profil.daniTjedno) }));
+  });
+}
+
+/** One day of the plan becomes another workout, from now on. Says what stood there, to undo it. */
+export async function zamijeniDanPlana(i: number, dan: PlanDan): Promise<PlanDan | undefined> {
+  return db.transaction('rw', db.plan, async () => {
+    const plan = await db.plan.get('aktivni');
+    if (!plan?.dani[i]) return undefined;
+    await db.plan.put({ ...plan, uredjen: true, dani: plan.dani.map((d, j) => (j === i ? dan : d)) });
+    return plan.dani[i];
   });
 }
 
@@ -184,7 +214,7 @@ export async function uveziPlan(plan: Plan, nove: Vjezba[], noviProfil?: Profil)
     if (noviProfil) await db.profil.put({ ...noviProfil, daniTjedno: plan.dani.length, splitBrojiOd: sad() });
     await db.plan.put({ ...plan, uredjen: true, pocetak: sad(), ...(stari?.faze ? { faze: stari.faze } : {}) });
     const profil = await db.profil.get('ja');
-    if (!noviProfil) await db.profil.update('ja', uzRaspored(profil, daniOd(profil, plan.dani.length)));
+    if (!noviProfil && profil) await db.profil.update('ja', uzRaspored(profil, { stariPlanovi: uzStare(profil, stari, plan), umjestoDanas: undefined, ...daniOd(profil, plan.dani.length) }));
   });
 }
 
@@ -253,9 +283,10 @@ async function promijeniVjezbeUPlanu(promjene: Partial<Profil>, stara: string, n
 
 /** A free workout from a ready day (a program's day), without touching the plan: its exercises, warm-up first. */
 export async function zapocniGotovTrening(naziv: string, vjezbe: PlanVjezba[], mjesto?: Oprema): Promise<number> {
-  return db.transaction('rw', db.treninzi, async () => {
+  return db.transaction('rw', [db.treninzi, db.profil], async () => {
     const otvoren = await db.treninzi.filter((t) => !t.zavrseno).first();
     if (otvoren) return otvoren.id!;
+    await db.profil.update('ja', { umjestoDanas: undefined });
     return (await db.treninzi.add({
       datum: sad(), danNaziv: naziv, izPlana: false, ...(mjesto ? { mjesto } : {}), vjezbe, zagrijavanje: false, zglobovi: false, istezanje: false
     })) as number;

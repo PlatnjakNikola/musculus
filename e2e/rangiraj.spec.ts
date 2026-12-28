@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { bezCitata, drzi, gotovo, kartica, kutija, medjuspremnik, ocijeni, ploca, potvrdjuj, sad, serijaBr, test, upisi as upisiSet } from './pomoc';
+import { bezCitata, drugiDan, drugo, drzi, gotovo, kartica, kutija, medjuspremnik, ocijeni, ploca, potvrdjuj, sad, serijaBr, test, upisi as upisiSet } from './pomoc';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -479,8 +479,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     }
     await page.getByRole('button', { name: 'Train again today' }).click();
     // No gym today: a recovery day swaps the workout for the rest-day options, and stays after a reload.
-    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-    await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
+    await (await drugo(page)).getByRole('button', { name: /^Recovery day/ }).click();
     await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
     await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
     const kretanje = page.getByRole('dialog', { name: 'Feel like moving?' });
@@ -496,8 +495,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: "Back to today's workout" }).click();
     await expect(page.locator('.dan-kartica')).toBeVisible();
     expect.soft((await tablica(page, 'profil'))[0].danOporavka).toBeUndefined();
-    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-    await page.getByRole('button', { name: 'Upper', exact: true }).click();
+    await drugiDan(page, 'Upper');
     await page.locator('main').getByRole('button', { name: 'Start workout' }).click();
     await page.getByRole('button', { name: "Let's go" }).click();
     await page.waitForURL('**/trening');
@@ -701,26 +699,30 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await ocjenjivanje(page, 'Reps in reserve (RIR)');
   await page.getByRole('button', { name: 'Build my plan' }).click();
 
-  // The library: filter to four days, open 5/3/1 and start it.
-  await page.getByRole('link', { name: 'Program library' }).click();
+  // Ready plans: filter to four days, open 5/3/1 and take it. It comes back here to be accepted like any other.
+  await page.getByRole('link', { name: 'Ready plans' }).click();
   await page.getByRole('group', { name: 'Days per week' }).getByRole('button', { name: '4 days' }).click();
   await expect(page.getByRole('button', { name: /StrongLifts/ })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your plan now' }), 'nothing of theirs yet').toHaveCount(0);
   await page.getByRole('button', { name: /5\/3\/1 Boring But Big/ }).click();
-  await expect(page.getByRole('dialog').getByText('Press day')).toBeVisible();
-  await page.getByRole('button', { name: 'Start this program' }).click();
-  await page.waitForURL('**/plan?novi=1');
-  await expect(page.getByRole('combobox', { name: 'Weekly schedule' })).toHaveValue('program:bbb');
-  // Straight from the library the week has to be filled in before saving; then Save goes on to Today.
-  const tjedan = page.getByLabel('This week is week');
-  await expect(tjedan).toHaveValue('');
-  await expect(tjedan).toHaveAttribute('aria-invalid', 'true');
-  await expect(page.getByRole('button', { name: 'Save and start' })).toBeDisabled();
+  const pregled = page.getByRole('dialog', { name: '5/3/1 Boring But Big' });
+  await expect(pregled.getByText('Press day')).toBeVisible();
+  await expect(pregled).toContainText('Weights come from your 1RM');
+  // A program that changes by week starts at its first, unless someone is already doing it.
+  const tjedan = pregled.getByLabel('Already doing it? This week is week');
+  await expect(tjedan).toHaveValue('1');
+  await upisi(tjedan, '0');
+  await expect(page.getByRole('button', { name: 'Use this plan' })).toBeDisabled();
   await upisi(tjedan, '1');
+  await page.getByRole('button', { name: 'Use this plan' }).click();
+  await page.waitForURL('**/plan?prvi=1');
+  await expect(page.getByRole('combobox', { name: 'Weekly schedule' })).toHaveValue('program:bbb');
   // Each day's card says which weekday it falls on.
   await expect(page.locator('main')).toContainText(/Press day\s*Monday/);
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Plan saved' })).toBeVisible();
+  await page.getByRole('button', { name: "Let's go" }).click();
+  expect((await tablica(page, 'profil'))[0].stariPlanovi).toBeUndefined();
 
   await page.goto('/');
   await expect(page.getByText('Week 1', { exact: false }).first()).toBeVisible();
@@ -1049,7 +1051,8 @@ Sandbag carry 3x40m`);
     await page.goto('/');
     await page.getByRole('link', { name: /^History and plan/ }).click();
     await page.getByRole('link', { name: /^Your plan/ }).click();
-    await page.getByRole('link', { name: 'Import your own' }).click();
+    await page.getByRole('link', { name: /^Change the whole plan/ }).click();
+    await page.getByRole('link', { name: /^Import a plan/ }).click();
     await page.waitForURL('**/uvoz');
     // The screen loads on demand.
     await expect(page.getByRole('heading', { name: 'Import your workout' })).toBeVisible();

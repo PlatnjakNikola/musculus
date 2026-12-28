@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ImeVjezbe } from './ImeVjezbe';
 import { LikoviDana } from './KarticaDana';
@@ -12,7 +13,7 @@ import type { PlanVjezba, Vjezba } from '../types';
  * The whole workout before it starts: every exercise, with supersets and drop sets marked, then one button that starts it.
  * Supersets get the same letters as in the workout (A, B, ...). Today's workout also has its muscles, in words and on the body.
  */
-export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog, biljeska, misici, krece, onKreni, onZatvori }: {
+export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog, biljeska, misici, krece, dno, bezPlana, onNatrag, onKreni, onZatvori }: {
   naziv: string;
   /** The note written at the end of the last workout of this day, shown only when there was one. */
   biljeska?: string;
@@ -26,7 +27,12 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
   /** Today's workout: its muscles, drawn on the body. */
   misici?: MisiciDana;
   krece: boolean;
-  onKreni: () => void;
+  /** Other buttons than the one that starts it: a workout that is only being picked. */
+  dno?: ReactNode;
+  bezPlana?: boolean;
+  /** Back to the list it was opened from. */
+  onNatrag?: () => void;
+  onKreni?: () => void;
   onZatvori: () => void;
 }) {
   const slovo = (pocetak: number) => {
@@ -40,6 +46,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
+      {onNatrag && <button type="button" className="tekst-gumb odabir-natrag" onClick={onNatrag}><Ikona ime="natrag" velicina={18} />Back to the list</button>}
       {misici ? (
         <div className="red razmak pregled-info">
           <span className="stup" style={{ gap: 6 }}>
@@ -78,11 +85,11 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
           );
         })}
       </ol>
-      {misici && <Link to="/plan" className="tekst-gumb mali" style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center' }}>Change your plan</Link>}
+      {misici && !bezPlana && <Link to="/plan" className="tekst-gumb mali" style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center' }}>Change your plan</Link>}
       {spremno && <span className="sporedno" style={{ textAlign: 'center' }}>{spremno}</span>}
       <div className="pregled-dno">
-        <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />Let's go</button>
-        {!misici && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}
+        {dno ?? <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />Let's go</button>}
+        {!misici && !dno && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}
       </div>
     </Sheet>
   );

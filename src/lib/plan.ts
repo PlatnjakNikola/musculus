@@ -397,6 +397,13 @@ export function zamijeniUDanima(plan: Plan, p: Profil, vlastite: Vjezba[], stara
   return { ...plan, dani: plan.dani.map((d) => uDanu(d, false)), ...(plan.trup ? { trup: uDanu(plan.trup, true) } : {}) };
 }
 
+/** An earlier plan taken up again: exercises excluded since then get a stand-in, and own ones deleted since then are gone. */
+export function vratiPlanUUpotrebu(plan: Plan, p: Profil, vlastite: Vjezba[]): Plan {
+  const zna = new Set(sveVjezbe(vlastite).map((v) => v.id));
+  const cisti = (d: PlanDan): PlanDan => ({ ...d, vjezbe: d.vjezbe.reduce<PlanVjezba[]>((r, x, i) => (zna.has(x.vjezbaId) ? [...r, x.uz && !zna.has(d.vjezbe[i - 1]?.vjezbaId) ? { ...x, uz: false } : x] : r), []) });
+  return p.iskljuceneVjezbe.reduce((pl, id) => zamijeniUDanima(pl, p, vlastite, id), { ...plan, dani: plan.dani.map(cisti), ...(plan.trup ? { trup: cisti(plan.trup) } : {}) });
+}
+
 /** A day of the plan with another place's equipment: what can't be done there gets a stand-in for the same muscle. */
 export function prilagodiDan(dan: PlanDan, p: Profil, vlastite: Vjezba[], mjesto: Oprema): PlanDan {
   const sve = sveVjezbe(vlastite);

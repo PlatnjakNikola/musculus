@@ -150,6 +150,28 @@ if (radi) {
     await slika('drzanje-tekst');
     return p.evaluate(() => String(getSelection()));
   });
+  await korak('drugi trening i natrag', async () => {
+    await p.goto(ADRESA); await cekaj(1000);
+    const danas = await p.locator('.dan-ime').innerText();
+    await prstom(gumb(/^Not .* today/)); await cekaj(1200); await slika('drugi-trening');
+    await prstom(gumb(/^Pull,/)); await cekaj(700); await slika('drugi-popis');
+    await prstom(p.getByRole('list', { name: 'Pull workouts' }).getByRole('button').first()); await cekaj(1000); await slika('drugi-pregled');
+    await prstom(gumb('Only today')); await cekaj(1000); await slika('drugi-danas');
+    const sad = await p.locator('.dan-ime').innerText();
+    await prstom(gumb(`Back to ${danas}`)); await cekaj(700);
+    const opet = await p.locator('.dan-ime').innerText();
+    if (sad === danas || opet !== danas) throw new Error(`${danas}, ${sad}, ${opet}`);
+    return { danas, sad, opet, stranica: await uStranu() };
+  });
+  await korak('promjena plana i Undo', async () => {
+    await p.goto(ADRESA + '/programi'); await cekaj(1200);
+    await prstom(p.locator('.programi .program').nth(2)); await cekaj(1000); await slika('plan-pregled');
+    await prstom(gumb('Use this plan')); await cekaj(1500); await slika('plan-novi');
+    const poruka = await p.getByRole('status').innerText();
+    await prstom(gumb('Undo')); await cekaj(1000);
+    if (await p.getByRole('status').count()) throw new Error('Undo did nothing');
+    return poruka;
+  });
   await korak('trening', async () => {
     await p.goto(ADRESA); await cekaj(800);
     await gumb('Start workout').click(); await gumb("Let's go").click(); await p.waitForURL('**/trening'); await cekaj(700);

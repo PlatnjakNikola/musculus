@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { bezCitata, odradjen, prvaPitanja, test } from './pomoc';
+import { bezCitata, drugiDan, odradjen, prvaPitanja, test } from './pomoc';
 
 const slika = async (page: Page, ime: string) => { if (process.env.SNIMKE) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SNIMKE}/danas-${ime}.png` }); } };
 
@@ -47,8 +47,7 @@ test('Today is one card with one button: what is trained, what it can bring, and
   const start = page.locator('main').getByRole('button', { name: 'Start workout' });
   const nagrade = page.getByRole('region', { name: 'Up for grabs today' });
   const drugi = async (naziv: string) => {
-    await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-    await page.getByRole('dialog', { name: 'Other day' }).getByRole('button', { name: naziv, exact: true }).click();
+    await drugiDan(page, naziv);
     await expect(kartica.getByRole('heading', { level: 2 })).toHaveText(naziv);
   };
 

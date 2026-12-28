@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ispraviTrening, iskljuciVjezbu, sadrzajKopije, azurirajTrening, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
 import {
-  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, uveziPlan, vratiKopiju, zamijeniUPlanu, zapocniOporavak, zapocniProgram, zapocniTrening, zavrsiTrening
+  azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, ponistiPlan, postaviPlan, uveziPlan, vratiKopiju, zamijeniDanPlana, zamijeniUPlanu, zapocniGotovTrening, zapocniOporavak, zapocniTrening, zavrsiTrening
 } from './akcije';
 import { db } from './db';
 import { VJEZBE } from './data/vjezbe';
@@ -16,6 +16,9 @@ import { serijePoMisicu } from './lib/volumen';
 import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
 import { poljaNapora } from './lib/rpe';
+
+/** A program from the library made the plan, as Change plan does it. */
+const zapocniProgram = async (id: string, dani?: number[]) => postaviPlan(planIzPrograma(PROGRAMI.find((x) => x.id === id)!, (await db.profil.get('ja'))!, await db.vlastiteVjezbe.toArray()), dani);
 
 const profil: Profil = {
   id: 'ja', ime: 'Test', spol: 'm', godinaRodjenja: 1995, visina: 180, cilj: 'misici', daniTjedno: 2, trajanje: 60,
@@ -575,6 +578,99 @@ describe('programs, phases and percentages', () => {
     await spremiSeriju({ id: sid, ...s, ...poljaNapora({ rpe: 7 }) });
     expect(await db.serije.get(sid)).toMatchObject({ rpe: 7, ocjena: 'lako' });
     expect((await db.serije.get(sid))?.rir).toBeUndefined();
+  });
+});
+
+describe('changing the plan', () => {
+  const stanje = async () => ({ plan: (await db.plan.get('aktivni'))!, profil: (await db.profil.get('ja'))! });
+
+  it('the replaced one is kept with its changes and weekdays, and comes back in one tap', async () => {
+    await azurirajProfil({ daniTreninga: [1, 4] });
+    const { plan } = await stanje();
+    await spremiPlan({ ...plan, dani: plan.dani.map((d, i) => (i ? d : { ...d, vjezbe: [{ vjezbaId: 'bench', serije: 5, repMin: 5, repMax: 5 }] })) }, {});
+    const moj = (await stanje()).plan;
+    await zapocniProgram('reddit_ppl', [0, 1, 2, 3, 4, 5]);
+    const s = await stanje();
+    expect([s.plan.programId, s.profil.daniTjedno, s.profil.daniTreninga]).toEqual(['reddit_ppl', 6, [0, 1, 2, 3, 4, 5]]);
+    expect(s.profil.stariPlanovi).toHaveLength(1);
+    expect(s.profil.stariPlanovi![0]).toMatchObject({ dani: moj.dani, pocetak: moj.pocetak, daniTreninga: [1, 4] });
+    // The league counts the days before today by the days that were set then.
+    expect(s.profil.rasporedi?.map((r) => r.tjedno)).toEqual([2, 6]);
+    const [stari] = s.profil.stariPlanovi!;
+    await postaviPlan(stari, stari.daniTreninga);
+    const n = await stanje();
+    expect(n.plan.dani).toEqual(moj.dani);
+    expect(n.plan).not.toHaveProperty('doKad');
+    expect(n.plan).not.toHaveProperty('daniTreninga');
+    expect([n.profil.daniTjedno, n.profil.daniTreninga]).toEqual([2, [1, 4]]);
+    // Now the program is the earlier one, and the plan in use isn't listed twice.
+    expect(n.profil.stariPlanovi!.map((x) => x.splitNaziv)).toEqual(['Push Pull Legs (Reddit)']);
+  });
+
+  it('undone at once, everything is as it was, the kept ones too', async () => {
+    await zapocniProgram('phul', [0, 1, 3, 4]);
+    const prije = await stanje();
+    await zapocniProgram('arnold', [0, 1, 2, 3, 4, 5]);
+    await ponistiPlan({ plan: prije.plan, profil: prije.profil });
+    const n = await stanje();
+    expect(n.plan.dani).toEqual(prije.plan.dani);
+    expect([n.profil.daniTjedno, n.profil.daniTreninga, n.profil.stariPlanovi]).toEqual([4, [0, 1, 3, 4], prije.profil.stariPlanovi]);
+  });
+
+  it('five are kept, the last ones; the same plan twice is one; from the first questions none', async () => {
+    for (const id of ['reddit_ppl', 'phul', 'arnold', 'phat', 'bro_split', 'gzclp', 'phul']) await zapocniProgram(id);
+    expect((await stanje()).profil.stariPlanovi!.map((x) => x.programId)).toEqual(['gzclp', 'bro_split', 'phat', 'arnold', 'reddit_ppl']);
+    await spremiProfilIPlan(profil);
+    await postaviPlan(planIzPrograma(PROGRAMI[0], profil, []), [0, 1, 3, 4], true);
+    expect((await stanje()).profil.stariPlanovi).toBeUndefined();
+  });
+
+  it('an earlier plan comes back without what was deleted or excluded since', async () => {
+    await db.vlastiteVjezbe.put({ id: 'v_moja', naziv: 'Mine', kategorija: 'ostalo', misic: 'prsa', tip: 'kg', oprema: 'sprava', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+    await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Coach', dani: [{ naziv: 'A', vjezbe: ['v_moja', 'bench', 'lat_pull'].map((vjezbaId, i) => ({ vjezbaId, serije: 3, repMin: 8, repMax: 10, ...(i === 1 ? { uz: true } : {}) })) }] }, []);
+    await zapocniProgram('phul');
+    expect(await obrisiVlastituVjezbu('v_moja')).toBeNull();
+    await iskljuciVjezbu('lat_pull');
+    await postaviPlan((await stanje()).profil.stariPlanovi![0]);
+    const { vjezbe } = (await stanje()).plan.dani[0];
+    expect(vjezbe[0]).toMatchObject({ vjezbaId: 'bench', uz: false });
+    expect(vjezbe).toHaveLength(2);
+    expect(vjezbe[1].vjezbaId).not.toBe('lat_pull');
+  });
+
+  it('phases set by hand stay with a plan that has none, but never get into an earlier one', async () => {
+    const { plan } = await stanje();
+    await zapocniProgram('phul');
+    await db.plan.update('aktivni', { faze: [{ naziv: 'Build', tjedana: 3 }], pocetak: '2026-12-01T10:00:00.000Z' });
+    await zapocniProgram('arnold');
+    expect((await stanje()).plan).toMatchObject({ faze: [{ naziv: 'Build', tjedana: 3 }], pocetak: '2026-12-01T10:00:00.000Z' });
+    await postaviPlan((await stanje()).profil.stariPlanovi!.find((x) => x.dani[0].naziv === plan.dani[0].naziv)!);
+    expect((await stanje()).plan.faze).toBeUndefined();
+  });
+
+  it('an imported plan keeps the one it replaces too', async () => {
+    const { plan } = await stanje();
+    await uveziPlan({ id: 'aktivni', splitId: 'uvezeno', splitNaziv: 'Coach', dani: [{ naziv: 'A', vjezbe: [{ vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 10 }] }] }, []);
+    expect((await stanje()).profil.stariPlanovi!.map((x) => x.splitNaziv)).toEqual([plan.splitNaziv]);
+  });
+
+  it('one day of the plan becomes another workout, and back', async () => {
+    const { plan } = await stanje(), novi = { naziv: 'Arms', vjezbe: [{ vjezbaId: 'biceps', serije: 3, repMin: 8, repMax: 12 }] };
+    expect(await zamijeniDanPlana(1, novi)).toEqual(plan.dani[1]);
+    expect((await stanje()).plan).toMatchObject({ uredjen: true, dani: [plan.dani[0], novi] });
+    expect(await zamijeniDanPlana(9, novi)).toBeUndefined();
+  });
+
+  it('a workout picked for today is started as it is, leaves the plan where it was, and is picked no more', async () => {
+    const vjezbe = [{ vjezbaId: 'biceps', serije: 1, repMin: 8, repMax: 12 }];
+    await azurirajProfil({ umjestoDanas: { dan: '2026-12-16', naziv: 'Arms', vjezbe } });
+    const id = await zapocniGotovTrening('Arms', vjezbe);
+    expect(await db.treninzi.get(id)).toMatchObject({ danNaziv: 'Arms', izPlana: false, vjezbe });
+    expect((await stanje()).profil.umjestoDanas).toBeUndefined();
+    await spremiSeriju({ treningId: id, vjezbaId: 'biceps', redni: 1, kg: 10, ponavljanja: 10, zagrijavanje: false });
+    await db.treninzi.update(id, { datum: new Date(Date.now() - 40 * 60000).toISOString() });
+    await zavrsiTrening(id);
+    expect(izracunajPregled((await ucitajPodatke())!).sljedeciDan).toBe(0);
   });
 });
 

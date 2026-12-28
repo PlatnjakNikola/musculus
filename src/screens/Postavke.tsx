@@ -9,6 +9,7 @@ import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import { ANDROID } from '../lib/android';
 import { useApk } from '../lib/apk';
+import { kratkiNaziv } from '../lib/baza';
 import { mn } from '../lib/format';
 import { useObavijesti } from '../lib/obavijesti';
 import { useRacun } from '../lib/racun';
@@ -126,6 +127,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
       <section className="stup">
         <h2>Training</h2>
         <ul className="popis kartica postavke-popis">
+          <Redak put="/programi" ikona="popis" naziv="Plan" sada={p.plan && kratkiNaziv(p.plan.splitNaziv)} />
           <Redak put="/postavke/plan" ikona="zastava" naziv="Goal, places and joints" sada={ciljevi} />
           <Redak put="/postavke/upis" ikona="metar" naziv="Units, bars and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
           <Redak put="/postavke/zagrijavanje" ikona="termometar" naziv="Warm-up" sada={prof.zagSerije === false ? 'No sets' : '3 sets'} />

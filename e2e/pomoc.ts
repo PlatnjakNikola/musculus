@@ -150,11 +150,23 @@ export async function zagrijano(page: Page) {
   if (await okay.isVisible()) await okay.click();
 }
 
+/** The window with what else to do today. */
+export async function drugo(page: Page) {
+  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
+  return page.getByRole('dialog', { name: 'What do you feel like?' });
+}
+/** Another day of the plan, by its name. */
+export async function drugiDan(page: Page, naziv: string) {
+  await (await drugo(page)).getByRole('list', { name: 'Your days' }).getByRole('button').filter({ has: page.getByText(naziv, { exact: true }) }).click();
+}
+/** An empty workout, on its screen. */
+export async function slobodan(page: Page) {
+  await (await drugo(page)).getByRole('button', { name: /^Free workout/ }).click();
+}
+
 /** The free workout with a bench press, ready for its first working set. */
 export async function klupa(page: Page) {
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Free workout' }).click();
-  await page.getByRole('button', { name: /Start empty/ }).click();
+  await slobodan(page);
   await page.waitForURL('**/trening');
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();

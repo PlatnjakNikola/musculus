@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, ispraviTrening, napraviKopiju, obrisiMjerenje, obrisiSeriju, obrisiTrening, obrisiVlastituVjezbu,
   ocistiPohranu, pohranaPrijeSpajanja, postaviMaks, sadrzajKopije, spojiKopiju, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu,
-  upisiProsliTrening, uvezi, vratiKopiju, zapocniTrening, zavrsiTrening, azurirajTrening, zapocniProgram
+  upisiProsliTrening, uvezi, vratiKopiju, zapocniTrening, zavrsiTrening, azurirajTrening, postaviPlan
 } from './akcije';
 import { db, bezBiljezenja } from './db';
 import { uveziCsv } from './lib/csv';
@@ -12,6 +12,7 @@ import { procitajRacun, PROMJENA, zapisiRacun } from './lib/racun';
 import { procitajStranu, spoji, spojiProfil } from './lib/spajanje';
 import { kljucTjedna } from './lib/vrijeme';
 import { XP } from './lib/xp';
+import { planIzPrograma, PROGRAMI } from './lib/programi';
 import type { Profil, Vjezba } from './types';
 
 /**
@@ -413,9 +414,25 @@ describe('settings and the plan', () => {
     expect((await db.profil.get('ja'))!.daniTjedno).toBe(1);
   });
 
+  it('a plan changed on one phone brings the earlier one along to the other', async () => {
+    const stari = (await db.plan.get('aktivni'))!;
+    await uskladi();
+    await na('B');
+    await uskladi();
+    await na('A');
+    pomakni(5);
+    await postaviPlan(planIzPrograma(PROGRAMI.find((x) => x.id === 'reddit_ppl')!, profil, []), [0, 1, 2, 3, 4, 5]);
+    await uskladi();
+    await na('B');
+    await uskladi();
+    const p = (await db.profil.get('ja'))!;
+    expect((await db.plan.get('aktivni'))!.programId).toBe('reddit_ppl');
+    expect([p.daniTjedno, p.daniTreninga, p.stariPlanovi?.map((x) => x.splitNaziv)]).toEqual([6, [0, 1, 2, 3, 4, 5], [stari.splitNaziv]]);
+  });
+
   it('answers to the first questions on a second phone never replace the profile and plan in use', async () => {
     await trening();
-    await zapocniProgram('ppl');
+    await postaviPlan(planIzPrograma(PROGRAMI.find((x) => x.id === 'reddit_ppl')!, profil, []));
     const [p, plan] = [await db.profil.get('ja'), await db.plan.get('aktivni')];
     await uskladi();
     await na('B');

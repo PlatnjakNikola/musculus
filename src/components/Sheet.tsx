@@ -24,7 +24,7 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false }: { naslo
       document.removeEventListener('keydown', tipka);
       otvoreni.splice(otvoreni.indexOf(ja), 1);
       // Not back into a box someone was typing in: on Android that brings the keyboard up again over the screen.
-      if (!prije?.matches?.('input, textarea')) prije?.focus?.();
+      if (!prije?.matches?.('input, textarea')) prije?.focus?.({ preventScroll: true });
     };
   }, [obavezno]);
   return (

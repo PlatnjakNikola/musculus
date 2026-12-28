@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { ocijeni, prvaPitanja, serijaBr, test, upisi, zagrijano } from './pomoc';
+import { drugo, ocijeni, prvaPitanja, serijaBr, slobodan, test, upisi, zagrijano } from './pomoc';
 import { APK_VERZIJA, NAJNOVIJI_APK } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
@@ -50,9 +50,12 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
 
   // Windows that open over a screen.
   await page.goto('/');
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await neMozeUStranu(page, 'the other days');
-  await page.getByRole('button', { name: 'Recovery day' }).click();
+  const prozor = await drugo(page);
+  await neMozeUStranu(page, 'the other workouts');
+  await prozor.getByRole('button', { name: /^Pull,/ }).click();
+  await neMozeUStranu(page, 'the pull workouts');
+  await page.getByRole('button', { name: 'All kinds' }).click();
+  await page.getByRole('button', { name: /^Recovery day/ }).click();
   await neMozeUStranu(page, 'the recovery day');
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/android-oporavak.png` });
   await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
@@ -68,9 +71,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   // One bench set earns a rank and badges: the reveal stands in the middle.
   await page.goto('/');
   await page.getByRole('button', { name: "Back to today's workout" }).click();
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Free workout' }).click();
-  await page.getByRole('button', { name: /Start empty/ }).click();
+  await slobodan(page);
   await page.waitForURL('**/trening');
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();

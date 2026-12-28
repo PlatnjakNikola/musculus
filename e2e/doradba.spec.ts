@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { kutija, ocijeni, prvaPitanja, serijaBr, test, upisi as upisiSet, zagrijano } from './pomoc';
+import { kutija, ocijeni, prvaPitanja, serijaBr, slobodan, test, upisi as upisiSet, zagrijano } from './pomoc';
 
 // History as a calendar with a search, the plan one tap from Today, and weights in pounds.
 test.use({ viewport: { width: 384, height: 830 } });
@@ -136,9 +136,7 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await prvaPitanja(page);
   await upisi(page, [{ prije: 7, naziv: 'Push', vjezba: 'bench', kg: 62.5 }]);
   await page.goto('/');
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Free workout' }).click();
-  await page.getByRole('button', { name: /Start empty/ }).click();
+  await slobodan(page);
   await page.waitForURL('**/trening');
   await page.getByRole('dialog').getByLabel('Search').fill('Bench Press (Barbell)');
   await page.getByRole('dialog').getByRole('button', { name: /^Bench Press \(Barbell\)/ }).first().click();

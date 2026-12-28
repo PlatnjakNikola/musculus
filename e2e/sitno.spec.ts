@@ -1,13 +1,12 @@
 import { expect, type Page } from '@playwright/test';
-import { odradjen, prvaPitanja, test } from './pomoc';
+import { drugo, odradjen, prvaPitanja, test } from './pomoc';
 
 test('left open overnight, the app wakes up on the new day', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-22T19:00:00') });
   await page.addInitScript(() => localStorage.setItem('citat-dana', '2026-12-22'));
   await prvaPitanja(page);
   await expect(page.getByText('Tuesday, 22 December')).toBeVisible();
-  await page.getByRole('button', { name: /^Not .+ today\?$/ }).click();
-  await page.getByRole('button', { name: 'Recovery day', exact: true }).click();
+  await (await drugo(page)).getByRole('button', { name: /^Recovery day/ }).click();
   await expect(page.locator('main').getByRole('heading', { name: 'Recovery day' })).toBeVisible();
 
   await page.clock.setSystemTime(new Date('2026-12-23T07:30:00'));
@@ -273,9 +272,10 @@ test('small things that must not go wrong: the plan editor, an import in lbs, a 
     await page.getByRole('button', { name: 'Save and start' }).click();
     await expect.poll(async () => (await plan()).faze?.length).toBe(2);
     const prije = await plan();
-    await page.goto('/plan');
-    await page.getByLabel('Weekly schedule').selectOption({ label: 'Upper and lower, 4 days' });
-    await page.getByRole('button', { name: 'Save and start' }).click();
+    await page.goto('/programi');
+    await page.getByRole('button', { name: '4 days', exact: true }).click();
+    await page.locator('.programi').getByRole('button', { name: /^Upper and lower/ }).click();
+    await page.getByRole('button', { name: 'Use this plan' }).click();
     await expect.poll(async () => (await plan()).splitNaziv).toBe('Upper and lower, 4 days');
     expect([(await plan()).pocetak, (await plan()).faze]).toEqual([prije.pocetak, prije.faze]);
   });

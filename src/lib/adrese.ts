@@ -19,7 +19,7 @@ export const ADRESE: Record<string, [naslov: string, opis: string]> = {
   '/postavke': ['Settings', 'Your plan of the week, notifications, account and data.'],
   '/postavke/:dio': ['Settings', 'Your plan of the week, notifications, account and data.'],
   '/plan': ['Your plan', 'Days, exercises, sets and reps of your plan.'],
-  '/programi': ['Programs', 'Ready-made programs for strength and muscle.'],
+  '/programi': ['Change plan', 'Ready plans for strength and muscle, and the ones you had.'],
   '/uvoz': ['Bring in a plan', 'Paste a plan or bring your history from another app.'],
   // An invitation to a friend league; the app turns it into /liga at once (lib/pozivnica.ts).
   '/pridruzi/:kod': ['League invitation', 'A friend invited you to their league.']
