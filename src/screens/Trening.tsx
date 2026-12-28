@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   azurirajProfil,
-  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniVjezbu, zavrsiTrening
+  azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniSerije, sakrijSavjet, spremiBiljesku, spremiSeriju, zamijeniUPlanu, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { CiljCip } from '../components/CiljCip';
@@ -50,7 +50,7 @@ import { vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
 import { krajTreninga, pocetakTreninga, procitajTijek, zapisiTijek } from '../lib/tijek';
 import { odrezi } from '../lib/tekst';
-import type { Jedinica, PlanVjezba, RangKategorija, Serija, Zglob } from '../types';
+import type { Jedinica, PlanVjezba, RangKategorija, Serija, Vjezba, Zglob } from '../types';
 
 function useSat(): number {
   const [t, setT] = useState(Date.now());
@@ -154,7 +154,8 @@ export function Trening() {
   const [odmorDo, setOdmorDo] = useState<number | null>(ostavljeno?.odmorDo ?? null);
   const [odmorUkupno, setOdmorUkupno] = useState(ostavljeno?.odmorUkupno ?? 120);
   const [stoperica, setStoperica] = useState<number | null>(ostavljeno?.stoperica ?? null);
-  const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'zavrsi' | 'biljeska' | 'kako' | 'vise' | null>(null);
+  const [nova, setNova] = useState<Vjezba | null>(null);
+  const [sheet, setSheet] = useState<'bol' | 'dodaj' | 'zamijeni' | 'dokad' | 'zavrsi' | 'biljeska' | 'kako' | 'vise' | null>(null);
   const [bolZglob, setBolZglob] = useState<Zglob | null>(null);
   const [spremam, setSpremam] = useState(false);
   const [zavrsava, setZavrsava] = useState(false);
@@ -698,6 +699,21 @@ export function Trening() {
   }
 
   /** "Skip this exercise today": on to the next one, and the workout ends without it. */
+  /** The plan is asked about only when the exercise is in it; one added for today is only today's anyway. */
+  function odabranaZamjena(x: Vjezba) {
+    const uPlanu = t!.izPlana && !!p.plan && [...p.plan.dani, ...(p.plan.trup ? [p.plan.trup] : [])].some((d) => d.vjezbe.some((y) => y.vjezbaId === v?.id));
+    if (!uPlanu) return void zamijeni(x, false);
+    setNova(x);
+    setSheet('dokad');
+  }
+
+  async function zamijeni(x: Vjezba, zauvijek: boolean) {
+    if (!v) return;
+    setSheet(null);
+    setIdx(await zamijeniVjezbu(t!.id!, idx, v.id, x.id));
+    if (zauvijek) await zamijeniUPlanu(v.id, x.id);
+  }
+
   function preskoci() {
     if (!v) return;
     const bez = new Set(preskocene).add(v.id);
@@ -1194,7 +1210,7 @@ export function Trening() {
               <ul className="popis kartica">
                 {opcije.map((o) => (
                   <li key={o.id}>
-                    <button type="button" className="popis-red" onClick={async () => { setIdx(await zamijeniVjezbu(t.id!, idx, v.id, o.id)); setSheet(null); }}>
+                    <button type="button" className="popis-red" onClick={() => void odabranaZamjena(o)}>
                       <span className="stup" style={{ gap: 0 }}><strong>{o.naziv}</strong><span className="sporedno mali">{o.standard ? 'Counts for rank' : 'Doesn\'t count for rank'}</span></span>
                       <Ikona ime="strelica" velicina={18} />
                     </button>
@@ -1215,7 +1231,17 @@ export function Trening() {
 
       {sheet === 'zamijeni' && v && (
         <BiracVjezbe naslov={`Instead of: ${v.naziv}`} trenutna={v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setSheet(null)}
-          onOdaberi={async (x) => { setIdx(await zamijeniVjezbu(t.id!, idx, v.id, x.id)); setSheet(null); }} />
+          onOdaberi={odabranaZamjena} />
+      )}
+
+      {sheet === 'dokad' && v && nova && (
+        <Sheet naslov="For how long?" onZatvori={() => setSheet(null)}>
+          <p className="sporedno" style={{ fontSize: 16 }}>{nova.naziv} instead of {v.naziv}.</p>
+          <div className="stup prozor-pitanje">
+            <button type="button" className="gumb glavni" onClick={() => void zamijeni(nova, false)}>Only this workout</button>
+            <button type="button" className="gumb" onClick={() => void zamijeni(nova, true)}>Every time from now on</button>
+          </div>
+        </Sheet>
       )}
 
       {sheet === 'vise' && v && pv && (

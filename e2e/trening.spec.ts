@@ -421,6 +421,40 @@ test('swapped after two sets, the exercise keeps them and the new one takes the 
   await expect(page.locator('button.vj-red', { hasText: 'Biceps Curl' }).locator('.tocke i:not(.da)')).toHaveCount(3);
 });
 
+test('a swap asks whether it is for this workout or for good, and only the second one changes the plan', async ({ page }) => {
+  const uPlanu = () => page.evaluate(async () => {
+    const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
+    const plan = await new Promise<{ dani: { vjezbe: { vjezbaId: string }[] }[] }>((r) => { const o = db.transaction('plan').objectStore('plan').get('aktivni'); o.onsuccess = () => r(o.result); });
+    db.close();
+    return plan.dani.flatMap((d) => d.vjezbe.map((x) => x.vjezbaId));
+  });
+  await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: "Let's go" }).click();
+  await page.getByRole('button', { name: 'Skip warm-up', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Close' }).click();
+  await expect(naslov(page)).toHaveAccessibleName('Goblet Squat (Dumbbell)');
+  const prije = await uPlanu();
+  const zamijeni = async () => {
+    await page.getByRole('button', { name: 'Swap', exact: true }).click();
+    await page.getByRole('dialog').locator('.popis button.popis-red').first().click();
+    await expect(page.getByRole('dialog', { name: 'For how long?' })).toBeVisible();
+  };
+  // Closed without an answer, nothing is swapped.
+  await zamijeni();
+  await page.keyboard.press('Escape');
+  await expect(naslov(page)).toHaveAccessibleName('Goblet Squat (Dumbbell)');
+  await zamijeni();
+  await page.getByRole('button', { name: 'Every time from now on' }).click();
+  await expect(naslov(page)).not.toHaveAccessibleName('Goblet Squat (Dumbbell)');
+  await expect.poll(uPlanu).not.toEqual(prije);
+  const poslije = await uPlanu();
+  await zamijeni();
+  const sada = await naslov(page).getAttribute('aria-label') ?? await naslov(page).innerText();
+  await page.getByRole('button', { name: 'Only this workout' }).click();
+  await expect(naslov(page)).not.toHaveText(sada);
+  expect(await uPlanu()).toEqual(poslije);
+});
+
 test('the first workout: the 1 tapped in the window is a warm-up set on the screen behind it', async ({ page }) => {
   await page.locator('main').getByRole('button', { name: 'Start', exact: true }).click();
   await page.getByRole('button', { name: "Let's go" }).click();

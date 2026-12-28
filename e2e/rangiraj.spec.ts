@@ -266,6 +266,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Something hurts?' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Shoulders' }).click();
     await page.getByRole('dialog').locator('.popis-red').first().click();
+    await page.getByRole('button', { name: 'Only this workout' }).click();
     await expect(page.locator('h1').first()).not.toHaveText(prije);
     // Out of editing: the new exercise's next step (its warm-up if it's a compound lift, else a set).
     await expect.soft(page.getByRole('button', { name: 'Cancel editing' })).toHaveCount(0);
