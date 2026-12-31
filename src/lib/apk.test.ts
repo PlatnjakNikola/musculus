@@ -85,3 +85,16 @@ describe('the number is the same everywhere', () => {
     expect(JSON.parse(izjava)).toEqual([{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'web', site: 'https://musculus-psi.vercel.app' } }]);
   });
 });
+
+describe('what the Android app may do on the phone', () => {
+  /** Updating itself from the site needs the last five; a version for Google Play has to go without the last two. */
+  const DOZVOLE = ['ACCESS_NETWORK_STATE', 'INTERNET', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'REQUEST_INSTALL_PACKAGES', 'UPDATE_PACKAGES_WITHOUT_USER_ACTION'];
+  it('is only what is listed here, in the project and in the finished APK, where a library could have added more', () => {
+    const izvor = readFileSync(korijen('android/app/src/main/AndroidManifest.xml'), 'utf8');
+    expect([...izvor.matchAll(/<uses-permission android:name="android\.permission\.(\w+)"/g)].map((m) => m[1]).sort()).toEqual(DOZVOLE);
+    const apk = izZipa(readFileSync(korijen('public/Musculus.apk')), 'AndroidManifest.xml');
+    const tekst = apk.toString('utf16le') + apk.subarray(1).toString('utf16le') + apk.toString('latin1');
+    // BIND_JOB_SERVICE is not asked for: it says that only Android itself may start the update check.
+    expect([...new Set([...tekst.matchAll(/[\w.]+\.permission\.([A-Z_]+)/g)].map((m) => m[1]))].filter((d) => d !== 'BIND_JOB_SERVICE').sort()).toEqual(DOZVOLE);
+  });
+});
