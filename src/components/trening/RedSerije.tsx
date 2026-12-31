@@ -144,7 +144,7 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
             <span>{napor ? <Ocjena n={napor} /> : <small>{TRAZI[nacin]}</small>}</span>
           </button>
         ) : nacin && <span />}
-        <Tipka className={`gotovo${gotov ? ' da' : napor || (sada && !ocjenjuje && !mjeri) ? ' spremno' : ''}`} pritisnuto={gotov} naziv={`Done, ${ime}`} onPritisak={() => radnje.gotovo(j, r)}>
+        <Tipka className={`gotovo${gotov ? ' da' : napor || (sada && !mjeri) ? ' spremno' : ''}`} pritisnuto={gotov} naziv={`Done, ${ime}`} onPritisak={() => radnje.gotovo(j, r)}>
           {gotov ? <Ikona ime="kvacica" velicina={19} debljina={3.2} /> : <span>Done</span>}
         </Tipka>
         {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}

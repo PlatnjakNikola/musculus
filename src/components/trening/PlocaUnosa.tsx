@@ -30,8 +30,8 @@ export interface Unos {
   ocjena?: { nacin: NacinOcjene; odabrano: Napor | null; onOdaberi: (n: Napor) => void };
   decimale: boolean;
   onTipka: (t: string) => void;
-  /** The big key; an answer that saves by itself leaves it out. */
-  dalje: { naziv: string; radi: () => void } | null;
+  /** The big key. */
+  dalje: { naziv: string; radi: () => void };
 }
 
 /**
@@ -67,8 +67,8 @@ export function PlocaUnosa({ unos, odmorDo, odmorUkupno, onZatvori, onVisina }: 
     promatrac.observe(un);
     return () => promatrac.disconnect();
   }, [otvorena, u?.ocjena?.nacin, !!u?.ocjena, onVisina]);
-  const dalje = u?.dalje && (
-    <Tipka className="ploca-dalje" onPritisak={() => { vibriraj(DODIR.dalje); u.dalje!.radi(); }}>{u.dalje.naziv}</Tipka>
+  const dalje = u && (
+    <Tipka className="ploca-dalje" onPritisak={() => { vibriraj(DODIR.dalje); u.dalje.radi(); }}>{u.dalje.naziv}</Tipka>
   );
   const znamenka = (t: string) => <Tipka key={t} odmah onPritisak={() => { vibriraj(DODIR.znamenka); u!.onTipka(t); }}>{t}</Tipka>;
   return (

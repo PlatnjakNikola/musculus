@@ -126,20 +126,21 @@ export async function upisi(page: Page, brojevi: Brojevi, red = sad(page)) {
   }
 }
 
-/** Done on a set that isn't rated: a warm-up, a hold, cardio. */
+/** Done, with nothing else asked. */
 export async function gotovo(page: Page, red = sad(page)) {
   await red.first().getByRole('button', { name: /^Done,/ }).click();
 }
 
-/** Done, and how hard it was: the answer by its name, or the second one (3 reps left, Just right, RPE 7). */
+/** How hard it was, in its own box, and Done: the answer by its name, or the second one (3 reps left, Just right, RPE 7). */
 export async function ocijeni(page: Page, odgovor?: string | RegExp, red = sad(page)) {
   const ocjena = ploca(page).locator('.ocjena');
   // Pressed again too soon it is the tail of a double tap, and does nothing.
   await expect(async () => {
-    if (!(await ocjena.isVisible())) await gotovo(page, red);
+    if (!(await ocjena.isVisible())) await red.first().getByRole('button', { name: /^Rating,/ }).click();
     await expect(ocjena).toBeVisible({ timeout: 450 });
   }).toPass();
   await (odgovor ? ocjena.getByRole('button', { name: odgovor, exact: true }) : ocjena.getByRole('button').nth(1)).click();
+  await ploca(page).getByRole('button', { name: 'Done', exact: true }).click();
 }
 
 /** Past the warm-up, and past the window of the very first workout when it comes up. */

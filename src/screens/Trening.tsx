@@ -184,7 +184,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const [gdje, setGdje] = useState<Gdje | null>(null);
   /** The box was only just opened: the first digit starts it over. */
   const [svjeze, setSvjeze] = useState(true);
-  /** Done was pressed before the rating: the answer saves the set. */
+  /** Done was pressed with a number missing: once it is typed, the set is saved without going on to the rating. */
   const [cekaDone, setCekaDone] = useState(false);
   const [sipkaTekst, setSipkaTekst] = useState('');
   const [ispravak, setIspravak] = useState<{ id: number; nacrt: Nacrt } | null>(null);
@@ -350,18 +350,20 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (!rOd) return setGdje(null);
     const n = nacrtReda(x, rOd), ocjenjuje = x.ocjenjuje && rOd.vrsta !== 'zag';
     if (gdje.sto === 'ocjena') {
-      if (!naporReda(rOd, n)) return javi('Pick a number first.', { greska: true });
       return rOd.s ? zatvori() : gotovo(gdje.j, rOd);
     }
     const c = procitajRed(x, rOd, n);
     if ('kutija' in c && c.kutija === gdje.sto) return javi(c.greska ?? treba(x, c.kutija), { greska: true });
     if (gdje.sto === 'kg' && x.vrsta && x.vrsta !== 'smith' && n?.kg && 'serija' in c && c.serija.kg! < x.sipka) javi(`That's less than the ${tezina(x.sipka, x.v)} bar. Type the total, bar included.`, { greska: true });
     const sljedeca = x.kutije[x.kutije.indexOf(gdje.sto) + 1];
-    if (sljedeca ?? ocjenjuje) { ocisti(); setGdje({ ...gdje, sto: sljedeca ?? 'ocjena' }); setSvjeze(true); } else if (rOd.s) zatvori(); else gotovo(gdje.j, rOd);
+    if (sljedeca ?? (ocjenjuje && !cekaDone)) { ocisti(); setGdje({ ...gdje, sto: sljedeca ?? 'ocjena' }); setSvjeze(true); } else if (rOd.s) zatvori(); else gotovo(gdje.j, rOd);
   }
 
   // ------------------------------------------------------------------ a set is done
-  /** Done: with the numbers as they stand, typed or suggested. What is still missing opens first. A tick pressed again takes the set back. */
+  /**
+   * Done: with the numbers as they stand, typed or suggested. Only a missing weight or missing reps open first; an empty
+   * rating is saved as none, and can be given later. A tick pressed again takes the set back.
+   */
   function gotovo(j: number, r: Red) {
     const x = vjezbe[j];
     if (!x) return;
@@ -373,7 +375,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       if (c.greska) javi(c.greska, { greska: true });
       return otvori(j, r, c.kutija, true);
     }
-    if (x.ocjenjuje && r.vrsta !== 'zag' && !naporReda(r, n)) return otvori(j, r, 'ocjena', true);
     void spremi(x, r, n);
   }
 
@@ -707,9 +708,9 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const r = rOd!, n = nacrtReda(x, r), makniOvu = r.s ? { onMakni: () => { makni(gdje.j, r); } } : {};
     if (gdje.sto === 'ocjena') {
       if (!nacin) return null;
-      return { ...osnova, ...makniOvu, naslov: pitanjeOcjene(nacin), ocjena: { nacin, odabrano: naporReda(r, n), onOdaberi: (napor: Napor) => { promijeniNacrt(x, r, { napor }); if (cekaDone) void spremi(x, r, { ...n, napor }); } }, dalje: cekaDone ? null : { naziv: 'Done', radi: dalje } };
+      return { ...osnova, ...makniOvu, naslov: pitanjeOcjene(nacin), ocjena: { nacin, odabrano: naporReda(r, n), onOdaberi: (napor: Napor) => { promijeniNacrt(x, r, { napor }); } }, dalje: { naziv: 'Done', radi: dalje } };
     }
-    const k = gdje.sto, zadnja = x.kutije.at(-1) === k && (!x.ocjenjuje || r.vrsta === 'zag');
+    const k = gdje.sto, zadnja = x.kutije.at(-1) === k && (cekaDone || !x.ocjenjuje || r.vrsta === 'zag');
     return {
       ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
       decimale: poljeKutije(k, x.minute).decimale, dalje: { naziv: zadnja ? 'Done' : 'Next', radi: dalje },

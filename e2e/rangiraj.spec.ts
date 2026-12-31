@@ -749,8 +749,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await expect(press).toContainText('2 warm-up sets');
   // The set's weight and reps are the plan's, in grey: what is saved when nothing else is typed.
   await expect(sad(page)).toContainText('135kg5repsreps leftDone');
-  await gotovo(page);
-  await page.getByRole('group', { name: 'How many more could you do?' }).getByRole('button', { name: /^1 left/ }).click();
+  await ocijeni(page, /^1 left/);
   await expect(page.locator('.odmor-broj')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Rating, set 1: 1 left' })).toBeVisible();
   // The next set is the plan's next step: 67.5% in the second set.

@@ -216,10 +216,10 @@ if (radi) {
     return { sistemskiNatrag: moze, zatvoren, put: await p.evaluate(() => location.pathname), tipkovnicaDigla: tipkovnica() };
   });
   await korak('spremi seriju i odmor', async () => {
-    // Done asks how hard it was, in the place of the digits, and the answer saves the set.
-    await prstom(prva.getByRole('button', { name: /^Done,/ })); await cekaj(700); await slika('ocjena');
+    // How hard it was has its own box, with the answers in the place of the digits; Done saves the set.
+    await prstom(prva.getByRole('button', { name: /^Rating,/ })); await cekaj(700); await slika('ocjena');
     const tipkeOtisle = !(await p.getByRole('group', { name: 'Number pad' }).isVisible());
-    await prstom(gumb('Just right')); await cekaj(1200); await slika('odmor');
+    await prstom(gumb('Just right')); await cekaj(300); await prstom(prva.getByRole('button', { name: /^Done,/ })); await cekaj(1200); await slika('odmor');
     const spremljeno = await p.locator('.serija.radna.gotova').count(), ocjena = await p.getByRole('button', { name: 'Rating, set 1: Just right' }).count();
     if (spremljeno !== 1 || ocjena !== 1) throw new Error(`saved ${spremljeno}, rated ${ocjena}`);
     await prstom(gumb('Skip')); await cekaj(700); await slika('sljedeca-serija');

@@ -243,12 +243,18 @@ test('every set of every exercise is there from the start, any can be typed firs
   await expect(t).toHaveClass(/ sk/);
 });
 
-test('a set done as written is Done and one answer; a tap on the tick takes it back with its numbers', async ({ page }) => {
+test('Done saves a set as written, rated or not; a tap on the tick takes it back with its numbers', async ({ page }) => {
   await otvori(page, [pv('lateralno', 2), pv('biceps', 1)], [], [serija('lateralno', 10, 9), serija('lateralno', 10, 9)]);
   const pitanje = page.getByRole('group', { name: 'How did it feel?' }), prva = serijaBr(page, 'Lateral Raise', 1), done = prva.getByRole('button', { name: 'Done, set 1' });
   // The suggestion as it stands, 10 kg for one rep more than last time.
   await expect(prva).toContainText('10kg10repsfeelDone');
-  await ocijeni(page, 'Hard');
+  await expect(done).toHaveClass(/spremno/);
+  await done.click();
+  // Nothing is asked: the set is there without a rating, and gets one whenever its box is tapped.
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja, s.ocjena])).toEqual([[10, 10, undefined]]);
+  await expect(done).toHaveAttribute('aria-pressed', 'true');
+  await expect(pitanje).toHaveCount(0);
+  await ocijeni(page, 'Hard', prva);
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja, s.ocjena])).toEqual([[10, 10, 'tesko']]);
   await expect(done).toHaveAttribute('aria-pressed', 'true');
   await expect(prva.getByRole('button', { name: 'Rating, set 1: Hard' })).toBeVisible();
@@ -275,9 +281,10 @@ test('a double tap is one tap: on Done, on an answer in a superset, and on a dig
   await otvori(page, [pv('lateralno', 2), { ...pv('biceps', 2), uz: true } as ReturnType<typeof pv>], [], [serija('lateralno', 10, 12), serija('biceps', 12, 12)]);
   const dvaput = async (gumb: ReturnType<Page['locator']>) => { const b = (await gumb.boundingBox())!; await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2, { delay: 20 }); };
   const ocjena = ploca(page).locator('.ocjena');
-  await gotovo(page);
+  await sad(page).getByRole('button', { name: /^Rating,/ }).click();
   await page.waitForTimeout(400);
   await dvaput(ocjena.getByRole('button', { name: 'Just right' }));
+  await dvaput(ploca(page).getByRole('button', { name: 'Done', exact: true }));
   // Straight on to the other exercise of the superset, without a rest.
   await expect(sad(page)).toHaveAttribute('data-krug', 'r0');
   await expect(page.locator('.odmor')).toContainText('No rest. Biceps Curl, 12 kg × 12');
@@ -311,7 +318,7 @@ test('Finish goes to the end whenever it is tapped, and an old set without a rat
 });
 
 test('the number pad types, goes on to the next box and then to the rating, and Done at its end saves the set', async ({ page }) => {
-  await otvori(page, [pv('lateralno', 3)], [], [serija('lateralno', 10, 9)]);
+  await otvori(page, [pv('lateralno', 4)], [], [serija('lateralno', 10, 9)]);
   const prva = serijaBr(page, 'Lateral Raise', 1), kg = kutija(prva, 'kg'), rep = kutija(prva, 'rep');
   await expect(tipke(page)).toHaveCount(0);
   await kg.click();
@@ -333,9 +340,6 @@ test('the number pad types, goes on to the next box and then to the rating, and 
   await velika(page, 'Next');
   await expect(tipke(page)).toHaveCount(0);
   const ocjena = page.getByRole('group', { name: 'How did it feel?' });
-  // Done before an answer says what is missing.
-  await velika(page, 'Done');
-  await expect(poruka(page)).toContainText('Pick a number first.');
   await ocjena.getByRole('button', { name: 'Just right' }).click();
   await expect(prva.getByRole('button', { name: /^Done,/ })).toHaveClass(/spremno/);
   await velika(page, 'Done');
@@ -344,12 +348,18 @@ test('the number pad types, goes on to the next box and then to the rating, and 
   await upisi(page, { rep: '8' });
   await ocijeni(page, 'Hard');
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja])).toEqual([[15, 11], [15, 8]]);
+  // The rating at the end of the pad can be passed over with Done too.
+  await upisi(page, { rep: '7' });
+  await velika(page, 'Next');
+  await velika(page, 'Done');
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.ponavljanja, s.ocjena])).toEqual([[11, 'taman'], [8, 'tesko'], [7, undefined]]);
+  await expect(ploca(page)).toHaveCount(0);
   // An emptied box goes back to its suggestion. A tap beside the boxes puts the pad away.
   await upisi(page, { kg: '4' });
   await tipka(page, 'Delete a digit');
   await naslov(page).click();
   await expect(ploca(page)).toHaveCount(0);
-  await expect(kutija(sad(page), 'kg')).toHaveAccessibleName('Weight, set 3: 15');
+  await expect(kutija(sad(page), 'kg')).toHaveAccessibleName('Weight, set 4: 15');
 });
 
 test('rating turned off in Settings: its box is gone, Done saves the set straight away, and it can be turned on again', async ({ page }) => {
@@ -391,16 +401,17 @@ for (const [nacin, pitanje, odgovor, ocekivano, pise] of [
     await otvori(page, [pv('lateralno', 2)], [], [serija('lateralno', 10, 9)]);
     await profil(page, nacin === 'rir' ? (p) => { p.ocjenjivanje = 'rir'; } : (p) => { p.ocjenjivanje = 'rpe'; });
     await page.reload();
-    await gotovo(page);
-    const ocjena = page.getByRole('group', { name: pitanje });
-    await expect(ocjena.getByRole('button')).toHaveText(nacin === 'rir' ? ['4+easy', '3', '2', '1', '0all out'] : ['6', '7', '8', '9', '10max', '6.5', '7.5', '8.5', '9.5']);
+    const ocjena = page.getByRole('group', { name: pitanje }), otvoriOcjenu = () => sad(page).getByRole('button', { name: /^Rating,/ }).click();
+    await otvoriOcjenu();
+    await expect(ocjena.locator('.ocjena-red').getByRole('button')).toHaveText(nacin === 'rir' ? ['4+easy', '3', '2', '1', '0all out'] : ['6', '7', '8', '9', '10max', '6.5', '7.5', '8.5', '9.5']);
     await ocjena.getByRole('button', { name: odgovor }).click();
+    await velika(page, 'Done');
     await expect.poll(async () => (await zapisano(page))[0]).toMatchObject(ocekivano);
     await expect(page.getByRole('button', { name: `Rating, set 1: ${pise}` })).toBeVisible();
     // Every answer is big enough for a thumb on the narrowest phone, and nothing sticks out.
     await page.setViewportSize({ width: 320, height: 568 });
     await page.waitForTimeout(400);
-    await gotovo(page);
+    await otvoriOcjenu();
     await expect(ocjena).toBeVisible();
     for (const g of await ocjena.getByRole('button').all()) { const b = (await g.boundingBox())!; expect(b.width).toBeGreaterThan(44); expect(b.height).toBeGreaterThanOrEqual(44); }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -878,9 +889,9 @@ test('a first set without anything to go by asks for its numbers one by one', as
   await tipka(page, '9');
   await velika(page, 'Next');
   for (const t of ['1', '2']) await tipka(page, t);
-  await velika(page, 'Next');
-  await ploca(page).getByRole('button', { name: 'Just right' }).click();
-  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja, s.ocjena])).toEqual([[9, 12, 'taman']]);
+  // Done was pressed already, so the last number saves the set.
+  await velika(page, 'Done');
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja, s.ocjena])).toEqual([[9, 12, undefined]]);
   await expect(page.locator('.odmor')).toContainText('Rest, then 9 kg × 12');
 });
 
