@@ -299,8 +299,8 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
     const novi = await drugi.newPage();
     novi.on('pageerror', (e) => { if (!PREKINUTO.test(e.message)) greske.push(`pageerror (new phone): ${e.message}`); });
     await idi(novi, '/');
-    await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-    await prijaviSe(novi.getByRole('dialog', { name: 'Welcome back' }));
+    await novi.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
+    await prijaviSe(novi.getByRole('dialog', { name: 'Sign in with Google' }));
     // Straight to Today, nothing left in the way.
     await expect(novi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
     await expect(novi.getByRole('dialog')).toHaveCount(0);
@@ -396,7 +396,7 @@ test('two phones on one account: workouts from both, each once, and deleted stay
 
   const drugi = await mobitel(browser, oblak, greske);
   await drugi.goto('/');
-  await drugi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+  await drugi.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
   await prijaviSe(drugi.getByRole('dialog'));
   await expect(drugi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
   expect((await stanje(drugi)).kg).toEqual(['40']);
@@ -652,8 +652,8 @@ test('when Google\'s button does not load, the plain button signs in through Goo
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'ne-ucitava');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-  const prozor = page.getByRole('dialog', { name: 'Welcome back' });
+  await page.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
+  const prozor = page.getByRole('dialog', { name: 'Sign in with Google' });
   for (const k of [/16 or older/, /health data/]) await prozor.getByRole('checkbox', { name: k }).check();
   await prozor.getByRole('button', { name: 'Continue with Google' }).click();
   await page.waitForURL((u) => !u.search.includes('code='));
@@ -665,12 +665,12 @@ test('when Google\'s button does not load, the plain button signs in through Goo
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
 
-test('"Already have an account?" with nothing saved in it greets a new member and starts the setup', async ({ context, page }) => {
+test('"Sign in or sign up" with an account that has nothing saved greets a new member and starts the setup', async ({ context, page }) => {
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   await page.goto('/');
-  await page.getByRole('button', { name: 'Already have an account? Sign in' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Welcome back' });
+  await page.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Sign in with Google' });
   await prijaviSe(sheet);
   // Not "Welcome back" or "You're signed in": they're new here.
   const novi = page.getByRole('dialog', { name: 'Welcome to Musculus' });
@@ -843,7 +843,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await novi.goto('/pridruzi/frnd2345');
     await expect(novi.getByText(/You're invited to a league\. Set up first/)).toBeVisible();
     // The account already has a backup: signing in brings it back and the app opens on Today.
-    await novi.getByRole('button', { name: 'Already have an account? Sign in' }).click();
+    await novi.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
     await prijaviSe(novi.getByRole('dialog'));
     // The link's address was the League tab, so that's where the app opens, with the invite on top.
     await expect(novi.getByRole('heading', { name: 'Join Gym bros?' })).toBeVisible();

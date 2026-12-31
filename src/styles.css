@@ -776,98 +776,29 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .dd-latinski .dd-rijec { font-weight: 700; color: var(--c-tinta); }
 .dd-latinski i { color: color-mix(in srgb, var(--c-zar-tekst) 90%, var(--c-tinta)); }
 
-.dd-scena { position: relative; width: 150px; height: 150px; margin: 16px auto 0; display: grid; place-items: center; flex: none; color: var(--c-tinta); }
-.dd-scena > * { grid-area: 1 / 1; }
-/* Speaker in the corner of the stage: replays the climb with sound. */
-.dd-zvuk { align-self: start; justify-self: end; margin: -6px -26px 0 0; width: 40px; height: 40px; display: grid; place-items: center; border: 1.5px solid color-mix(in srgb, var(--c-tinta) 18%, transparent); border-radius: 50%; background: none; color: var(--c-tinta2); cursor: pointer; z-index: 1; animation: ddUp .5s var(--ease-out) .3s both; }
-.dd-zvuk[aria-pressed='true'] { color: var(--c-zar-tekst); border-color: color-mix(in srgb, var(--c-zar) 45%, transparent); }
-.dd-zvuk:focus-visible { outline: 3px solid var(--c-zar-tekst); outline-offset: 2px; }
-.dd-prsten { width: 100%; height: 100%; animation: ddUp .6s var(--ease-out) .1s both; }
-.dd-prsten-unutra { stroke: currentColor; stroke-opacity: .14; stroke-width: 1.5; stroke-dasharray: 2 5; }
-.dd-grbovi { display: grid; place-items: center; perspective: 520px; }
-.dd-grbovi > .dd-grb { grid-area: 1 / 1; will-change: transform, opacity, filter; backface-visibility: hidden; }
-/* A soft shadow under the medal; it narrows as the medal turns edge-on. */
-.dd-sjena { align-self: end; width: 70px; height: 10px; margin-bottom: 20px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .28), transparent); will-change: transform; }
-:root[data-theme='tamna'] .dd-sjena { background: radial-gradient(closest-side, rgba(0, 0, 0, .7), transparent); }
-/* The hit at the end of each segment: a white flash and debris thrown back, then gone. */
-.dd-udar-bljesak, .dd-krhotina, .dd-iskra-udarca { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.dd-iskra-udarca { stroke: #fff; stroke-width: 1.3; stroke-linecap: round; }
-:root:not([data-theme='tamna']) .dd-iskra-udarca { stroke: currentColor; }
-.dd-udar.aktivan .dd-iskra-udarca { animation: ddIskraUdarca var(--t) var(--ease-out) both; }
-@keyframes ddIskraUdarca { 0% { opacity: 1; transform: translate(0, 0); } 100% { opacity: 0; transform: translate(calc(var(--dx) * .8px), calc(var(--dy) * .8px)); } }
-.dd-udar.aktivan .dd-udar-bljesak { animation: ddUdarBljesak .34s var(--ease-out) both; }
-.dd-udar.zadnji.aktivan .dd-udar-bljesak { animation-duration: .5s; }
-@keyframes ddUdarBljesak { 0% { opacity: 1; transform: scale(.4); } 25% { opacity: 1; transform: scale(1.4); } 100% { opacity: 0; transform: scale(2.6); } }
-.dd-udar.aktivan .dd-krhotina { animation: ddKrhotina var(--t) var(--ease-out) both; }
-@keyframes ddKrhotina { 0% { opacity: 1; transform: translate(0, 0) scale(1); } 70% { opacity: .9; } 100% { opacity: 0; transform: translate(calc(var(--dx) * 1px), calc(var(--dy) * 1px)) scale(.35); } }
-/* On paper white would vanish: there the glow and the white debris take the colour of the rank. */
-:root:not([data-theme='tamna']) .dd-krhotina.bijela, :root:not([data-theme='tamna']) .dd-sjaj-udarca { fill: currentColor; }
-/* The medal takes the knock: a short jolt, and a white flash behind it. */
-.dd-trzaj { display: grid; place-items: center; }
-/* A real knock: thrown off to one side, then shaking itself out and settling (damped). */
-.dd-trzaj.trzaj { animation: ddTrzaj .55s linear both; }
-.dd-trzaj.veliki-trzaj { animation: ddVelikiTrzaj .8s linear both; }
-@keyframes ddTrzaj {
-  0% { transform: none; }
-  8% { transform: translate(-7px, 3px) rotate(-4deg) scale(1.13); }
-  22% { transform: translate(6px, -2px) rotate(3deg) scale(1.08); }
-  36% { transform: translate(-4px, 1.5px) rotate(-2deg) scale(1.04); }
-  52% { transform: translate(2.5px, -1px) rotate(1.2deg) scale(1.02); }
-  70% { transform: translate(-1px, .5px) rotate(-.5deg); }
-  100% { transform: none; }
-}
-@keyframes ddVelikiTrzaj {
-  0% { transform: none; }
-  6% { transform: translate(-10px, 5px) rotate(-6deg) scale(1.2); }
-  18% { transform: translate(9px, -4px) rotate(5deg) scale(1.13); }
-  30% { transform: translate(-7px, 3px) rotate(-3.5deg) scale(1.08); }
-  44% { transform: translate(5px, -2px) rotate(2deg) scale(1.04); }
-  60% { transform: translate(-2.5px, 1px) rotate(-1deg) scale(1.02); }
-  78% { transform: translate(1px, 0) rotate(.4deg); }
-  100% { transform: none; }
-}
-.dd-bljesak { width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .85), rgba(255, 255, 255, 0)); opacity: 0; pointer-events: none; }
-.dd-bljesak.aktivan { animation: ddBljesakGrba .36s var(--ease-out) both; }
-@keyframes ddBljesakGrba { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .55; } 100% { opacity: 0; transform: scale(1.15); } }
-:root[data-theme='tamna'] .dd-bljesak.aktivan { animation-name: ddBljesakGrbaTamno; }
-@keyframes ddBljesakGrbaTamno { 0% { opacity: 0; transform: scale(.7); } 20% { opacity: .35; } 100% { opacity: 0; transform: scale(1.15); } }
-/* After the climb, Champion settles with one soft bounce. */
-.dd-grbovi.prvak { animation: ddSlijeganje .8s var(--ease-opruga) both; }
-@keyframes ddSlijeganje { 0% { transform: scale(1); } 35% { transform: scale(1.08); } 100% { transform: scale(1); } }
-.dd-val { width: 118px; height: 118px; border-radius: 50%; border: 2px solid var(--c-zar); animation: ddVal 1s var(--ease-out) both; }
-@keyframes ddVal { from { transform: scale(.7); opacity: .9 } to { transform: scale(1.5); opacity: 0 } }
-.dd-rang { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; height: 20px; font: 400 16px/1 Anton, Impact, sans-serif; letter-spacing: .24em; text-transform: uppercase; }
-/* The rank name rolls like a counter: one line visible, the others above and below, softly faded at the edges. */
-.dd-rang-okno { display: inline-block; height: 20px; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
-.dd-rang-imena { display: flex; flex-direction: column; align-items: center; will-change: transform; }
-.dd-rang-imena > span { display: block; height: 20px; line-height: 20px; }
-
-.dd-naslov { margin: auto 0 0; padding-top: 24px; display: flex; flex-direction: column; font: 400 clamp(44px, 14.6vw, 70px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
+/* Between the name and the buttons, with what room is left over and under it. */
+.dd-sredina { margin: auto 0; padding: 20px 0; }
+.dd-naslov { margin: 0; display: flex; flex-direction: column; font: 400 clamp(44px, 16.8vw, 84px)/.9 Anton, Impact, sans-serif; text-transform: uppercase; color: var(--c-tinta); }
 .dd-red { display: block; overflow: hidden; padding: .02em 0 .06em; margin-bottom: -.06em; }
 .dd-red > span { display: block; animation: ddRed 1s var(--ease-out) both; animation-delay: calc(.1s + var(--k) * .09s); }
 @keyframes ddRed { from { transform: translateY(108%); } }
 /* Yellow letters are lost on a light wall, so there the word is ink on a yellow plate; on black it is the yellow itself. */
 .dd-zar { width: fit-content; color: var(--c-na-zaru); background: var(--c-zar); padding: 0 .09em 0 0; box-shadow: -.09em 0 0 var(--c-zar); }
 :root[data-theme='tamna'] .dd-zar { color: var(--c-zar); background: none; box-shadow: none; }
-:root:not([data-theme='tamna']) .dd-punch { color: var(--c-tinta); } :root:not([data-theme='tamna']) :is(.dd-punch path) { stroke: var(--c-zar); stroke-width: 4; }
-.dd-punch { position: relative; align-self: flex-start; margin: 6px 0 0 2px; font: italic 400 34px/1.05 'Instrument Serif', Georgia, serif; color: var(--c-zar-tekst); transform-origin: 0 60%; animation: ddPunch .7s var(--ease-opruga) .9s both; }
-.dd-punch svg { position: absolute; left: 0; bottom: -9px; width: 100%; height: 12px; overflow: visible; }
-.dd-punch path { fill: none; stroke: var(--c-zar-tekst); stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 160; stroke-dashoffset: 0; animation: ddPotez .55s var(--ease-out) 1.35s both; }
-@keyframes ddPunch { from { opacity: 0; transform: translateY(10px) rotate(-7deg) scale(.85); } }
-@keyframes ddPotez { from { stroke-dashoffset: 160; } }
-.dd-opis { margin: 22px 0 0; max-width: 36ch; font-size: 16px; line-height: 1.5; color: var(--c-tinta2); text-wrap: pretty; animation: ddUp .5s var(--ease-out) .25s both; }
-.dd-dno { margin-top: 20px; display: flex; flex-direction: column; align-items: center; gap: 8px; animation: ddUp .5s var(--ease-out) .25s both; }
+.dd-opis { margin: 20px 0 0; max-width: 32ch; font-size: 1.125rem; line-height: 1.45; color: var(--c-tinta2); text-wrap: pretty; animation: ddUp .5s var(--ease-out) .25s both; }
+.dd-dno { display: flex; flex-direction: column; align-items: center; gap: 10px; animation: ddUp .5s var(--ease-out) .25s both; }
 .dd-start { width: 100%; height: 58px; border: 0; border-radius: 16px; background: var(--c-tinta); color: var(--c-bg); cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 10px; font: 400 21px/1 Anton, Impact, sans-serif; letter-spacing: .1em; text-transform: uppercase; transition: transform .15s var(--ease-out); }
 .dd-start svg { transition: transform .2s var(--ease-out); }
 .dd-start:hover svg { transform: translateX(4px); }
 .dd-start:active { transform: scale(.975); }
-.dd-start:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar-tekst); outline-offset: 3px; }
-.dd-sitno { font-size: 12px; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
-.dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta); font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
+.dd-prijava { width: 100%; min-height: 52px; margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border: 1.5px solid var(--c-tinta); border-radius: 16px; background: none; color: var(--c-tinta); font: 600 1rem/1.3 Inter, system-ui, sans-serif; cursor: pointer; }
+.dd-start:focus-visible, .dd-prijava:focus-visible, .dd-kopija:focus-visible, .citat-gumb:focus-visible { outline: 3px solid var(--c-zar-tekst); outline-offset: 3px; }
+.dd-sitno { font-size: .8125rem; line-height: 1.4; color: var(--c-tinta2); text-align: center; text-wrap: balance; }
+.dd-kopija { min-height: 44px; padding: 0 12px; background: none; border: 0; color: var(--c-tinta2); font: inherit; font-size: .875rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: color-mix(in srgb, var(--c-tinta) 35%, transparent); cursor: pointer; }
 .dd-greska { margin: 0; color: var(--danger); font-size: 14px; text-align: center; }
 @keyframes ddUp { from { opacity: 0; transform: translateY(12px); } }
-@media (max-height: 700px) { .dd-scena { width: 124px; height: 124px; margin-top: 8px; } .dd-scena .dd-grb .rang-ikona { width: 64px !important; height: 64px !important; --vel: 64px !important; } .dd-naslov { font-size: clamp(40px, 13vw, 60px); } .dd-opis { margin-top: 16px; } }
+@media (max-height: 700px) { .dd-latinski { display: none; } .dd-vrh { padding-bottom: 10px; } .dd-sredina { padding: 14px 0; } .dd-naslov { font-size: clamp(40px, 15vw, 64px); } .dd-opis { margin-top: 12px; font-size: 1rem; } .dd-dno { gap: 8px; } }
 
 /* ---------- Quote of the day: a page from an old book (ink on paper, or bone on black in the dark theme) ---------- */
 .dd, .citat { --c-bg: #E9EBE8; --c-tinta: #131514; --c-tinta2: rgba(19, 21, 20, .72); --c-zar: #FFC91F; --c-na-zaru: #14100A; --c-zar-tekst: #805A00; }
