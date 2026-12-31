@@ -1,15 +1,18 @@
-# Every push and pull request: types, logic tests, build and a full run through the app in Chrome.
+# Every pull request, and what is published: types, logic tests, build and a full run through the app in Chrome.
 # A red check means something broke; nothing reaches Vercel's production branch unnoticed.
 name: Provjera
 
 on:
+  # A branch is checked through its pull request; on every push too, each change was checked twice at the same time.
   push:
+    branches: [main, proba-android]
   pull_request:
 
 jobs:
   provjera:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # It takes 12 to 15 minutes, more on a slow day.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -48,7 +51,7 @@ jobs:
   # The same walk in Safari's engine, for everyone on an iPhone.
   iphone:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 

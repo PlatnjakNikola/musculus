@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-/** This repo is public, so everything in it can be read by anyone. Runs on every push and pull request. */
+/** This repo is public, so everything in it can be read by anyone. Runs on every pull request. */
 const datoteke = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 1e8 }).split('\0').filter(Boolean);
 
 /** What a secret looks like. The parts are kept apart, so this file doesn't find itself. */
