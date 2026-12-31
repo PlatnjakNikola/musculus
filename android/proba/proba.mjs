@@ -90,7 +90,7 @@ if (radi) {
       if (jos) await gumb('Next').click();
     }
     await p.getByRole('radio', { name: /^By feel/ }).click(); await gumb('Next').click();
-    await gumb('Build my plan').click(); await gumb('Any day (no fixed days)').click(); await gumb('Save and start').click(); await gumb("Let's go").click();
+    await p.getByRole('checkbox', { name: "I've read this" }).check(); await gumb('Build my plan').click(); await gumb('Any day (no fixed days)').click(); await gumb('Save and start').click(); await gumb("Let's go").click();
     return { tipkovnicaDosla: vidi, natragVracaPitanje: jos };
   });
   for (const [ime, put] of [['danas', '/'], ['napredak', '/napredak'], ['povijest', '/povijest'], ['liga', '/liga'], ['profil', '/profil'], ['postavke', '/postavke'], ['plan', '/plan'], ['programi', '/programi'], ['vjezba', '/vjezba/bench'], ['vjezbe', '/vjezbe'], ['figura-kabel', '/vjezba/lat_pull'], ['figura-sprijeda', '/vjezba/letenje_kabel']]) {

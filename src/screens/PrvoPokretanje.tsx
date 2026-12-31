@@ -34,6 +34,8 @@ interface Odgovori {
   trupDoma: boolean;
   stazPrijeMjeseci: number | null;
   problemi: Problem[];
+  /** The doctor's warning on the last question, ticked as read. */
+  procitano: boolean;
   ocjenjivanje: NonNullable<Profil['ocjenjivanje']> | null;
 }
 
@@ -69,7 +71,7 @@ const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'at the gym', doma: 'at
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
-  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', jedinica: 'kg', ciljevi: [], splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], ocjenjivanje: null });
+  const [o, setO] = useState<Odgovori>({ ime: '', spol: null, godinaRodjenja: '', visina: '', kilaza: '', jedinica: 'kg', ciljevi: [], splitId: null, trajanje: null, mjesta: [], trupDoma: false, stazPrijeMjeseci: null, problemi: [], procitano: false, ocjenjivanje: null });
   const [sprema, setSprema] = useState(false);
   // Their own plan, checked, waiting for the last questions; saved with the profile at the end.
   const [uvoz, setUvoz] = useState<UvezenPlan | null>(null);
@@ -86,7 +88,7 @@ export function PrvoPokretanje() {
   const kilazaKg = uKg(Number(o.kilaza.replace(',', '.')), o.jedinica);
   const valjan: boolean[] = [
     !!o.spol && Number(o.godinaRodjenja) > godina - 100 && godina - Number(o.godinaRodjenja) >= NAJMANJE_GODINA && Number(o.visina) >= 120 && Number(o.visina) <= 230 && kilazaKg >= 30 && kilazaKg <= 250,
-    o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, true
+    o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, o.procitano
   ];
 
   const mjesta = glavnoIDrugo(o.mjesta);
@@ -265,17 +267,24 @@ export function PrvoPokretanje() {
 
           {korak === 7 && (
             <>
-              <div className="cipovi">
+              <section className="upozorenje" aria-labelledby="upozorenje-naslov">
+                <h2 id="upozorenje-naslov"><Ikona ime="upozorenje" velicina={24} debljina={2} />Before you start</h2>
+                <p>Strong pain, a heart condition, another illness, a fresh injury or a pregnancy: ask your doctor first.</p>
+                <p>The plan goes easy on sore joints. It can't work around an illness, and it isn't medical advice.</p>
+                <label><input type="checkbox" checked={o.procitano} onChange={(e) => postavi({ procitano: e.target.checked })} /><span>I've read this</span></label>
+              </section>
+              <div className="cipovi" role="group" aria-label="What hurts">
                 {PROBLEMI.map(([z, n]) => (
                   <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}
                     onClick={() => postavi({ problemi: o.problemi.includes(z) ? o.problemi.filter((x) => x !== z) : [...o.problemi, z] })}>{n}</button>
                 ))}
               </div>
-              <p className="sporedno">Strong pain, a heart condition, another illness, a fresh injury or a pregnancy: ask your doctor before you start.</p>
             </>
           )}
 
           <div className="dno">
+            {/* Over the button, where it is seen on a small phone too. */}
+            {korak === 7 && <p role="status" className="boli-novo">{o.problemi.length > 0 && 'Strong or new pain? See a doctor first.'}</p>}
             <button type="button" className="gumb glavni" disabled={!valjan[korak] || sprema}
               onClick={() => (zadnji ? zavrsi() : setKorak(korak + 1))}>
               {zadnji ? (uvozi ? 'Save my plan' : 'Build my plan') : 'Next'}
