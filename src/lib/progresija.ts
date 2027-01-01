@@ -1,6 +1,7 @@
 import type { Ocjena, PlanVjezba, Serija, Trening, Vjezba } from '../types';
 import { opisKardija } from './daljina';
 import { cisto, jedinicaZa, LB, tezina } from './jedinice';
+import { rezervaSerije } from './rad';
 
 export interface ZadnjaSerija {
   kg?: number;
@@ -45,13 +46,6 @@ const naKorak = (kg: number, k: number, smjer: 'gore' | 'dolje' | 'najblize') =>
   const x = kg / k;
   return cisto((smjer === 'gore' ? Math.ceil(x - 1e-6) : smjer === 'dolje' ? Math.floor(x + 1e-6) : Math.round(x)) * k);
 };
-
-/** How close to failure a set was, in reps left: from RIR, RPE or the quick easy / ok / hard rating. */
-function rezerva(s: ZadnjaSerija): number | null {
-  if (typeof s.rir === 'number') return s.rir;
-  if (typeof s.rpe === 'number') return Math.max(0, 10 - s.rpe);
-  return s.ocjena === 'lako' ? 3 : s.ocjena === 'taman' ? 1.5 : s.ocjena === 'tesko' ? 0 : null;
-}
 
 export interface KontekstProgresije {
   /** Earlier workouts with this exercise, newest first, not counting the last one. */
@@ -178,7 +172,7 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${tezina(novo, v)} to land in the range.` };
   }
 
-  const rezerve = naKg.map(rezerva);
+  const rezerve = naKg.map(rezervaSerije);
   if (naKg.some((s, i) => s.ocjena === 'tesko' || rezerve[i] === 0) && prvaSerija < pv.repMax) {
     return { kg, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prvaSerija)), poruka: 'Last time felt hard. Same weight, focus on form.' };
   }

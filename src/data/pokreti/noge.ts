@@ -48,8 +48,6 @@ function hodaIskorake(t: Teret): Pokret {
   const ispred = { ...ravno(0.3), s: 0 }, iza = prsti(-0.28, -55), dolje = { kuk: [0, 0.58] as Tocka, t: 6, a: t.a };
   return { poze: [{ kuk: [0, 0.905], t: 2, n: { ...ravno(0), s: 0 }, a: t.a }, { ...dolje, n: ispred, d: iza }, { ...dolje, n: iza, d: ispred }], oprema: t.o };
 }
-/** The near leg and the far leg change places. */
-export const drugaNoga = (p: Pokret): Pokret => ({ ...p, poze: p.poze.map(({ glezanj, ...q }) => ({ ...q, kuk: q.kuk ?? tijelo({ ...q, glezanj }).kuk, n: q.d ?? q.n, d: q.n })) });
 /** The far arm does something else than the near one. */
 const druga = (p: Pokret, e: (i: number) => Poza['a']): Pokret => ({ ...p, poze: p.poze.map((q, i) => ({ ...q, e: e(i) })) });
 function stepenica(t: Teret, h = 0.42): Pokret {

@@ -49,6 +49,7 @@ const { db } = await import('../db');
 const { osvjeziPretplatu, procitajObavijesti, zapisiObavijesti } = await import('./obavijesti');
 const oblak = await import('./oblak');
 const { javiPrijatelje, objaviPodsjetnike, serverZna } = await import('./podsjetniciServer');
+const { stoTraziti, zapisiPristanak } = await import('./pristanak');
 const { procitajRacun } = await import('./racun');
 
 const profil: Profil = {
@@ -112,7 +113,11 @@ describe('someone else signs in on this phone', () => {
   it('after deleting the account the same person isn\'t asked, someone else is, and no id or email stays here', async () => {
     await trening();
     await prijavi('ana');
+    await zapisiPristanak({ zdravlje: new Date().toISOString() });
     await oblak.obrisiRacun();
+    // The consent to keep health data in the cloud ends with the copy it was for: the next time it is asked again.
+    expect(server.kopije.ana).toBeUndefined();
+    expect(stoTraziti(await db.profil.get('ja'), true).zdravlje).toBe(true);
     for (const trag of ['ana', '@x']) expect(Object.keys(localStorage).map((k) => localStorage.getItem(k)).join(), trag).not.toContain(trag);
     expect(await prijavi('bojan')).toBe('sukob');
     await oblak.odjavi();

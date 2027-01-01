@@ -1,5 +1,5 @@
 import { porukaGreske, racunSlozen } from './oblak';
-import { procitajJavno, procitajLjestvicu, procitajTjedne, type Javno } from './racun';
+import { procitajJavno, procitajLjestvicu, procitajTjedne } from './racun';
 import { supabase } from './supabase';
 import { pripremiIzBaze } from './zaLigu';
 
@@ -8,19 +8,6 @@ import { pripremiIzBaze } from './zaLigu';
  * who is asking from the sign-in, and counts weekly XP from the cloud backup.
  */
 
-export interface ClanGrupe { ime: string; rang: string | null; xp: number; mjesto: number; ja: boolean }
-export interface Ishod { tjedan: string; mjesto: number; od: number; xp: number; promjena: -1 | 0 | 1; liga: number; obracunato_u: string }
-export interface MojaLiga {
-  tjedan: string;
-  ime: string;
-  vidljiv: boolean;
-  liga: number;
-  xp: number;
-  ishod: Ishod | null;
-  grupa: ClanGrupe[] | null;
-  gore: number | null;
-  dolje: number | null;
-}
 /** One person in the season's standings. */
 export interface RedRanga { ime: string; rang: string | null; liga: number; divizija: number; xp: number; bodovi: number; mjesto: number; ja: boolean }
 export interface RangServer {
@@ -47,8 +34,6 @@ async function poziv<T>(ime: string, argumenti?: Record<string, unknown>): Promi
   return data as T;
 }
 
-/** This week's XP from the backup, plus rank and DOTS, then a place in a group once there is XP. */
-export const azurirajLigu = (javno: Javno | null = procitajJavno()) => poziv<null>('azuriraj_ligu', { p_javno: javno });
 /**
  * After each backup: your rank and DOTS, and your place on the ladder (the server checks it against the backup's XP). Then the
  * week for the duels; trouble with that never touches the league.
@@ -90,7 +75,6 @@ export const postaviDijeljenje = (da: boolean) => prijateljski<null>('postavi_di
 export const rangLigeServer = () => poziv<RangServer>('rang_lige');
 /** Your place in the seasons that are over (0012). */
 export const mojeSezone = () => poziv<MojaSezona[]>('moje_sezone');
-export const mojaLiga = () => poziv<MojaLiga>('moja_liga');
 export const postaviIgraca = (ime: string, vidljiv: boolean) => poziv<string>('postavi_igraca', { p_ime: ime, p_vidljiv: vidljiv });
 export const dotsLjestvica = () => poziv<DotsLjestvica>('dots_ljestvica');
 export const stvoriMaluLigu = (ime: string) => poziv<{ id: string; kod: string }>('stvori_malu_ligu', { p_ime: ime });

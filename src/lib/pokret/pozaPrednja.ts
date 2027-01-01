@@ -5,7 +5,6 @@ import { okreni, sm } from './zglobovi';
 
 /** Lengths of the front drawing, in metres. */
 const BEDRO = 0.397, GOLJENICA = 0.384, NAD = 0.246, POD = 0.262;
-export const RUKA_P = NAD + POD;
 
 /**
  * A limb seen from the front. Angles go out from the body: 0 straight down, 90 to the side, 180 up. A limb that points at
