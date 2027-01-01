@@ -9,9 +9,10 @@ import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
+import { misicVjezbe } from '../data/vjezbe';
 import { useNatrag } from '../lib/android';
-import { imaDaljinu, izMetara, jedinicaDaljine, krivaDaljina, uMetre } from '../lib/daljina';
-import { br, imeIOprema, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
+import { imaDaljinu, izMetara, jedinicaDaljine, krivaDaljina, sekundeKardija, uMetre } from '../lib/daljina';
+import { br, imeIOprema, mn, opisSerije, parseBroj, trajanje, uMinutama } from '../lib/format';
 import { nacinOcjene, poljaNapora } from '../lib/rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
@@ -107,7 +108,8 @@ export function UrediTrening() {
     const d = new URLSearchParams(location.search).get('dan') ?? '';
     return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= danasKljuc() ? d : danasKljuc(dodajDane(new Date(), -1));
   });
-  const [minuta, setMinuta] = useState(p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60);
+  /** How long it was, once it's said; until then the usual, or as long as the cardio when there is nothing else. */
+  const [recenoMinuta, setMinuta] = useState<number | null>(null);
   const [planDan, setPlanDan] = useState<number | null>(null);
   const [zagrijan, setZagrijan] = useState(false);
 
@@ -164,6 +166,10 @@ export function UrediTrening() {
   const prazniStari = redovi.filter((x) => x.s === 'prazan' && x.r.id);
   const puni = redovi.filter((x): x is typeof x & { s: Exclude<typeof x.s, null | 'prazan'> } => x.s !== null && x.s !== 'prazan');
   const radnih = puni.filter((x) => !x.r.zagrijavanje).length;
+  const kardio = puni.filter((x) => misicVjezbe(x.v) === 'kardio');
+  const kardioMin = Math.ceil(kardio.reduce((n, x) => n + sekundeKardija(x.s, x.v), 0) / 60);
+  const uobicajeno = p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60;
+  const minuta = Math.max(recenoMinuta ?? (kardio.length && kardio.length === puni.length ? 0 : uobicajeno), kardioMin);
   // Just after midnight an hour-long workout can't have been today: it would land on yesterday, maybe in last week.
   const prerano = dan === danas && Date.now() - new Date(`${dan}T00:00:00`).getTime() < minuta * 60_000;
   const krivDan = !novi ? null : !dan ? 'Pick the day it was on.' : dan > danas ? 'That day hasn\'t come yet.'
@@ -224,7 +230,7 @@ export function UrediTrening() {
             </span>
           </label>
           <div className="stup" style={{ gap: 8 }}>
-            <span className="sporedno mali">How long (min)</span>
+            <span className="sporedno mali">{TRAJANJA.includes(minuta) ? 'How long (min)' : `How long: ${trajanje(minuta)}, from the cardio below`}</span>
             <Cipovi oznaka="How long" jedinica="min" opcije={TRAJANJA.map((m) => [m, String(m)] as [number, string])} vrijednost={minuta} onChange={setMinuta} />
           </div>
           <div className="stup" style={{ gap: 8 }}>

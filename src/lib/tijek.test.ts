@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { krajTreninga, pocetakTreninga, procitajTijek, usredTreninga, zapisiTijek } from './tijek';
+import { krajTreninga, najkasnijiPocetak, pocetakTreninga, procitajTijek, usredTreninga, zapisiTijek } from './tijek';
 
 const spremiste = new Map<string, string>();
 beforeEach(() => {
@@ -56,7 +56,7 @@ describe('when a workout began', () => {
   // Local times: what counts is the day on this phone.
   const iso = (d: string) => new Date(d).toISOString();
   const od = (otvoren: string, ...serije: [string, number?][]) => {
-    const d = pocetakTreninga(iso(otvoren), serije.map(([datum, sekunde]) => ({ datum: iso(datum), sekunde })), new Date('2026-12-09T18:00:00'));
+    const d = pocetakTreninga(iso(otvoren), serije.map(([datum, sekunde]) => ({ vjezbaId: 'running', datum: iso(datum), sekunde })), new Date('2026-12-09T18:00:00'));
     return `${d.getDate()}. ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
   it('when it was opened, with a warm-up or a slow start before the first set', () => {
@@ -73,8 +73,14 @@ describe('when a workout began', () => {
   it('a long run or ride written down once, at its end, began when it began', () => {
     expect(od('2026-12-09T14:00:00', ['2026-12-09T17:05:00', 3 * 3600])).toBe('9. 14:00');
     expect(od('2026-12-08T21:00:00', ['2026-12-09T08:00:00', 3600])).toBe('9. 06:45');
-    // Typed in afterwards, it doesn't make the workout longer than it was.
-    expect(od('2026-12-09T17:50:00', ['2026-12-09T17:52:00', 3600])).toBe('9. 17:50');
+  });
+  it('timed on a watch and typed in afterwards, it counts for as long as it took', () => {
+    expect(od('2026-12-09T17:50:00', ['2026-12-09T17:52:00', 3600])).toBe('9. 16:52');
+    // Two in a row add up; what was done in the app before them is inside the same time already.
+    expect(od('2026-12-09T17:50:00', ['2026-12-09T17:51:00', 1800], ['2026-12-09T17:52:00', 1800])).toBe('9. 16:52');
+    expect(od('2026-12-09T17:00:00', ['2026-12-09T17:10:00'], ['2026-12-09T17:52:00', 1800])).toBe('9. 17:00');
+    // By its distance alone, at an easy pace: 1000 m in the water are about 24 minutes.
+    expect(new Date(najkasnijiPocetak([{ vjezbaId: 'swimming', datum: iso('2026-12-09T17:52:00'), sekunde: undefined, metara: 1000 }])).getMinutes()).toBe(28);
   });
   it('around midnight the day is the one it was trained on', () => {
     expect(od('2026-12-08T23:40:00', ['2026-12-09T00:20:00'])).toBe('8. 23:40');

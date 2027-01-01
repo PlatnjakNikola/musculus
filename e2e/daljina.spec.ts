@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { bezCitata, ploca, prvaPitanja, sad, test, upisi, zagrijano } from './pomoc';
+import { bezCitata, ploca, prvaPitanja, sad, slobodan, test, upisi, zagrijano } from './pomoc';
 
 const NJEGOV = `Day 1 swimming 1k - freestyle w sprinting
 Day 2 20min full body - body weight training
@@ -99,4 +99,38 @@ test('nothing could be read: the line it stumbled over is named', async ({ page 
   await page.getByRole('button', { name: 'Read my workout' }).click();
   await expect(page.getByText(/I can't read “Day 1 flying around the house 3 hours”/)).toBeVisible();
   await expect(page.getByText(/“Swimming 1 km”/)).toBeVisible();
+});
+
+test('a run timed on a watch: opened afterwards, typed in, and it counts like one timed here', async ({ page }) => {
+  await bezCitata(page);
+  await prvaPitanja(page);
+  // A free workout opens on the list of exercises.
+  await slobodan(page);
+  await page.getByRole('dialog').getByLabel('Search', { exact: true }).fill('running');
+  await page.getByRole('dialog').getByRole('button', { name: /^Running/ }).first().click();
+  await zagrijano(page);
+  await upisi(page, { sek: '45' });
+  await sad(page).getByRole('button', { name: /^Distance,/ }).click();
+  for (const z of '8.2') await page.keyboard.press(z);
+  await expect(sad(page).locator('.tempo')).toHaveText('5:29 /km');
+  await page.getByRole('button', { name: 'Done, set 1' }).click();
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  const kraj = page.getByRole('dialog');
+  await expect(kraj.getByRole('button', { name: /^Finish/ })).toBeVisible();
+  await expect(kraj.getByText(/no XP/)).toHaveCount(0);
+  await kraj.getByRole('button', { name: /^Finish/ }).click();
+  await page.waitForURL(/\/kraj\/\d+$/);
+  await page.goto('/');
+  await expect(page.getByText('Done in 45 min')).toBeVisible();
+  await expect(page.getByText(/Short one saved/)).toHaveCount(0);
+
+  // Written down for yesterday, its length is the run's own.
+  await page.goto('/povijest/novi');
+  await page.getByRole('button', { name: 'Free workout' }).click();
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  await page.getByRole('dialog').getByLabel('Search', { exact: true }).fill('cycling');
+  await page.getByRole('dialog').getByRole('button', { name: /^Cycling/ }).first().click();
+  await page.getByLabel(/: minutes/).fill('100');
+  await expect(page.getByText('How long: 1 h 40 min, from the cardio below')).toBeVisible();
+  if (process.env.KOJA) await page.screenshot({ path: `/tmp/pp/dalj/prosli-${process.env.KOJA}.png` });
 });

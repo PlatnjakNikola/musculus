@@ -660,7 +660,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     navigate('/', { replace: true });
   }
   // A running stopwatch says when it began just like a set does.
-  const pocetak = () => pocetakTreninga(t.datum, ove.length || !stoperica ? ove : [{ datum: new Date(stoperica.od).toISOString() }], new Date());
+  const pocetak = () => pocetakTreninga(t.datum, ove.length || !stoperica ? ove : [{ vjezbaId: stoperica.vjezbaId, datum: new Date(stoperica.od).toISOString() }], new Date());
 
   // An empty free workout opens straight on the exercise picker: the warm-up goes by what is picked.
   const praznoOtvoreno = useRef(false);

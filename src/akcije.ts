@@ -14,7 +14,7 @@ import { danZaMjesto, napraviPlan, vratiPlanUUpotrebu, zamijeniUDanima } from '.
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { ocistiTekst, odrezi } from './lib/tekst';
-import { krajTreninga, pocetakTreninga } from './lib/tijek';
+import { krajTreninga, najkasnijiPocetak, pocetakTreninga, trajaleZajedno } from './lib/tijek';
 import { napravljeno } from './lib/tok';
 import { istiPlan } from './lib/baza';
 import { daniPlana, planIzPrograma, PROGRAMI } from './lib/programi';
@@ -547,6 +547,10 @@ export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<vo
       const nove = [...new Set(unos.map((s) => s.vjezbaId))].filter((v) => !t.vjezbe.some((x) => x.vjezbaId === v));
       if (nove.length) await db.treninzi.update(id, { vjezbe: [...t.vjezbe, ...nove.map((v) => ({ vjezbaId: v, serije: unos.filter((s) => s.vjezbaId === v && !s.zagrijavanje).length, repMin: 8, repMax: 12 }))] });
     }
+    // Cardio written with another time changes how long the workout was, when it was that long because of it.
+    const nove = await db.serije.where('treningId').equals(id).toArray(), pocetak = new Date(t.datum).getTime();
+    const datum = pocetak === najkasnijiPocetak(stare) ? najkasnijiPocetak(nove) : Math.min(pocetak, new Date(t.zavrseno).getTime() - trajaleZajedno(nove));
+    if (datum !== pocetak) await db.treninzi.update(id, { datum: new Date(datum).toISOString() });
     if (odradjenOvdje(t) || (await db.xp.where('treningId').equals(id).count())) {
       await db.xp.where('treningId').equals(id).delete();
       const p = await ucitajPodatke();
