@@ -50,7 +50,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
         </select>
       </label>
       <span className="sporedno mali">Your own exercises get a chart, but no rank.</span>
-      {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
+      {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{greska}</p>}
       <div className="red">
         <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={nova.naziv.trim().length < 2} onClick={async () => {
           const id = idVlastite(nova.naziv.trim(), sveVjezbe.values());

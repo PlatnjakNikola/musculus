@@ -223,7 +223,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
             <div className="red razmak">
               <input autoComplete="off" aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
                 onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
-                style={{ font: '800 16px/1.5 var(--f)', textTransform: 'uppercase', border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
+                style={{ font: '800 1rem/1.5 var(--f)', textTransform: 'uppercase', border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
               <span className="sporedno" style={{ flex: 'none', display: 'inline-flex' }} aria-hidden="true"><Ikona ime="olovka" velicina={16} /></span>
             </div>
             <ul className="popis">
@@ -339,7 +339,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
       <div className="cipovi" role="group" aria-label="Where it is now">
         {IZVORI.map(([k, n]) => <button key={k} type="button" className="cip" aria-pressed={izvor === k} onClick={() => setIzvor(k)}>{n}</button>)}
       </div>
-      <p className="sporedno" style={{ fontSize: 14 }}>{SAVJETI[izvor]}</p>
+      <p className="sporedno" style={{ fontSize: '.875rem' }}>{SAVJETI[izvor]}</p>
 
       <label className="polje"><span>Your workout</span>
         <textarea className="uvoz-tekst" value={tekst} placeholder={PRIMJER} spellCheck={false} autoCapitalize="sentences"
@@ -348,7 +348,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
       <input ref={datoteka} type="file" accept={vrsteDatoteka('.txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values')} hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
       <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose a file (.txt or .csv)</button>
-      {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
+      {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{greska}</p>}
 
       <div className="dno">
         <button type="button" className="gumb glavni" disabled={!tekst.trim()} onClick={() => procitaj(tekst, imeDatoteke)}>Read my workout</button>

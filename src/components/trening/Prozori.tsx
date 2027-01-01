@@ -64,7 +64,7 @@ export function ProzorBol({ v, opcije, onOdaberi, onPreskoci, onZatvori }: { v: 
 export function ProzorDokad({ stara, nova, onOdaberi, onZatvori }: { stara: Vjezba; nova: Vjezba; onOdaberi: (zauvijek: boolean) => void; onZatvori: () => void }) {
   return (
     <Sheet naslov="For how long?" onZatvori={onZatvori}>
-      <p className="sporedno" style={{ fontSize: 16 }}>{nova.naziv} instead of {stara.naziv}.</p>
+      <p className="sporedno" style={{ fontSize: '1rem' }}>{nova.naziv} instead of {stara.naziv}.</p>
       <div className="stup prozor-pitanje">
         <button type="button" className="gumb glavni" onClick={() => onOdaberi(false)}>Only this workout</button>
         <button type="button" className="gumb" onClick={() => onOdaberi(true)}>Every time from now on</button>
@@ -120,7 +120,7 @@ export function ProzorKraja({ radnih, ima, ostalo, sekunde, kratko, biljeska, sp
         <label className="polje"><span>Workout note (optional)</span>
           <PoljeKojePamti kao="textarea" rows={2} maxLength={300} pocetno={biljeska} onSpremi={(s) => onBiljeska(odrezi(s.trim(), 300))} placeholder="How it went, what to change next time" />
         </label>
-        {kratko && <p className="sporedno" style={{ fontSize: 14 }}>Under {XP.minMinuta} minutes: no XP. Only ranks and PRs count it.</p>}
+        {kratko && <p className="sporedno" style={{ fontSize: '.875rem' }}>Under {XP.minMinuta} minutes: no XP. Only ranks and PRs count it.</p>}
         <button type="button" className="gumb glavni" disabled={sprema} onClick={onZavrsi}>Finish and see points</button>
         <DrziGumb onPotvrdi={onObrisi}>Hold to delete workout</DrziGumb>
       </>)}

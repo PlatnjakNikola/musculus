@@ -60,7 +60,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       {novaSezona && (
         <div className="red" style={{ gap: 12, padding: '12px 12px', borderRadius: 12, background: 'var(--reward-soft)' }} role="status">
           <Ikona ime="kalendar" velicina={18} />
-          <span style={{ fontSize: 14 }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light.</span>
+          <span style={{ fontSize: '.875rem' }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light.</span>
         </div>
       )}
       <div className={`liga-sve${r.boss ? ' budan' : ''}${budi ? ' budi' : ''}`} style={{ '--boss': bojaLige(straza) } as CSSProperties}>
@@ -103,7 +103,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       {r.stit && !r.boss && (
         <section className="kartica uska" style={{ gap: 4 }}>
           <strong>Your shield is up</strong>
-          <span className="sporedno" style={{ fontSize: 14 }}>
+          <span className="sporedno" style={{ fontSize: '.875rem' }}>
             You're at 0 with one light. Train before the shield ends, or the next missed workout drops you to {r.liga > 0 ? <Mjesto liga={r.liga - 1} divizija={2} velicina={7} /> : 'nowhere: Mouse is the floor'}.
           </span>
         </section>
@@ -172,7 +172,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
             </li>
           )}
         </ol>
-        <span style={{ fontSize: 16 }}>
+        <span style={{ fontSize: '1rem' }}>
           {r.boss
             ? <>The {LIGE[r.boss.liga][0]} boss: <strong>{r.boss.pr.length} of {r.boss.potrebno}</strong> PRs, {r.boss.rok - r.boss.treninga} {r.boss.rok - r.boss.treninga === 1 ? 'workout' : 'workouts'} left.</>
             : vrh ? <>Every XP now counts toward the Legends.</>
@@ -211,18 +211,18 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
       <section className="rd-dio">
         <h3 className="rd-naslov">Missed workouts</h3>
         {r.kazne.length === 0
-          ? <span className="sporedno" style={{ fontSize: 14 }}>None this season. Each one costs {KAZNA} XP.</span>
+          ? <span className="sporedno" style={{ fontSize: '.875rem' }}>None this season. Each one costs {KAZNA} XP.</span>
           : (
-            <span className="sporedno" style={{ fontSize: 14 }}>
+            <span className="sporedno" style={{ fontSize: '.875rem' }}>
               {kaznaUkupno > 0 ? <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> : 'Nothing lost, the bar was at 0,'} from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
             </span>
           )}
-        {r.stit && <span className="sporedno" style={{ fontSize: 14 }}><Ikona ime="stit" velicina={14} /> Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}.</span>}
+        {r.stit && <span className="sporedno" style={{ fontSize: '.875rem' }}><Ikona ime="stit" velicina={14} /> Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}.</span>}
       </section>
 
       <section className="rd-dio">
         <h3 className="rd-naslov">Season end</h3>
-        <span className="sporedno" style={{ fontSize: 14 }}>
+        <span className="sporedno" style={{ fontSize: '.875rem' }}>
           {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]}</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
         </span>
       </section>
@@ -386,7 +386,7 @@ export function Poredak({ s }: { s: RangServer }) {
           }))} />
         )}
         {ostali.length > 0 && <Redovi redovi={ostali} />}
-        {redovi.length === 0 && <span className="sporedno" style={{ fontSize: 14 }}>Finish a workout and you're on the board.</span>}
+        {redovi.length === 0 && <span className="sporedno" style={{ fontSize: '.875rem' }}>Finish a workout and you're on the board.</span>}
       </section>
     </>
   );
@@ -416,13 +416,13 @@ export function RangNakonTreninga({ prije, poslije, xp }: { prije: StanjeRanga; 
           <GrbLige liga={poslije.liga} velicina={40} sjaj={gore} />
           <span className="stup" style={{ gap: 0 }}>
             <span className="sporedno mali">League</span>
-            <strong style={{ fontSize: 20 }}><Mjesto liga={poslije.liga} divizija={poslije.divizija} velicina={9} /></strong>
+            <strong style={{ fontSize: '1.25rem' }}><Mjesto liga={poslije.liga} divizija={poslije.divizija} velicina={9} /></strong>
           </span>
         </span>
         <span className="red">{xp > 0 && !prije.boss && <strong className="rang-plus">+{xp} XP</strong>}<span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span></span>
       </div>
       <div className="rang-traka"><span style={{ width: `${puni ? do_ : od}%` }} /></div>
-      <span style={{ fontSize: 14 }}>{poruka}</span>
+      <span style={{ fontSize: '.875rem' }}>{poruka}</span>
     </section>
   );
 }

@@ -11,7 +11,9 @@ import { ANDROID, bezIzbornika, pratiTipkovnicu } from './lib/android';
 import { pitajZaInstalirani, uhvatiApk } from './lib/apk';
 import { javiGresku, opisGreske, zapamtiGresku } from './lib/greske';
 import { uhvatiPozivnicu } from './lib/pozivnica';
+import { pratiVelicinuTeksta } from './lib/velicinaTeksta';
 
+pratiVelicinuTeksta();
 uhvatiApk();
 uhvatiPozivnicu();
 if (ANDROID) {

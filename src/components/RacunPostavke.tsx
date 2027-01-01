@@ -61,7 +61,7 @@ export function RacunPostavke({ onObrisan }: { onObrisan: () => void }) {
     return (
       <>
         <strong>{r.ime ?? r.email}</strong>
-        <span className="sporedno" role="status" style={{ fontSize: 14 }}>Offline. You're still signed in: your workouts are saved to your account when you're back online.</span>
+        <span className="sporedno" role="status" style={{ fontSize: '.875rem' }}>Offline. You're still signed in: your workouts are saved to your account when you're back online.</span>
       </>
     );
   }
@@ -69,7 +69,7 @@ export function RacunPostavke({ onObrisan }: { onObrisan: () => void }) {
   if (!o.korisnik) {
     return (
       <>
-        <span className="sporedno" style={{ fontSize: 14 }}>
+        <span className="sporedno" style={{ fontSize: '.875rem' }}>
           {r.prekinuto
             ? 'You were signed out, so your workouts are no longer backed up. Sign in again to carry on.'
             : 'Optional. Keeps a copy of your workouts in the cloud. Your weights, bodyweight and measurements are never shown to anyone.'}
@@ -108,7 +108,7 @@ export function RacunPostavke({ onObrisan }: { onObrisan: () => void }) {
       <span className="sporedno mali">Your workouts stay on this phone and in the cloud.</span>
       {brisanje ? (
         <div className="stup" ref={uVidno} style={{ gap: 8 }}>
-          <span style={{ fontSize: 14 }}>Delete your account and the copy in the cloud? Friend leagues you run are deleted too, for everyone in them. This phone keeps its workouts.</span>
+          <span style={{ fontSize: '.875rem' }}>Delete your account and the copy in the cloud? Friend leagues you run are deleted too, for everyone in them. This phone keeps its workouts.</span>
           {greskaBrisanja && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greskaBrisanja}</span>}
           {o.radi ? <button type="button" className="gumb opasan" disabled>{o.radi === 'brisanje' ? 'Deleting…' : 'Hold to delete account'}</button>
             : <DrziGumb key={pokusaj} onPotvrdi={obrisi}>Hold to delete account</DrziGumb>}

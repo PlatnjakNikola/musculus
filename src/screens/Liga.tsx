@@ -47,7 +47,7 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
           {pr.dots && (
             <section className="kartica">
               <span className="sporedno mali">Roughly where you stand</span>
-              <span style={{ fontSize: 16 }}>{pr.dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : pr.dots < 300 ? 'A typical recreational lifter who trains regularly.' : pr.dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
+              <span style={{ fontSize: '1rem' }}>{pr.dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : pr.dots < 300 ? 'A typical recreational lifter who trains regularly.' : pr.dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
             </section>
           )}
           <span className="sporedno mali">Sign in to see where you stand among everyone, and to compare with your friends.</span>
@@ -55,7 +55,7 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
       )}
       <section className="kartica" style={{ gap: 12 }}>
         <h2>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
-        <span className="sporedno" style={{ fontSize: 14 }}>
+        <span className="sporedno" style={{ fontSize: '.875rem' }}>
           {pozivnica && 'Sign in and you can join it right here. '}
           Others see your name, rank and league. Never your weights, bodyweight, age or measurements.
         </span>

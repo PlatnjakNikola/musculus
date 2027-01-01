@@ -71,10 +71,10 @@ function RangoviMisica() {
                   {r ? <RankIcon rang={r.info.rang} size={30} /> : <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: '50%', border: '2px dashed var(--muted)' }} />}
                   <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                     <span>{naziv}</span>
-                    <span className="sporedno" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{v ? `${r ? '' : 'Try '}${imeIOprema(v).filter(Boolean).join(' · ')}` : 'No standard yet'}</span>
+                    <span className="sporedno jedan-red">{v ? `${r ? '' : 'Try '}${imeIOprema(v).filter(Boolean).join(' · ')}` : 'No standard yet'}</span>
                   </span>
                   <span className="stup" style={{ gap: 0, alignItems: 'flex-end' }}>
-                    <span className="broj" style={{ fontSize: 16, color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
+                    <span className="broj" style={{ fontSize: '1rem', color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
                     {/* In its own column, so a long exercise name never cuts off the result. */}
                     {r && v && <span className="sporedno tablicni">{opisSerije(r.serija, v, true)}</span>}
                   </span>
@@ -129,8 +129,8 @@ function SerijeMisica() {
             {doprinosi.length === 0
               ? <span className="sporedno mali">Nothing for this muscle {U_RAZDOBLJU[razdoblje]}.</span>
               : doprinosi.slice(0, 6).map((d) => (
-                <div key={d.vjezba.id} className="red razmak" style={{ fontSize: 14 }}>
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{imeIOprema(d.vjezba)[0]}{imeIOprema(d.vjezba)[1] && <span className="sporedno"> · {imeIOprema(d.vjezba)[1]}</span>}</span>
+                <div key={d.vjezba.id} className="red razmak" style={{ fontSize: '.875rem' }}>
+                  <span className="jedan-red">{imeIOprema(d.vjezba)[0]}{imeIOprema(d.vjezba)[1] && <span className="sporedno"> · {imeIOprema(d.vjezba)[1]}</span>}</span>
                   <span className="sporedno tablicni" style={{ flex: 'none' }}>{br(d.serije)} {d.glavni ? '' : '(helping)'}</span>
                 </div>
               ))}
@@ -154,7 +154,7 @@ function SerijeMisica() {
             const stanje = stanjeVolumena(m, tjedno);
             return (
               <div key={m} className="stup" style={{ gap: 4 }}>
-                <div className="red razmak" style={{ fontSize: 16 }}>
+                <div className="red razmak" style={{ fontSize: '1rem' }}>
                   <span>{naziv}</span>
                   <span className="sporedno tablicni" style={{ flex: 'none' }}><strong style={{ fontWeight: 600, color: tjedno ? 'var(--text)' : undefined }}>{br(Math.round(tjedno * 2) / 2)}</strong> · {ciljOd}–{ciljDo}</span>
                 </div>
@@ -330,19 +330,19 @@ function Kondicija() {
           <span className="heroj-broj">{prikaz(zadnji)}</span>
           <span className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
             <RankIcon rang={info.rang} size={30} />
-            <strong style={{ fontSize: 20, color: BOJA_RANGA[info.rang] }}>{info.naziv}</strong>
+            <strong style={{ fontSize: '1.25rem', color: BOJA_RANGA[info.rang] }}>{info.naziv}</strong>
             {iduci && <span className="sporedno">{RANG_NAZIVI[iduci]} from {prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) })}</span>}
           </span>
         </>) : (<>
           <span className="sporedno">5 km · no test yet</span>
           <span className="heroj-broj cilj" aria-hidden="true">--:--</span>
-          <span style={{ fontSize: 20 }}>Your first test puts a time and a rank here.</span>
+          <span style={{ fontSize: '1.25rem' }}>Your first test puts a time and a rank here.</span>
         </>)}
       </section>
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
       {zadnji ? (
         <section className="kartica" style={{ gap: 0 }}>
-          <div className="red razmak"><h2>All tests</h2>{k.ukupno && <span style={{ fontWeight: 600, fontSize: 14, color: BOJA_RANGA[k.ukupno.rang] }}>{k.ukupno.naziv} overall</span>}</div>
+          <div className="red razmak"><h2>All tests</h2>{k.ukupno && <span style={{ fontWeight: 600, fontSize: '.875rem', color: BOJA_RANGA[k.ukupno.rang] }}>{k.ukupno.naziv} overall</span>}</div>
           <ul className="popis">
             {TESTOVI.map((t) => {
               const r = k.testovi[t];
@@ -398,7 +398,7 @@ function Kondicija() {
           <label className="unos"><span>{tip === 'sklekovi' ? 'Reps' : 'Time'}</span>
             <input autoComplete="off" inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
           </label>
-          {vrijednost && greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{greska}</p>}
+          {vrijednost && greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{greska}</p>}
           <button type="button" className="gumb glavni" disabled={!!greska || sprema} onClick={async () => {
             setSprema(true);
             await dodajTest({ datum: new Date().toISOString(), tip, vrijednost: broj! });
@@ -479,18 +479,18 @@ function Tijelo() {
       <div className="mreza2">
         <section className="kartica uska">
           <span className="sporedno mali">Waist</span>
-          <span className="broj" style={{ fontSize: 20 }}>{struk ? `${br(struk)} cm` : '–'}</span>
+          <span className="broj" style={{ fontSize: '1.25rem' }}>{struk ? `${br(struk)} cm` : '–'}</span>
           <span className="sporedno mali">{struk && prviStruk && prviStruk !== struk ? `${prviStruk > struk ? '−' : '+'}${br(Math.abs(prviStruk - struk))} cm since your first measurement` : 'Measure once a week'}</span>
         </section>
         <section className="kartica uska">
           <span className="sporedno mali">Waist / height</span>
-          <span className="broj" style={{ fontSize: 20, color: omjer === null ? undefined : omjer < 0.5 ? 'var(--emerald)' : 'var(--reward)' }}>{omjer ? br(omjer, 2) : '–'}</span>
+          <span className="broj" style={{ fontSize: '1.25rem', color: omjer === null ? undefined : omjer < 0.5 ? 'var(--emerald)' : 'var(--reward)' }}>{omjer ? br(omjer, 2) : '–'}</span>
           <span className="sporedno mali">{omjer ? opisOmjera(omjer) : 'Goal: under 0.50'}</span>
         </section>
       </div>
       <section className="kartica">
         <span className="sporedno mali">Body fat estimate from waist, neck and height{p.profil.spol === 'z' ? ' (and hips)' : ''}</span>
-        <span className="broj" style={{ fontSize: 20 }}>{mast ? `${br(mast, 0)}%` : '–'}</span>
+        <span className="broj" style={{ fontSize: '1.25rem' }}>{mast ? `${br(mast, 0)}%` : '–'}</span>
         {!mast && <span className="sporedno mali">Enter waist and neck{p.profil.spol === 'z' ? ' and hips' : ''} for a rough estimate.</span>}
       </section>
       <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
@@ -516,7 +516,7 @@ function Tijelo() {
               <label key={k} className="unos"><span>{naziv}</span><input autoComplete="off" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>
             ))}
           </div>
-          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}
+          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}
           <button type="button" className="gumb glavni" disabled={!!krivo || sprema || polja.every(([k]) => !f[k])} onClick={async () => {
             setSprema(true);
             await dodajMjerenje({ datum: new Date().toISOString(), kg: procitajTezinu(parseBroj(f.kg), jed), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });

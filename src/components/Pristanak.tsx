@@ -6,7 +6,7 @@ import { Sheet } from './Sheet';
 
 function Kvacica({ da, onChange, children }: { da: boolean; onChange: (da: boolean) => void; children: React.ReactNode }) {
   return (
-    <label className="red" style={{ gap: 12, alignItems: 'flex-start', minHeight: 44, padding: '4px 0', fontSize: 16, lineHeight: 1.4 }}>
+    <label className="red" style={{ gap: 12, alignItems: 'flex-start', minHeight: 44, padding: '4px 0', fontSize: '1rem', lineHeight: 1.4 }}>
       <input type="checkbox" checked={da} onChange={(e) => onChange(e.target.checked)} />
       <span>{children}</span>
     </label>
@@ -44,7 +44,7 @@ export function PristanakProzor() {
   const kasnije = () => { odgodeno = true; setZatvoren(true); };
   return (
     <Sheet naslov="Terms and privacy" onZatvori={kasnije}>
-      <p className="sporedno" style={{ fontSize: 16 }}>
+      <p className="sporedno" style={{ fontSize: '1rem' }}>
         {traziti.uvjeti
           ? <>Musculus now has terms of use and a fuller <a href={dokument('privacy')}>privacy policy</a>. Your workouts stay where they are.</>
           : 'You\'re signed in, so your backup needs your yes.'}

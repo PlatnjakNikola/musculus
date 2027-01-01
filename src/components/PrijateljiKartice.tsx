@@ -169,7 +169,7 @@ export function PrijateljiPostavke({ p, onPromjena }: { p: Prijatelji; onPromjen
       {p.dijeli && podrska() === 'moze' && (
         <Prekidac naziv="Tell me on this phone" opis="Duels, moves up and 👊" vrijednost={o.prijatelji} onemogucen={radi} onChange={(da) => void uz(() => prijateljiObavijesti(da))} />
       )}
-      {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
+      {poruka && <p role="status" style={{ fontSize: '.875rem' }}>{poruka}</p>}
     </section>
   );
 }

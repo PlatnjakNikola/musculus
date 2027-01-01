@@ -42,7 +42,7 @@ async function svjeziRang(): Promise<RangServer> {
 
 const Greska = ({ tekst, onPonovo, onOdustani }: { tekst: string; onPonovo: () => void; onOdustani?: () => void }) => (
   <section className="kartica uska" role="alert" style={{ gap: 8 }}>
-    <span style={{ fontSize: 16 }}>{tekst}</span>
+    <span style={{ fontSize: '1rem' }}>{tekst}</span>
     <span className="red" style={{ gap: 20 }}>
       <button type="button" className="tekst-gumb" onClick={onPonovo}>Try again</button>
       {onOdustani && <button type="button" className="tekst-gumb" onClick={onOdustani}>Not now</button>}
@@ -114,7 +114,7 @@ function Globalno({ s, greska, onPonovo, onPrikazi }: { s: RangServer | null; gr
       <RangHero r={r} mjesto={s?.mjesto ? { mjesto: s.mjesto, od: s.od } : null} />
       {s && !s.vidljiv && (
         <section className="kartica uska" style={{ gap: 8 }}>
-          <span style={{ fontSize: 16 }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>
+          <span style={{ fontSize: '1rem' }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPrikazi}>Show me again</button>
         </section>
       )}
@@ -197,7 +197,7 @@ function PozivnicaKartica() {
   if (!p.pozivnica || p.pozivnica.izbacen) {
     return (
       <section className="kartica uska" style={{ gap: 8 }}>
-        <span style={{ fontSize: 16 }}>{p.pozivnica ? `You were removed from ${p.pozivnica.ime}, so this link doesn't work for you.` : 'This invite link doesn\'t work anymore. Ask for a new one.'}</span>
+        <span style={{ fontSize: '1rem' }}>{p.pozivnica ? `You were removed from ${p.pozivnica.ime}, so this link doesn't work for you.` : 'This invite link doesn\'t work anymore. Ask for a new one.'}</span>
         <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={zaboraviPozivnicu}>OK</button>
       </section>
     );
@@ -217,7 +217,7 @@ function PozivnicaKartica() {
   return (
     <section className="kartica" style={{ gap: 12, borderColor: 'var(--text)' }}>
       <h2>Join {pz.ime}?</h2>
-      <span className="sporedno" style={{ fontSize: 14 }}>
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>
         {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP, strength and how much of the week is done, never weights or bodyweight.
       </span>
       <div className="red" style={{ gap: 8 }}>
@@ -253,7 +253,7 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
         <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
           <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
           <h2>Train with your friends</h2>
-          <span className="sporedno" style={{ fontSize: 14 }}>Every week you get a duel with one of them.</span>
+          <span className="sporedno" style={{ fontSize: '.875rem' }}>Every week you get a duel with one of them.</span>
         </section>
       ) : (
         <>
@@ -371,7 +371,7 @@ function Snaga() {
             {l.mjesto && <span className="sporedno mali">You're {redni(l.mjesto)} of {l.od}</span>}
           </div>
           {l.lista.length === 0 ? (
-            <span className="sporedno" style={{ fontSize: 14 }}>Nobody on the ladder yet.</span>
+            <span className="sporedno" style={{ fontSize: '.875rem' }}>Nobody on the ladder yet.</span>
           ) : (
             <>
               {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}

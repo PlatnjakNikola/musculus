@@ -23,7 +23,7 @@ export function KarticaDana({ naziv, tekst, ispod, children }: {
     <section className="dan-kartica">
       <UtegUKutu />
       <div className="dan-tekst">
-        <h2 className="dan-ime" style={{ '--ime': `${velicinaImena(naziv)}px` } as CSSProperties}>{naziv}</h2>
+        <h2 className="dan-ime" style={{ '--ime': `${velicinaImena(naziv) / 16}rem` } as CSSProperties}>{naziv}</h2>
         {tekst && <strong>{tekst}</strong>}
         {ispod}
       </div>

@@ -107,7 +107,7 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
         <span className="red-lige-traka" aria-hidden="true"><span style={{ width: `${najvise > 0 ? Math.max(3, (c.vrijednost / najvise) * 100) : 3}%` }} /></span>
         {c.podnaslov && <span className="sporedno mali">{c.podnaslov}</span>}
       </span>
-      <span className="broj" style={{ fontSize: 16 }}>{c.tekst}</span>
+      <span className="broj" style={{ fontSize: '1rem' }}>{c.tekst}</span>
       {dodatak}
     </li>
   );

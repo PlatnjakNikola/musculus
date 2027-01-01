@@ -102,7 +102,7 @@ export function PostavkeKopije() {
       <input ref={datoteka} type="file" accept={vrsteDatoteka('.json,application/json')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
       {kopija && (
         <div className="stup" style={{ gap: 8 }}>
-          <span style={{ fontSize: 14 }}>
+          <span style={{ fontSize: '.875rem' }}>
             Backup from {formatDatum(new Date(kopija.napravljena))}: {mn((kopija.podaci.treninzi as Trening[]).filter((t) => t.zavrseno).length, 'workout')}.
             It replaces everything that's on this device now.{racun.email ? ' Workouts from another phone on your account stay.' : ''}
           </span>
@@ -154,7 +154,7 @@ export function PostavkeUvoza() {
         <input ref={datoteka} data-datoteka="csv" type="file" accept={vrsteDatoteka('.csv,text/csv')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
         {uvoz ? (
           <div className="stup" style={{ gap: 8 }}>
-            <span style={{ fontSize: 14 }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}{uvoz.jedinica && `, weights in ${uvoz.jedinica}`}.{bezDatuma(uvoz)}</span>
+            <span style={{ fontSize: '.875rem' }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}{uvoz.jedinica && `, weights in ${uvoz.jedinica}`}.{bezDatuma(uvoz)}</span>
             <div className="red">
               <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={uvozim} onClick={async () => {
                 setUvozim(true);

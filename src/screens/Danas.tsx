@@ -366,7 +366,7 @@ export function Danas() {
       {manji && manjiSplit && (
         <section className="kartica uska" style={{ gap: 12 }}>
           <strong>Fewer days might fit better</strong>
-          <span className="sporedno" style={{ fontSize: 14 }}>
+          <span className="sporedno" style={{ fontSize: '.875rem' }}>
             The last three weeks you trained {manji.tjedni.slice(0, -1).join(', ')} and {manji.tjedni.at(-1)} times, and your plan has {manji.cilj} days.
             {manjiSplit.naziv.replace(/,? \d days?$/, '')} on {manji.dana} days still trains every muscle often enough.
           </span>
@@ -382,7 +382,7 @@ export function Danas() {
           <h2 style={{ color: 'var(--danger)' }}>Your {KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase()} rank is about to drop</h2>
           <div className="red" style={{ gap: 12 }}>
             <RankIcon rang={pad.sada.rang} size={44} stupanj={pad.sada.stupanj} />
-            <p style={{ fontSize: 16 }}>
+            <p style={{ fontSize: '1rem' }}>
               {pad.sada.naziv} becomes {pad.poslije?.naziv ?? 'no rank'} on <strong>{formatDatum(pad.dan, true)}</strong>. Do <strong>{pad.vjezba.naziv}: {opisSerije(pad.serija, pad.vjezba)}</strong> again before then and it stays.
             </p>
           </div>
@@ -408,13 +408,13 @@ export function Danas() {
           <span className="sporedno">{formatDatum(rep.od)} to {formatDatum(new Date(rep.od.getTime() + 6 * 864e5))}</span>
           <div className="mreza2">
             {([['Workouts', String(rep.treninga)], ['Time', `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], ['Lifted', tonaza(rep.tonaza)], ['New PRs', String(rep.rekorda)], ['Streak', mn(rep.niz, 'week')], ['Points', `${rep.xp} XP`]] as const).map(([n, v]) => (
-              <section key={n} className="kartica uska" style={{ gap: 4 }}><span className="sporedno mali">{n}</span><span className="broj" style={{ fontSize: 20 }}>{v}</span></section>
+              <section key={n} className="kartica uska" style={{ gap: 4 }}><span className="sporedno mali">{n}</span><span className="broj" style={{ fontSize: '1.25rem' }}>{v}</span></section>
             ))}
           </div>
           {rep.misici.length > 0 && (
             <section className="stup" style={{ gap: 8 }}>
               <span className="sporedno mali">Muscles trained</span>
-              <span style={{ fontSize: 14 }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${Math.round(n * 2) / 2}`).join(' · ')}</span>
+              <span style={{ fontSize: '.875rem' }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${Math.round(n * 2) / 2}`).join(' · ')}</span>
             </section>
           )}
           <button type="button" className="gumb glavni" onClick={async () => {
@@ -464,7 +464,7 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
     <section className="danas-mir">
       <KavaDana broj={kava} onPopij={onKava} />
       {gotov && (
-        <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, justifyContent: 'center', color: 'var(--emerald)', fontWeight: 600, fontSize: 14 }}>
+        <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, justifyContent: 'center', color: 'var(--emerald)', fontWeight: 600, fontSize: '.875rem' }}>
           <Ikona ime="kvacica" velicina={16} />{gotov.danNaziv} done{(gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : ''}
         </Link>
       )}

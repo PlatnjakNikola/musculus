@@ -90,7 +90,7 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj &
   return (
     <Otkrivanje sjaj={SJAJ_RANGA[poslije.rang]} ispuna={ISPUNA_RANGA[poslije.rang]} boja={BOJA_RANGA[poslije.rang]} oznaka="New rank" ime={poslije.naziv}
       grb={<RankIcon rang={poslije.rang} size={190} stupanj={poslije.stupanj} ziv klik="vrti" />} {...kraj}>
-      <span style={{ fontWeight: 600, fontSize: 16 }}>{naziv}</span>
+      <span style={{ fontWeight: 600, fontSize: '1rem' }}>{naziv}</span>
       {prije && <span className="sporedno">Before: {prije.naziv}</span>}
       {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
     </Otkrivanje>

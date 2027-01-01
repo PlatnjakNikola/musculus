@@ -31,10 +31,10 @@ export function DotsObjasnjenje() {
   const { pr } = useStanje();
   return (
     <>
-      <p className="sporedno" style={{ fontSize: 14 }}>
+      <p className="sporedno" style={{ fontSize: '.875rem' }}>
         Your estimated bench, squat and deadlift 1RM added up, adjusted for bodyweight and sex. Your bodyweight is never shown to anyone.
       </p>
-      {!pr.dots && <p className="sporedno" style={{ fontSize: 14 }}>It needs your bodyweight and a result in all three lifts, or their variations, in the last 12 weeks.</p>}
+      {!pr.dots && <p className="sporedno" style={{ fontSize: '.875rem' }}>It needs your bodyweight and a result in all three lifts, or their variations, in the last 12 weeks.</p>}
     </>
   );
 }
