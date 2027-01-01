@@ -91,6 +91,8 @@ h1.pitanje { font-size: 44px; line-height: 1.05; }
 .upozorenje label { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; }
 .boli-novo { margin: 0; font-size: 16px; line-height: 1.4; font-weight: 600; text-align: center; }
 /* Empty it takes no room, but stays there for a screen reader to notice when it is filled. */
+.fali { margin: 0; color: var(--danger); font-size: 14px; font-weight: 600; text-align: center; }
+.fali:empty { display: none; }
 .boli-novo:empty { margin-bottom: -8px; }
 .ekran.bez-nav:has(.boli-novo) { padding-bottom: calc(env(safe-area-inset-bottom) + 180px); }
 .sipka-napretka { flex: 1; min-width: 0; height: 44px; fill: var(--text); --celik: #B9BFBA; }
@@ -184,7 +186,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .gumb.mali { min-height: 44px; padding: 0 16px; font-size: 14px; border-radius: 12px; }
 .gumb:disabled { opacity: 0.45; cursor: default; }
 /* The main button that can't be pressed yet looks the same everywhere: plain grey, never a faded version of itself. */
-.gumb.glavni:disabled { opacity: 1; background: var(--ceka); border-color: transparent; color: var(--na-ceka); box-shadow: none; }
+.gumb.glavni:is(:disabled, [aria-disabled='true']) { opacity: 1; background: var(--ceka); border-color: transparent; color: var(--na-ceka); box-shadow: none; }
 /* Waiting for something else to be filled in first: said in full, and a tap leads there. Never a button that looks dead. */
 /* Buttons give under the finger. */
 .gumb, .cip, .ikona-gumb { transition: transform .12s var(--ease-out), background-color .2s, opacity .2s; }

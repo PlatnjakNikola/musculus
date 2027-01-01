@@ -1,4 +1,5 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { smijeVibrirati } from '../lib/vibracija';
 
 /** iPhone and iPad, which has said it is a Mac since 2019. */
 const APPLE = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -33,7 +34,7 @@ export function Tipka({ className, naziv, pritisnuto, odmah = false, onPritisak,
     className: `tipka${className ? ` ${className}` : ''}`, 'aria-label': naziv, 'aria-pressed': pritisnuto,
     ...(odmah ? { onPointerDown: () => { dodir.current = { dolje: true, kad: performance.now() }; radi(); }, onPointerUp: podigni, onPointerCancel: podigni, onPointerLeave: podigni } : {})
   };
-  if (!APPLE) return <button type="button" {...zajednicko} onClick={klik}>{children}</button>;
+  if (!APPLE || !smijeVibrirati()) return <button type="button" {...zajednicko} onClick={klik}>{children}</button>;
   return (
     <label role="button" tabIndex={0} {...zajednicko} onKeyDown={(e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); radi(); } }}>
       {/* The switch flips once a touch, however many clicks Safari makes of it. A moment later, so the key is still there to be felt. */}

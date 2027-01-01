@@ -119,6 +119,8 @@ export interface Profil {
   zamjene?: Record<string, string>;
   /** Sound and vibration when a rest ends. On unless turned off. */
   zvukOdmora?: boolean;
+  /** What the keys, a finished set and a new rank feel like; on unless turned off. */
+  vibracija?: boolean;
   /** When the last backup file was made. */
   zadnjaKopija?: string;
   /** Exercises whose joint tip the user chose to stop seeing. */

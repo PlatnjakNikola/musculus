@@ -13,6 +13,7 @@ import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
 import { naslovStranice } from './lib/adrese';
 import { pokreniStatistiku } from './lib/statistika';
+import { dopustiVibraciju } from './lib/vibracija';
 import { PotvrdaProzor } from './components/Potvrda';
 import { PitanjeStatistike } from './components/PitanjeStatistike';
 import { PrijavaProzor } from './components/PrijavaGumb';
@@ -130,6 +131,8 @@ export function App() {
   useEffect(() => { void osvjeziPretplatu(); pokreniStatistiku(); }, []);
   // A rest goes on behind every screen, not only the workout's.
   useEffect(() => { if (p) pratiOdmor(p.aktivni, p.profil.zvukOdmora !== false); }, [p]);
+  // Before the first screen is drawn, so a key already knows what to be.
+  dopustiVibraciju(p?.profil.vibracija !== false);
   useEffect(() => {
     document.addEventListener('visibilitychange', najaviNaOdlasku);
     return () => document.removeEventListener('visibilitychange', najaviNaOdlasku);

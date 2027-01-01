@@ -1,3 +1,5 @@
+import { vibriraj } from './vibracija';
+
 let kontekst: AudioContext | null = null;
 
 /** Call from a tap: browsers only play sound that a user gesture has unlocked. */
@@ -10,10 +12,10 @@ export function pripremiZvuk(): void {
   }
 }
 
-/** Two short beeps and a buzz (the buzz only where the phone supports it, not on iPhone). */
-export function zvukKrajaOdmora(): void {
-  navigator.vibrate?.([200, 100, 200]);
-  if (!kontekst) return;
+/** A buzz (only where the phone supports it, not on iPhone) and, unless the sound is off, two short beeps. */
+export function zvukKrajaOdmora(zvuk = true): void {
+  vibriraj([200, 100, 200]);
+  if (!kontekst || !zvuk) return;
   const t = kontekst.currentTime;
   for (const pocetak of [0, 0.25]) {
     const ton = kontekst.createOscillator();
@@ -49,7 +51,7 @@ const smijeSvirati = () => !!kontekst && kontekst.state === 'running';
 
 /** A coin landing: a rising arpeggio and a bright chord, with a short buzz. */
 export function zvukZnacke(): void {
-  navigator.vibrate?.([25, 40, 70]);
+  vibriraj([25, 40, 70]);
   if (!smijeSvirati()) return;
   [1046.5, 1318.5, 1568].forEach((f, i) => ton(f, i * 0.075, 0.5, 0.14));
   [1046.5, 1568, 2093].forEach((f) => ton(f, 0.26, 1.4, 0.1));

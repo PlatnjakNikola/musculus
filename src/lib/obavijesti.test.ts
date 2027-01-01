@@ -74,11 +74,11 @@ describe('the end of a rest', () => {
     expect(zahtjevi).toEqual([]);
   });
 
-  it('makes no sound when that is turned off', async () => {
+  it('only buzzes when the sound is turned off', async () => {
     const o = await import('./obavijesti');
     o.pratiOdmor(t, false);
     o.zapamtiOdmor(Date.now() + 60_000);
     vi.advanceTimersByTime(120_000);
-    expect(zvoni).not.toHaveBeenCalled();
+    expect(zvoni).toHaveBeenCalledExactlyOnceWith([200, 100, 200]);
   });
 });
