@@ -5,11 +5,11 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-/** The title font is asked for with the page itself, not once the first title is drawn, so titles don't open in another font. */
-const pismoNaslova = (): Plugin => ({
-  name: 'pismo-naslova',
+/** The font is asked for with the page itself, not once the first word is drawn, so the app doesn't open in another one. */
+const pismo = (): Plugin => ({
+  name: 'pismo',
   apply: 'build',
-  transformIndexHtml: { order: 'post', handler: (_, { bundle }) => Object.keys(bundle ?? {}).filter((f) => /anton-latin-400.*\.woff2$/.test(f))
+  transformIndexHtml: { order: 'post', handler: (_, { bundle }) => Object.keys(bundle ?? {}).filter((f) => /gabarito-latin-wght.*\.woff2$/.test(f))
     .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head-prepend' as const })) }
 });
 
@@ -28,7 +28,7 @@ export default defineConfig({
   preview: { headers: Object.fromEntries(ZAGLAVLJA.map((h) => [h.key, h.value])) },
   plugins: [
     react(),
-    pismoNaslova(),
+    pismo(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.
       registerType: 'prompt',
@@ -66,6 +66,12 @@ export default defineConfig({
       }
     })
   ],
+  build: {
+    rollupOptions: {
+      // The font keeps its plain name, so the pages in public/ can use the same file.
+      output: { assetFileNames: (f) => (f.names.some((n) => n.startsWith('gabarito')) ? 'font/[name][extname]' : 'assets/[name]-[hash][extname]') }
+    }
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts']

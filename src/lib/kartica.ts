@@ -5,6 +5,8 @@ import { RankSvg, SJAJ_RANGA } from '../components/RankIcon';
 import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
 
+const PISMO = "'Gabarito Variable', sans-serif";
+
 export interface PodaciKartice {
   rang?: Rang;
   naslov: string; // "Gold III" or "77.5 kg × 8"
@@ -28,7 +30,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   c.height = 1920;
   const g = kontekst2d(c)!;
   // Canvas only uses a web font that is already loaded, so load the ones the card needs first.
-  await Promise.all(['400 128px Anton', '700 44px Inter', '600 56px Inter', '500 44px Inter', '400 56px Anton'].map((f) => document.fonts?.load(f).catch(() => null)));
+  await Promise.all([500, 600, 700, 800].map((d) => document.fonts?.load(`${d} 44px ${PISMO}`, k.naslov + k.podnaslov + k.detalj).catch(() => null)));
 
   // Ink, yellow and bone, like the app.
   g.fillStyle = '#0B0A09';
@@ -50,30 +52,30 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
     g.drawImage(await slika(svg), 260, 540, 560, 560);
   } else {
     g.fillStyle = '#FFC91F';
-    g.font = '400 260px Anton, Impact, sans-serif';
+    g.font = `800 208px ${PISMO}`;
     g.textAlign = 'center';
     g.fillText('PR', 540, 910);
   }
 
   g.textAlign = 'center';
   g.fillStyle = '#FFC91F';
-  g.font = '700 44px Inter, sans-serif';
+  g.font = `700 44px ${PISMO}`;
   g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
   g.fillStyle = '#F2EEE6';
   // Long texts ("Close-Grip Bench Press (Smith Machine)") shrink until they fit the card.
-  const napisi = (tekst: string, y: number, debljina: number, velicina: number, pismo: string) => {
+  const napisi = (tekst: string, y: number, debljina: number, velicina: number) => {
     do {
-      g.font = `${debljina} ${velicina}px ${pismo}, sans-serif`;
+      g.font = `${debljina} ${velicina}px ${PISMO}`;
       velicina -= 2;
     } while (g.measureText(tekst).width > 960 && velicina > 20);
     g.fillText(tekst, 540, y);
   };
-  napisi(k.naslov.toUpperCase(), 1460, 400, 128, 'Anton, Impact');
-  napisi(k.podnaslov, 1550, 600, 56, 'Inter');
+  napisi(k.naslov.toUpperCase(), 1460, 800, 102);
+  napisi(k.podnaslov, 1550, 600, 56);
   g.fillStyle = '#A89E91';
-  napisi(k.detalj, 1630, 500, 44, 'Inter');
+  napisi(k.detalj, 1630, 500, 44);
   g.fillStyle = '#F2EEE6';
-  g.font = '400 56px Anton, Impact, sans-serif';
+  g.font = `800 45px ${PISMO}`;
   // Spaced capitals like the wordmark, where the browser can space canvas text.
   if ('letterSpacing' in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '12px';
   g.fillText('MUSCULUS', 540, 1800);

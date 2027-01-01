@@ -11,7 +11,7 @@ export function UtegUKutu() {
       <circle r="20" fill="none" stroke="var(--u-tamno)" strokeWidth="1.4" />
       <circle r="13" fill="var(--u-rupa)" stroke="var(--u-tamno)" strokeWidth="2" />
       <path id="uteg-luk" d="M0 61 A61 61 0 0 1 0 -61" fill="none" />
-      <text fontFamily="Anton, Impact, sans-serif" fontSize="23" letterSpacing="1.5" textAnchor="middle" fill="var(--u-slova)"><textPath href="#uteg-luk" startOffset="50%">20 KG</textPath></text>
+      <text fontWeight="800" fontSize="19" letterSpacing="1.5" textAnchor="middle" fill="var(--u-slova)"><textPath href="#uteg-luk" startOffset="50%">20 KG</textPath></text>
     </svg>
   );
 }
