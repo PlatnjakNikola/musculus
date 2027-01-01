@@ -80,8 +80,6 @@ export const spoji = (...o: Oprema[][]): Oprema[] => o.flat();
 /** Kneeling: the shin and the top of the foot on the floor. */
 export const KLEK = { k: [0, -90], s: -166 } as const;
 export const KLEK_Y = 0.456;
-/** Where the ankle rests when kneeling with the knee at x. */
-export const gleznjevi = (x: number): Tocka => [x - GOLJENICA, 0.06];
 
 /** On the back with the shoulders at height y and the hip at height hy: how the trunk lies, the head flat. */
 export function mostTrup(hy: number, y = 0.125): Pick<Poza, 'kuk' | 't' | 'g'> {

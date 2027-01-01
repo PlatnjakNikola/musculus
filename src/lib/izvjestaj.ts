@@ -1,5 +1,6 @@
 import type { Misic, Serija, Trening, Vjezba } from '../types';
 import { rekordiUTreningu } from './analiza';
+import { podignuto } from './rad';
 import { serijePoMisicu } from './volumen';
 import { praviTreninzi } from '../stanje';
 import { dodajDane, kljucTjedna, nizTjedana, pocetakTjedna } from './vrijeme';
@@ -40,11 +41,7 @@ export function tjedniIzvjestaj(
   const pravi = praviTreninzi({ treninzi, serije });
   const id = new Set(ovi.map((t) => t.id));
   const ove = serije.filter((s) => id.has(s.treningId) && !s.zagrijavanje);
-  const tonaza = ove.reduce((a, s) => {
-    const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.tip !== 'kg' || !s.kg || !s.ponavljanja) return a;
-    return a + s.kg * s.ponavljanja * (v.poRuci ? 2 : 1);
-  }, 0);
+  const tonaza = ove.reduce((a, s) => { const v = vjezbe.get(s.vjezbaId); return v ? a + podignuto(v, s) : a; }, 0);
   const rekorda = ovi.reduce((a, t) => a + rekordiUTreningu(t.id!, serije, vjezbe, kilaza).length, 0);
   const sviDo = pravi.filter((t) => new Date(t.datum) < doDatuma).map((t) => new Date(t.datum));
   const zadnjiDan = new Date(doDatuma.getTime() - 1);

@@ -4,6 +4,7 @@ import type { Podaci } from '../stanje';
 import type { Cilj, Oprema, Problem, Serija, Trening, Vjezba } from '../types';
 import { ciljKardija } from './daljina';
 import { ciljVremena, opisSerije, oznakaNapora, trajanje, uMinutama } from './format';
+import { podignuto } from './rad';
 import { procjena1RM } from './rang';
 import { odrezi } from './tekst';
 
@@ -73,7 +74,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
     if (!v) return;
     const radne = ove.filter((s) => !s.zagrijavanje);
     ukupnoSerija += radne.length;
-    if (v.tip === 'kg') volumen += radne.reduce((a, s) => a + (s.kg ?? 0) * (s.ponavljanja ?? 0) * (v.poRuci ? 2 : 1), 0);
+    volumen += radne.reduce((a, s) => a + podignuto(v, s), 0);
 
     red.push('', `### ${i + 1}. ${v.naziv}`);
     red.push(`${OPREMA_NAZIVI[v.oprema]}${v.misic ? `, ${NAZIV_MISICA[v.misic].toLowerCase()}` : ''}${v.jednostrano ? ', one side at a time' : ''}`);

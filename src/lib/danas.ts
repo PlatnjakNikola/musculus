@@ -2,9 +2,8 @@ import { misicVjezbe } from '../data/vjezbe';
 import type { Misic, PlanVjezba, Profil, RangKategorija, Serija, Trening, Vjezba } from '../types';
 import { najboljePoVjezbi, vrijednostSerije, type RangKategorije } from './analiza';
 import { kilazaIzPostotka } from './faze';
-import { trajanjeSerije, uMinutama } from './format';
+import { uMinutama } from './format';
 import { ciljKardija } from './daljina';
-import { tezina } from './jedinice';
 import { korak, prijedlogIzProslih, prosliTreninziVjezbe, raspon } from './progresija';
 import { NAJVISE_BODOVA, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { donosi } from './rangCilj';
@@ -145,13 +144,6 @@ export function serijeIPonavljanja(pv: PlanVjezba, v: Vjezba): { serija: number;
   if (v.tip === 'vrijeme') return { serija: pv.serije, ponavljanja: 'hold' };
   const setovi = pv.setovi?.map((x) => x.ponavljanja) ?? [];
   return { serija: setovi.length || pv.serije, ponavljanja: new Set(setovi).size > 1 ? setovi.join(', ') : String(setovi[0] ?? raspon(pv)) };
-}
-
-/** What to load or how long to hold today; nothing for plain reps and for a weight that isn't known yet. */
-export function teretDana(s: StavkaDana): string | undefined {
-  if (s.v.tip === 'vrijeme') return s.sekunde ? trajanjeSerije(s.sekunde) : undefined;
-  if (s.kg) return tezina(s.kg, s.v);
-  return s.pomoc ? `\u2212${tezina(s.pomoc, s.v)}` : undefined;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

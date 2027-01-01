@@ -50,6 +50,9 @@ export function rezervaSerije(s: Pick<Serija, 'rir' | 'rpe' | 'ocjena'>): number
   return s.ocjena === 'lako' ? 3 : s.ocjena === 'taman' ? 1.5 : s.ocjena === 'tesko' ? 0 : null;
 }
 
+/** Kilos moved in a set: weight times reps, dumbbells with both hands. */
+export const podignuto = (v: Pick<Vjezba, 'tip' | 'poRuci'>, s: Pick<Serija, 'kg' | 'ponavljanja'>) => (v.tip === 'kg' ? (s.kg ?? 0) * (s.ponavljanja ?? 0) * (v.poRuci ? 2 : 1) : 0);
+
 const zaPonavljanja = (p: number) => (p <= 3 ? 0.8 : p <= 5 ? 0.9 : p <= 30 ? 1 : 0.6);
 
 /** Load as a share of the best estimated 1RM: from 40 % up it counts in full by 80 %; lighter sets keep at least 0.8. */

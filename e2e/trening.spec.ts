@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { gotovo, kartica, kutija, ocijeni, ploca, prvaPitanja, sad, serijaBr, test, upisi } from './pomoc';
+import { gotovo, kartica, klupa, kutija, ocijeni, ploca, prvaPitanja, sad, serijaBr, test, upisi } from './pomoc';
 
 /** The workout screen, and when things don't go by the book: skipping, swapping, quick taps, odd numbers. */
 
@@ -90,6 +90,19 @@ test.beforeEach(async ({ page }) => {
     localStorage.setItem('citat-dana', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
   });
   await prvaPitanja(page);
+});
+
+test('a phone turned sideways: the set being typed stays above the number pad', async ({ page }) => {
+  await klupa(page);
+  await page.setViewportSize({ width: 740, height: 360 });
+  const red = page.locator('.serija.sada').first();
+  await upisi(page, { kg: '60' }, red);
+  // The list slides the row into place.
+  await expect(async () => {
+    const [r, p] = await Promise.all([red.boundingBox(), page.locator('.ploca-unosa.da').boundingBox()]);
+    expect(r!.y + r!.height).toBeLessThanOrEqual(p!.y + 1);
+    expect(r!.y).toBeGreaterThan(40);
+  }).toPass({ timeout: 5000 });
 });
 
 test('the weight typed is the whole weight, on a Smith machine too: nothing asks what a bar weighs, and old sets say what they really were', async ({ page }) => {
