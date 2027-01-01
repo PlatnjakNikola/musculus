@@ -6,7 +6,7 @@ import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { useStanje } from '../kontekst';
-import { KATEGORIJE_NAZIVI, MJESTA, misicVjezbe } from '../data/vjezbe';
+import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
 import { CiljRed, kratkoIme } from '../components/CiljDana';
 import { CrticeVjezbi, KarticaDana } from '../components/KarticaDana';
 import { NagradeDana } from '../components/NagradeDana';
@@ -24,6 +24,7 @@ import { TJEDANA_DO_ODMORA } from '../lib/odmor';
 import { tjedanIzvjestaja as tjedanZa, tjedniIzvjestaj } from '../lib/izvjestaj';
 import { danZaMjesto, splitZaDane } from '../lib/plan';
 import { KARDIO_UMJESTO_TRENINGA } from '../lib/rad';
+import { KARDIO } from '../lib/trazenjeVjezbi';
 import { dodajDane, nizTjedana, pocetakTjedna } from '../lib/vrijeme';
 import { prosjekKilaze } from '../lib/tijelo';
 import type { Oprema, Trening } from '../types';
@@ -443,45 +444,6 @@ export function Danas() {
   );
 }
 
-/** Activities for a rest day, the common ones first; the rest of the library's cardio follows by name. */
-const AKTIVNOSTI = ['walking', 'incline_walk_treadmill', 'running', 'treadmill_running', 'cycling', 'stationary_bike', 'swimming', 'elliptical_trainer', 'rowing_machine', 'hiking', 'stair_climber'];
-
-/** Your own rest-day activity: search the cardio list, or any exercise in the library. */
-function SvojaAktivnost({ onOdaberi, onZatvori }: { onOdaberi: (vjezbaId: string) => void; onZatvori: () => void }) {
-  const { p } = useStanje();
-  const [trazi, setTrazi] = useState('');
-  const [sve, setSve] = useState(false);
-  const kardio = [...p.vjezbe.values()].filter((v) => misicVjezbe(v) === 'kardio' && v.tip === 'vrijeme')
-    .sort((a, b) => {
-      const [x, y] = [AKTIVNOSTI.indexOf(a.id), AKTIVNOSTI.indexOf(b.id)];
-      return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.naziv.localeCompare(b.naziv);
-    });
-  const upit = trazi.trim().toLowerCase();
-  const popis = upit ? kardio.filter((v) => v.naziv.toLowerCase().includes(upit)) : kardio;
-  if (sve) {
-    return <BiracVjezbe naslov="Your own activity" oprema={p.profil.oprema} iskoristene={[]} onOdaberi={(v) => onOdaberi(v.id)} onZatvori={() => setSve(false)} />;
-  }
-  return (
-    <Sheet naslov="Your own activity" onZatvori={onZatvori}>
-      <label className="polje"><span>Search</span>
-        <input autoComplete="off" type="text" enterKeyHint="search" value={trazi} placeholder="Treadmill, run, bike, swim…" onChange={(e) => setTrazi(e.target.value)} />
-      </label>
-      <ul className="popis" aria-label="Activities">
-        {popis.map((v) => (
-          <li key={v.id}>
-            <button type="button" className="popis-red" onClick={() => onOdaberi(v.id)}>
-              <span>{v.naziv}</span>
-              <Ikona ime="strelica" velicina={16} />
-            </button>
-          </li>
-        ))}
-        {popis.length === 0 && <li className="sporedno mali" style={{ padding: '12px 0' }}>Nothing by that name in cardio.</li>}
-      </ul>
-      <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => setSve(true)}>Any other exercise, or your own</button>
-    </Sheet>
-  );
-}
-
 /** A rest day: a coffee, what's next, and behind one link the ways to move anyway. */
 function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpak, kava, onKava }: {
   /** A training day the person turned into a recovery day, not a planned rest day. */
@@ -541,7 +503,7 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
           </div>
         </Sheet>
       )}
-      {bira && <SvojaAktivnost onOdaberi={(id) => { setBira(false); setPregled({ vjezbaId: id }); }} onZatvori={() => setBira(false)} />}
+      {bira && <BiracVjezbe naslov="Your own activity" skupina={KARDIO} oprema={p.profil.oprema} iskoristene={[]} onOdaberi={(v) => { setBira(false); setPregled({ vjezbaId: v.id }); }} onZatvori={() => setBira(false)} />}
       {pregled && (() => {
         if ('oporavak' in pregled) {
           const dan = oporavakZa(pregled.oporavak, p.profil.problemi ?? []);
