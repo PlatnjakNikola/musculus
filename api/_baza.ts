@@ -15,16 +15,15 @@ export function mreza(ip: string): string {
 /**
  * Leaves a rest with the database (0010_odmori.sql), which counts requests over all running copies of this server:
  * 'ceka': it will hand the rest over when it ends; 'sam': too short for that; 'telefon', 'mreza', 'puno': too many;
- * 'nema': the migration hasn't been run yet; 'greska': no answer. The network goes there only as a code.
+ * 'greska': no answer. The network goes there only as a code.
  */
-export type Odluka = 'ceka' | 'sam' | 'telefon' | 'mreza' | 'puno' | 'nema' | 'greska';
+export type Odluka = 'ceka' | 'sam' | 'telefon' | 'mreza' | 'puno' | 'greska';
 export async function ostaviOdmor(tajni: string, pretplata: Pretplata, kraj: number, za: number, ip: string): Promise<Odluka> {
   const tijelo = { p_lozinka: lozinkaPodsjetnika(tajni), p_pretplata: pretplata, p_kraj: kraj, p_za: za, p_mreza: createHmac('sha256', tajni).update(`mreza ${mreza(ip)}`).digest('hex') };
   try {
     const r = await fetch(`${BAZA}/rest/v1/rpc/cekaj_odmor`, {
       method: 'POST', headers: { apikey: JAVNI_KLJUC, 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo), signal: AbortSignal.timeout(5000)
     });
-    if (r.status === 404) return 'nema';
     return r.ok ? ((await r.json()) as Odluka) : 'greska';
   } catch {
     return 'greska';

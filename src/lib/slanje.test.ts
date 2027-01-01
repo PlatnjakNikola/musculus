@@ -54,7 +54,7 @@ describe('the server that sends notifications', () => {
   });
 
   it('says no when the database counted too many, or doesn\'t answer, and writes down why without anyone\'s address', async () => {
-    for (const [o, status] of [['telefon', 429], ['mreza', 429], ['puno', 429], [500, 503], ['ne radi', 503]] as const) {
+    for (const [o, status] of [['telefon', 429], ['mreza', 429], ['puno', 429], [404, 503], [500, 503], ['ne radi', 503]] as const) {
       baza.odgovor = o;
       expect((await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 60 }))).status, String(o)).toBe(status);
     }
@@ -88,12 +88,11 @@ describe('the server that sends notifications', () => {
     expect(mreza('')).toBe('');
   });
 
-  it('before the migration it waits out the rest itself and sends one short message, signed with the app\'s key', async () => {
-    baza.odgovor = 404;
+  it('waits out a rest too short for the database and sends one short message, signed with the app\'s key', async () => {
     vi.useFakeTimers();
-    const r = await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 90, kraj: 1_798_000_000_000 }));
+    const r = await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 12, kraj: 1_798_000_000_000 }));
     expect(r.status).toBe(202);
-    await vi.advanceTimersByTimeAsync(89_000);
+    await vi.advanceTimersByTimeAsync(11_000);
     expect(poslano).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1_500);
     vi.useRealTimers();
@@ -126,21 +125,6 @@ describe('the server that sends notifications', () => {
     expect(cekaju).toHaveLength(0);
     // Nothing of that even reached the database.
     expect(baza.trazeno).toHaveLength(0);
-  });
-
-  it('before the migration one address can\'t keep more than a hundred rests waiting, and others aren\'t touched by it', async () => {
-    baza.odgovor = 404;
-    expect((await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 286 }))).status).toBe(400);
-    vi.useFakeTimers();
-    const trazi = async (ip: string) => (await odmor(zahtjev('/api/odmor', { pretplata: tel, za: 60 }, { 'x-real-ip': ip }))).status;
-    const prvih = await Promise.all(Array.from({ length: 103 }, () => trazi('1.2.3.4')));
-    expect([prvih.filter((x) => x === 202).length, prvih.filter((x) => x === 429).length]).toEqual([100, 3]);
-    expect(await trazi('5.6.7.8')).toBe(202);
-    // Once they are sent there is room again.
-    await vi.advanceTimersByTimeAsync(61_000);
-    vi.useRealTimers();
-    await Promise.all(cekaju);
-    expect(await trazi('1.2.3.4')).toBe(202);
   });
 
   it('only calls the push services browsers use', () => {

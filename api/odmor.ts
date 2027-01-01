@@ -1,10 +1,9 @@
 import { waitUntil } from '@vercel/functions';
 import { ostaviOdmor } from './_baza.js';
-import { kljucevi, posalji, provjeriPretplatu, zapisi, type Pretplata } from './_slanje.js';
+import { kljucevi, posalji, provjeriPretplatu, zapisi } from './_slanje.js';
 
 /** The longest rest anyone may leave here (the same number is in 0010_odmori.sql and src/lib/obavijesti.ts). */
 const NAJDULJE_S = 1800;
-const pricekaj = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * "The rest is over", for a phone that is locked or in another app: a web page doesn't run then, so the phone leaves
@@ -33,35 +32,16 @@ export async function POST(request: Request): Promise<Response> {
   if (!pretplata || !(za >= 1 && za <= (proba ? 10 : NAJDULJE_S))) return odbij(400);
   const kraj = Number.isSafeInteger(t?.kraj) ? (t!.kraj as number) : 0;
   // Vercel writes this header itself, so it can't be made up.
-  const ip = request.headers.get('x-real-ip') ?? '';
-  const odluka = await ostaviOdmor(k.privateKey, pretplata, kraj, za, ip);
+  const odluka = await ostaviOdmor(k.privateKey, pretplata, kraj, za, request.headers.get('x-real-ip') ?? '');
   if (odluka === 'ceka') return odbij(202);
   if (odluka === 'greska') return odbij(503);
-  if (odluka !== 'sam' && odluka !== 'nema') {
+  if (odluka !== 'sam') {
     zapisi('odmor', { odbijen: odluka });
     return odbij(429);
   }
-  const posao = odluka === 'sam' ? saljiZa(pretplata, za, kraj, proba) : prijeBaze(pretplata, za, kraj, proba, ip);
-  if (!posao) return odbij(za > 285 ? 400 : 429);
+  // Too short for the database, which looks every ten seconds: a few seconds are waited out here.
+  const posao = new Promise((r) => setTimeout(r, za * 1000)).then(() => posalji(pretplata, { v: proba ? 'proba' : 'odmor', kraj }, 60));
   waitUntil(posao);
   // The test in Settings waits to hear how it went; a rest doesn't, the phone is locked by then.
   return proba ? Response.json({ razlog: await posao }) : odbij(202);
-}
-
-const saljiZa = (p: Pretplata, za: number, kraj: number, proba: boolean) => pricekaj(za * 1000).then(() => posalji(p, { v: proba ? 'proba' : 'odmor', kraj }, 60));
-
-/**
- * Only until 0010_odmori.sql is run: the whole rest is waited out here, 285 s at most, and at most a hundred at once from
- * one address in this one running copy. To be deleted with everything that calls it once the database does the waiting.
- */
-const cekaju = new Map<string, number>();
-function prijeBaze(p: Pretplata, za: number, kraj: number, proba: boolean, ip: string): Promise<string | null> | null {
-  const vec = cekaju.get(ip) ?? 0;
-  if (za > 285 || vec >= 100) return null;
-  cekaju.set(ip, vec + 1);
-  return saljiZa(p, za, kraj, proba).finally(() => {
-    const ostalo = cekaju.get(ip)! - 1;
-    if (ostalo) cekaju.set(ip, ostalo);
-    else cekaju.delete(ip);
-  });
 }
