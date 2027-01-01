@@ -133,7 +133,9 @@ export function Povijest() {
 
   const nadjeni = upit.trim() ? sve.filter((z) => odgovara(z.tekst, upit)) : null;
   const uMjesecu = sve.filter((z) => z.dan.startsWith(mjesec));
-  const prikazani = dan ? poDanu.get(dan) ?? [] : uMjesecu;
+  // On the first days of a month its list is still empty: the last workouts stand there, under their own month.
+  const prosli = mjesec === ovaj && !dan && !uMjesecu.length ? sve[0]?.dan.slice(0, 7) : undefined;
+  const prikazani = dan ? poDanu.get(dan) ?? [] : prosli ? sve.filter((z) => z.dan.startsWith(prosli)).slice(0, 5) : uMjesecu;
   const treninga = uMjesecu.filter((z) => z.t.vrsta !== 'oporavak');
   const prMjeseca = uMjesecu.reduce((a, z) => a + (z.rekord?.koliko ?? 0), 0);
   const poMjesecu = new Map<string, Zapis[]>();
@@ -195,7 +197,7 @@ export function Povijest() {
           <RedPlana />
           <section className="stup">
             <div className="red razmak">
-              <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : 'Workouts'}</h2>
+              <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : prosli ? nazivMjeseca(prosli) : 'Workouts'}</h2>
               {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
             </div>
             {prikazani.length > 0 ? (
