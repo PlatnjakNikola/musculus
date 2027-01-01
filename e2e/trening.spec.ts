@@ -25,7 +25,7 @@ async function otvori(page: Page, vjezbe: ReturnType<typeof pv>[], ove: S[] = []
     if (prosle.length) dodaj({ ...osnova, datum: u(tjedan), zavrseno: u(tjedan - 60), danNaziv: 'Last week', vjezbe, xp: 50 }, prosle, tjedan - 5);
     dodaj({ ...osnova, datum: u(prije), danNaziv: 'Upper', vjezbe, ...ostalo }, ove, prije - 5);
     const p = tx.objectStore('profil').get('ja');
-    p.onsuccess = () => tx.objectStore('profil').put({ ...p.result, uputaPrvogTreninga: true, uputaZagrijavanja: true, smithSipka: 20 });
+    p.onsuccess = () => tx.objectStore('profil').put({ ...p.result, uputaPrvogTreninga: true, uputaZagrijavanja: true });
     await new Promise((r) => { tx.oncomplete = r; });
     db.close();
   }, { vjezbe, ove, prosle, prije, ostalo });
@@ -63,8 +63,6 @@ async function velika(page: Page, naziv: 'Next' | 'Done') {
   await page.waitForTimeout(400);
   await ploca(page).locator('.ploca-dalje', { hasText: naziv }).click();
 }
-/** Opens the bar's box by the number under the name. Right after a set is done the list takes no taps, for a moment. */
-const otvoriSipku = (page: Page, broj: ReturnType<Page['locator']>) => expect(async () => { await broj.click(); await expect(ploca(page)).toContainText(/The (empty|EZ) bar/, { timeout: 300 }); }).toPass();
 const poruka = (page: Page) => page.locator('.trening-poruka');
 /** A finger that pulls a set aside and lets go. */
 async function povuci(page: Page, red: ReturnType<Page['locator']>, dx: number) {
@@ -77,14 +75,14 @@ async function povuci(page: Page, red: ReturnType<Page['locator']>, dx: number) 
   await page.mouse.move(x + dx, y, { steps: 4 });
   await page.mouse.up();
 }
-/** The profile in the database, changed first when asked to. */
-const profil = (page: Page, promijeni?: (p: Record<string, unknown>) => void) => page.evaluate(async (kod) => {
+/** The profile in the database, changed first when asked to; null takes a field out. */
+const profil = (page: Page, promijeni?: { ocjenjivanje?: 'rir' | 'rpe' }) => page.evaluate(async (novo) => {
   const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
   const tx = db.transaction('profil', 'readwrite'), s = tx.objectStore('profil'), o = s.get('ja');
-  await new Promise((r) => { o.onsuccess = () => { if (kod) { new Function('p', `(${kod})(p)`)(o.result); s.put(o.result); } }; tx.oncomplete = r; });
+  await new Promise((r) => { o.onsuccess = () => { if (novo) s.put(Object.fromEntries(Object.entries({ ...o.result, ...novo }).filter(([, v]) => v !== null))); }; tx.oncomplete = r; });
   db.close();
   return o.result as { sipka?: number; smithSipka?: number; ezSipka?: number };
-}, promijeni?.toString());
+}, promijeni);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -94,103 +92,27 @@ test.beforeEach(async ({ page }) => {
   await prvaPitanja(page);
 });
 
-test('on a Smith machine, last time\'s total goes into the boxes as plates and bar, not twice', async ({ page }) => {
-  await otvori(page, [pv('lateralno'), pv('smith_kosi')], [], [serija('smith_kosi', 50, 8, { sipka: 20 })]);
-  const prva = serijaBr(page, 'Incline Press', 1);
-  await kutija(prva, 'rep').click();
-  await ploca(page).getByRole('button', { name: 'Use last time: 30 × 8' }).click();
-  await expect(kutija(prva, 'kg')).toHaveAccessibleName('Plates, set 1: 30');
-  await ocijeni(page, undefined, prva);
-  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[50, 20]]);
-});
-
-test('a Smith bar has a box of its own until it is known; typed, it is remembered, and changed later it is for this workout only', async ({ page }) => {
-  await otvori(page, [pv('smith_kosi', 2), pv('bench_press_smith', 1)], [], [serija('smith_kosi', 50, 9)]);
-  await profil(page, (p) => { delete p.smithSipka; });
-  await page.reload();
-  const kosi = kartica(page, 'Incline Press'), bench = kartica(page, 'Bench Press'), sipka = kosi.getByRole('button', { name: /^Weight of the bar/ }), broj = kosi.locator('.sipka-broj');
-  // Not known yet: asked for over the sets, with 10 kg in grey.
-  await expect(kosi).toContainText('How heavy is the empty bar?');
-  await expect(sipka).toHaveAccessibleName('Weight of the bar (kg): 10');
-  await expect(broj).toHaveCount(0);
-  await sipka.click();
-  await tipka(page, '8'); await tipka(page, '0');
-  await velika(page, 'Done');
-  await expect(poruka(page)).toContainText('No bar weighs 80 kg: check the number.');
-  await tipka(page, 'Delete a digit');
-  await velika(page, 'Done');
-  // Now it's a number under the name, on every machine like it, and in Settings.
-  await expect(broj).toHaveText('8 kg');
-  await expect(bench.locator('.sipka-broj')).toHaveText('8 kg');
-  await expect(kosi.locator('.sipka-red')).toHaveClass(/zatvoren/);
-  await expect.poll(async () => (await profil(page)).smithSipka).toBe(8);
-  // 50 kg last time is 42 of plates on it.
-  const prva = serijaBr(page, 'Incline Press', 1);
+test('the weight typed is the whole weight, on a Smith machine too: nothing asks what a bar weighs, and old sets say what they really were', async ({ page }) => {
+  // From when only the plates were typed there: 50 kg lifted, 20 of it the bar.
+  await otvori(page, [pv('smith_kosi', 2), pv('bench', 1), pv('ez_bar_curl', 1)], [], [serija('smith_kosi', 50, 8, { sipka: 20 }), serija('bench', 60, 8), serija('ez_bar_curl', 30, 9)]);
+  const kosi = kartica(page, 'Incline Press'), prva = serijaBr(page, 'Incline Press', 1);
+  await expect(page.locator('main')).not.toContainText(/How heavy|kg bar/);
+  await expect(kosi).toContainText('Type the whole weight now, bar included. Last time that was 50 kg.');
   await kutija(prva, 'kg').click();
-  await expect(ploca(page).getByRole('button', { name: 'Use last time: 42 × 9' })).toBeVisible();
-  await upisi(page, { kg: '40', rep: '10' }, prva);
+  await expect(ploca(page)).toContainText('Total weight');
+  await ploca(page).getByRole('button', { name: 'Use last time: 50 × 8' }).click();
+  await expect(kutija(prva, 'kg')).toHaveAccessibleName('Weight, set 1: 50');
   await ocijeni(page, undefined, prva);
-  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[48, 8]]);
-  // Another machine: from now on in this workout, and the set already done keeps its own.
-  await otvoriSipku(page, broj);
-  await tipka(page, '1'); await tipka(page, '0');
-  await velika(page, 'Done');
-  await expect(broj).toHaveText('10 kg');
-  await expect(kutija(prva, 'kg')).toHaveAccessibleName('Plates, set 1: 40');
-  await expect(kutija(serijaBr(page, 'Incline Press', 2), 'kg')).toHaveAccessibleName('Plates, set 2: 38');
-  await expect(bench.locator('.sipka-broj')).toHaveText('10 kg');
-  await page.waitForTimeout(300);
-  expect((await profil(page)).smithSipka).toBe(8);
-});
-
-test('a Smith bar nobody typed is 10 kg for this workout, taken by the first warm-up set', async ({ page }) => {
-  await otvori(page, [pv('smith_kosi', 2)], [], [serija('smith_kosi', 50, 9)]);
-  await profil(page, (p) => { delete p.smithSipka; });
-  await page.reload();
-  const kosi = kartica(page, 'Incline Press');
-  await expect(kosi).toContainText('How heavy is the empty bar?');
-  // Straight to a warm-up set: nothing holds it up, and the box folds into the number under the name.
-  await gotovo(page);
-  await expect.poll(async () => (await zapisano(page)).map((s) => [s.zagrijavanje, s.sipka])).toEqual([[true, 10]]);
-  await expect(kosi.locator('.sipka-broj')).toHaveText('10 kg');
-  await expect(kosi.locator('.sipka-red')).toHaveClass(/zatvoren/);
-  const prva = serijaBr(page, 'Incline Press', 1);
-  await upisi(page, { kg: '40', rep: '9' }, prva);
-  await ocijeni(page, undefined, prva);
-  await expect.poll(async () => (await zapisano(page)).filter((s) => !s.zagrijavanje).map((s) => [s.kg, s.sipka])).toEqual([[50, 10]]);
-  // Nobody said 10, so it isn't in Settings; the first one typed is.
-  expect((await profil(page)).smithSipka).toBeUndefined();
-  await otvoriSipku(page, kosi.locator('.sipka-broj'));
-  await tipka(page, '1'); await tipka(page, '2');
-  await velika(page, 'Done');
-  await expect(kosi.locator('.sipka-broj')).toHaveText('12 kg');
-  await expect.poll(async () => (await profil(page)).smithSipka).toBe(12);
-});
-
-test('the barbell is 20 kg and the EZ bar 10 without asking, the weight is typed with them, and either can be changed for a workout', async ({ page }) => {
-  await otvori(page, [pv('bench', 1), pv('ez_bar_curl', 1), pv('preacher_curl_ez', 1)], [], [serija('bench', 60, 8), serija('ez_bar_curl', 30, 9)]);
-  const bench = kartica(page, 'Bench Press'), ez = kartica(page, /^Biceps Curl/), preacher = kartica(page, /^Preacher Curl/);
-  await expect(bench.locator('.sipka-broj')).toHaveText('20 kg');
-  await expect(ez.locator('.sipka-broj')).toHaveText('10 kg');
-  await bench.getByRole('button', { name: '20 kg, change the bar' }).click();
-  await expect(bench).toContainText('How heavy is the empty bar?');
-  await tipka(page, '1'); await tipka(page, '5');
-  await velika(page, 'Done');
-  await expect(bench.locator('.sipka-broj')).toHaveText('15 kg');
-  // Less than the bar can't be the total.
-  await upisi(page, { kg: '10' }, serijaBr(page, 'Bench Press', 1));
-  await velika(page, 'Next');
-  await expect(poruka(page)).toContainText('That\'s less than the 15 kg bar. Type the total, bar included.');
-  const curl = serijaBr(page, /^Biceps Curl/, 1);
-  await upisi(page, { kg: '30', rep: '10' }, curl);
-  await ocijeni(page, undefined, curl);
-  await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([30]);
-  await otvoriSipku(page, preacher.getByRole('button', { name: '10 kg, change the bar' }));
-  await tipka(page, '7');
-  await velika(page, 'Done');
-  await expect(preacher.locator('.sipka-broj')).toHaveText('7 kg');
-  const p = await profil(page);
-  expect([p.sipka, p.ezSipka]).toEqual([undefined, undefined]);
+  // Saved as typed, with nothing about the bar; from here on it needs no explaining.
+  await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[50, undefined]]);
+  await expect(kosi).not.toContainText('bar included');
+  await expect(kutija(serijaBr(page, 'Incline Press', 2), 'kg')).toHaveAccessibleName('Weight, set 2: 50');
+  for (const [ime, kg] of [['Bench Press', '62.5'], [/^Biceps Curl/, '30']] as const) {
+    const red = serijaBr(page, ime, 1);
+    await upisi(page, { kg, rep: '9' }, red);
+    await ocijeni(page, undefined, red);
+  }
+  await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([50, 62.5, 30]);
 });
 
 test('an exercise skipped today isn\'t asked for again, unless a set of it is done after all', async ({ page }) => {
@@ -389,7 +311,7 @@ for (const [nacin, pitanje, odgovor, ocekivano, pise] of [
 ] as const) {
   test(`sets rated by ${nacin.toUpperCase()}: the answers stand in the place of the number pad, from easy to hard`, async ({ page }) => {
     await otvori(page, [pv('lateralno', 2)], [], [serija('lateralno', 10, 9)]);
-    await profil(page, nacin === 'rir' ? (p) => { p.ocjenjivanje = 'rir'; } : (p) => { p.ocjenjivanje = 'rpe'; });
+    await profil(page, { ocjenjivanje: nacin });
     await page.reload();
     await gotovo(page);
     const ocjena = page.getByRole('group', { name: pitanje });

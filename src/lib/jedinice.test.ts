@@ -4,11 +4,10 @@ import type { PlanVjezba, Serija } from '../types';
 import { kilazaIzPostotka } from './faze';
 import { opisSerije, serijeUkratko } from './format';
 import { broj, izKg, jedinicaZa, postaviJedinice, procitajTezinu, tezina, tonaza, uKg } from './jedinice';
-import { obicnaSipka, PLOCE, ploceZaKilazu, sipkaZa } from './ploce';
 import { korak, prijedlog } from './progresija';
 import { sumnjivaSerija } from './sumnja';
 import { kilazaDropa } from './tok';
-import { zagrijavajuce } from './zagrijavanje';
+import { rampaDo } from './zagrijavanje';
 
 const v = mapaVjezbi([]);
 const bench = v.get('bench')!;
@@ -63,16 +62,13 @@ describe('pounds', () => {
     expect(gore.poruka).toContain('+5 lbs');
     expect(izKg(prijedlog(bench, pv, [s(lbs(185), 8)], { danaOdZadnjeg: 60 }).kg!, 'lbs') % 5).toBe(0);
     expect(izKg(kilazaIzPostotka(80, lbs(225), korak(bench))!, 'lbs')).toBe(180);
-    expect(zagrijavajuce(lbs(225), korak(bench), obicnaSipka('lbs')).map((x) => izKg(x.kg, 'lbs'))).toEqual([90, 135, 180]);
+    expect(rampaDo(lbs(225), bench).map((x) => izKg(x.kg, 'lbs'))).toEqual([90, 135, 180]);
     expect(izKg(kilazaDropa(lbs(50), korak(bucice)), 'lbs')).toBe(40);
   });
 
-  it('counts plates in pounds on a 45 lbs bar', () => {
+  it('a barbell warm-up starts at 45 lbs, never at 20 kg in pounds', () => {
     postaviJedinice({ jedinica: 'lbs' });
-    expect(izKg(sipkaZa(bench, {})!, 'lbs')).toBe(45);
-    expect(ploceZaKilazu(225, 45, PLOCE.lbs)).toEqual({ poStrani: [45, 45], ukupno: 225 });
-    expect(ploceZaKilazu(185, 45, PLOCE.lbs).poStrani).toEqual([45, 25]);
-    expect(sipkaZa(bench, { sipka: 15 })).toBe(15);
+    expect(rampaDo(lbs(95), bench).map((x) => izKg(x.kg, 'lbs'))).toEqual([45, 55, 75]);
   });
 
   it('asks about a typo in the same unit', () => {

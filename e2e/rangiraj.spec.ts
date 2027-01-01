@@ -225,7 +225,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(potezi).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Your first workout' }), 'read once, never again').toHaveCount(0);
     // Every compound lift starts with its warm-up sets. First time with a barbell lift there's no weight to work from,
-    // so it's the empty bar for 10, in grey, and no rating while warming up.
+    // so it's 20 kg for 10, in grey, and no rating while warming up.
     await expect(sad(page)).toContainText('W20kg10repsDone');
     // What's typed replaces the suggestion, in the row and in what's saved.
     await upisiSet(page, { kg: '25', rep: '8' });
@@ -410,7 +410,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.locator('a[href="/postavke"]').click();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     // Every part has its own screen, and back returns to the list.
-    for (const [ime, naslov] of [['Units, bars and effort', 'Weights in'], ['Privacy and terms', 'No ads and nothing that follows you']]) {
+    for (const [ime, naslov] of [['Units and effort', 'Weights in'], ['Privacy and terms', 'No ads and nothing that follows you']]) {
       await page.getByRole('link', { name: ime }).click();
       await expect(page.getByRole('heading', { name: ime, level: 1 })).toBeVisible();
       await expect(page.getByText(naslov, { exact: false }).first()).toBeVisible();
@@ -602,14 +602,9 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('dialog', { name: 'Your first workout' }).getByRole('button', { name: 'Okay' }).click();
 
   await expect(naslov).toHaveAccessibleName('Incline Press (Smith Machine)');
-  // Smith machine: the bar is asked about once, in its own box over the sets, and remembered; then only the plates are typed
-  // and the set is saved as the total.
+  // A Smith machine: the whole weight is typed, and nothing asks what its bar weighs.
   const kosi = kartica(page, 'Incline Press');
-  await expect(kosi).toContainText('How heavy is the empty bar?');
-  await kosi.getByRole('button', { name: /^Weight of the bar/ }).click();
-  for (const z of ['1', '0', 'Enter']) await page.keyboard.press(z);
-  await expect(kosi.locator('.sipka-broj')).toHaveText('10 kg');
-  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(10);
+  await expect(kosi).not.toContainText('bar');
   // Sets change during the workout, for today only: one more, then two fewer.
   await expect(kosi.locator('.serija.radna')).toHaveCount(3);
   await kosi.getByRole('button', { name: 'One set more' }).click();
@@ -618,12 +613,12 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await kosi.getByRole('button', { name: 'One set fewer' }).click();
   await expect(kosi.locator('.serija.radna')).toHaveCount(2);
   const smith = serijaBr(page, 'Incline Press', 1);
-  await upisiSet(page, { kg: '30', rep: '8' }, smith);
+  await upisiSet(page, { kg: '40', rep: '8' }, smith);
   if (process.env.SNIMKE) await page.screenshot({ path: `${process.env.SNIMKE}/smith-unos.png` });
   await ocijeni(page, undefined, smith);
   const smithSerija = async () => (await tablica(page, 'serije')).find((x) => x.vjezbaId.includes('smith'));
-  await expect.poll(smithSerija).toMatchObject({ kg: 40, sipka: 10, ponavljanja: 8 });
-  await expect(kutija(smith, 'kg')).toHaveAccessibleName('Plates, set 1: 30');
+  await expect.poll(smithSerija).toMatchObject({ kg: 40, ponavljanja: 8 });
+  await expect(kutija(smith, 'kg')).toHaveAccessibleName('Weight, set 1: 40');
   // Short on time: one fewer and the exercise is done. A set already done isn't taken away by the minus.
   await kosi.getByRole('button', { name: 'One set fewer' }).click();
   await expect(naslov, 'on to the next exercise').toHaveAccessibleName('Lateral Raise (Machine)');
@@ -675,11 +670,10 @@ test('superset, finished sets move on, and the last one opens the finish', async
   const serije = (await tablica(page, 'serije'));
   expect.soft(serije.filter((s) => s.drop).map((s) => s.kg)).toEqual([25]);
   expect.soft(serije.filter((s) => s.vjezbaId === 'pregib_sprava')).toHaveLength(3);
-  // A new bar in Settings is for new sets: the Smith set already done keeps its weight and bar.
+  // Settings don't ask about bars either.
   await page.goto('/postavke/upis');
-  await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '15 kg' }).click();
-  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(15);
-  expect(await smithSerija()).toMatchObject({ kg: 40, sipka: 10 });
+  await expect(page.getByRole('heading', { name: /^Rate each set by/ })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText(/barbell|smith|EZ bar/i);
   expect(greske, 'console without errors').toEqual([]);
 });
 
@@ -890,15 +884,6 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.reload();
   await expect(page.locator('main').getByRole('button', { name: 'Start workout' })).toBeVisible();
   await expect(citat).toHaveCount(0);
-
-  // The Smith machine bar is set in Settings: a usual weight, or typed in.
-  await page.goto('/postavke/upis');
-  await page.getByRole('group', { name: 'Smith machine bar' }).getByRole('button', { name: '8 kg' }).click();
-  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(8);
-  await page.getByLabel('Smith machine bar, other weight (kg)').fill('6');
-  await page.getByLabel('Smith machine bar, other weight (kg)').blur();
-  await expect.poll(async () => (await tablica(page, 'profil'))[0].smithSipka).toBe(6);
-  await expect(page.getByText('Your Smith bar weighs 6 kg.', { exact: false })).toBeVisible();
 
   // Training days in the plan: each workout gets its weekday, the other days are rest days with mobility, a walk,
   // or the workout anyway. Three days that leave today free:

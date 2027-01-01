@@ -22,18 +22,17 @@ import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { rekordneSerije } from '../lib/analiza';
 import { useNatrag } from '../lib/android';
-import { formatVrijeme, imeIOprema, mn, opisSerije, parseBroj, pocetneSerije } from '../lib/format';
+import { formatVrijeme, imeIOprema, mn, opisSerije, pocetneSerije } from '../lib/format';
 import { istezanjaZa, minutaIstezanja, zastoIstezanje } from '../lib/istezanje';
-import { broj, procitajTezinu, tezina } from '../lib/jedinice';
+import { broj, tezina } from '../lib/jedinice';
 import { zapamtiOdmor } from '../lib/obavijesti';
 import { kontekstIz, zamjene } from '../lib/plan';
-import { cestaSipka, POLJE_SIPKE, type Sipke } from '../lib/ploce';
-import { mirnoKretanje, usePracenje } from '../lib/pracenje';
+import { usePracenje } from '../lib/pracenje';
 import { korak, prosliTreninziVjezbe } from '../lib/progresija';
 import { ciljUTreningu, donosi } from '../lib/rangCilj';
 import { minutaPripreme, razgibavanjeZa } from '../lib/razgibavanje';
 import {
-  bezNacrta, dostignuto, kgReda, NAJTEZA_SIPKA, naporReda, opisReda, POLJA, poljeKutije, prekrij, preostali, procitajRed, rampaDo, sloziVjezbu, tekstKutije, uKutije, zagrijavanjeZa,
+  bezNacrta, dostignuto, kgReda, naporReda, opisReda, poljeKutije, prekrij, preostali, procitajRed, sloziVjezbu, tekstKutije, uKutije, zagrijavanjeZa,
   type Kutija, type Nacrt, type Nacrti, type PlanZag, type Red, type VjezbaTreninga, type VrstaReda
 } from '../lib/redovi';
 import { nacinOcjene, poljaNapora, type Napor } from '../lib/rpe';
@@ -44,7 +43,7 @@ import { utipkaj } from '../lib/tipkovnica';
 import { brojDropova, grupa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
 import { DODIR, vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
-import { jeSlozena, PREDLOZENO_ZAGRIJAVANJE } from '../lib/zagrijavanje';
+import { jeSlozena, naSipki, PREDLOZENO_ZAGRIJAVANJE, rampaDo } from '../lib/zagrijavanje';
 import { pripremiZvuk } from '../lib/zvuk';
 import type { RangKategorija, Serija, Trening as TreningU, Vjezba } from '../types';
 
@@ -126,7 +125,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   // ------------------------------------------------------------------ what is ahead of the live data
   const [prekriveno, setPrekriveno] = useState<ReadonlyMap<number, Serija | null>>(new Map());
   const [brojSerija, setBrojSerija] = useState<Record<string, { serije: number; dropova: number }>>({});
-  const [sipke, setSipke] = useState<Sipke>({});
   const [gotovaPriprema, setGotovaPriprema] = useState<'gotova' | 'preskocena' | null>(null), [gotovoIstezanje, setGotovoIstezanje] = useState(false);
   useEffect(() => setPrekriveno((m) => dostignuto(p.serije, m)), [p.serije]);
   useEffect(() => setBrojSerija((b) => {
@@ -142,8 +140,8 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const povijest = useMemo(() => new Map(t.vjezbe.map(({ vjezbaId: id }) => [id, { prosli: prosliTreninziVjezbe(p.treninzi, p.serije, id, t.id), ranije: p.serije.filter((s) => s.vjezbaId === id) }])), [p.treninzi, p.serije, t.vjezbe, t.id]);
   const vjezbe = useMemo(() => planVjezbi.map((pv, j): VjezbaTreninga | null => {
     const v = p.vjezbe.get(pv.vjezbaId);
-    return v ? sloziVjezbu({ j, pv, v, trening: { ...t, ...sipke }, profil, ove: ove.filter((s) => s.vjezbaId === v.id), ...povijest.get(v.id)!, zag: zag[v.id], preskocena: preskocene.has(v.id) }) : null;
-  }), [planVjezbi, p.vjezbe, t, sipke, profil, ove, povijest, zag, preskocene]);
+    return v ? sloziVjezbu({ j, pv, v, profil, ove: ove.filter((s) => s.vjezbaId === v.id), ...povijest.get(v.id)!, zag: zag[v.id], preskocena: preskocene.has(v.id) }) : null;
+  }), [planVjezbi, p.vjezbe, profil, ove, povijest, zag, preskocene]);
   /** The exercises as they stand on the list: a superset's together. */
   const grupe = useMemo(() => {
     const g: VjezbaTreninga[][] = [];
@@ -186,7 +184,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const [svjeze, setSvjeze] = useState(true);
   /** Done was pressed before the rating: the answer saves the set. */
   const [cekaDone, setCekaDone] = useState(false);
-  const [sipkaTekst, setSipkaTekst] = useState('');
   const [ispravak, setIspravak] = useState<{ id: number; nacrt: Nacrt } | null>(null);
   /** Finished cards opened again by hand. */
   const [otvorene, setOtvorene] = useState<ReadonlySet<string>>(new Set());
@@ -222,7 +219,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const y = preostali(x)[0].vrsta === 'radna' ? (grupaOd(x.j) ?? [x]).reduce((a, q) => (runda(q) < runda(a) ? q : a)) : x;
     return { x: y, r: preostali(y)[0] };
   })();
-  const sada = gdje && gdje.sto !== 'sipka' && rOd && !rOd.s ? { j: gdje.j, kljuc: gdje.kljuc } : naRedu && { j: naRedu.x.j, kljuc: naRedu.r.kljuc };
+  const sada = gdje && rOd && !rOd.s ? { j: gdje.j, kljuc: gdje.kljuc } : naRedu && { j: naRedu.x.j, kljuc: naRedu.r.kljuc };
   const aktivna = gdje ? kljucGrupe(grupaOd(gdje.j)!) : pripremaCeka ? PRIPREMA : sveGotovo ? (istezanjeCeka ? ISTEZANJE : null) : naRedu ? kljucGrupe(grupaOd(naRedu.x.j)!) : null;
   const gotovaGrupa = (g: VjezbaTreninga[]) => g.every((x) => x.gotova);
   const otvorenaGrupa = (g: VjezbaTreninga[]) => !gotovaGrupa(g) || upravo === kljucGrupe(g) || otvorene.has(kljucGrupe(g));
@@ -244,29 +241,8 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     window.clearTimeout(sklapanje.current);
     sklapanje.current = window.setTimeout(() => { setUpravo(null); pracenje.naSljedece(kartica); }, SKLOPI_ZA);
   };
-  // The bar's number goes from its box up to its place under the name.
   // Numbers, ticks and stamps spring in when they change, not all of them at once as the workout opens.
   useLayoutEffect(() => popis.current?.getAnimations?.({ subtree: true }).forEach((a) => a.finish()), []);
-  const sipkaLeti = useRef<{ j: number; od: DOMRect } | null>(null);
-  useLayoutEffect(() => {
-    const l = sipkaLeti.current, cilj = l && karticaOd(l.j)?.querySelector<HTMLElement>(`[data-vjezba="${l.j}"] .sipka-broj`);
-    if (!l || !cilj) return;
-    sipkaLeti.current = null;
-    if (mirnoKretanje()) return;
-    const q = cilj.getBoundingClientRect(), d = document.createElement('span');
-    d.className = 'sipka-leti';
-    d.textContent = cilj.textContent;
-    document.body.append(d);
-    const s = d.getBoundingClientRect(), mj = q.width / s.width;
-    cilj.style.opacity = '0';
-    const kraj = () => { d.remove(); cilj.style.opacity = ''; };
-    const a = d.animate([
-      { transform: `translate(${l.od.left + (l.od.width - s.width) / 2}px,${l.od.top + (l.od.height - s.height) / 2}px)` },
-      { transform: `translate(${q.left}px,${q.top}px) scale(${mj})` }
-    ], { duration: 440, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both' });
-    a.onfinish = kraj;
-    a.oncancel = kraj;
-  });
 
   // ------------------------------------------------------------------ typing
   const promijeniNacrt = (x: VjezbaTreninga, r: Red, promjena: Partial<Nacrt>) => {
@@ -280,17 +256,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   };
   const promijeniPopis = (id: string, vrsta: VrstaReda, f: (popis: Nacrt[]) => Nacrt[]) => setNacrti((sve) => { const n = sve[id] ?? bezNacrta(); return { ...sve, [id]: { ...n, [vrsta]: f([...n[vrsta]]) } }; });
 
-  /** The bar as typed, or as offered. Typed on a Smith machine for the first time it is also remembered for the next workouts. */
-  function uzmiSipku(x: VjezbaTreninga, upisano?: number) {
-    if (!x.vrsta || (upisano === undefined && !x.pitaSipku)) return;
-    const polje = POLJE_SIPKE[x.vrsta], kg = upisano ?? x.sipka;
-    const kutija = karticaOd(x.j)?.querySelector(`[data-vjezba="${x.j}"] .sipka-unutra .kuc span`)?.getBoundingClientRect();
-    if (kutija?.height) sipkaLeti.current = { j: x.j, od: kutija };
-    setSipke((s) => ({ ...s, [polje]: kg }));
-    void azurirajTrening(t.id, { [polje]: kg });
-    if (upisano !== undefined && x.vrsta === 'smith' && profil.smithSipka === undefined) void azurirajProfil({ smithSipka: kg });
-  }
-
   /** A done set as corrected, once the pad moves on from it. */
   function spremiIspravak(nacrt = ispravak?.nacrt) {
     setIspravak(null);
@@ -299,7 +264,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   }
   /** An emptied box goes back to its suggestion; help taken off stays off. */
   function ocisti() {
-    if (!gdje || !xOd || !rOd || rOd.s || gdje.sto === 'sipka' || gdje.sto === 'ocjena' || gdje.sto === 'pomoc') return;
+    if (!gdje || !xOd || !rOd || rOd.s || gdje.sto === 'ocjena' || gdje.sto === 'pomoc') return;
     if (nacrtReda(xOd, rOd)?.[gdje.sto] === '') promijeniNacrt(xOd, rOd, { [gdje.sto]: undefined });
   }
   function zatvori() {
@@ -311,14 +276,13 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     zatvoreno.current = performance.now();
   }
   useNatrag(gdje !== null, zatvori);
-  function otvori(j: number, r: Red | null, sto: Mjesto, saDone = false) {
+  function otvori(j: number, r: Red, sto: Mjesto, saDone = false) {
     // The tail of a double tap on the last key, which has just slid away from under the finger.
     if (performance.now() - zatvoreno.current < 250 && !saDone) return;
     const x = vjezbe[j];
     if (!x) return;
-    if (gdje && (gdje.j !== j || gdje.kljuc !== r?.kljuc)) { ocisti(); spremiIspravak(); }
-    if (sto !== 'sipka') uzmiSipku(x);
-    setGdje({ j, kljuc: r?.kljuc ?? 'sipka', sto });
+    if (gdje && (gdje.j !== j || gdje.kljuc !== r.kljuc)) { ocisti(); spremiIspravak(); }
+    setGdje({ j, kljuc: r.kljuc, sto });
     setSvjeze(true);
     setCekaDone(saDone);
     setNaredno(null);
@@ -329,7 +293,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     setSvjeze(false);
     // Typed over a running stopwatch, the number counts.
     if (gdje.sto === 'sek' && stoperica?.vjezbaId === xOd.v.id) setStoperica(null);
-    if (gdje.sto === 'sipka') return setSipkaTekst(utipkaj(sipkaTekst, znak, POLJA.sipka, svjeze));
     if (rOd) promijeniNacrt(xOd, rOd, { [gdje.sto]: utipkaj(tekstKutije(xOd, rOd, gdje.sto, nacrtReda(xOd, rOd)), znak, poljeKutije(gdje.sto, xOd.minute), svjeze) });
   }
   const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: 'Type the weight first.', rep: 'Type the reps first.', sek: `Type the ${x.minute ? 'minutes' : 'seconds'} first.`, dalj: 'Type the time or the distance first.', pomoc: '' })[k];
@@ -338,15 +301,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   function dalje() {
     if (!gdje || !xOd) return;
     const x = xOd;
-    if (gdje.sto === 'sipka') {
-      const n = sipkaTekst ? parseBroj(sipkaTekst) : undefined, kg = n === undefined ? x.sipka : procitajTezinu(n, x.jed, x.sipka)!;
-      if (kg <= 0) return javi('Even an empty bar weighs something.', { greska: true });
-      if (kg > NAJTEZA_SIPKA) return javi(`No bar weighs ${sipkaTekst} ${x.jed}: check the number.`, { greska: true });
-      if (n !== undefined || x.pitaSipku) uzmiSipku(x, n === undefined ? undefined : kg);
-      setGdje(null);
-      zatvoreno.current = performance.now();
-      return;
-    }
     if (!rOd) return setGdje(null);
     const n = nacrtReda(x, rOd), ocjenjuje = x.ocjenjuje && rOd.vrsta !== 'zag';
     if (gdje.sto === 'ocjena') {
@@ -357,7 +311,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     // The time can stay empty when the distance is what counts.
     const samoDaljina = gdje.sto === 'sek' && x.kutije.includes('dalj') && !tekstKutije(x, rOd, 'sek', n);
     if ('kutija' in c && c.kutija === gdje.sto && !samoDaljina) return javi(c.greska ?? treba(x, c.kutija), { greska: true });
-    if (gdje.sto === 'kg' && x.vrsta && x.vrsta !== 'smith' && n?.kg && 'serija' in c && c.serija.kg! < x.sipka) javi(`That's less than the ${tezina(x.sipka, x.v)} bar. Type the total, bar included.`, { greska: true });
     const sljedeca = x.kutije[x.kutije.indexOf(gdje.sto) + 1];
     if (sljedeca ?? ocjenjuje) { ocisti(); setGdje({ ...gdje, sto: sljedeca ?? 'ocjena' }); setSvjeze(true); } else if (rOd.s) zatvori(); else gotovo(gdje.j, rOd);
   }
@@ -399,7 +352,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     zauzeto.current = true;
     const { datum: _datum, id: _id, ...podaci }: Serija = {
       treningId: t.id, vjezbaId: v.id, redni: Math.max(0, ...ove.filter((s) => s.vjezbaId === v.id).map((s) => s.redni)) + 1, ...c.serija,
-      ...(x.vrsta === 'smith' ? { sipka: x.sipka } : {}), ...(napor ? poljaNapora(napor) : {}), zagrijavanje: r.vrsta === 'zag', ...(r.vrsta === 'drop' ? { drop: true } : {}), datum: ''
+      ...(napor ? poljaNapora(napor) : {}), zagrijavanje: r.vrsta === 'zag', ...(r.vrsta === 'drop' ? { drop: true } : {}), datum: ''
     };
     // On the screen at once; the database says its real number a moment later.
     const privremena: Serija = { ...podaci, id: -Date.now(), datum: new Date().toISOString() };
@@ -407,7 +360,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     // Sound has to be unlocked inside the tap itself, before anything is awaited, and so does the vibration.
     if (profil.zvukOdmora !== false) pripremiZvuk();
     vibriraj(r.vrsta !== 'zag' && (rekordneSerije(t.id, [...serije, privremena], p.vjezbe, pr.kilaza).has(privremena.id!) || donosiRang(x, c.serija)) ? DODIR.rekord : DODIR.gotovo);
-    uzmiSipku(x);
     setPrekriveno((m) => new Map(m).set(privremena.id!, privremena));
     promijeniPopis(v.id, r.vrsta, (n) => { n.splice(r.n, 1); return n; });
     // After a working set the warm-up ones passed over are not coming any more.
@@ -466,7 +418,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (gdje) zatvori();
     const napor = naporReda(r);
     setPrekriveno((m) => new Map(m).set(s.id!, null));
-    promijeniPopis(x.v.id, r.vrsta, (n) => [{ ...uKutije(s, x, x.sipka), ...(napor ? { napor } : {}) }, ...n]);
+    promijeniPopis(x.v.id, r.vrsta, (n) => [{ ...uKutije(s, x), ...(napor ? { napor } : {}) }, ...n]);
     if (r.vrsta === 'zag') setZag((z) => ({ ...z, [x.v.id]: [{ kg: s.kg, ponavljanja: s.ponavljanja ?? 0 }, ...x.zag] }));
     window.clearTimeout(sklapanje.current);
     setUpravo(null);
@@ -557,7 +509,6 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   function brojSerije(j: number, r: Red) {
     const x = vjezbe[j]!;
     if (gdje) zatvori();
-    uzmiSipku(x);
     vibriraj(DODIR.prag);
     if (r.vrsta === 'zag') {
       setZag((z) => ({ ...z, [x.v.id]: x.zag.filter((_, i) => i !== r.n) }));
@@ -612,13 +563,13 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const { v, j } = x, zatvoriPa = (f: () => void) => () => { setProzor(null); f(); };
     // Up to the weight typed for the first set, else the one it suggests.
     const prva = x.redovi.find((r) => r.vrsta === 'radna'), zaRampu = prva && kgReda(x, prva, nacrtReda(x, prva));
-    const rampa = zaRampu ? rampaDo(zaRampu, v, x.sipka) : [];
+    const rampa = zaRampu ? rampaDo(zaRampu, v) : [];
     const izbor: ([string, () => void] | false)[] = [
       ['How to do it', () => setProzor({ t: 'kako', j })],
       ['Something hurts?', () => setProzor({ t: 'bol', j })],
       [profil.biljeske?.[v.id] ? 'Edit note' : 'Add a note', () => setProzor({ t: 'biljeska', j })],
       x.zag.length > 0 && ['Remove warm-up sets', zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: [] })); promijeniPopis(v.id, 'zag', () => []); })],
-      !x.zag.length && !x.gotova && rampa.length > 0 && ['Add warm-up sets', zatvoriPa(() => { uzmiSipku(x); setZag((z) => ({ ...z, [v.id]: rampa })); })],
+      !x.zag.length && !x.gotova && rampa.length > 0 && ['Add warm-up sets', zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: rampa })); })],
       x.zag.length > 0 && jeSlozena(v) && !zag[v.id] && ['Turn off warm-up sets for good', zatvoriPa(() => { void azurirajProfil({ zagSerije: false }); })],
       v.tip === 'kg' && [dropovaOd(x) ? 'Remove the drop set' : 'Add a drop set', zatvoriPa(() => { const n = dropovaOd(x) ? 0 : 1; postaviBroj(x, x.pv.serije, n); void promijeniDropove(t.id, j, n); })],
       x.naPostotku && ['Change your 1RM', () => setProzor({ t: 'maks', j })],
@@ -692,20 +643,19 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const zadnje = useRef<Radnje>(null!);
   zadnje.current = {
     otvori, gotovo, broj: brojSerije, dodaj, makni, smijeOtici, stoperica: prebaciStopericu,
-    sipka: (j) => { setSipkaTekst(''); otvori(j, null, 'sipka'); }, zamijeni: (j) => { zatvori(); setProzor({ t: 'zamijeni', j }); }, vise: (j) => { zatvori(); setProzor({ t: 'vise', j }); },
+    zamijeni: (j) => { zatvori(); setProzor({ t: 'zamijeni', j }); }, vise: (j) => { zatvori(); setProzor({ t: 'vise', j }); },
     maks: (j) => { zatvori(); setProzor({ t: 'maks', j }); }, otvoriZagrijane: (j) => setSveZagrijane((s) => new Set(s).add(vjezbe[j]!.v.id))
   };
   const [radnje] = useState<Radnje>(() => ({
     otvori: (j, r, sto) => zadnje.current.otvori(j, r, sto), gotovo: (j, r) => zadnje.current.gotovo(j, r), broj: (j, r) => zadnje.current.broj(j, r), dodaj: (j, r) => zadnje.current.dodaj(j, r),
-    makni: (j, r) => zadnje.current.makni(j, r), smijeOtici: (j, r) => zadnje.current.smijeOtici(j, r), stoperica: (j, r) => zadnje.current.stoperica(j, r), sipka: (j) => zadnje.current.sipka(j),
+    makni: (j, r) => zadnje.current.makni(j, r), smijeOtici: (j, r) => zadnje.current.smijeOtici(j, r), stoperica: (j, r) => zadnje.current.stoperica(j, r),
     zamijeni: (j) => zadnje.current.zamijeni(j), vise: (j) => zadnje.current.vise(j), maks: (j) => zadnje.current.maks(j), otvoriZagrijane: (j) => zadnje.current.otvoriZagrijane(j)
   }));
 
   // ------------------------------------------------------------------ the number pad
   const nacin = nacinOcjene(profil);
-  const unos: Unos | null = !gdje || !xOd || (gdje.sto !== 'sipka' && !rOd) ? null : (() => {
+  const unos: Unos | null = !gdje || !xOd || !rOd ? null : (() => {
     const x = xOd, osnova = { onTipka: tipka, decimale: false };
-    if (gdje.sto === 'sipka') return { ...osnova, naslov: x.vrsta === 'ez' ? 'The EZ bar' : 'The empty bar', napomena: `Most are ${tezina(cestaSipka(x.vrsta!, x.jed), x.v)}`, decimale: true, dalje: { naziv: 'Done', radi: dalje } };
     const r = rOd!, n = nacrtReda(x, r), makniOvu = r.s ? { onMakni: () => { makni(gdje.j, r); } } : {};
     if (gdje.sto === 'ocjena') {
       if (!nacin) return null;
@@ -713,9 +663,9 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     }
     const k = gdje.sto, zadnja = x.kutije.at(-1) === k && (!x.ocjenjuje || r.vrsta === 'zag');
     return {
-      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
+      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: k === 'kg' && naSipki(x.v) ? 'Total weight' : NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
       decimale: poljeKutije(k, x.minute).decimale, dalje: { naziv: zadnja ? 'Done' : 'Next', radi: dalje },
-      ...(r.prosla && !r.s ? { prosli: { tekst: x.vrsta === 'smith' ? `${uKutije(r.prosla, x, x.sipka).kg} × ${r.prosla.ponavljanja}` : r.prosla.pomoc ? `−${broj(r.prosla.pomoc, x.jed)} × ${r.prosla.ponavljanja}` : opisSerije(r.prosla, x.v, true), uzmi: () => { promijeniNacrt(x, r, uKutije(r.prosla!, x, x.sipka)); setSvjeze(true); } } } : {})
+      ...(r.prosla && !r.s ? { prosli: { tekst: r.prosla.pomoc ? `−${broj(r.prosla.pomoc, x.jed)} × ${r.prosla.ponavljanja}` : opisSerije(r.prosla, x.v, true), uzmi: () => { promijeniNacrt(x, r, uKutije(r.prosla!, x)); setSvjeze(true); } } } : {})
     };
   })();
 
@@ -770,7 +720,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
         {grupe.map((g) => {
           const kljuc = kljucGrupe(g), ovdje = !!gdje && g.some((x) => x.j === gdje.j);
           return (
-            <KarticaVjezbe key={`${g[0].j}-${kljuc}`} vjezbe={g} nacrti={nacrti} ispravak={ovdje ? ispravak : null} gdje={ovdje ? gdje : null} svjeze={svjeze} sipkaTekst={sipkaTekst || broj(xOd?.sipka, xOd?.jed ?? 'kg')}
+            <KarticaVjezbe key={`${g[0].j}-${kljuc}`} vjezbe={g} nacrti={nacrti} ispravak={ovdje ? ispravak : null} gdje={ovdje ? gdje : null} svjeze={svjeze}
               sada={sada && !pripremaCeka && g.some((x) => x.j === sada.j) ? sada : null} aktivna={aktivna === kljuc} otvorena={otvorenaGrupa(g)} gotova={gotovaGrupa(g)} preskocene={preskocene} rekordi={rekordi} novi={novi}
               sveZagrijane={sveZagrijane} nacin={nacin} mjeri={stoperica} biljeske={profil.biljeske} napomene={napomene} tjedan={g[0].j === 0 ? tjedan : undefined} radnje={radnje} onSklopi={() => preklopi(kljuc)} onSakrijSavjet={(id) => void sakrijSavjet(id)} />
           );
@@ -818,7 +768,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
             onBiljeska={(s) => void azurirajTrening(t.id, { biljeska: s || undefined })} onZavrsi={() => void zavrsi()} onObrisi={() => void obrisi()} onZatvori={() => setProzor(null)} />
         );
       })()}
-      {xProzora && prozor?.t === 'vise' && <ProzorVjezbe x={xProzora} opis={<>{opisVjezbe(xProzora, xProzora.vrsta && !xProzora.pitaSipku && tezina(xProzora.sipka, xProzora.v))}</>} savjet={savjeti(xProzora)} izbor={izborVjezbe(xProzora)} onZatvori={() => setProzor(null)} />}
+      {xProzora && prozor?.t === 'vise' && <ProzorVjezbe x={xProzora} opis={<>{opisVjezbe(xProzora)}</>} savjet={savjeti(xProzora)} izbor={izborVjezbe(xProzora)} onZatvori={() => setProzor(null)} />}
       {xProzora && prozor?.t === 'bol' && (
         <ProzorBol v={xProzora.v} opcije={(z) => zamjene(xProzora.v.id, kontekst(), t.vjezbe.map((x) => x.vjezbaId), z).slice(0, 4)} onOdaberi={(o) => odabranaZamjena(xProzora.j, o)} onPreskoci={() => preskoci(xProzora.j)} onZatvori={() => setProzor(null)} />
       )}

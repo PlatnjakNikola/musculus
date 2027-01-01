@@ -2,14 +2,14 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { VJEZBE } from '../data/vjezbe';
 import type { PlanVjezba, Serija } from '../types';
 import { postaviJedinice } from './jedinice';
-import { bezNacrta, dostignuto, opisReda, prekrij, preostali, procitajRed, rampaDo, sloziVjezbu, tekstKutije, uKutije, zagrijavanjeZa, type Nacrt, type VjezbaTreninga } from './redovi';
+import { bezNacrta, dostignuto, opisReda, prekrij, preostali, procitajRed, sloziVjezbu, tekstKutije, zagrijavanjeZa, type Nacrt, type VjezbaTreninga } from './redovi';
 
 const v = (id: string) => VJEZBE.find((x) => x.id === id)!;
 let id = 0;
 const s = (vjezbaId: string, kg: number | undefined, ponavljanja: number, x: Partial<Serija> = {}): Serija =>
   ({ id: ++id, treningId: 9, vjezbaId, redni: id, kg, ponavljanja, ocjena: 'taman', zagrijavanje: false, datum: new Date(Date.UTC(2026, 11, 28, 18, 0, id)).toISOString(), ...x });
-const slozi = (vjezbaId: string, u: { pv?: Partial<PlanVjezba>; ove?: Serija[]; prosle?: Serija[]; trening?: object; profil?: object; zag?: { kg?: number; ponavljanja: number }[]; preskocena?: boolean } = {}): VjezbaTreninga =>
-  sloziVjezbu({ j: 0, pv: { vjezbaId, serije: 3, repMin: 8, repMax: 12, ...u.pv }, v: v(vjezbaId), trening: u.trening ?? {}, profil: u.profil ?? {}, ove: u.ove ?? [], prosli: u.prosle ? [u.prosle] : [], ranije: u.prosle ?? [], zag: u.zag, preskocena: u.preskocena ?? false });
+const slozi = (vjezbaId: string, u: { pv?: Partial<PlanVjezba>; ove?: Serija[]; prosle?: Serija[]; profil?: object; zag?: { kg?: number; ponavljanja: number }[]; preskocena?: boolean } = {}): VjezbaTreninga =>
+  sloziVjezbu({ j: 0, pv: { vjezbaId, serije: 3, repMin: 8, repMax: 12, ...u.pv }, v: v(vjezbaId), profil: u.profil ?? {}, ove: u.ove ?? [], prosli: u.prosle ? [u.prosle] : [], ranije: u.prosle ?? [], zag: u.zag, preskocena: u.preskocena ?? false });
 const pise = (x: VjezbaTreninga) => x.redovi.map((r) => `${r.oznaka}${r.s ? '*' : ''} ${x.kutije.map((k) => tekstKutije(x, r, k) || '-').join('x')}`);
 afterEach(() => postaviJedinice({}));
 
@@ -54,22 +54,20 @@ describe('the rows of an exercise', () => {
 });
 
 describe('a Smith machine', () => {
+  // From when only the plates were typed: 50 kg was lifted, 20 of it the bar.
   const prosle = [s('smith_kosi', 50, 8, { sipka: 20 })];
-  it('shows only the plates: last time\'s total on today\'s bar, a done set on its own', () => {
-    const x = slozi('smith_kosi', { prosle, trening: { smithSipka: 10 }, ove: [s('smith_kosi', 48, 8, { sipka: 8 })] });
-    expect(pise(x)[0]).toBe('1* 40x8');
-    expect(pise(x)[1]).toBe('2 38x8');
-    expect(uKutije(prosle[0], x, x.sipka)).toEqual({ kg: '40', rep: '8' });
-    expect(procitajRed(x, x.redovi[1], { kg: '30' })).toEqual({ serija: { kg: 40, ponavljanja: 8 } });
+  it('shows and takes the whole weight, like every other exercise', () => {
+    const x = slozi('smith_kosi', { prosle, ove: [s('smith_kosi', 48, 8)] });
+    expect(pise(x).slice(0, 2)).toEqual(['1* 48x8', '2 48x8']);
+    expect(procitajRed(x, x.redovi[1], { kg: '40' })).toEqual({ serija: { kg: 40, ponavljanja: 8 } });
+    expect(x.redovi[0].prosla).toBe(prosle[0]);
   });
-  it('asks for the bar until somebody says, and offers 10 kg', () => {
-    expect(slozi('smith_kosi', { prosle })).toMatchObject({ pitaSipku: true, sipka: 10 });
-    expect(slozi('smith_kosi', { prosle, trening: { smithSipka: 10 } }).pitaSipku).toBe(false);
-    expect(slozi('smith_kosi', { prosle, profil: { smithSipka: 12 } })).toMatchObject({ pitaSipku: false, sipka: 12 });
-  });
-  it('warms up with plates that exist, whatever the bar weighs', () => {
-    for (const sipka of [8, 10, 12, 20]) for (const z of rampaDo(60, v('smith_kosi'), sipka)) expect(((z.kg - sipka) / 2.5) % 1, `${sipka}: ${z.kg}`).toBeCloseTo(0);
-    expect(rampaDo(35, v('smith_kosi'), 12).map((z) => z.kg - 12)).toEqual([0, 7.5, 15]);
+  it('says so until the next set there, with what last time really was', () => {
+    expect(slozi('smith_kosi', { prosle }).saSipkom).toBe(50);
+    expect(slozi('smith_kosi', { prosle, ove: [s('smith_kosi', 20, 10, { zagrijavanje: true })] }).saSipkom).toBe(50);
+    expect(slozi('smith_kosi', { prosle, ove: [s('smith_kosi', 50, 8)] }).saSipkom).toBeUndefined();
+    expect(slozi('smith_kosi').saSipkom).toBeUndefined();
+    expect(slozi('bench', { prosle: [s('bench', 80, 8)] }).saSipkom).toBeUndefined();
   });
 });
 
