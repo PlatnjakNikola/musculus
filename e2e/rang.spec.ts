@@ -74,6 +74,26 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
   });
 });
 
+test('the last 30, 60 or 90 days beside the ones before, one tap from Strength', async ({ page }) => {
+  await prvaPitanja(page);
+  for (const [dana, kg] of [[70, 60], [40, 62.5], [12, 65], [3, 70]]) await odradjen(page, dana, kg);
+  await page.goto('/napredak');
+  const red = page.getByRole('button', { name: /^Last 30 days/ });
+  await expect(red).toContainText('2 workouts, 1 more');
+  await red.click();
+  const prozor = page.getByRole('dialog', { name: 'Then and now' });
+  await expect(prozor.locator('.usporedba > div', { hasText: 'Workouts' })).toContainText('2+1');
+  await expect(prozor.locator('.usporedba > div', { hasText: 'Time' })).toContainText('2 h+1 h');
+  // 62.5 kg and 70 kg for 8, as an estimated 1RM in whole kilos.
+  await expect(prozor.locator('.usp-vjezba')).toHaveText(/Bench Press.*79.*89 kg.*\+10 kg/);
+  await expect(prozor).toContainText('the 30 before');
+  await prozor.getByRole('button', { name: '60 days' }).click();
+  await expect(prozor).toContainText('There will be 60 days to compare with from');
+  await expect(prozor.locator('.usp-trake, .usp-vjezba')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(prozor).toHaveCount(0);
+});
+
 test('a tap on a crest plays the whole show, the second time too, for a league and for a rank', async ({ page }) => {
   await prvaPitanja(page);
   // An overall rank needs three groups of lifts.
