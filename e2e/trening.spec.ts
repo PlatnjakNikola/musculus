@@ -95,17 +95,14 @@ test.beforeEach(async ({ page }) => {
 test('the weight typed is the whole weight, on a Smith machine too: nothing asks what a bar weighs, and old sets say what they really were', async ({ page }) => {
   // From when only the plates were typed there: 50 kg lifted, 20 of it the bar.
   await otvori(page, [pv('smith_kosi', 2), pv('bench', 1), pv('ez_bar_curl', 1)], [], [serija('smith_kosi', 50, 8, { sipka: 20 }), serija('bench', 60, 8), serija('ez_bar_curl', 30, 9)]);
-  const kosi = kartica(page, 'Incline Press'), prva = serijaBr(page, 'Incline Press', 1);
+  const prva = serijaBr(page, 'Incline Press', 1);
   await expect(page.locator('main')).not.toContainText(/How heavy|kg bar/);
-  await expect(kosi).toContainText('Type the whole weight now, bar included. Last time that was 50 kg.');
   await kutija(prva, 'kg').click();
-  await expect(ploca(page)).toContainText('Total weight');
   await ploca(page).getByRole('button', { name: 'Use last time: 50 × 8' }).click();
   await expect(kutija(prva, 'kg')).toHaveAccessibleName('Weight, set 1: 50');
   await ocijeni(page, undefined, prva);
-  // Saved as typed, with nothing about the bar; from here on it needs no explaining.
+  // Saved as typed, with nothing about the bar.
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.sipka])).toEqual([[50, undefined]]);
-  await expect(kosi).not.toContainText('bar included');
   await expect(kutija(serijaBr(page, 'Incline Press', 2), 'kg')).toHaveAccessibleName('Weight, set 2: 50');
   for (const [ime, kg] of [['Bench Press', '62.5'], [/^Biceps Curl/, '30']] as const) {
     const red = serijaBr(page, ime, 1);

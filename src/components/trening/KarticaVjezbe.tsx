@@ -2,7 +2,6 @@ import { Fragment, type ReactNode } from 'react';
 import { serijeIPonavljanja } from '../../lib/danas';
 import { ciljKardija } from '../../lib/daljina';
 import { br, ciljVremena, imeIOprema, mn } from '../../lib/format';
-import { tezina } from '../../lib/jedinice';
 import type { Nacrt, Nacrti, Red, VjezbaTreninga } from '../../lib/redovi';
 import { brojDropova } from '../../lib/tok';
 import type { NacinOcjene } from '../../lib/rpe';
@@ -98,7 +97,6 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
             </div>
           )}
           {x.naPostotku && !x.jedanRM && !gotova && <button type="button" className="gumb mali vk-maks" onClick={() => radnje.maks(j)}>Set your 1RM to get the weights</button>}
-          {x.saSipkom !== undefined && <p className="vk-biljeska"><Ikona ime="sipka" velicina={15} /><span>Type the whole weight now, bar included. Last time that was {tezina(x.saSipkom, v)}.</span></p>}
           {x.redovi.map(red)}
           <div className="vk-noga">
             {gotova ? <span /> : <button type="button" className="zamijeni" onClick={() => radnje.zamijeni(j)}><Ikona ime="zamjena" velicina={17} debljina={2.2} />Swap</button>}

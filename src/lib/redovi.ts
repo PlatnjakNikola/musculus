@@ -9,7 +9,7 @@ import { naporSerije, type Napor } from './rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, type Vrijednosti } from './sumnja';
 import { brojDropova, kilazaDropa } from './tok';
 import type { Polje } from './tipkovnica';
-import { jeSlozena, jeSmith, najlaksaZagrijavanja, preostalaRampa, rampaDo } from './zagrijavanje';
+import { jeSlozena, najlaksaZagrijavanja, preostalaRampa, rampaDo } from './zagrijavanje';
 
 /** The boxes of a set. */
 export type Kutija = 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc';
@@ -53,8 +53,6 @@ export interface VjezbaTreninga {
   kutije: Kutija[];
   /** Holds and cardio aren't rated. */
   ocjenjuje: boolean;
-  /** Until the next set on a Smith machine: its weights used to be typed without the bar, and now they are the whole weight. In kilos, last time's. */
-  saSipkom?: number;
   redovi: Red[];
   /** The warm-up sets still to come. */
   zag: PlanZag[];
@@ -152,11 +150,9 @@ export function sloziVjezbu(u: {
       return red('drop', i, n, { sivo: uKutije({ kg: dropKg, ponavljanja: prosliDrop[i]?.ponavljanja }, x), prosla: prosliDrop[i] });
     })
   ];
-  const zadnja = jeSmith(v) ? [...u.ranije, ...u.ove].filter((s) => s.kg && !s.zagrijavanje).reduce<Serija | undefined>((a, s) => (a && a.datum > s.datum ? a : s), undefined) : undefined;
   return {
     j, pv, v, jed, minute, kutije, redovi, savjet, jedanRM, ciljnaKg, zag: rampa, ranije: u.ranije,
     ocjenjuje: v.tip !== 'vrijeme' && u.profil.ocjenjivanje !== 'bez',
-    saSipkom: zadnja?.sipka ? zadnja.kg : undefined,
     radnih: radne.length,
     gotova: u.preskocena || !redovi.some((r) => !r.s && r.vrsta !== 'zag'),
     naPostotku: v.tip === 'kg' && (!!pv.setovi?.length || !!pv.posto)

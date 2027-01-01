@@ -43,7 +43,7 @@ import { utipkaj } from '../lib/tipkovnica';
 import { brojDropova, grupa, nakonSerije, napravljeno, sljedecaSerija, zadaniOdmor } from '../lib/tok';
 import { DODIR, vibriraj } from '../lib/vibracija';
 import { minutaTreninga, XP } from '../lib/xp';
-import { jeSlozena, naSipki, PREDLOZENO_ZAGRIJAVANJE, rampaDo } from '../lib/zagrijavanje';
+import { jeSlozena, PREDLOZENO_ZAGRIJAVANJE, rampaDo } from '../lib/zagrijavanje';
 import { pripremiZvuk } from '../lib/zvuk';
 import type { RangKategorija, Serija, Trening as TreningU, Vjezba } from '../types';
 
@@ -663,7 +663,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     }
     const k = gdje.sto, zadnja = x.kutije.at(-1) === k && (!x.ocjenjuje || r.vrsta === 'zag');
     return {
-      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: k === 'kg' && naSipki(x.v) ? 'Total weight' : NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
+      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
       decimale: poljeKutije(k, x.minute).decimale, dalje: { naziv: zadnja ? 'Done' : 'Next', radi: dalje },
       ...(r.prosla && !r.s ? { prosli: { tekst: r.prosla.pomoc ? `−${broj(r.prosla.pomoc, x.jed)} × ${r.prosla.ponavljanja}` : opisSerije(r.prosla, x.v, true), uzmi: () => { promijeniNacrt(x, r, uKutije(r.prosla!, x)); setSvjeze(true); } } } : {})
     };

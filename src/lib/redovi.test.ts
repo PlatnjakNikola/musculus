@@ -62,13 +62,6 @@ describe('a Smith machine', () => {
     expect(procitajRed(x, x.redovi[1], { kg: '40' })).toEqual({ serija: { kg: 40, ponavljanja: 8 } });
     expect(x.redovi[0].prosla).toBe(prosle[0]);
   });
-  it('says so until the next set there, with what last time really was', () => {
-    expect(slozi('smith_kosi', { prosle }).saSipkom).toBe(50);
-    expect(slozi('smith_kosi', { prosle, ove: [s('smith_kosi', 20, 10, { zagrijavanje: true })] }).saSipkom).toBe(50);
-    expect(slozi('smith_kosi', { prosle, ove: [s('smith_kosi', 50, 8)] }).saSipkom).toBeUndefined();
-    expect(slozi('smith_kosi').saSipkom).toBeUndefined();
-    expect(slozi('bench', { prosle: [s('bench', 80, 8)] }).saSipkom).toBeUndefined();
-  });
 });
 
 describe('what is typed', () => {

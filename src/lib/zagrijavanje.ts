@@ -22,12 +22,9 @@ export const jeSlozena = (v: Vjezba) => v.tip === 'kg' && !v.raspon && !v.isteza
   && (['potisak', 'vuca', 'noge', 'kuk', 'iznad'] as string[]).includes(v.kategorija);
 
 /** A Smith machine exercise: by its id, or by name for one of your own. */
-export const jeSmith = (v: Pick<Vjezba, 'id' | 'naziv'>) => v.id.includes('smith') || /smith/i.test(v.naziv);
+const jeSmith = (v: Pick<Vjezba, 'id' | 'naziv'>) => v.id.includes('smith') || /smith/i.test(v.naziv);
 /** One with the short bent EZ bar. */
 const jeEz = (v: Pick<Vjezba, 'id' | 'naziv'>) => /(^|_)ez(_|$)/.test(v.id) || /\bez\b/i.test(v.naziv);
-
-/** Done with a bar: its weight counts, so what is typed is the total. */
-export const naSipki = (v: Vjezba) => v.tip === 'kg' && (v.oprema === 'sipka' || jeSmith(v));
 
 /**
  * The lightest warm-up set worth suggesting, in kilos: nobody can put less than an empty barbell on a bench press. The
