@@ -58,7 +58,7 @@ export default function MalaLiga() {
     return (
       <main className="ekran">
         <div className="red zaglavlje"><Natrag /><h1>League</h1></div>
-        <section className="kartica uska"><span style={{ fontSize: 16 }}>This league is gone, or you're no longer in it.</span></section>
+        <section className="kartica uska"><span style={{ fontSize: '1rem' }}>This league is gone, or you're no longer in it.</span></section>
       </main>
     );
   }
@@ -77,7 +77,7 @@ export default function MalaLiga() {
     <main className="ekran">
       <div className="red" style={{ gap: 12 }}>
         <Natrag />
-        <h1 style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
+        <h1 className="jedan-red" style={{ minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
         {liga?.vlasnik && (
           <button type="button" className="ikona-gumb" aria-label="Rename league" onClick={() => setPreimenuj(true)} style={{ flexShrink: 0 }}>
             <Ikona ime="olovka" velicina={18} />
@@ -90,7 +90,7 @@ export default function MalaLiga() {
       )}
       {greska && (
         <section className="kartica uska" role="alert" style={{ gap: 8 }}>
-          <span style={{ fontSize: 16 }}>{greska}</span>
+          <span style={{ fontSize: '1rem' }}>{greska}</span>
           <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => { setGreska(null); setVerzija((v) => v + 1); }}>Try again</button>
         </section>
       )}
@@ -137,7 +137,7 @@ export default function MalaLiga() {
           {!(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova={false} />}
           {potvrda === 'izlaz' ? (
             <div className="stup" style={{ gap: 8 }}>
-              <span className="sporedno" style={{ fontSize: 14 }}>{liga.vlasnik ? 'Delete this league for everyone? Their workouts stay; only the league goes.' : 'Leave this league? You can join again with the link.'}</span>
+              <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga.vlasnik ? 'Delete this league for everyone? Their workouts stay; only the league goes.' : 'Leave this league? You can join again with the link.'}</span>
               <div className="red" style={{ gap: 8 }}>
                 <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={radi}
                   onClick={() => void radnja(() => (liga.vlasnik ? obrisiMaluLigu(liga.id) : napustiMaluLigu(liga.id)), () => navigate('/liga', { replace: true }))}>
@@ -175,8 +175,8 @@ function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
   return (
     <section className="kartica" style={{ gap: 8, ...(nova ? { borderColor: 'var(--text)' } : {}) }}>
       {nova && <strong>Now invite your friends</strong>}
-      <span className="sporedno" style={{ fontSize: 14 }}>Anyone with this link can join, up to 50 people.</span>
-      <span className="broj" style={{ fontSize: 14, color: 'var(--text2)', wordBreak: 'break-all', userSelect: 'all' }}>{link}</span>
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>Anyone with this link can join, up to 50 people.</span>
+      <span className="broj" style={{ fontSize: '.875rem', color: 'var(--text2)', wordBreak: 'break-all', userSelect: 'all' }}>{link}</span>
       <button type="button" className={`gumb ${nova ? 'glavni' : ''}`} onClick={() => void podijeli()}>
         <Ikona ime="podijeli" velicina={18} />{kopirano ? 'Link copied' : 'Share invite link'}
       </button>
@@ -213,8 +213,8 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
             {c ? (
               <>
                 <Avatar ime={c.ime} velicina={40} ja={c.ja} />
-                <strong style={{ fontSize: 14 }}>{c.ja ? 'You' : c.ime}</strong>
-                <span className="broj" style={{ fontSize: 14 }}>{vrijednost}</span>
+                <strong style={{ fontSize: '.875rem' }}>{c.ja ? 'You' : c.ime}</strong>
+                <span className="broj" style={{ fontSize: '.875rem' }}>{vrijednost}</span>
               </>
             ) : <span className="sporedno mali">Nobody yet</span>}
           </section>

@@ -62,7 +62,7 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
 export function Legenda({ boje }: { boje: [string, string][] }) {
   if (!boje.length) return null;
   return (
-    <div className="red" style={{ gap: '8px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: 14, color: 'var(--text2)' }}>
+    <div className="red" style={{ gap: '8px 12px', flexWrap: 'wrap', justifyContent: 'center', fontSize: '.875rem', color: 'var(--text2)' }}>
       {boje.map(([b, n]) => (
         <span key={n} className="red" style={{ gap: 4 }}><span style={{ width: 10, height: 10, borderRadius: 999, flex: 'none', background: b }} />{n}</span>
       ))}

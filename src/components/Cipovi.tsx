@@ -22,4 +22,4 @@ export function Prekidac({ naziv, opis, vrijednost, onChange, onemogucen }: { na
   );
 }
 
-export const Poruka = ({ tekst }: { tekst: string | null }) => (tekst ? <p role="status" style={{ fontSize: 14 }}>{tekst}</p> : null);
+export const Poruka = ({ tekst }: { tekst: string | null }) => (tekst ? <p role="status" style={{ fontSize: '.875rem' }}>{tekst}</p> : null);

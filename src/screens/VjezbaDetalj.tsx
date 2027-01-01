@@ -171,7 +171,7 @@ export function VjezbaDetalj() {
           <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 4 }}>
             <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
-            <span className="broj" style={{ fontSize: 20, color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
+            <span className="broj" style={{ fontSize: '1.25rem', color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
             {fali && <span className="sporedno mali">Next: {fali.cilj}. {fali.tekst}</span>}
           </div>
         </section>

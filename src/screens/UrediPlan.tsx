@@ -426,7 +426,7 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
           <span className="sporedno mali">Empty rest: 2.5 min for main lifts, 2 min for other compounds, 75 s for isolation.</span>
         </div>
       </details>
-      {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: 14 }}>{krivo}</p>}
+      {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{krivo}</p>}
       <button type="button" className="gumb glavni" disabled={!!krivo} onClick={gotovo}>Done</button>
       <button type="button" className="gumb" onClick={onZamijeni}>Change this exercise</button>
       <button type="button" className="gumb opasan" onClick={onMakni}>Remove from plan</button>

@@ -311,7 +311,7 @@ function OcjenaTreningaKartica({ t }: { t: Trening }) {
       <OcjenaKrug bodovi={o.bodovi} velicina={64} />
       <span className="stup" style={{ gap: 4 }}>
         <strong>{o.naziv} workout</strong>
-        <span className="sporedno" style={{ fontSize: 14 }}>
+        <span className="sporedno" style={{ fontSize: '.875rem' }}>
           {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : `${o.rekordi}\u00A0PRs`}` : ''}
         </span>
       </span>

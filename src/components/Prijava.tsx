@@ -20,7 +20,7 @@ function Stavka({ children }: { children: string }) {
   return (
     <li className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
       <span style={{ color: 'var(--text)', flex: 'none', marginTop: 1 }}><Ikona ime="kvacica" velicina={18} debljina={2.2} /></span>
-      <span style={{ fontSize: 16 }}>{children}</span>
+      <span style={{ fontSize: '1rem' }}>{children}</span>
     </li>
   );
 }
@@ -57,7 +57,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   if (rezultat === 'nova' && naNovom) {
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
-        <span className="sporedno" style={{ fontSize: 16 }}>Nothing is saved in this Google account yet. Answer 8 quick questions and get your plan.</span>
+        <span className="sporedno" style={{ fontSize: '1rem' }}>Nothing is saved in this Google account yet. Answer 8 quick questions and get your plan.</span>
         <button type="button" className="gumb glavni" onClick={() => { onGotovo(); naNovom(); }}>Let's start</button>
       </div>
     );
@@ -68,7 +68,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   if (rezultat) {
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
-        <span className="sporedno" style={{ fontSize: 16 }}>{ZAVRSETAK[rezultat]}</span>
+        <span className="sporedno" style={{ fontSize: '1rem' }}>{ZAVRSETAK[rezultat]}</span>
         <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>
       </div>
     );
@@ -76,7 +76,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
 
   return (
     <div className="stup" style={{ gap: 16 }}>
-      {uvod && <span className="sporedno" style={{ fontSize: 16 }}>{uvod}</span>}
+      {uvod && <span className="sporedno" style={{ fontSize: '1rem' }}>{uvod}</span>}
       <ul className="stup" style={{ gap: 12, listStyle: 'none', margin: 0, padding: 0 }}>
         <Stavka>Your workouts are backed up on their own and stay the same on every phone you sign in on.</Stavka>
         <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>

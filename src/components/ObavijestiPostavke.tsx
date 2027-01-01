@@ -72,9 +72,9 @@ export function ObavijestiPostavke() {
   return (
     <div className="stup" id="obavijesti" style={{ gap: 12 }}>
       {moze === 'dodaj' ? (
-        <p className="sporedno" style={{ fontSize: 14 }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
+        <p className="sporedno" style={{ fontSize: '.875rem' }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
       ) : moze === 'ne' ? (
-        <p className="sporedno" style={{ fontSize: 14 }}>This browser doesn't support notifications.</p>
+        <p className="sporedno" style={{ fontSize: '.875rem' }}>This browser doesn't support notifications.</p>
       ) : (
         <>
           <Prekidac naziv="End of a rest" opis="For rests up to 4:45" vrijednost={o.odmor} onemogucen={radi} onChange={(da) => void promijeni('odmor', da)} />
@@ -88,7 +88,7 @@ export function ObavijestiPostavke() {
           <Prekidac naziv="Friends" opis={prijavljen ? 'Duels, moves up and 👊' : 'Needs an account too'}
             vrijednost={o.prijatelji && prijavljen} onemogucen={radi || !prijavljen} onChange={(da) => void promijeni('prijatelji', da)} />
           {(o.odmor || o.trening || o.prijatelji) && o.pretplata && <button type="button" className="gumb" disabled={radi} onClick={() => void proba()}>Send a test</button>}
-          {poruka && <p role="status" style={{ fontSize: 14 }}>{poruka}</p>}
+          {poruka && <p role="status" style={{ fontSize: '.875rem' }}>{poruka}</p>}
         </>
       )}
     </div>

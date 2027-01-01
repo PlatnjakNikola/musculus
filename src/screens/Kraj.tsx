@@ -269,10 +269,10 @@ export function Kraj() {
         {xp.length ? (
           <details className="raspis">
             <summary>How the points add up<Ikona ime="strelica" velicina={16} /></summary>
-            <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
+            <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: '.875rem' }}>
               {xp.map((x) => (
                 <li key={x.id} className="red razmak">
-                  <span className="sporedno" style={{ fontSize: 14 }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
+                  <span className="sporedno" style={{ fontSize: '.875rem' }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
                   <span className="tablicni" style={{ fontWeight: 600 }}>+{x.xp}</span>
                 </li>
               ))}
@@ -376,7 +376,7 @@ function PonudaPrijave() {
   return (
     <section className="kartica" style={{ gap: 12 }}>
       <strong>Your workouts are only on this phone</strong>
-      <span className="sporedno" style={{ fontSize: 14 }}>Sign in to back them up and join the standings.</span>
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>Sign in to back them up and join the standings.</span>
       <PrijavaGumb />
       <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
         try {

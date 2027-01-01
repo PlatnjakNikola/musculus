@@ -52,7 +52,7 @@ export function Profil() {
   return (
     <main className="ekran">
       <header className="red" style={{ gap: 16, flexWrap: dugoIme ? 'wrap' : undefined }}>
-        <span aria-hidden="true" style={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', background: 'var(--text)', color: 'var(--bg)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 20 }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
+        <span aria-hidden="true" style={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', background: 'var(--text)', color: 'var(--bg)', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: '1.25rem' }}>{p.profil.ime ? p.profil.ime.slice(0, 1).toUpperCase() : <Ikona ime="profil" velicina={26} />}</span>
         <div className="stup" style={{ flex: dugoIme ? '1 1 auto' : 1, maxWidth: 'calc(100% - 66px)', gap: 4, minWidth: 0 }}>
           <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime || 'My profile'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
@@ -93,7 +93,7 @@ export function Profil() {
 
       <section className="kartica">
         <h2 className="red razmak">Badges <span className="sporedno">{zaradene.length} earned</span></h2>
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px 8px' }}>
+        <ul className="znacke-mreza" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '16px 8px' }}>
           {prikazane.map((z) => {
             const ima = osvojene.has(z.id);
             return (
