@@ -53,7 +53,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   onRezultat: (r: RezultatPrijave) => void;
   onGotovo: () => void;
 }) {
-  // "Already have an account?" with a Google account that has nothing saved here: that's a new member, not a return.
+  // From the welcome screen, with a Google account that has nothing saved here: that's a new member, not a return.
   if (rezultat === 'nova' && naNovom) {
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
