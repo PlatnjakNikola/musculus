@@ -43,6 +43,8 @@ await provjeri('The reminder function asks for its password', async () => { cons
 await provjeri('Signing in is up', async () => { const r = await zovi(`${BAZA}/auth/v1/settings`, { headers: { apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY } }); return r.ok || { status: r.status }; });
 
 let stanje = null;
+// One made-up error, sent once by hand to see that it is counted and reported.
+await provjeri('A test error is taken in', async () => { const r = await zovi(`${BAZA}/rest/v1/rpc/javi_gresku`, json({ p_vrsta: 'app', p_poruka: 'Test error, sent by hand', p_mjesto: '/', p_verzija: '7f99248', p_platforma: 'server' }, { apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY })); return r.ok || { status: r.status, tekst: await r.text() }; });
 await provjeri('The database answers', async () => {
   const r = await zovi(`${BAZA}/rest/v1/rpc/zdravlje`, json({ p_sati: 25 }, { apikey: env.VITE_SUPABASE_PUBLISHABLE_KEY }));
   if (r.status === 404) return 'without zdravlje(): 0011_greske.sql has not been run yet';
