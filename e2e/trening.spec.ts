@@ -77,14 +77,14 @@ async function povuci(page: Page, red: ReturnType<Page['locator']>, dx: number) 
   await page.mouse.move(x + dx, y, { steps: 4 });
   await page.mouse.up();
 }
-/** The profile in the database, changed first when asked to. */
-const profil = (page: Page, promijeni?: (p: Record<string, unknown>) => void) => page.evaluate(async (kod) => {
+/** The profile in the database, changed first when asked to; null takes a field out. */
+const profil = (page: Page, promijeni?: { ocjenjivanje?: 'rir' | 'rpe'; smithSipka?: null }) => page.evaluate(async (novo) => {
   const db: IDBDatabase = await new Promise((r) => { const o = indexedDB.open('rangiraj'); o.onsuccess = () => r(o.result); });
   const tx = db.transaction('profil', 'readwrite'), s = tx.objectStore('profil'), o = s.get('ja');
-  await new Promise((r) => { o.onsuccess = () => { if (kod) { new Function('p', `(${kod})(p)`)(o.result); s.put(o.result); } }; tx.oncomplete = r; });
+  await new Promise((r) => { o.onsuccess = () => { if (novo) s.put(Object.fromEntries(Object.entries({ ...o.result, ...novo }).filter(([, v]) => v !== null))); }; tx.oncomplete = r; });
   db.close();
   return o.result as { sipka?: number; smithSipka?: number; ezSipka?: number };
-}, promijeni?.toString());
+}, promijeni);
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -106,7 +106,7 @@ test('on a Smith machine, last time\'s total goes into the boxes as plates and b
 
 test('a Smith bar has a box of its own until it is known; typed, it is remembered, and changed later it is for this workout only', async ({ page }) => {
   await otvori(page, [pv('smith_kosi', 2), pv('bench_press_smith', 1)], [], [serija('smith_kosi', 50, 9)]);
-  await profil(page, (p) => { delete p.smithSipka; });
+  await profil(page, { smithSipka: null });
   await page.reload();
   const kosi = kartica(page, 'Incline Press'), bench = kartica(page, 'Bench Press'), sipka = kosi.getByRole('button', { name: /^Weight of the bar/ }), broj = kosi.locator('.sipka-broj');
   // Not known yet: asked for over the sets, with 10 kg in grey.
@@ -145,7 +145,7 @@ test('a Smith bar has a box of its own until it is known; typed, it is remembere
 
 test('a Smith bar nobody typed is 10 kg for this workout, taken by the first warm-up set', async ({ page }) => {
   await otvori(page, [pv('smith_kosi', 2)], [], [serija('smith_kosi', 50, 9)]);
-  await profil(page, (p) => { delete p.smithSipka; });
+  await profil(page, { smithSipka: null });
   await page.reload();
   const kosi = kartica(page, 'Incline Press');
   await expect(kosi).toContainText('How heavy is the empty bar?');
@@ -389,7 +389,7 @@ for (const [nacin, pitanje, odgovor, ocekivano, pise] of [
 ] as const) {
   test(`sets rated by ${nacin.toUpperCase()}: the answers stand in the place of the number pad, from easy to hard`, async ({ page }) => {
     await otvori(page, [pv('lateralno', 2)], [], [serija('lateralno', 10, 9)]);
-    await profil(page, nacin === 'rir' ? (p) => { p.ocjenjivanje = 'rir'; } : (p) => { p.ocjenjivanje = 'rpe'; });
+    await profil(page, { ocjenjivanje: nacin });
     await page.reload();
     await gotovo(page);
     const ocjena = page.getByRole('group', { name: pitanje });
