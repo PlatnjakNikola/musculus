@@ -54,6 +54,8 @@ test('a typo asks before it is saved, and a short workout says it does not count
 });
 
 test('a finished workout can be corrected, and a forgotten one written down', async ({ page }) => {
+  // The middle of a month: History opens on the current one, and on the 1st yesterday is in another.
+  await page.clock.setSystemTime(new Date('2027-01-20T12:00:00'));
   await prvaPitanja(page);
   await odradjen(page, 2, 73.5);
   await odradjen(page, 1, 450);
@@ -98,8 +100,7 @@ test('a finished workout can be corrected, and a forgotten one written down', as
   await page.goto('/povijest');
   await page.getByRole('link', { name: 'Past workout' }).click();
   await expect(page.getByRole('heading', { name: 'Add a past workout' })).toBeVisible();
-  const d = new Date(Date.now() - 3 * 864e5);
-  await page.getByLabel('When').fill(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+  await page.getByLabel('When').fill('2027-01-17');
   await page.getByRole('button', { name: '45 min' }).click();
   await expect(page.getByRole('button', { name: 'Add an exercise first' })).toBeDisabled();
   await page.locator('.cipovi .cip').filter({ hasText: /Full body|Push|Upper/ }).first().click();
@@ -191,6 +192,8 @@ test('a past workout on a day that can\'t be says why it isn\'t saved', async ({
 });
 
 test('a screen that breaks says so, and the rest of the app still works', async ({ page }) => {
+  // The middle of a month: History opens on the current one, and on the 1st yesterday is in another.
+  await page.clock.setSystemTime(new Date('2027-01-20T12:00:00'));
   await prvaPitanja(page);
   await odradjen(page, 1, 80);
   // A damaged record: a date History can't read.
