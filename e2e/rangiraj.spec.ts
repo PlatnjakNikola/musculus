@@ -97,8 +97,16 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('radio', { name: 'About a year' }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     await ocjenjivanje(page);
+    // The doctor's warning stands over the sore spots, and nobody gets past it without a tick.
+    const upozorenje = page.getByRole('region', { name: 'Before you start' });
+    await expect(upozorenje).toContainText('ask your doctor first');
+    expect((await upozorenje.boundingBox())!.y).toBeLessThan((await page.getByRole('button', { name: 'Left knee' }).boundingBox())!.y);
+    await expect(page.getByText('Strong or new pain?')).toHaveCount(0);
     await page.getByRole('button', { name: 'Left knee' }).click();
     await page.getByRole('button', { name: 'Right knee' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Strong or new pain? See a doctor first.' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Build my plan' })).toBeDisabled();
+    await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
     await page.getByRole('button', { name: 'Build my plan' }).click();
     await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
 
@@ -575,6 +583,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('radio', { name: 'Two years' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await ocjenjivanje(page);
+  await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
   await page.getByRole('button', { name: 'Build my plan' }).click();
 
   // 30 minutes: three blocks, the third a superset of chest fly and the curl machine. Drop set on the side raise.
@@ -697,6 +706,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   await page.getByRole('button', { name: 'Next' }).click();
   // Sets rated by reps in reserve, picked during setup.
   await ocjenjivanje(page, 'Reps in reserve (RIR)');
+  await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
   await page.getByRole('button', { name: 'Build my plan' }).click();
 
   // Ready plans: filter to four days, open 5/3/1 and take it. It comes back here to be accepted like any other.
@@ -818,6 +828,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('radio', { name: 'Two years' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await ocjenjivanje(page, 'No rating');
+  await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
   await page.getByRole('button', { name: 'Build my plan' }).click();
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
@@ -1023,6 +1034,7 @@ Sandbag carry 3x40m`);
     await page.getByRole('button', { name: 'Next' }).click();
     await ocjenjivanje(page);
     await expect(page.getByText('You get a tip on every exercise that is hard on it.')).toBeVisible();
+    await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
     await page.getByRole('button', { name: 'Save my plan' }).click();
   });
 
