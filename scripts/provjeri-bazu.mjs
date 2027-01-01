@@ -28,6 +28,7 @@ await provjeri('obrisi_racun postoji, a nepoznati je ne može pozvati', { put: '
 for (const ime of ['prijatelji', 'postavi_dijeljenje']) {
   await provjeri(`${ime} postoji (0007), a nepoznati je ne može pozvati`, { put: `/rest/v1/rpc/${ime}`, metoda: 'POST', tijelo: ime === 'prijatelji' ? {} : { p_da: false } }, zabranjeno);
 }
+await provjeri('cekaj_odmor postoji (0010), a bez lozinke ne radi ništa', { put: '/rest/v1/rpc/cekaj_odmor', metoda: 'POST', tijelo: { p_lozinka: 'kriva', p_pretplata: {}, p_kraj: 1, p_za: 60, p_mreza: 'x' } }, zabranjeno);
 await provjeri('Kontrola: funkcija koje nema javlja "ne postoji", ne "zabranjeno"', { put: '/rest/v1/rpc/nema_me', metoda: 'POST', tijelo: {} }, (s, j) => s === 404 && j?.code === 'PGRST202');
 
 if (pao) process.exit(1);
