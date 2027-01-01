@@ -1,0 +1,45 @@
+# Goes into the PRIVATE repository for backups, as .github/workflows/database-copy.yml. Never into the public one:
+# there anyone could download the files. Setting it up: backup.md, next to this file.
+name: Database copy
+
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    env:
+      LOZINKA: ${{ secrets.LOZINKA }}
+      PG_ALAT: docker run --rm -i --network host postgres:17
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: PlatnjakNikola/musculus
+      - name: Copy the database
+        run: scripts/kopija.sh spremi musculus.gpg
+        env:
+          BAZA: ${{ secrets.BAZA }}
+      # Kept for 30 days, as the privacy policy says, then GitHub deletes it by itself.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: musculus-database
+          path: musculus.gpg
+          retention-days: 30
+          if-no-files-found: error
+      - name: Try the way back
+        run: scripts/kopija.sh proba musculus.gpg
+        env:
+          PROBA: postgresql://postgres@localhost:5432/postgres

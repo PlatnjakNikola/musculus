@@ -28,10 +28,10 @@ Migrations are run by hand in Supabase's SQL editor, in order. Each one can be r
 
 Before a new one:
 
-1. Make a copy, because Supabase's free plan makes none: `pg_dump "<connection string>" --schema=public --schema=liga --schema=podsjetnici --schema=auth -Fc -f musculus-YYYY-MM-DD.dump`. It holds people's data: keep it off this repo and delete it within 30 days, which is what the privacy policy promises.
+1. Make a copy: run the workflow `Database copy` by hand and wait for it to turn green ([backup.md](backup.md)).
 2. Publish the app that works with both the old and the new database first, then run the migration.
 
-Going back: write a new migration that undoes the change. The copy is for lost data, and it is restored into a separate project first, never straight over the live one.
+Going back: write a new migration that undoes the change. The copy is for lost data, and it goes into a separate, empty project, never over the live one.
 
 If the database is down, the app keeps working: workouts are saved on the phone and go up when the server answers again.
 

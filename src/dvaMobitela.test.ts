@@ -150,6 +150,33 @@ describe('two phones, one account', () => {
     }
   });
 
+  it.each([['in the same project', false], ['in a new project, signed in again', true]])('a server put back to last night\'s copy %s gets the rest from the phones', async (_, novi) => {
+    const star = await trening(80), zaBrisanje = await trening(70);
+    await dva();
+    const nocna = structuredClone(oblak!);
+    // The day after the copy: something new on each phone, and something deleted.
+    const naB = await trening(60, 4, 'squat');
+    await obrisiTrening((await poUidu(zaBrisanje)).id!);
+    await uskladi();
+    await na('A');
+    await uskladi();
+    const naA = await trening(82.5);
+    await uskladi();
+    oblak = nocna;
+    for (const m of ['B', 'A', 'B', 'A']) {
+      await na(m);
+      if (novi && procitajRacun().revizija > nocna.revizija + 1) zapisiRacun({ revizija: 0 });
+      await uskladi();
+    }
+    for (const m of ['A', 'B']) {
+      await na(m);
+      expect(await uidovi()).toEqual([star, naA, naB].sort());
+      expect(await serijeOd(naB)).toHaveLength(4);
+    }
+    expect(JSON.stringify(oblak)).toContain(naA);
+    expect(JSON.stringify(oblak)).toContain(naB);
+  });
+
   it('the later change of the same workout wins, and sets added on both are both kept', async () => {
     const uid = await trening();
     await dva();
