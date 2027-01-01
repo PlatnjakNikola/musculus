@@ -26,7 +26,7 @@ createServer(async (zahtjev, odgovor) => {
     if (novi && izdanje === 0) return void odgovor.writeHead(503).end();
     const sadrzaj = novi === 'apk.json' ? JSON.stringify({ broj: izdanje, verzija: `1.${izdanje - 1}` }) : await readFile(novi ? `/tmp/az/${izdanje}.apk` : join(mapa, datoteka));
     odgovor.setHeader('Content-Type', VRSTE[extname(datoteka)] ?? 'application/octet-stream');
-    for (const h of headers.filter((x) => x.source === put).flatMap((x) => x.headers)) odgovor.setHeader(h.key, h.value);
+    for (const h of headers.filter((x) => x.source === put || x.source === '/(.*)').flatMap((x) => x.headers)) odgovor.setHeader(h.key, h.value);
     odgovor.end(sadrzaj);
   } catch {
     odgovor.writeHead(404).end();

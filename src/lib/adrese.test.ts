@@ -1,5 +1,7 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BAZA } from '../../api/_baza';
 import { ADRESE, naslovStranice, obrazacAdrese } from './adrese';
 
 const procitaj = (f: string) => readFileSync(f, 'utf8');
@@ -25,8 +27,20 @@ describe('addresses', () => {
   it('every answer says that the page can\'t be put in a frame, and that a file is only what it says it is', () => {
     const { headers } = JSON.parse(procitaj('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
     const sve = headers.find((h) => h.source === '/(.*)');
-    expect(Object.fromEntries((sve?.headers ?? []).map((h) => [h.key, h.value]))).toEqual({
-      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'none'"
+    const { 'Content-Security-Policy': csp, ...ostala } = Object.fromEntries((sve?.headers ?? []).map((h) => [h.key, h.value]));
+    expect(ostala).toEqual({
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
+    });
+    // A script runs only if it's the app's own file, Google's button, or one of the two small ones inside index.html, known by
+    // their hash: change one of those and its new hash, printed here, has to go into vercel.json.
+    const google = 'https://accounts.google.com/gsi/';
+    const male = [...procitaj('index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+    expect(male).toHaveLength(2);
+    expect(Object.fromEntries(csp.split('; ').map((d) => [d.slice(0, d.indexOf(' ')), d.slice(d.indexOf(' ') + 1)]))).toEqual({
+      'default-src': `'self'`, 'script-src': `'self' ${male.join(' ')} ${google}client`,
+      // Google's button writes its own styles into the page and has no other way without a server that makes pages.
+      'style-src': `'self' 'unsafe-inline' ${google}style`, 'img-src': `'self' data: blob:`, 'font-src': `'self' data:`,
+      'connect-src': `'self' ${BAZA} ${google}`, 'frame-src': google, 'object-src': `'none'`, 'base-uri': `'none'`, 'form-action': `'self'`, 'frame-ancestors': `'none'`
     });
   });
 

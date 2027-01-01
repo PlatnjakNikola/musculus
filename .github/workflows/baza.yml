@@ -1,5 +1,6 @@
 # By hand only: checks the live Supabase project (scripts/provjeri-bazu.mjs) and the notification server
-# (scripts/provjeri-obavijesti.mjs, and a real push in scripts/provjeri-push.mjs) from outside.
+# (scripts/provjeri-obavijesti.mjs, and real pushes in scripts/provjeri-push.mjs) from outside, and signing in with the real
+# Google as far as its button (scripts/provjeri-google.mjs).
 name: Provjera baze
 
 on:
@@ -8,7 +9,7 @@ on:
 jobs:
   baza:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,3 +20,8 @@ jobs:
         run: node scripts/provjeri-obavijesti.mjs
       - if: always()
         run: npm ci --ignore-scripts && xvfb-run -a node scripts/provjeri-push.mjs
+      # The page's rules against the real Google: the live app, and this branch's own build.
+      - if: always()
+        run: npx playwright install --with-deps chromium && node scripts/provjeri-google.mjs
+      - if: always()
+        run: npx vite build && (npx vite preview --port 4175 --strictPort & sleep 5; node scripts/provjeri-google.mjs http://localhost:4175)
