@@ -191,6 +191,18 @@ test('a past workout on a day that can\'t be says why it isn\'t saved', async ({
   await expect(spremi).toBeEnabled();
 });
 
+test('on the 1st of the month, yesterday is still in History', async ({ page }) => {
+  await page.clock.setSystemTime(new Date('2027-01-01T12:00:00'));
+  await prvaPitanja(page);
+  await odradjen(page, 1, 80);
+  await page.goto('/povijest');
+  await expect(page.getByText('workouts in January')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible();
+  await expect(page.getByText('Nothing logged this month.')).toHaveCount(0);
+  await page.getByRole('link', { name: /Bench day/ }).click();
+  await page.waitForURL(/povijest\/\d+$/);
+});
+
 test('a screen that breaks says so, and the rest of the app still works', async ({ page }) => {
   // The middle of a month: History opens on the current one, and on the 1st yesterday is in another.
   await page.clock.setSystemTime(new Date('2027-01-20T12:00:00'));
