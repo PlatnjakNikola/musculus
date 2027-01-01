@@ -116,8 +116,8 @@ export async function promijeniAdresu(): Promise<void> {
 
 // ---- The end of a rest ----------------------------------------------------------------------------------------------
 
-/** The server waits at most this long (api/odmor.ts). */
-const NAJDULJE_S = 285;
+/** The server takes no longer rest than this (api/odmor.ts). */
+const NAJDULJE_S = 1800;
 /** Asked once and it isn't set up, or there is no network: this phone tries on its own instead. */
 let bezServera = false;
 

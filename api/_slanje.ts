@@ -41,6 +41,9 @@ export function istaLozinka(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/** One line in the server's log that can be searched by its fields. Never an address of a phone, a network or a text. */
+export const zapisi = (sto: string, podaci: Record<string, string | number>): void => console.warn(JSON.stringify({ sto, ...podaci }));
+
 /**
  * Null when the push service took it, otherwise its answer, like "410" or "400 BadJwtToken". No Topic header: Apple reads
  * it as base64 and turned "odmor" away, and a newer notification replaces the older one by its tag anyway.
@@ -55,7 +58,7 @@ export async function posalji(p: Pretplata, poruka: object, ttl: number): Promis
     // 404 and 410 are phones that turned notifications off or removed the app: nothing to fix here.
     const { statusCode, body } = e as { statusCode?: number; body?: string };
     const razlog = [statusCode ?? 'network', /"reason"\s*:\s*"(\w{1,40})"/.exec(body ?? '')?.[1]].filter(Boolean).join(' ');
-    console.warn('push', razlog);
+    zapisi('push', { razlog, servis: new URL(p.endpoint).hostname });
     return razlog;
   }
 }
