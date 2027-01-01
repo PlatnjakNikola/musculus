@@ -31,6 +31,7 @@ for (const ime of ['prijatelji', 'postavi_dijeljenje']) {
 await provjeri('cekaj_odmor postoji (0010), a bez lozinke ne radi ništa', { put: '/rest/v1/rpc/cekaj_odmor', metoda: 'POST', tijelo: { p_lozinka: 'kriva', p_pretplata: {}, p_kraj: 1, p_za: 60, p_mreza: 'x' } }, zabranjeno);
 await provjeri('javi_gresku postoji (0011) i ne prima bilo što', { put: '/rest/v1/rpc/javi_gresku', metoda: 'POST', tijelo: { p_vrsta: 'x', p_poruka: 'x', p_mjesto: '', p_verzija: 'x', p_platforma: 'x' } }, (s, j) => s === 400 && j?.code === '22023');
 await provjeri('zdravlje daje samo brojeve (0011)', { put: '/rest/v1/rpc/zdravlje', metoda: 'POST', tijelo: {} }, (s, j) => s === 200 && Object.keys(j).sort().join() === 'nove,puta,sat');
+await provjeri('moje_sezone postoji (0012), a nepoznati je ne može pozvati', { put: '/rest/v1/rpc/moje_sezone', metoda: 'POST', tijelo: {} }, zabranjeno);
 await provjeri('Kontrola: funkcija koje nema javlja "ne postoji", ne "zabranjeno"', { put: '/rest/v1/rpc/nema_me', metoda: 'POST', tijelo: {} }, (s, j) => s === 404 && j?.code === 'PGRST202');
 
 if (pao) process.exit(1);

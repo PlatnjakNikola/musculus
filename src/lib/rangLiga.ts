@@ -122,8 +122,11 @@ interface Dogadaj {
   treningId?: number;
 }
 
-/** The whole ladder up to now: every season from the start, each beginning where the last one's reset leaves it. */
-export function rangLige(u: UlazRanga): StanjeRanga {
+/** Where you stand now. */
+export const rangLige = (u: UlazRanga): StanjeRanga => sveSezone(u).at(-1)!;
+
+/** The whole ladder up to now: every season from the start, each beginning where the last one's reset leaves it. The last one is still going. */
+export function sveSezone(u: UlazRanga): StanjeRanga[] {
   // XP events, a workout's together as one (they are written together when it's finished).
   const poTreningu = new Map<number, Dogadaj>();
   const dogadaji: Dogadaj[] = [];
@@ -148,10 +151,12 @@ export function rangLige(u: UlazRanga): StanjeRanga {
   const odmori = new Set(u.tjedniOdmora);
   let sezona = sezonaZa(POCETAK_RANGA);
   let pocetna = 0;
+  const sve: StanjeRanga[] = [];
   for (;;) {
     const kraj = u.sada < sezona.do ? u.sada : sezona.do;
     const s = jednaSezona(sezona, pocetna, dogadaji, kraj, u, daniPravih, odmori);
-    if (u.sada < sezona.do) return s;
+    sve.push(s);
+    if (u.sada < sezona.do) return sve;
     pocetna = ligaNakonReseta(s.liga);
     sezona = sezonaZa(sezona.do);
   }

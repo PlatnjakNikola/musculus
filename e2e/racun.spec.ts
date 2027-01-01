@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { bezPitanja, drzi, idi, ligaOtvorena, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
+import { bezPitanja, drzi, idi, ligaOtvorena, medjuspremnik, odradjen, prijaviSe, prvaPitanja, test } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -145,6 +145,7 @@ async function lazniOblak(context: BrowserContext, oblak: Oblak, google: 'radi' 
     });
   await rpc('objavi_rang', (t) => { (oblak.javno ??= []).push(t.p_javno ?? null); (oblak.stanja ??= []).push(t.p_stanje ?? null); });
   await rpc('rang_lige', (_, l) => l.ja);
+  await rpc('moje_sezone', () => [{ sezona: 1, mjesto: 4, od: 1037 }]);
   await rpc('postavi_igraca', (t, l) => {
     l.ja = { ...l.ja, ime: t.p_ime.trim(), vidljiv: t.p_vidljiv };
     return l.ja.ime;
@@ -1150,6 +1151,34 @@ test('a sign-in that ended on the server: the phone says so, keeps every workout
   await prijaviSe(page.getByRole('dialog', { name: 'Sign in' }));
   await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg)).toEqual([40, 44]);
   expect((await stanje(page)).kg).toEqual(['40', '44']);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('the seasons that are over: out of sight until the first one ends, then where you finished', async ({ context, page }) => {
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await page.clock.setSystemTime(new Date('2027-06-20T12:00:00'));
+  await prvaPitanja(page);
+  for (const dana of [90, 60, 30, 2]) await odradjen(page, dana, 80);
+  await page.goto('/liga');
+  await expect(page.getByRole('button', { name: /^Leagues and rules/ })).toBeVisible();
+  const red = page.getByRole('button', { name: /^Past seasons/ });
+  await expect(red).toHaveCount(0);
+
+  await page.clock.setSystemTime(new Date('2027-07-02T12:00:00'));
+  await page.goto('/liga');
+  await expect(red).toContainText('best Mouse');
+  await red.click();
+  const sezona = page.getByRole('dialog', { name: 'Past seasons' }).getByRole('listitem');
+  await expect(sezona).toHaveText(/Mouse.*Season 1Dec 2026 to Jun 2027.*4 workouts/);
+  await page.keyboard.press('Escape');
+
+  // Signed in, the place among everyone stands with it.
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await idi(page, '/liga');
+  await red.click();
+  await expect(sezona).toHaveText(/4th of 1,037.*4 workouts/);
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
 

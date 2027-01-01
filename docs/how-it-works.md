@@ -35,7 +35,7 @@ Everything else goes straight to Postgres. No table can be written directly, and
 | Functions | For |
 | --- | --- |
 | `spremi_kopiju`, `obrisi_racun` | the backup, and deleting the account with everything in it |
-| `objavi_rang`, `azuriraj_ligu`, `moja_liga`, `rang_lige`, `dots_ljestvica`, `postavi_igraca` | the league: your place, the ladder, your name |
+| `objavi_rang`, `azuriraj_ligu`, `moja_liga`, `rang_lige`, `moje_sezone`, `dots_ljestvica`, `postavi_igraca` | the league: your place now and in past seasons, the ladder, your name |
 | `stvori_malu_ligu`, `moje_male_lige`, `mala_liga`, `pozivnica`, `pridruzi_se`, `preimenuj_malu_ligu`, `napusti_malu_ligu`, `izbaci_iz_male_lige`, `obrisi_malu_ligu` | friend leagues |
 | `objavi_tjedne`, `prijatelji`, `saka`, `postavi_dijeljenje` | duels, news, fist bumps, and turning them off |
 | `postavi_podsjetnike`, `javi_prijatelje` | which phone gets which messages |

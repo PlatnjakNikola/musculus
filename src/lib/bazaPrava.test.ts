@@ -18,7 +18,7 @@ const SHEME = `('public', 'liga', 'podsjetnici', 'zapisi')`;
 const ZA_POSJETITELJE = ['cekaj_odmor', 'javi_gresku', 'zdravlje'];
 /** What the app may call when someone is signed in. */
 const ZA_PRIJAVLJENE = [
-  'azuriraj_ligu', 'dots_ljestvica', 'izbaci_iz_male_lige', 'javi_gresku', 'javi_prijatelje', 'mala_liga', 'moja_liga', 'moje_male_lige', 'napusti_malu_ligu',
+  'azuriraj_ligu', 'dots_ljestvica', 'izbaci_iz_male_lige', 'javi_gresku', 'javi_prijatelje', 'mala_liga', 'moja_liga', 'moje_male_lige', 'moje_sezone', 'napusti_malu_ligu',
   'objavi_rang', 'objavi_tjedne', 'obrisi_malu_ligu', 'obrisi_racun', 'postavi_dijeljenje', 'postavi_igraca', 'postavi_podsjetnike', 'pozivnica',
   'preimenuj_malu_ligu', 'pridruzi_se', 'prijatelji', 'rang_lige', 'saka', 'spremi_kopiju', 'stvori_malu_ligu', 'zdravlje'
 ];

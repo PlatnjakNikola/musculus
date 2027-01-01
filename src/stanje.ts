@@ -3,7 +3,7 @@ import { UKINUTE, VJEZBE } from './data/vjezbe';
 import { db } from './db';
 import { dotsBodovi, najboljiStandardi, najslabija, PROZOR_DANA, rangoviKategorija, rekordiUTreningu, ukupniRang, type RangKategorije } from './lib/analiza';
 import { daniKardija } from './lib/rad';
-import { rangLige, type StanjeRanga, type UlazRanga } from './lib/rangLiga';
+import { rangLige, sveSezone, type StanjeRanga, type UlazRanga } from './lib/rangLiga';
 import { imaRaspored } from './lib/raspored';
 import { bodoviTesta } from './lib/kondicija';
 import { rangIzBodova, type RangInfo } from './lib/rang';
@@ -221,6 +221,13 @@ export function izracunajPregled(p: Podaci, sada = new Date()): Pregled {
     kontekstZnacki,
     rangLige: rangLige(ulazRanga(p, sada))
   };
+}
+
+/** The seasons that are over, as they ended, the newest first. One without a single point is left out. */
+export function prosleSezone(p: Podaci, sada = new Date()): (StanjeRanga & { treninga: number })[] {
+  const u = ulazRanga(p, sada);
+  return sveSezone(u).slice(0, -1).filter((s) => s.xpSezone > 0).reverse()
+    .map((s) => ({ ...s, treninga: u.treninzi.filter((t) => { const d = new Date(t.datum); return d >= s.sezona.od && d < s.sezona.do; }).length }));
 }
 
 /** Sets that belong to finished workouts (the running one does not count yet). */
