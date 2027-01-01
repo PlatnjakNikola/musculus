@@ -101,12 +101,13 @@ test('history: a month at a glance, a day opens its workout, and a search finds 
 
   // Two taps in the same instant, before the screen is drawn again: neither undoes the other.
   await page.evaluate(() => {
-    const cip = [...document.querySelectorAll<HTMLElement>('.cip')].find((x) => x.textContent === 'Legs')!;
+    const misici = document.querySelector<HTMLSelectElement>('select[aria-label="Muscle group"]')!;
     const brisi = document.querySelector<HTMLElement>('[aria-label="Clear search"]')!;
-    cip.click();
+    misici.value = 'Legs';
+    misici.dispatchEvent(new Event('change', { bubbles: true }));
     brisi.click();
   });
-  await expect(page.getByRole('button', { name: 'Legs', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Muscle group')).toHaveValue('Legs');
   await expect(page.getByLabel('Search exercises')).toHaveValue('');
 });
 

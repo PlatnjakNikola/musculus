@@ -229,6 +229,15 @@ export interface Pogodak {
 export const SIGURNO = 0.8;
 export const MOZDA = 0.5;
 
+/** What a search that found nothing may have meant: Croatian and shorthand read as in a plan, a typo forgiven, and then the nearest names. */
+export function slicneVjezbe(tekst: string, vjezbe: Vjezba[]): Vjezba[] {
+  const a = rijeci(tekst);
+  if (!a.length) return [];
+  const pogodene = vjezbe.filter((v) => { const n = rijeci(v.naziv); return a.every((r) => n.some((x) => iste(r, x) || x.startsWith(r))); });
+  if (pogodene.length) return pogodene;
+  return vjezbe.map((v) => ({ v, s: slicnost(a, rijeci(v.naziv)) })).filter((x) => x.s >= MOZDA).sort((x, y) => y.s - x.s).slice(0, 8).map((x) => x.v);
+}
+
 /**
  * The library exercise a written name means. Exact names first, then the words: Croatian and shorthand turned
  * into the library's English, a typo forgiven, the equipment weighed. The Bulgarian split squat only when it is named.

@@ -262,7 +262,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
 
   await test.step('search in the sheet keeps every letter', async () => {
     await page.getByRole('button', { name: 'Add exercise' }).click();
-    const trazi = page.getByRole('dialog').getByLabel('Search');
+    const trazi = page.getByRole('dialog').getByLabel('Search', { exact: true });
     await trazi.click();
     await trazi.pressSequentially('plank', { delay: 250 });
     await page.clock.fastForward(2000);
@@ -951,9 +951,9 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('button', { name: 'Feel like moving anyway?' }).click();
   await page.getByRole('button', { name: /^Something else/ }).click();
   const aktivnosti = page.getByRole('dialog', { name: 'Your own activity' });
-  await aktivnosti.getByLabel('Search').fill('tread');
-  await expect(aktivnosti.getByRole('list', { name: 'Activities' })).toContainText('Running (Treadmill)');
-  await expect(aktivnosti.getByRole('list', { name: 'Activities' })).toContainText('Incline Walk (Treadmill)');
+  await aktivnosti.getByLabel('Search', { exact: true }).fill('tread');
+  await expect(aktivnosti.getByRole('list', { name: 'Exercises' })).toContainText('Running (Treadmill)');
+  await expect(aktivnosti.getByRole('list', { name: 'Exercises' })).toContainText('Incline Walk (Treadmill)');
   await page.keyboard.press('Escape');
   await page.reload();
   // A tap shows what it is first; Let's go starts it, with no warm-up screen in the way.
@@ -1013,7 +1013,7 @@ Sandbag carry 3x40m`);
 
     // The guess for the sandbag carry is wrong: it becomes the user's own exercise, named as written.
     await page.locator('li .popis-red', { hasText: 'Best guess' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Add your own exercise' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Add “Sandbag carry” as your own' }).click();
     await expect(page.getByRole('dialog').getByLabel('Name', { exact: true })).toHaveValue('Sandbag carry');
     await page.getByRole('button', { name: 'Save exercise' }).click();
     await expect(page.getByText('Best guess, tap to check')).toHaveCount(0);

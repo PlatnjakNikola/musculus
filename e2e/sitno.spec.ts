@@ -190,8 +190,8 @@ test('all exercises can be browsed: by muscle, by any name, and back to the same
   await page.getByLabel('Search exercises').fill('RFESS');
   await expect(page.getByRole('link', { name: /^Bulgarian Split Squat \(Dumbbell\)/ })).toBeVisible();
   await page.getByLabel('Clear search').click();
-  await page.getByRole('button', { name: 'Legs', exact: true }).click();
-  await page.getByRole('button', { name: 'Barbell', exact: true }).click();
+  await page.getByLabel('Muscle group').selectOption('Legs');
+  await page.getByLabel('Equipment').selectOption('Barbell');
   await expect.poll(koliko).toBeLessThan(sve / 5);
   await expect(page.getByRole('link', { name: /^Squat \(Barbell\)/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /^Bench Press/ })).toHaveCount(0);

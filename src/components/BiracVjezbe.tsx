@@ -1,15 +1,18 @@
-import { useContext, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { spremiVlastituVjezbu } from '../akcije';
 import { dostupna, KATEGORIJA_MISICA, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI, SKUPINE_MISICA, zglobProblema, ZGLOBOVI } from '../data/vjezbe';
 import { StanjeKontekst } from '../kontekst';
 import { idVlastite } from '../lib/csv';
-import { imeIOprema } from '../lib/format';
+import { imeIOprema, mn } from '../lib/format';
 import { odrezi } from '../lib/tekst';
-import { ISTEZANJE, KARDIO, odgovara, OPREMA_FILTER, rijeciUpita, SKUPINE_FILTER, useDrugaImena } from '../lib/trazenjeVjezbi';
 import type { Misic, Oprema, OpremaVjezbe, Problem, TipUnosa, Vjezba } from '../types';
 import { Ikona } from './Ikona';
 import { ImeVjezbe } from './ImeVjezbe';
 import { Sheet } from './Sheet';
+import { DodajSvoju, FilterVjezbi, PopisVjezbi, useTrazenje, useVisinaTipkovnice } from './TrazenjeVjezbi';
+import { Trazilica } from './Trazilica';
+
+const PRAZNO = new Map<string, Vjezba>();
 
 const TIPOVI: [TipUnosa, string][] = [['kg', 'Weight and reps'], ['ponavljanja', 'Reps only'], ['vrijeme', 'Time']];
 
@@ -64,102 +67,78 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
 
 
 /**
- * Pick an exercise, grouped by muscle (chest, back, shoulders, arms, legs, core and their parts), then cardio and
- * stretches: the current exercise's muscle first, for the equipment at hand. Search takes the words in any order and
- * other names gyms use. Exercises that load a sore joint stay pickable but say so.
- * "Add your own exercise" makes a new one on the spot.
+ * Pick an exercise. The whole screen is the search: tapped, its box goes to the very top and the results start right under
+ * it, above the keyboard. Nothing typed: everything by muscle, the current exercise's muscle first, for the equipment at
+ * hand. Exercises that load a sore joint stay pickable but say so. What isn't there is added with the name typed.
  */
-export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv, vjezbe, problemi }: {
+export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, onZatvori, noviNaziv = '', vjezbe, problemi, skupina: prvaSkupina = null }: {
   naslov: string; trenutna?: Vjezba; oprema: Oprema; iskoristene: string[]; onOdaberi: (v: Vjezba) => void; onZatvori: () => void;
-  /** Starts "Add your own exercise" with this name, for an exercise brought from elsewhere. */
+  /** Already typed in when it opens, for an exercise brought from elsewhere. */
   noviNaziv?: string;
   /** Where there is no app state yet (the first questions): the exercises and sore spots to use. */
   vjezbe?: Map<string, Vjezba>;
   problemi?: Problem[];
+  /** The muscle group (or cardio) it opens on. */
+  skupina?: string | null;
 }) {
   const stanje = useContext(StanjeKontekst);
-  const sveVjezbe = vjezbe ?? stanje?.p.vjezbe ?? new Map<string, Vjezba>();
-  const iskljucene = stanje?.p.profil.iskljuceneVjezbe ?? [];
-  const [trazi, setTrazi] = useState('');
+  const sveVjezbe = vjezbe ?? stanje?.p.vjezbe ?? PRAZNO;
+  const iskljucene = stanje?.p.profil.iskljuceneVjezbe;
+  const serije = stanje?.p.serije;
+  const [trazi, setTrazi] = useState(noviNaziv);
+  // Once the box is tapped the title goes and doesn't come back: rows that moved as the keyboard closes would catch the wrong tap.
+  const [trazimo, setTrazimo] = useState(!!noviNaziv);
   const [nova, setNova] = useState(false);
-  const [skupina, setSkupina] = useState<string | null>(null);
+  const [skupina, setSkupina] = useState(prvaSkupina);
   const [opremaFilter, setOpremaFilter] = useState<OpremaVjezbe | null>(null);
-  const drugaImena = useDrugaImena();
+  const okvir = useRef<HTMLDivElement>(null);
+  const tipkovnica = useVisinaTipkovnice();
   const bolni = new Set((problemi ?? stanje?.p.profil.problemi ?? []).map(zglobProblema));
-  const upit = rijeciUpita(trazi);
-  const sve = [...sveVjezbe.values()]
-    .filter((x) => !x.ukinuta && dostupna(x, oprema) && !iskoristene.includes(x.id) && x.id !== trenutna?.id && !iskljucene.includes(x.id))
-    .filter((x) => !opremaFilter || x.oprema === opremaFilter)
-    .filter((x) => odgovara(x, upit, drugaImena));
-  const moj = trenutna ? misicVjezbe(trenutna) : undefined;
-  const kardio = (x: Vjezba) => misicVjezbe(x) === 'kardio';
-  const odjeljci: { kljuc: string; naslov: string; vjezbe: Vjezba[]; isti?: boolean }[] = SKUPINE_MISICA
-    .filter((g) => !skupina || g.naziv === skupina)
-    .flatMap((g) => g.misici.map(([m]) => ({
-      kljuc: m, isti: m === moj && !trenutna?.istezanje,
-      naslov: `${g.naziv === NAZIV_MISICA[m] ? g.naziv : `${g.naziv} · ${NAZIV_MISICA[m]}`}${m === moj && !trenutna?.istezanje ? ' · same muscle' : ''}`,
-      vjezbe: sve.filter((x) => misicVjezbe(x) === m && !x.istezanje)
-    })))
-    .sort((a, b) => Number(!!b.isti) - Number(!!a.isti));
-  if (!skupina || skupina === KARDIO) odjeljci.push({ kljuc: 'kardio', naslov: KARDIO, vjezbe: sve.filter((x) => kardio(x) && !x.istezanje) });
-  if (!skupina || skupina === ISTEZANJE) {
-    const redMisica = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m]) => m));
-    const istezanja = {
-      kljuc: 'istezanje', naslov: 'Stretching and mobility',
-      vjezbe: sve.filter((x) => x.istezanje).sort((a, b) => redMisica.indexOf(misicVjezbe(a)) - redMisica.indexOf(misicVjezbe(b)) || a.naziv.localeCompare(b.naziv))
-    };
-    if (trenutna?.istezanje) odjeljci.unshift(istezanja); else odjeljci.push(istezanja);
-  }
+  const bez = iskoristene.join();
+  const moguce = useMemo(() => {
+    const van = new Set([...bez.split(','), ...(iskljucene ?? []), trenutna?.id]);
+    return [...sveVjezbe.values()].filter((x) => !x.ukinuta && dostupna(x, oprema) && !van.has(x.id));
+  }, [sveVjezbe, oprema, bez, iskljucene, trenutna?.id]);
+  const opreme = useMemo(() => new Set(moguce.map((x) => x.oprema)), [moguce]);
+  const odradene = useMemo(() => new Set(serije?.map((s) => s.vjezbaId)), [serije]);
+  const { odjeljci, ukupno, nista } = useTrazenje({ vjezbe: moguce, trazi, skupina, oprema: opremaFilter, trenutna, odradene });
+  const upit = trazi.trim();
   const opis = (x: Vjezba) => {
     const jako = x.opterecuje.filter((z) => bolni.has(z));
     if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
     if (x.vlastita) return 'Your exercise';
     return `${x.istezanje ? NAZIV_MISICA[misicVjezbe(x)] : imeIOprema(x)[1] ?? OPREMA_NAZIVI[x.oprema]}${x.standard ? ' · counts for rank' : ''}`;
   };
-  const ukupno = odjeljci.reduce((n, o) => n + o.vjezbe.length, 0);
+  // A new search starts from its best match, wherever the last one was left.
+  useEffect(() => { okvir.current?.scrollTo(0, 0); }, [upit, skupina, opremaFilter]);
 
+  if (nova) {
+    return (
+      <Sheet naslov="Your own exercise" onZatvori={onZatvori}>
+        <NovaVjezba naziv={upit} vjezbe={sveVjezbe} misic={trenutna && misicVjezbe(trenutna)} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
+      </Sheet>
+    );
+  }
   return (
-    <Sheet naslov={naslov} onZatvori={onZatvori}>
-      {nova ? (
-        <NovaVjezba naziv={noviNaziv} vjezbe={sveVjezbe} misic={moj} onOdustani={() => setNova(false)} onSpremljena={onOdaberi} />
-      ) : (
-        <>
-          <button type="button" className="gumb" onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Add your own exercise</button>
-          <label className="polje"><span>Search</span><input type="text" enterKeyHint="search" autoComplete="off" value={trazi} onChange={(e) => setTrazi(e.target.value)} placeholder="e.g. single arm cable row" /></label>
-          <div className="cipovi klizni" role="group" aria-label="Muscle group">
-            <button type="button" className="cip" aria-pressed={!skupina} onClick={() => setSkupina(null)}>All</button>
-            {SKUPINE_FILTER.map((g) => <button key={g} type="button" className="cip" aria-pressed={skupina === g} onClick={() => setSkupina(skupina === g ? null : g)}>{g}</button>)}
-          </div>
-          <div className="cipovi klizni" role="group" aria-label="Equipment">
-            {OPREMA_FILTER.filter(([o]) => [...sveVjezbe.values()].some((x) => x.oprema === o && dostupna(x, oprema))).map(([o, n]) => (
-              <button key={o} type="button" className="cip" aria-pressed={opremaFilter === o} onClick={() => setOpremaFilter(opremaFilter === o ? null : o)}>{n}</button>
-            ))}
-          </div>
-          {upit.length > 0 && <span className="sporedno mali" aria-live="polite">{ukupno === 1 ? '1 exercise' : `${ukupno} exercises`}</span>}
-          {odjeljci.map(({ kljuc, naslov: n, vjezbe: u }) => {
-            if (!u.length) return null;
-            return (
-              <div key={kljuc} className="stup" style={{ gap: 4 }}>
-                <h2>{n}</h2>
-                <ul className="popis kartica">
-                  {u.map((x) => (
-                    <li key={x.id}>
-                      <button type="button" className="popis-red" onClick={() => onOdaberi(x)}>
-                        <span className="stup" style={{ gap: 0 }}>
-                          <span><ImeVjezbe v={x} /></span>
-                          <span className="sporedno mali" style={{ color: x.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(x)}</span>
-                        </span>
-                        <Ikona ime="strelica" velicina={18} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          {ukupno === 0 && <p className="sporedno">No such exercise{opremaFilter ? ' with that equipment' : ''}. Try other words, or add your own.</p>}
-        </>
-      )}
+    <Sheet naslov={naslov} onZatvori={onZatvori} cijeli bezNaslova={trazimo} dno={tipkovnica}
+      glava={<>
+        <Trazilica vrijednost={trazi} onChange={setTrazi} onFokus={() => setTrazimo(true)} ime="Search" primjer="e.g. single arm cable row" />
+        <FilterVjezbi skupina={skupina} oprema={opremaFilter} opreme={opreme} onSkupina={setSkupina} onOprema={setOpremaFilter} />
+      </>}>
+      <div className="nalazi" ref={okvir}>
+        <span className="sr" role="status">{upit && (nista ? `Nothing for ${upit}` : ukupno ? mn(ukupno, 'exercise') : '')}</span>
+        <PopisVjezbi odjeljci={odjeljci} okvir={okvir} ime="Exercises" red={(x) => (
+          <button type="button" className="popis-red" onClick={() => onOdaberi(x)}>
+            <span className="stup" style={{ gap: 0 }}>
+              <span><ImeVjezbe v={x} /></span>
+              <span className="sporedno mali" style={{ color: x.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(x)}</span>
+            </span>
+            <Ikona ime="strelica" velicina={18} />
+          </button>
+        )}>
+          <DodajSvoju upit={upit} nista={nista} filtri={!!(skupina || opremaFilter)} onDodaj={() => setNova(true)} />
+        </PopisVjezbi>
+      </div>
     </Sheet>
   );
 }

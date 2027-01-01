@@ -17,11 +17,60 @@ export function odgovara(v: Vjezba, upit: string[], drugaImena: Record<string, s
   });
 }
 
+/** Best match first: a name that starts with what was typed, exercises done before, then the ones that count for a rank. Stretches come last. */
+export function poredaj(vjezbe: Vjezba[], tekst: string, odradene: ReadonlySet<string>, trenutna?: Vjezba): Vjezba[] {
+  const q = normaliziraj(tekst), misic = trenutna && misicVjezbe(trenutna);
+  const ocjena = (v: Vjezba) => {
+    const n = normaliziraj(v.naziv);
+    return (n.startsWith(q) ? 4 : ` ${n}`.includes(` ${q}`) ? 2 : 0) + (odradene.has(v.id) ? 3 : 0) + (misicVjezbe(v) === misic ? 3 : 0)
+      + (v.standard ? 1 : 0) - (!!v.istezanje === !!trenutna?.istezanje ? 0 : 3) - n.length / 200;
+  };
+  return vjezbe.map((v) => ({ v, o: ocjena(v) })).sort((a, b) => b.o - a.o).map((x) => x.v);
+}
+
+/** What people do most often, before the rest of the cardio. */
+const CESTI_KARDIO = ['walking', 'incline_walk_treadmill', 'running', 'treadmill_running', 'cycling', 'stationary_bike', 'swimming', 'elliptical_trainer', 'rowing_machine', 'hiking', 'stair_climber'];
+
+export interface Odjeljak { kljuc: string; skupina: string; naslov: string; vjezbe: Vjezba[] }
+
+/** The whole list, by muscle, then cardio and stretches. In a swap the muscle of the exercise being swapped comes first. */
+export function poMisicima(sve: Vjezba[], trenutna?: Vjezba): Odjeljak[] {
+  const moj = trenutna && misicVjezbe(trenutna);
+  const red = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m]) => m));
+  const mjesto = (v: Vjezba) => { const i = CESTI_KARDIO.indexOf(v.id); return i < 0 ? 99 : i; };
+  const odjeljci: Odjeljak[] = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m, n]) => {
+    const isti = m === moj && !trenutna?.istezanje;
+    return { kljuc: m, skupina: g.naziv, naslov: `${g.naziv === n ? n : `${g.naziv} · ${n}`}${isti ? ' · same muscle' : ''}`, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === m) };
+  })).sort((a, b) => Number(b.kljuc === moj && !trenutna?.istezanje) - Number(a.kljuc === moj && !trenutna?.istezanje));
+  const kardio = { kljuc: 'kardio', skupina: KARDIO, naslov: KARDIO, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === 'kardio').sort((a, b) => mjesto(a) - mjesto(b)) };
+  const istezanje = {
+    kljuc: 'istezanje', skupina: ISTEZANJE, naslov: 'Stretching and mobility',
+    vjezbe: sve.filter((v) => v.istezanje).sort((a, b) => red.indexOf(misicVjezbe(a)) - red.indexOf(misicVjezbe(b)) || a.naziv.localeCompare(b.naziv))
+  };
+  return (trenutna?.istezanje ? [istezanje, ...odjeljci, kardio] : moj === 'kardio' ? [kardio, ...odjeljci, istezanje] : [...odjeljci, kardio, istezanje]).filter((o) => o.vjezbe.length);
+}
+
 export const KARDIO = 'Cardio';
 export const ISTEZANJE = 'Stretching';
 /** What exercises are browsed by: the muscle groups, then cardio and stretches. */
 export const SKUPINE_FILTER = [...SKUPINE_MISICA.map((g) => g.naziv), KARDIO, ISTEZANJE];
 export const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', 'Barbell'], ['bucice', 'Dumbbells'], ['sprava', 'Machine'], ['kabel', 'Cable'], ['bez', 'Bodyweight'], ['sipka_zgibovi', 'Bar'], ['kettlebell', 'Kettlebell']];
+
+const NISTA: Vjezba[] = [];
+/** When nothing matches, what may have been meant: loaded only then, from the reader of written plans. */
+export function useSlicne(trebaju: boolean, tekst: string, sve: Vjezba[]): { vjezbe: Vjezba[]; trazi: boolean } {
+  const [slicne, setSlicne] = useState<{ za: string; vjezbe: Vjezba[] }>({ za: '', vjezbe: NISTA });
+  useEffect(() => {
+    if (!trebaju) return;
+    let vazi = true;
+    const kaze = (vjezbe: Vjezba[]) => { if (vazi) setSlicne({ za: tekst, vjezbe }); };
+    if (tekst.length < 3) kaze(NISTA);
+    else void import('./uvozPlana').then(({ slicneVjezbe }) => kaze(slicneVjezbe(tekst, sve)), () => kaze(NISTA));
+    return () => { vazi = false; };
+  }, [trebaju, tekst, sve]);
+  // Until the next ones are found, the last ones stay rather than blink.
+  return { vjezbe: trebaju ? slicne.vjezbe : NISTA, trazi: trebaju && slicne.za !== tekst };
+}
 
 /** Other names gyms use, loaded once the list opens; until then search goes by the names on screen. */
 export function useDrugaImena(): Record<string, string[]> {
