@@ -49,6 +49,24 @@ jobs:
           retention-days: 14
 
   # The same walk in Safari's engine, for everyone on an iPhone.
+  povrat:
+    # The way back from a database backup, with every migration as it is in this change.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 2s --health-retries 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: scripts/kopija-test.sh
+        env:
+          SERVER: postgresql://postgres@localhost:5432
+          PG_ALAT: docker run --rm -i --network host postgres:17
+
   iphone:
     runs-on: ubuntu-latest
     timeout-minutes: 30
