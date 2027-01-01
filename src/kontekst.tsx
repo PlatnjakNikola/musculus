@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { ligaVidjena, stoJeOtvoreno, type Otvoreno } from './lib/otvoreno';
+import { usePozivnica } from './lib/pozivnica';
 import type { Podaci, Pregled } from './stanje';
 
 export interface Stanje {
@@ -12,6 +14,13 @@ export function useStanje(): Stanje {
   const s = useContext(StanjeKontekst);
   if (!s) throw new Error('useStanje used outside StanjeKontekst');
   return s;
+}
+
+/** Whether the rank and the league are open yet (lib/otvoreno.ts). */
+export function useOtvoreno(): Otvoreno {
+  const { p } = useStanje();
+  const ligaPrije = !!usePozivnica() || ligaVidjena();
+  return useMemo(() => stoJeOtvoreno(p, ligaPrije), [p, ligaPrije]);
 }
 
 /**

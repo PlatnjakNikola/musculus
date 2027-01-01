@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { drugo, ocijeni, prvaPitanja, serijaBr, slobodan, test, upisi, zagrijano } from './pomoc';
+import { drugo, ligaOtvorena, ocijeni, prvaPitanja, serijaBr, slobodan, test, upisi, zagrijano } from './pomoc';
 import { APK_VERZIJA, NAJNOVIJI_APK } from '../src/lib/apk';
 
 // What only Android has: its own scrollbar and sideways sliding, the back gesture, and apps closed in the background.
@@ -63,6 +63,7 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
   await page.getByRole('button', { name: /^Something else/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await neMozeUStranu(page, 'the exercise list');
+  await ligaOtvorena(page);
   await page.goto('/liga');
   await page.getByRole('button', { name: /^Leagues and rules/ }).click();
   await expect(page.getByRole('dialog', { name: 'How leagues work' })).toBeVisible();

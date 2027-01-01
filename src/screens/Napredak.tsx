@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { dodajMjerenje, dodajTest, obrisiMjerenje, obrisiTest } from '../akcije';
 import { ImeVjezbe } from '../components/ImeVjezbe';
@@ -12,13 +12,14 @@ import { RangPravila } from '../components/RangPravila';
 import { Sheet } from '../components/Sheet';
 import { SJedinicom } from '../components/SJedinicom';
 import { BOJA_VOLUMENA, kartaVolumena, TijeloKarta } from '../components/TijeloKarta';
+import { Zakljucano } from '../components/Zakljucano';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import { rangoviMisica, vjezbaZaRang } from '../lib/misicniRang';
 import { NAJVISE_BODOVA, rangIzBodova, RANG_NAZIVI, RANGOVI, sljedeciNaziv, type RangInfo } from '../lib/rang';
 import type { Misic } from '../types';
 import { serijeGotovih } from '../stanje';
 import { doprinosiMisicu, preporukaSerija, serijePoMisicu, stanjeVolumena } from '../lib/volumen';
-import { useStanje } from '../kontekst';
+import { useOtvoreno, useStanje } from '../kontekst';
 import { kolikoFali, PROZOR_DANA, RANG_KATEGORIJE } from '../lib/analiza';
 import { padoviRanga } from '../lib/rangCilj';
 import { br, formatVrijeme, imeIOprema, opisSerije, parseBroj } from '../lib/format';
@@ -530,8 +531,24 @@ function Tijelo() {
   );
 }
 
+/** Before the first workout there is no rank to show, only when it comes. */
+const RangCeka = ({ children }: { children?: ReactNode }) => (
+  <Zakljucano grb={<RankIcon rang="bronze" size={166} />} od={1} imam={0} naslov="Your rank comes after your first workout"
+    tekst="Lift, type what you lifted, and the app works out how strong you are.">{children}</Zakljucano>
+);
+
 export function Napredak() {
+  const { p } = useStanje();
+  const { rang } = useOtvoreno();
   const [kartica, setKartica] = useState<'snaga' | 'misici' | 'kondicija' | 'tijelo'>('snaga');
+  // The bodyweight from the first questions is there from the start; anything more means this screen is already in use.
+  const [trazeno, setTrazeno] = useState(p.mjerenja.length > 1 || p.testovi.length > 0);
+  if (!rang && !trazeno) return (
+    <main className="ekran">
+      <h1>Progress</h1>
+      <RangCeka><button type="button" className="tekst-gumb" onClick={() => { setTrazeno(true); setKartica('tijelo'); }}>Log your weight</button></RangCeka>
+    </main>
+  );
   return (
     <main className="ekran">
       <h1>Progress</h1>
@@ -541,7 +558,7 @@ export function Napredak() {
         <button type="button" role="tab" aria-selected={kartica === 'kondicija'} onClick={() => setKartica('kondicija')}>Cardio</button>
         <button type="button" role="tab" aria-selected={kartica === 'tijelo'} onClick={() => setKartica('tijelo')}>Body</button>
       </div>
-      {kartica === 'snaga' && <Snaga />}
+      {kartica === 'snaga' && (rang ? <Snaga /> : <RangCeka />)}
       {kartica === 'misici' && <Misici />}
       {kartica === 'kondicija' && <Kondicija />}
       {kartica === 'tijelo' && <Tijelo />}

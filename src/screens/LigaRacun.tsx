@@ -361,7 +361,7 @@ function Snaga() {
   const odPodija = lista.length >= 3 ? 3 : 0;
   return (
     <>
-      <MojDots objasnjenje={false} />
+      <MojDots />
       {ljestvica.greska && !l && <Greska tekst={ljestvica.greska} onPonovo={ljestvica.osvjezi} />}
       {!l && !ljestvica.greska && <span className="sporedno">Loading the ladder…</span>}
       {l && (

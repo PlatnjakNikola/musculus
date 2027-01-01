@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { drugiDan, drugo, potvrdjuj, prvaPitanja, test } from './pomoc';
+import { drugiDan, drugo, odradjen, potvrdjuj, prvaPitanja, test } from './pomoc';
 
 // The plan and its days, and what comes in from other apps.
 
@@ -283,6 +283,7 @@ test('a long name or a long exercise pushes nothing off a narrow screen', async 
     await new Promise((r) => { tx.oncomplete = r; });
     db.close();
   });
+  await odradjen(page, 3, 60);
   const desno = (e: Element) => Math.round(e.getBoundingClientRect().right);
   await page.goto('/');
   expect(await page.getByRole('link', { name: /^Strength rank/ }).evaluate(desno)).toBeLessThanOrEqual(320);

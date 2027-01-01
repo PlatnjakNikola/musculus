@@ -9,6 +9,7 @@ import {
 import type { TipXp } from '../types';
 import { serijeGotovih } from '../stanje';
 import { KARDIO_UMJESTO_TRENINGA, posteniBodovi } from '../lib/rad';
+import { LIGA_VIDJENA } from '../lib/otvoreno';
 import { RAD, XP } from '../lib/xp';
 import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
@@ -28,13 +29,12 @@ const daniDo = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 8
  * haven't met yet wakes up in front of you, a new season says where the reset put you.
  */
 function useNovo(r: StanjeRanga): { promaknut: boolean; novaSezona: boolean; budi: boolean } {
-  const kljuc = 'rang-vidjen';
   const boss = r.boss?.liga;
   const [prije] = useState<{ sezona: number; liga: number; boss?: number } | null>(() => {
-    try { return JSON.parse(localStorage.getItem(kljuc) ?? 'null'); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(LIGA_VIDJENA) ?? 'null'); } catch { return null; }
   });
   useEffect(() => {
-    try { localStorage.setItem(kljuc, JSON.stringify({ sezona: r.sezona.broj, liga: r.liga, boss })); } catch { /* private mode */ }
+    try { localStorage.setItem(LIGA_VIDJENA, JSON.stringify({ sezona: r.sezona.broj, liga: r.liga, boss })); } catch { /* private mode */ }
   }, [r.sezona.broj, r.liga, boss]);
   if (!prije) return { promaknut: false, novaSezona: false, budi: false };
   return { promaknut: prije.sezona === r.sezona.broj && r.liga > prije.liga, novaSezona: prije.sezona < r.sezona.broj, budi: !!boss && prije.boss !== boss };

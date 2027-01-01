@@ -5,7 +5,7 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { Sheet } from '../components/Sheet';
 import { Medalja } from '../components/Medalja';
 import { TrofejRed } from '../components/Trofej';
-import { useStanje } from '../kontekst';
+import { useOtvoreno, useStanje } from '../kontekst';
 import { br, mn } from '../lib/format';
 import { formatDatum } from '../lib/vrijeme';
 import { nadjiZnacku, NAZIV_RAZINE, razinaZnacke, zaBrojTreninga, ZNACKE, type Znacka } from '../lib/znacke';
@@ -43,11 +43,14 @@ export function Profil() {
   };
   const [okret, setOkret] = useState(0);
   const [sve, setSve] = useState(false);
-  // Two rows: the last four earned and the closest ones after them; the rest one tap away.
+  const otvoreno = useOtvoreno();
+  // Before the first workout just its badge, one row until the league opens, then two: the last four earned and the closest
+  // ones after them. The rest is one tap away.
   const zaradene = [...p.znacke].sort((a, b) => b.datum.localeCompare(a.datum)).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
   const zakljucane = ZNACKE.filter((z) => !osvojene.has(z.id));
   const najblize = zakljucane.map((z) => ({ z, u: udio(z) })).filter((x) => x.u > 0 && x.u < 1).sort((a, b) => b.u - a.u).map((x) => x.z);
-  const prikazane = sve ? [...zaradene, ...zakljucane] : [...zaradene.slice(0, 4), ...[...najblize, ...zakljucane.filter((z) => !najblize.includes(z))]].slice(0, 8);
+  const redom = otvoreno.rang ? [...najblize, ...zakljucane.filter((z) => !najblize.includes(z))] : zakljucane.filter((z) => z.id === 'prvi_trening');
+  const prikazane = sve ? [...zaradene, ...zakljucane] : [...zaradene.slice(0, 4), ...redom].slice(0, otvoreno.liga ? 8 : 4);
 
   return (
     <main className="ekran">
@@ -57,7 +60,7 @@ export function Profil() {
           <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime || 'My profile'}</h1>
           <span className="sporedno">{stazTekst(pr.staz)}</span>
         </div>
-        {pr.ukupno && <span className="red" style={{ flex: 'none', gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
+        {otvoreno.rang && pr.ukupno && <span className="red" style={{ flex: 'none', gap: 4, fontWeight: 600, whiteSpace: 'nowrap', color: BOJA_RANGA[pr.ukupno.rang] }}><RankIcon rang={pr.ukupno.rang} size={34} />{pr.ukupno.naziv}</span>}
       </header>
 
       <dl className="kartica brojevi">

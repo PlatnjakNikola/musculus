@@ -6,7 +6,7 @@ import { nadjiZnacku, ZNACKE, type Znacka, type ZnackaKontekst } from './znacke'
 
 /**
  * What stands under today's workout as "Up for grabs": only what this workout, with its own exercises, can really bring,
- * the rarest first. One big prize at most (a higher league, a whole new rank, a badge) and two small ones beside it.
+ * the rarest first. One big prize at most (the league itself, a higher league, a whole new rank, a badge) and two small ones beside it.
  */
 export type MalaNagrada =
   | { vrsta: 'znacka'; znacka: Znacka }
@@ -27,8 +27,8 @@ const XP_PO_SERIJI = XP.poSeriji * 0.6;
 
 export function nagradeDana(u: {
   stavke: StavkaDana[];
-  /** The big prize already taken by the league or a rank (ciljeviDana). */
-  velika: { boss: boolean; cilj: CiljDana | null };
+  /** The big prize already taken: this workout opens the league, its boss waits, or a rank is close (ciljeviDana). */
+  velika: { otvaraLigu?: boolean; boss: boolean; cilj: CiljDana | null };
   /** Small rank steps of today, by exercise. */
   koraci: Map<string, CiljDana>;
   serije: Serija[];
@@ -39,19 +39,20 @@ export function nagradeDana(u: {
   poslije: Pick<ZnackaKontekst, 'brojTreninga' | 'nizTjedana'>;
   ovajTjedan: number;
   tjedno: number;
-  liga: { divizija: number; xp: number; velicina: number };
+  /** Null until the league opens. */
+  liga: { divizija: number; xp: number; velicina: number } | null;
 }): Nagrade {
   const { stavke, velika } = u;
   const znacka = znackaDana(u);
-  const uzeta = velika.boss || !!velika.cilj;
+  const uzeta = !!velika.otvaraLigu || velika.boss || !!velika.cilj;
   const male: MalaNagrada[] = [];
   if (znacka && uzeta) male.push({ vrsta: 'znacka', znacka });
   // The first full week is a badge of its own, so it isn't said twice.
   if (u.tjedno > 1 && u.ovajTjedan === u.tjedno - 1 && znacka?.id !== 'prvi_tjedan') male.push({ vrsta: 'tjedan', tjedno: u.tjedno });
   // While a boss waits no points are collected, and the last bar of a league wakes the boss instead of a light.
-  const doSvjetla = u.liga.velicina - u.liga.xp;
+  const doSvjetla = u.liga ? u.liga.velicina - u.liga.xp : 0;
   const donosi = XP.trening + stavke.reduce((z, s) => z + s.pv.serije, 0) * XP_PO_SERIJI;
-  if (!velika.boss && u.liga.divizija < 2 && doSvjetla > 0 && doSvjetla <= donosi) male.push({ vrsta: 'svjetlo', xp: Math.ceil(doSvjetla) });
+  if (u.liga && !velika.boss && u.liga.divizija < 2 && doSvjetla > 0 && doSvjetla <= donosi) male.push({ vrsta: 'svjetlo', xp: Math.ceil(doSvjetla) });
 
   // One prize an exercise: the big one has already spoken for its own.
   const zauzete = new Set(velika.cilj ? [velika.cilj.stavka.v.id] : []);

@@ -1,6 +1,6 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { bezPitanja, drzi, idi, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
+import { bezPitanja, drzi, idi, ligaOtvorena, medjuspremnik, prijaviSe, prvaPitanja, test } from './pomoc';
 
 /**
  * The account and the cloud copy, against a stand-in for Google's button and for Supabase that keeps the same
@@ -216,6 +216,7 @@ test('the account: back up, a second phone in between, a new phone, sign out, de
   await test.step('nothing reaches Google until someone asks to sign in', async () => {
     let google = 0;
     page.on('request', (z) => { if (z.url().startsWith('https://accounts.google.com')) google++; });
+    await ligaOtvorena(page);
     await idi(page, '/liga');
     await expect(page.getByRole('heading', { name: 'See where you stand among everyone' })).toBeVisible();
     await expect(page.getByText(/never your weights, bodyweight, age or measurements/i)).toBeVisible();
@@ -634,6 +635,7 @@ test('an account opened without a connection picks up where it was, and nothing 
     await prvaPitanja(tudi);
     await prosli(tudi, 2, '45');
     const prije = (oblak.stanja ?? []).length;
+    await ligaOtvorena(tudi);
     await tudi.goto('/liga');
     await tudi.getByRole('button', { name: 'Sign in with Google' }).click();
     await prijaviSe(tudi.getByRole('dialog'));
@@ -690,6 +692,7 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
   await prvaPitanja(page);
+  await ligaOtvorena(page);
   await page.goto('/liga');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await prijaviSe(page.getByRole('dialog'));
@@ -794,7 +797,9 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/pridruzi\/MINE2345$/);
     await page.getByRole('tab', { name: 'Strength' }).click();
     await expect(page.locator('li[aria-current="true"]')).toContainText('301');
-    // Back on Friends: the league as a small card with its table and invite; the global group never lists it.
+    // Back on Friends: the league as a small card with its table and invite; the global group never lists it. On a phone that
+    // hasn't seen the league yet, and without a workout: whoever is in a friend's league gets in all the same.
+    await page.evaluate(() => localStorage.removeItem('rang-vidjen'));
     await page.goto('/liga');
     await page.getByRole('tab', { name: 'Friends' }).click();
     const kartica = page.getByRole('link', { name: 'Gym crew: open the league' });
@@ -877,6 +882,7 @@ test('friends: the week\'s duel, last week\'s result, news with a fist bump, and
   await lazniOblak(context, oblak, 'radi');
   const prije = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
   await prvaPitanja(page);
+  await ligaOtvorena(page);
   await page.goto('/liga');
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
   await prijaviSe(page.getByRole('dialog'));
