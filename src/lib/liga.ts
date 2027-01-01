@@ -27,6 +27,7 @@ export interface RangServer {
   sezona: number; ime: string; vidljiv: boolean; mjesto: number | null; od: number;
   oko: RedRanga[] | null; vrh: RedRanga[] | null; legende: RedRanga[] | null;
 }
+export interface MojaSezona { sezona: number; mjesto: number; od: number }
 export interface DotsRed { ime: string; rang: string | null; dots: number; mjesto: number; ja: boolean }
 export interface DotsLjestvica { lista: DotsRed[]; mjesto: number | null; od: number }
 export interface MalaLigaKratko { id: string; ime: string; vlasnik: boolean; clanova: number; mjesto: number }
@@ -87,6 +88,8 @@ export const ucitajPrijatelje = () => prijateljski<Prijatelji>('prijatelji');
 export const udariSaku = (id: number) => prijateljski<number>('saka', { p_vijest: id });
 export const postaviDijeljenje = (da: boolean) => prijateljski<null>('postavi_dijeljenje', { p_da: da });
 export const rangLigeServer = () => poziv<RangServer>('rang_lige');
+/** Your place in the seasons that are over (0012). */
+export const mojeSezone = () => poziv<MojaSezona[]>('moje_sezone');
 export const mojaLiga = () => poziv<MojaLiga>('moja_liga');
 export const postaviIgraca = (ime: string, vidljiv: boolean) => poziv<string>('postavi_igraca', { p_ime: ime, p_vidljiv: vidljiv });
 export const dotsLjestvica = () => poziv<DotsLjestvica>('dots_ljestvica');

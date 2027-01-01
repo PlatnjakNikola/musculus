@@ -19,6 +19,7 @@ import { CrticeTreninga, Pecati, stoTreba, TrakaLige } from './LigaBoss';
 import { LIGE } from './LigaDijelovi';
 import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } from './LigaPrikaz';
 import { ISKRE, Prizor } from './Prizor';
+import { ProsleSezone } from './ProsleSezone';
 import { Sheet } from './Sheet';
 
 /** The same place in words, for labels read out loud. */
@@ -264,7 +265,7 @@ function BossMete({ b }: { b: Boss }) {
 const ROKOVI_BOSSA = [...new Map(PR_ZA_BOSSA.slice(1).map((n, i) => [n, TRENINGA_ZA_BOSSA[i + 1]]))]
   .map(([n, t], i, svi) => `${i === 0 ? '' : i === svi.length - 1 ? ' or ' : ', '}${n}${i === 0 ? ' PR' : ''} within ${t}${i === 0 ? ' workouts' : ''}`).join('');
 
-/** What stands behind the ladder, each one tap away: the leagues with their rules, and the season's best Dragons. */
+/** What stands behind the ladder, each one tap away: the leagues with their rules, the seasons that are over, and the season's best Dragons. */
 export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRanga[] | null }) {
   const [otvoreno, setOtvoreno] = useState<'pravila' | 'legende' | null>(null);
   return (
@@ -277,6 +278,7 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
           <Ikona ime="strelica" velicina={16} />
         </button>
       </li>
+      <ProsleSezone />
       {!!legende?.length && (
         <li>
           <button type="button" className="popis-red postavka" onClick={() => setOtvoreno('legende')}>

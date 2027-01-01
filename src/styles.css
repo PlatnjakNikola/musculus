@@ -1700,3 +1700,8 @@ h1.or-ime { font-size: 2.25rem; line-height: 1.2; animation: orIme .8s var(--eas
 .granice td { padding: 12px 0; font-size: 1rem; }
 .mjere > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .mjere .sporedno { font-size: .875rem; text-align: right; }
+
+/* Where each season that is over ended (components/ProsleSezone.tsx). */
+.prosla-sezona { display: flex; align-items: center; gap: 14px; min-height: 88px; } .prosla-sezona > :first-child { flex: none; }
+.prosla-sezona > :nth-child(2) { flex: 1; min-width: 0; } .prosla-sezona > :nth-child(2) > strong { font-size: 1.125rem; } .prosla-sezona > :last-child { text-align: right; }
+[data-veci-tekst] .prosla-sezona { flex-wrap: wrap; padding-block: 12px; } [data-veci-tekst] .prosla-sezona > :nth-child(2) { flex-basis: 60%; } [data-veci-tekst] .prosla-sezona > :last-child { flex-basis: 100%; text-align: left; }

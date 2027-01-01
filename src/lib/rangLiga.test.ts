@@ -1,7 +1,7 @@
 import { VJEZBE } from '../data/vjezbe';
 import { daniKardija } from './rad';
 import { describe, expect, it } from 'vitest';
-import { bodoviZa, ligaNakonReseta, PR_ZA_BOSSA, rangLige, sezonaZa, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, type UlazRanga } from './rangLiga';
+import { bodoviZa, ligaNakonReseta, PR_ZA_BOSSA, rangLige, sezonaZa, sveSezone, TRENINGA_ZA_BOSSA, VELICINA_DIVIZIJE, type UlazRanga } from './rangLiga';
 
 /** A workout on a day at 18:00 with this much XP, and the PRs it set. */
 interface T { dan: string; xp: number; pr?: string[]; vrsta?: string }
@@ -157,6 +157,16 @@ describe('the league ladder', () => {
 
   it('the reset halves your league, rounded up: Dragon → Eagle, Lion → Eagle, Snake → Mouse', () => {
     expect([0, 1, 2, 3, 4, 5, 6, 7].map(ligaNakonReseta)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+  });
+
+  it('every season as it ended, the running one last', () => {
+    const t = [...zaredom('2027-01-04', 7, 300, (k) => (k === 3 ? ['bench'] : [])), { dan: '2027-09-01', xp: 200 }];
+    const sve = sveSezone(ulaz(t, '2028-02-01T12:00:00'));
+    expect(sve.map((s) => [s.sezona.broj, s.xpSezone])).toEqual([[1, 2100], [2, 200], [3, 0]]);
+    expect(sve[0].liga).toBeGreaterThan(0);
+    // What the first season ended with is what it stood at on its last day.
+    expect(sve[0]).toMatchObject({ liga: rangLige(ulaz(t, '2027-06-30T23:59:00')).liga, bodovi: rangLige(ulaz(t, '2027-06-30T23:59:00')).bodovi });
+    expect(sve[2]).toEqual(rangLige(ulaz(t, '2028-02-01T12:00:00')));
   });
 
   it('a new season starts at the reset league, division III, 0, and XP before it belongs to the old season', () => {

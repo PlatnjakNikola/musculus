@@ -79,6 +79,8 @@ beforeEach(async () => {
   await db.exec(datoteka('0008_pocetak_sezone.sql'));
   await db.exec(datoteka('0008_pocetak_sezone.sql'));
   await db.exec(datoteka('0009_popravci.sql'));
+  await db.exec(datoteka('0012_prosle_sezone.sql'));
+  await db.exec(datoteka('0012_prosle_sezone.sql'));
   await db.exec(POMICNI_SAT);
   await sada('2027-01-10 12:00');
 });
@@ -195,6 +197,29 @@ describe('the league ladder on the server', () => {
     expect(m.clanovi.map((c) => [c.ime, c.liga, c.divizija, c.xp])).toEqual([['Ana K.', 1, 2, 50], ['Nikola P.', 0, 0, 0]]);
     const moje = await jedan<{ mjesto: number }[]>(a, 'select public.moje_male_lige() as r');
     expect(moje[0].mjesto).toBe(2);
+  });
+
+  it('past seasons: your own places only, as the ladder stood at the end, and nothing of the season that is on', async () => {
+    const [a, b, c, d] = [await korisnik(1), await korisnik(2), await korisnik(3), await korisnik(4)];
+    for (const u of [a, b, c, d]) await db.query('select liga.osiguraj_igraca($1)', [u]);
+    const upisi = (u: string, sezona: number, bodovi: number) => db.query('insert into liga.rang (user_id, sezona, liga, divizija, xp, bodovi) values ($1, $2, 0, 0, 0, $3)', [u, sezona, bodovi]);
+    for (const [u, n] of [[a, 500], [b, 900], [c, 700], [d, 100]] as const) await upisi(u, 1, n);
+    for (const [u, n] of [[a, 800], [b, 300]] as const) await upisi(u, 2, n);
+    await upisi(a, 3, 10);
+    const sezone = (u: string) => jedan<{ sezona: number; mjesto: number; od: number }[]>(u, 'select public.moje_sezone() as r');
+    expect(await sezone(a)).toEqual([]);
+    await sada('2027-07-03 12:00');
+    expect(await sezone(a)).toEqual([{ sezona: 1, mjesto: 3, od: 4 }]);
+    await sada('2028-01-03 12:00');
+    expect(await sezone(a)).toEqual([{ sezona: 2, mjesto: 1, od: 2 }, { sezona: 1, mjesto: 3, od: 4 }]);
+    expect(await sezone(d)).toEqual([{ sezona: 1, mjesto: 4, od: 4 }]);
+    // Someone hidden is in nobody's count but their own.
+    await kao(b, 'select public.postavi_igraca($1, false)', ['Osoba2 T.']);
+    expect((await sezone(a))[1]).toEqual({ sezona: 1, mjesto: 2, od: 3 });
+    expect((await sezone(b))[1]).toEqual({ sezona: 1, mjesto: 1, od: 4 });
+    await db.exec('set role anon');
+    await expect(db.query('select public.moje_sezone()')).rejects.toThrow(/permission denied/);
+    await db.exec('reset role');
   });
 
   it('nobody reads the table directly', async () => {
