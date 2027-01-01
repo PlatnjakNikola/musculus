@@ -32,6 +32,13 @@ export const test = osnovni.extend({
   }
 });
 
+/** The last question answered: the plan comes together, which a tap skips, and then it's shown. */
+export async function slozi(page: Page, gumb = 'Build my plan') {
+  await page.getByRole('button', { name: gumb }).click();
+  await page.getByRole('dialog', { name: 'Putting your plan together' }).click({ position: { x: 20, y: 20 } });
+  await page.getByRole('button', { name: 'See my plan' }).click();
+}
+
 /** The first questions, answered for a man of 180 cm and 85 kg: full body, 3 days, at the gym, sets rated by feel. */
 export async function prvaPitanja(page: Page) {
   await page.goto('/');
@@ -52,7 +59,7 @@ export async function prvaPitanja(page: Page) {
   await page.getByRole('radio', { name: /^By feel/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
-  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await slozi(page);
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();

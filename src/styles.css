@@ -93,7 +93,6 @@ h1.pitanje { font-size: 38px; line-height: 1.15; }
 :root[data-theme='tamna'] .sipka-napretka { --celik: #5D544B; }
 .sipka-napretka .celik { fill: var(--celik); }
 .sipka-napretka.puna { flex: none; width: 112%; height: auto; margin-bottom: 8px; }
-.sipka-napretka.puna g rect:not(.celik) { animation: plocaSjedne .45s var(--ease-out) backwards; }
 .sipka-napretka .nova { fill: var(--primary); animation: plocaSjedne .45s var(--ease-out) .1s backwards; }
 @keyframes plocaSjedne { from { opacity: 0; transform: translateX(42px); } }
 p { margin: 0; text-wrap: pretty; }
@@ -106,14 +105,25 @@ p { margin: 0; text-wrap: pretty; }
 @keyframes uvodniPuls { 50% { transform: scale(.94); opacity: .75; } }
 /* The end of the first setup: a tick that draws itself and what they just set up. */
 .sve-spremno { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: flex; flex-direction: column; align-items: center; gap: 16px; padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 16px); overflow: hidden auto; max-width: 520px; margin: 0 auto; animation: sheetPozadina .25s var(--ease-out) both; }
-.sve-spremno h1 { text-align: center; overflow-wrap: anywhere; font: 800 clamp(29px, 10.4vw, 42px)/1.12 var(--f); animation: vjezbaNaprijed .4s var(--ease-out) .55s backwards; }
+.sve-spremno h1 { text-align: center; overflow-wrap: anywhere; font: 800 clamp(29px, 10.4vw, 42px)/1.12 var(--f); animation: vjezbaNaprijed .4s var(--ease-out) .1s backwards; }
 .sve-spremno-sredina { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
-.sve-spremno-popis { list-style: none; margin: 0; padding: 0; width: 100%; border-top: 2px solid var(--text); animation: vjezbaNaprijed .4s var(--ease-out) .7s backwards; }
-.sve-spremno-sredina > p, .sve-spremno > .gumb { animation: vjezbaNaprijed .4s var(--ease-out) .85s backwards; }
+.sve-spremno-popis { list-style: none; margin: 0; padding: 0; width: 100%; border-top: 2px solid var(--text); animation: vjezbaNaprijed .4s var(--ease-out) .25s backwards; }
+.sve-spremno-sredina > p, .sve-spremno > .gumb { animation: vjezbaNaprijed .4s var(--ease-out) .35s backwards; }
 .sve-spremno-popis li { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .sve-spremno-popis li + li { border-top: 1px solid var(--border); }
 .sve-spremno-popis span { color: var(--text2); }
 .sve-spremno-popis strong { text-align: right; }
+/* Before it, while the plan comes together: a plate on each end at a time, and the bar gives a little once it is full. */
+.sve-spremno .sipka-napretka g rect:nth-of-type(2) { fill: var(--primary); }
+.slaze h1 { font-size: clamp(26px, 8.5vw, 40px); }
+.slaze:not(.da) .sipka-napretka { animation: sipkaSavija .5s 2.1s ease-out; }
+.slaze:not(.da) .sipka-napretka g rect:not(.celik) { animation: plocaNaSipku .42s calc(.15s + var(--i) * .24s) cubic-bezier(.2, .8, .3, 1) backwards; }
+@keyframes plocaNaSipku { from { opacity: 0; transform: translateX(90px); } }
+@keyframes sipkaSavija { 30% { transform: translateY(7px); } 65% { transform: translateY(-3px); } }
+.slaze-tekst { position: relative; width: 100%; min-height: 108px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.slaze-tekst p { animation: vjezbaNaprijed .4s var(--ease-out) .2s backwards; }
+.slaze:not(.da) .slaze-tekst p { position: absolute; top: 8px; opacity: 0; animation: slazeRedak .84s calc(var(--i) * .8s) both; }
+@keyframes slazeRedak { 0%, 100% { opacity: 0; } 20%, 80% { opacity: 1; } }
 .kostur { display: block; height: 14px; border-radius: 999px; background: var(--track); animation: uvodniPuls 1.2s var(--ease-in-out) infinite; }
 /* Nothing inside may widen the page: the rays behind a badge once did, and on Android the whole screen slid sideways. */
 .app { max-width: 520px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; position: relative; overflow-x: clip; }

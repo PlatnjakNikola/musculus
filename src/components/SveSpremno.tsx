@@ -15,7 +15,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
   const { p } = useStanje();
   useNatrag(true, onZatvori);
   useEffect(() => {
-    const sat = setTimeout(() => zvukZnacke(), 700);
+    const sat = setTimeout(() => zvukZnacke(), 300);
     return () => clearTimeout(sat);
   }, []);
   const plan = p.plan;
@@ -25,8 +25,8 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
     <div className="sve-spremno" role="dialog" aria-modal="true" aria-labelledby="sve-spremno-naslov">
       <div className="sve-spremno-sredina">
       <SipkaNapretka puna />
-      <h1 id="sve-spremno-naslov">The bar is loaded{p.profil.ime ? `, ${p.profil.ime}` : ''}.</h1>
-      <p className="sporedno">Now somebody has to lift it.</p>
+      <h1 id="sve-spremno-naslov">Your plan is ready{p.profil.ime ? `, ${p.profil.ime}` : ''}.</h1>
+      <p className="sporedno">Now somebody has to lift.</p>
       <ul className="sve-spremno-popis">
         <li><span>Plan</span><strong>{naziv.replace(/, \d days?$/, '')}</strong></li>
         <li><span>Every week</span><strong>{mn(p.profil.daniTjedno, 'workout')}</strong></li>

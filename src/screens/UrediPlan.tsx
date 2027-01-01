@@ -11,6 +11,7 @@ import { DANI_DUGO, TjedanTreninga } from '../components/DaniTreninga';
 import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
+import { SlazePlan } from '../components/SlazePlan';
 import { useStanje } from '../kontekst';
 import { ciljKardija } from '../lib/daljina';
 import { imeIOprema, mn, parseBroj, pocetneSerije, uMinutama } from '../lib/format';
@@ -202,6 +203,7 @@ export function UrediPlan() {
       onTjedan={(pocetak) => { setPlan({ ...plan, pocetak }); setPromijenjen(true); }} />
   );
 
+  if (parametri.has('slaze')) return <SlazePlan uvezen={plan.splitId === UVEZENO} onDalje={() => navigate('/plan?prvi=1', { replace: true })} />;
   return (
     <main className="ekran bez-nav">
       <div className="red zaglavlje">
