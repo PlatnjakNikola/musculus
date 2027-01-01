@@ -1704,17 +1704,11 @@ h1.or-ime { font-size: 2.25rem; line-height: 1.2; animation: orIme .8s var(--eas
 .mjere > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .mjere .sporedno { font-size: .875rem; text-align: right; }
 
-/* The last 30, 60 or 90 days beside as many before them (components/Usporedba.tsx). */
-.usporedba { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; }
-.usporedba > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 12px; }
-.usporedba dt { color: var(--text2); } .usporedba dd { margin: 0; } .usporedba dt + dd { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
-.usporedba dd strong { font-size: 1.25rem; } .usporedba dd > span { min-width: 4.2em; text-align: right; font-size: .875rem; font-weight: 600; color: var(--text2); }
-.usp-trake { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; } .usp-trake i { height: 7px; min-width: 2px; border-radius: 4px; background: var(--muted); } .usp-trake i.sada { background: var(--primary); }
-.usp-legenda { display: flex; align-items: center; gap: 6px; } .usp-legenda i { width: 14px; height: 7px; border-radius: 4px; background: var(--muted); } .usp-legenda i.sada { background: var(--primary); } .usp-legenda i:not(.sada) { margin-left: 12px; }
-.usp-vjezba { min-height: 46px; gap: 12px; } .usp-vjezba > :first-child { flex: 1; min-width: 0; } .usp-vjezba > :last-child { min-width: 4.6em; text-align: right; font-size: .875rem; font-weight: 600; color: var(--text2); }
-.usporedba dd .gore, .usp-vjezba > .gore:last-child { color: var(--emerald); }
-[data-veci-tekst] .usporedba > div { grid-template-columns: minmax(0, 1fr); } [data-veci-tekst] .usporedba dt + dd { justify-content: space-between; } [data-veci-tekst] .usporedba dt + dd > * { min-width: 0; white-space: nowrap; }
-[data-veci-tekst] .usp-vjezba { flex-wrap: wrap; } [data-veci-tekst] .usp-vjezba > :first-child { flex-basis: 100%; } [data-veci-tekst] .usp-legenda { flex-wrap: wrap; }
+/* What was done in the last 30, 60 or 90 days (components/Brojke.tsx). */
+.zbroj-brojke { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin: 4px 0; }
+.zbroj-brojke > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; } .zbroj-brojke dt { color: var(--text2); font-size: .875rem; } .zbroj-brojke dd { margin: 0; font: 800 1.75rem/1.2 var(--f); font-variant-numeric: tabular-nums; }
+.zbroj-vjezba { min-height: 46px; gap: 12px; } .zbroj-vjezba > :first-child { flex: 1; min-width: 0; }
+[data-veci-tekst] .zbroj-vjezba { flex-wrap: wrap; row-gap: 0; } [data-veci-tekst] .zbroj-vjezba > :first-child { flex-basis: 100%; }
 
 /* Where each season that is over ended (components/ProsleSezone.tsx). */
 .prosla-sezona { display: flex; align-items: center; gap: 14px; min-height: 88px; } .prosla-sezona > :first-child { flex: none; }
