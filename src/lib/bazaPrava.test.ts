@@ -80,6 +80,8 @@ describe('who may touch what', () => {
       where n.nspname in ${SHEME} and has_function_privilege($1, p.oid, 'execute') order by 1`, [uloga]).then((r) => r.map((x) => x.ime));
     expect(await smije('anon')).toEqual(ZA_POSJETITELJE.map((f) => `public.${f}`));
     expect(await smije('authenticated')).toEqual(ZA_PRIJAVLJENE.map((f) => `public.${f}`));
+    const opis = readFileSync(new URL('../../docs/how-it-works.md', import.meta.url), 'utf8');
+    for (const f of [...ZA_POSJETITELJE, ...ZA_PRIJAVLJENE]) expect(opis, `${f} in docs/how-it-works.md`).toContain(`\`${f}\``);
   });
 
   it('every function looks things up only where it says, so a table with the same name elsewhere can\'t fool it', async () => {
