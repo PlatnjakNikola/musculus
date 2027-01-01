@@ -4,8 +4,11 @@ Every night a workflow in a **private** repository copies the Supabase database,
 
 In the copy: accounts, everyone's cloud backup, leagues. Not in it: phone addresses and the password for reminders, so a restored project can't send anything to real people. Phones give their address again when the app is opened.
 
+It works on Supabase's free plan, which makes no copies of its own, and on GitHub's free plan.
+
 ## Setting it up
 
+0. Publish the privacy policy that says a locked copy is kept on GitHub for 30 days. It is written and waits in commit `4fe7427` (`public/privacy.html`, `public/privatnost.html`, `src/lib/pristanak.ts`).
 1. Make a new private repository, for example `musculus-backup`.
 2. In Supabase press **Connect**, pick **Session pooler**, and copy the address (port 5432). Put the database password in it. If nobody remembers the password, a new one can be set in Supabase under Database, Settings; the app doesn't use it.
 3. In the private repository open Settings, Secrets and variables, Actions, and add two secrets:

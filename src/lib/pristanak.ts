@@ -3,10 +3,10 @@ import { db } from '../db';
 import type { Profil } from '../types';
 
 /**
- * The terms and the privacy policy someone accepted: the later date on top of public/terms.html and privacy.html. When
+ * The terms and the privacy policy someone accepted: the date on top of public/terms.html and privacy.html. When
  * something that matters changes there, raise it, and everyone is asked again on Today (components/Pristanak.tsx).
  */
-export const UVJETI = '2027-01-01';
+export const UVJETI = '2026-12-24';
 export const NAJMANJE_GODINA = 16;
 export const KONTAKT = 'nplatnjak@gmail.com';
 
