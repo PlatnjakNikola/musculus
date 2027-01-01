@@ -40,10 +40,13 @@ async function svjeziRang(): Promise<RangServer> {
   return rangLigeServer();
 }
 
-const Greska = ({ tekst, onPonovo }: { tekst: string; onPonovo: () => void }) => (
+const Greska = ({ tekst, onPonovo, onOdustani }: { tekst: string; onPonovo: () => void; onOdustani?: () => void }) => (
   <section className="kartica uska" role="alert" style={{ gap: 8 }}>
     <span style={{ fontSize: 16 }}>{tekst}</span>
-    <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPonovo}>Try again</button>
+    <span className="red" style={{ gap: 20 }}>
+      <button type="button" className="tekst-gumb" onClick={onPonovo}>Try again</button>
+      {onOdustani && <button type="button" className="tekst-gumb" onClick={onOdustani}>Not now</button>}
+    </span>
   </section>
 );
 
@@ -188,7 +191,8 @@ function PozivnicaKartica() {
   }, [kod, navigate, pokusaj]);
 
   if (!kod) return null;
-  if (greska) return <Greska tekst={greska} onPonovo={() => { setGreska(null); setRadi(false); setPokusaj((n) => n + 1); }} />;
+  // A league that is full stays full: there has to be a way past the invitation, too.
+  if (greska) return <Greska tekst={greska} onPonovo={() => { setGreska(null); setRadi(false); setPokusaj((n) => n + 1); }} onOdustani={() => { setGreska(null); setRadi(false); setP(null); zaboraviPozivnicu(); }} />;
   if (!p || p.kod !== kod) return <section className="kartica uska"><span className="sporedno">Opening your invite…</span></section>;
   if (!p.pozivnica || p.pozivnica.izbacen) {
     return (

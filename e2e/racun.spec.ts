@@ -1063,3 +1063,103 @@ test.describe('workout reminders', () => {
     expect(oblak.nepoznato ?? []).toEqual([]);
   });
 });
+
+/** The server is out of reach until `mreza` says otherwise, and every sign-in it gives is good from then on. */
+async function bezServera(context: BrowserContext, mreza: { radi: boolean }) {
+  await context.route(`${SUPABASE}/**`, (r) => (mreza.radi ? r.fallback() : r.abort()));
+}
+
+/** The sign-in on this phone ran out a while ago, as it does when the app isn't opened for an hour. */
+const istekla = (page: Page) => page.evaluate(() => {
+  const k = Object.keys(localStorage).find((x) => x.endsWith('-auth-token'))!;
+  localStorage.setItem(k, JSON.stringify({ ...JSON.parse(localStorage.getItem(k)!), expires_at: Math.floor(Date.now() / 1000) - 600 }));
+});
+
+test('days without the server: workouts from both phones are there once it answers again, each once', async ({ browser, context, page }) => {
+  const greske: string[] = [];
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  const mreza = { radi: true };
+  await bezServera(context, mreza);
+  await prvaPitanja(page);
+  await prosli(page, 9, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+  const drugi = await mobitel(browser, oblak, greske);
+  await drugi.goto('/');
+  await drugi.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
+  await prijaviSe(drugi.getByRole('dialog'));
+  await expect(drugi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
+
+  mreza.radi = false;
+  await prosli(page, 6, '42');
+  await istekla(page);
+  await prosli(page, 4, '44');
+  // Meanwhile the other phone trains too and deletes the oldest one.
+  await prosli(drugi, 5, '50');
+  await drugi.goto(`/povijest/${(await tablica(drugi, 'treninzi')).find((t) => t.datum < new Date(Date.now() - 8 * 864e5).toISOString())!.id}`);
+  await drugi.getByRole('button', { name: 'Delete workout' }).click();
+  await drugi.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect.poll(async () => (await stanje(drugi)).kg).toEqual(['50']);
+  await drugi.goto('/');
+  await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg)).toEqual([50]);
+  await istekla(page);
+  // Nothing was lost on the phone in the meantime, and it doesn't claim to be backed up.
+  await page.goto('/postavke/racun');
+  expect((await stanje(page)).kg).toEqual(['40', '42', '44']);
+  await expect(racun(page).getByRole('status').filter({ hasText: /^Backed up/ })).toHaveCount(0);
+
+  mreza.radi = true;
+  await page.goto('/');
+  await expect.poll(async () => (await stanje(page)).kg).toEqual(['42', '50', '44']);
+  await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg).sort()).toEqual([42, 44, 50]);
+  await drugi.goto('/');
+  await expect.poll(async () => (await stanje(drugi)).kg).toEqual(['42', '50', '44']);
+  await drugi.context().close();
+  expect(greske).toEqual([]);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('a sign-in that ended on the server: the phone says so, keeps every workout, and signing in again sends them', async ({ context, page }) => {
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 6, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length).toBe(1);
+
+  let ponisteno = true;
+  await context.route(`${SUPABASE}/auth/v1/token**`, (r) => (ponisteno && r.request().url().includes('refresh_token')
+    ? r.fulfill({ status: 400, json: { code: 'refresh_token_not_found', error_code: 'refresh_token_not_found', msg: 'Invalid Refresh Token: Refresh Token Not Found' } }) : r.fallback()));
+  await istekla(page);
+  await prosli(page, 3, '44');
+  await page.goto('/postavke/racun');
+  await expect(racun(page).getByText('You were signed out, so your workouts are no longer backed up. Sign in again to carry on.')).toBeVisible();
+  expect((await stanje(page)).kg).toEqual(['40', '44']);
+  expect(oblak.red?.podaci.podaci.treninzi).toHaveLength(1);
+  ponisteno = false;
+  await racun(page).getByRole('button', { name: 'Sign in again' }).click();
+  await prijaviSe(page.getByRole('dialog', { name: 'Sign in' }));
+  await expect.poll(() => oblak.red?.podaci.podaci.serije.map((s: Red) => s.kg)).toEqual([40, 44]);
+  expect((await stanje(page)).kg).toEqual(['40', '44']);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
+
+test('an invitation to a league that is full says so, and the way back works', async ({ context, page }) => {
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await context.route(`${SUPABASE}/rest/v1/rpc/pridruzi_se`, (r) => r.fulfill({ status: 400, json: { code: '22023', message: 'This league is full (50 people)', details: null, hint: null } }));
+  await prvaPitanja(page);
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await page.goto('/pridruzi/frnd2345');
+  await expect(page.getByText('Gym bros')).toBeVisible();
+  await page.getByRole('button', { name: /^Join/ }).click();
+  await expect(page.getByRole('alert')).toHaveText(/This league is full \(50 people\)/);
+  await page.getByRole('button', { name: 'Not now' }).click();
+  await expect(page).toHaveURL(/\/liga/);
+  await expect(page.getByText('Gym bros')).toHaveCount(0);
+  expect(oblak.nepoznato ?? []).toEqual([]);
+});
