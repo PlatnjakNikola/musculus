@@ -746,9 +746,22 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .rekord-heroj .pr-pecat { margin-left: 12px; padding: 5px 9px; border-radius: 6px; font-size: 19px; vertical-align: top; animation: pecat .5s var(--ease-opruga) .35s backwards; }
 .rekord-heroj b { color: var(--gold); }
 :root[data-theme='tamna'] .rekord-heroj .heroj-broj { color: var(--gold); }
-/* An address with nothing behind it. */
-.nema-stranice { justify-content: center; }
-.nema-stranice .heroj-broj { font-size: clamp(120px, 46vw, 230px); }
+/* An address with nothing behind it: a mouse holding up the zero of 404, which is a plate. */
+.nema-stranice { min-height: 86dvh; justify-content: center; text-align: center; }
+.nema-stranice h1 { min-height: 2.9em; display: grid; place-items: center; text-wrap: balance; }
+.nema-mis { display: block; width: 100%; max-width: 380px; margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer; }
+.mis { --krzno: #9A8571; --krzno2: #7C6956; --trbuh: #D9C9B2; --uho: #E9A79B; --nos: #D9695F; --brk: #4A3D31; --znoj: #3C9CCB; --ploca: #26282A; --ploca2: #4C5053; --ploca3: #B9BDBE; --sjena: rgb(0 0 0 / .14); display: block; width: 100%; height: auto; overflow: visible; }
+:root[data-theme='tamna'] .mis { --krzno: #A8927C; --krzno2: #85705B; --brk: #2E251D; --znoj: #58B7E6; --ploca: #2E2A25; --ploca2: #5D544B; --ploca3: #C9BFB1; --sjena: rgb(0 0 0 / .6); }
+.mis-uteg { transform-origin: 182px 216px; animation: misUteg 5s infinite; }
+.mis-ruke { transform-origin: 180px 165px; animation: misRuke 5s infinite; }
+.mis-tijelo { transform-box: fill-box; transform-origin: 50% 100%; animation: misTijelo 5s infinite; }
+.mis-oko { transform-box: fill-box; transform-origin: center; animation: misTrep 4.2s infinite; }
+.mis-znoj path { opacity: 0; animation: misZnoj 1.2s infinite ease-in; } .mis-znoj path + path { animation-delay: .55s; }
+@keyframes misUteg { 0%, 8% { transform: none; } 14%, 22%, 30%, 38% { transform: translate(1.5px, 1px) rotate(.8deg); } 18%, 26%, 34%, 42% { transform: translate(-1.5px, 2px) rotate(-.8deg); } 48% { transform: translateY(6px); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 55% { transform: translateY(58px); } 58% { transform: translateY(50px); } 61%, 78% { transform: translateY(56px); animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 90% { transform: translateY(-6px); } 95%, 100% { transform: none; } }
+@keyframes misRuke { 0%, 45%, 95%, 100% { transform: none; } 55%, 78% { transform: scaleY(.3) translateY(6px); } 90% { transform: scaleY(1.08); } }
+@keyframes misTijelo { 0%, 48%, 95%, 100% { transform: none; } 55% { transform: scale(1.16, .66); } 58% { transform: scale(1.08, .78); } 61%, 78% { transform: scale(1.12, .72); } 90% { transform: scale(.97, 1.05); } }
+@keyframes misZnoj { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(20px); } }
+@keyframes misTrep { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
 .nema-stranice .gumb { margin-top: 8px; }
 /* A question that can wait: over the tabs of a quiet screen, both answers alike. */
 .pitanje-statistike { position: fixed; z-index: 14; inset-inline: 0; bottom: calc(env(safe-area-inset-bottom) + 66px); margin-inline: auto; width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 8px; padding: 16px 20px; background: var(--nav); border-top: 2px solid var(--text); animation: slikaUlaz .3s var(--ease-out); }

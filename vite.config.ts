@@ -1,6 +1,6 @@
-import { defineConfig } from 'vitest/config';
 import { execSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -23,12 +23,23 @@ const verzija = (): string => {
   try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return 'dev'; }
 };
 
+/** The server answers an address that isn't there with 404.html. It is the app itself, so there is one such page, with its own title. */
+const nemaStranice = (): Plugin => ({
+  name: 'nema-stranice',
+  apply: 'build',
+  writeBundle({ dir }) {
+    const html = readFileSync(`${dir}/index.html`, 'utf8');
+    writeFileSync(`${dir}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Musculus</title>\n    <meta name="robots" content="noindex" />'));
+  }
+});
+
 export default defineConfig({
   define: { __VERZIJA__: JSON.stringify(verzija()) },
   preview: { headers: Object.fromEntries(ZAGLAVLJA.map((h) => [h.key, h.value])) },
   plugins: [
     react(),
     pismo(),
+    nemaStranice(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.
       registerType: 'prompt',
@@ -60,7 +71,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Push messages; it runs inside the service worker, so it isn't a file to keep for the pages.
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js'],
+        globIgnores: ['push-sw.js', '404.html'],
         // The Android app's file is a download, not a page: never answer it with the app.
         navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//]
       }

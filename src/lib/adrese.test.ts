@@ -60,7 +60,7 @@ describe('addresses', () => {
 
   it('every page of its own has a title and a line about it, none twice', () => {
     const vidjeno = new Set<string>();
-    for (const f of ['index', '404', 'privacy', 'privatnost', 'terms', 'uvjeti', 'cookies', 'kolacici', 'licences', 'delete-account']) {
+    for (const f of ['index', 'privacy', 'privatnost', 'terms', 'uvjeti', 'cookies', 'kolacici', 'licences', 'delete-account']) {
       const h = procitaj(f === 'index' ? 'index.html' : `public/${f}.html`);
       const naslov = /<title>([^<]+)<\/title>/.exec(h)?.[1] ?? '', opis = /<meta name="description" content="([^"]+)"/.exec(h)?.[1] ?? '';
       expect(naslov.length, f).toBeGreaterThan(5);
