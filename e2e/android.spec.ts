@@ -40,8 +40,8 @@ test('on Android nothing slides sideways, and the page itself never scrolls', as
 
   // The content scrolls inside the app, not the page, so the browser has no bar to draw; the next screen starts at the top.
   const pomak = () => page.evaluate(() => ({ stranica: window.scrollY, app: document.getElementById('root')!.scrollTop }));
-  await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 200));
-  expect(await pomak()).toEqual({ stranica: 0, app: 200 });
+  await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 120));
+  expect(await pomak()).toEqual({ stranica: 0, app: 120 });
   await page.goto('/profil');
   await page.evaluate(() => document.getElementById('root')!.scrollTo(0, 300));
   await page.locator('a[href="/postavke"]').click();

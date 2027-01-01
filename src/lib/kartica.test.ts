@@ -28,6 +28,6 @@ describe('the card to share', () => {
 
   it('short texts keep their size', async () => {
     const redci = await napisano({ naslov: '80 kg × 5', podnaslov: 'Bench Press', detalj: 'estimated 1RM 93.3 kg' });
-    expect(redci.filter((r) => r.tekst !== 'MUSCULUS' && r.tekst !== 'PR' && r.tekst !== 'NEW PR').map((r) => r.velicina)).toEqual([128, 56, 44]);
+    expect(redci.filter((r) => r.tekst !== 'MUSCULUS' && r.tekst !== 'PR' && r.tekst !== 'NEW PR').map((r) => r.velicina)).toEqual([102, 56, 44]);
   });
 });

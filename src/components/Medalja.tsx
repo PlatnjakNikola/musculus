@@ -14,9 +14,9 @@ export const KOV: Record<Razina, Kov> = {
 const krug = (r: number, kut: number) => [Math.cos(kut) * r, Math.sin(kut) * r].map((x) => x.toFixed(2)) as [string, string];
 const potez = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
-/** Anton sits on its baseline with capitals .73 of the size tall. */
+/** Gabarito's figures are .68 of the size tall. */
 const Broj = ({ t, vel, y = 0 }: { t: string; vel: number; y?: number }) => (
-  <text x="0" y={y + vel * 0.365} textAnchor="middle" fontFamily="Anton, Impact, sans-serif" fontSize={vel}>{t}</text>
+  <text x="0" y={y + vel * 0.34} textAnchor="middle" fontWeight="800" fontSize={vel}>{t}</text>
 );
 
 const Sipka = () => (
@@ -48,7 +48,7 @@ const Lovor = ({ t }: { t: string }) => (
         })}
       </g>
     ))}
-    <Broj t={t} vel={t.length > 2 ? 25 : t.length > 1 ? 31 : 36} />
+    <Broj t={t} vel={t.length > 2 ? 20 : t.length > 1 ? 25 : 29} />
   </g>
 );
 
@@ -60,7 +60,7 @@ const Lanac = ({ t }: { t: string }) => (
         {i % 2 ? <rect x="-9.6" y="-1.9" width="19.2" height="3.8" rx="1.9" /> : <rect x="-8.6" y="-4.6" width="17.2" height="9.2" rx="4.6" {...potez} strokeWidth="3.4" />}
       </g>
     ))}
-    <Broj t={t} vel={t.length > 1 ? 27 : 31} />
+    <Broj t={t} vel={t.length > 1 ? 22 : 25} />
   </g>
 );
 
@@ -99,9 +99,9 @@ function motiv(z: Znacka): ReactNode {
   if (z.ikona === 'zgib') return <Zgib />;
   if (z.id === 'uvijek_zagrijan') return <Kotao />;
   if (z.id === 'dvostruko_mrtvo') return <g>{[-14, 14].map((y) => <g key={y} transform={`translate(0 ${y})`}><Sipka /></g>)}</g>;
-  if (z.ikona === 'sipka') return n ? <g><g transform="translate(0 -15) scale(.9)"><Sipka /></g><Broj t={String(n)} vel={32} y={14} /></g> : <Sipka />;
-  if (z.id.startsWith('zbroj_')) return <g><Broj t={String(n)} vel={35} y={-5} /><Broj t="KG" vel={14} y={22} /></g>;
-  if (z.ikona === 'broj') return <Broj t={z.tekstIkone ?? ''} vel={(z.tekstIkone ?? '').length > 2 ? 33 : 42} />;
+  if (z.ikona === 'sipka') return n ? <g><g transform="translate(0 -15) scale(.9)"><Sipka /></g><Broj t={String(n)} vel={26} y={14} /></g> : <Sipka />;
+  if (z.id.startsWith('zbroj_')) return <g><Broj t={String(n)} vel={28} y={-5} /><Broj t="KG" vel={11} y={22} /></g>;
+  if (z.ikona === 'broj') return <Broj t={z.tekstIkone ?? ''} vel={(z.tekstIkone ?? '').length > 2 ? 26 : 34} />;
   return <g transform="scale(2.1) translate(-12 -12)"><path d={putIkone(z.ikona)} {...potez} strokeWidth="2" /></g>;
 }
 
@@ -118,7 +118,7 @@ function Lice({ k, prazan, sitan, natpis, children }: { k: Kov; prazan?: boolean
       <circle r="46.4" fill={prazan ? 'var(--surface)' : k.polje} stroke={prazan ? k.rub : k.svijetlo} strokeWidth="1.4" />
       {!sitan && !prazan && PERLE.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.15" fill={k.vrh} />)}
       {natpis && !prazan && (
-        <g fill={k.svijetlo} fontFamily="Anton, Impact, sans-serif" fontSize="6.6" letterSpacing="1.5" textAnchor="middle">
+        <g fill={k.svijetlo} fontWeight="800" fontSize="5.6" letterSpacing="1.5" textAnchor="middle">
           <path id={`g${id}`} d="M-34.2 0 A34.2 34.2 0 0 1 34.2 0" fill="none" /><path id={`d${id}`} d="M-38.6 0 A38.6 38.6 0 0 0 38.6 0" fill="none" />
           <text><textPath href={`#g${id}`} startOffset="50%">{natpis[0]}</textPath></text>
           <text><textPath href={`#d${id}`} startOffset="50%">{natpis[1]}</textPath></text>
