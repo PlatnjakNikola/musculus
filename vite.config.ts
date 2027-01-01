@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -11,7 +12,12 @@ const pismoNaslova = (): Plugin => ({
     .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head-prepend' as const })) }
 });
 
+/** The headers the live site sends with every page (vercel.json), so the tests run under the same rules. */
+const ZAGLAVLJA = (JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] })
+  .headers.find((h) => h.source === '/(.*)')!.headers;
+
 export default defineConfig({
+  preview: { headers: Object.fromEntries(ZAGLAVLJA.map((h) => [h.key, h.value])) },
   plugins: [
     react(),
     pismoNaslova(),

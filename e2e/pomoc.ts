@@ -12,7 +12,15 @@ export function bezPitanja() {
  * WebKit gives up on one of the two, and which one is a matter of milliseconds.
  */
 export const test = osnovni.extend({
-  context: async ({ context }, use) => { await context.addInitScript(bezPitanja); await use(context); },
+  context: async ({ context }, use) => {
+    await context.addInitScript(bezPitanja);
+    // The app must never ask for something its own rules forbid (Content-Security-Policy in vercel.json): on the live site it just wouldn't work.
+    const zabranjeno: string[] = [];
+    // Playwright's own recorder reads the page's pictures again; the app never does.
+    context.on('console', (m) => { if (/content.security.policy/i.test(m.text()) && !/connect\w* to '?blob:/i.test(m.text())) zabranjeno.push(m.text().slice(0, 300)); });
+    await use(context);
+    expect(zabranjeno).toEqual([]);
+  },
   page: async ({ page }, use) => {
     const otvori = page.goto.bind(page);
     page.goto = async (put, opcije) => {
