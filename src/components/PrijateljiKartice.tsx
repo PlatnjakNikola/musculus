@@ -10,6 +10,7 @@ import { LIGE } from './LigaDijelovi';
 import { Avatar, GrbLige } from './LigaPrikaz';
 import { prijateljiObavijesti } from './ObavijestiPostavke';
 import { RankIcon } from './RankIcon';
+import { vibriraj } from '../lib/vibracija';
 
 const OPSEG = 2 * Math.PI * 46;
 
@@ -122,7 +123,7 @@ export function PrijateljiKartice({ p }: { p: Prijatelji }) {
   const saka = (v: Vijest) => {
     const zamijeni = (x: Partial<Vijest>) => setVijesti((l) => l.map((y) => (y.id === v.id ? { ...y, ...x } : y)));
     zamijeni({ moja: true, saka: v.saka + 1 });
-    navigator.vibrate?.(30);
+    vibriraj(30);
     udariSaku(v.id).then((n) => { if (n !== null) zamijeni({ saka: n }); }, () => zamijeni({ moja: v.moja, saka: v.saka }));
   };
 

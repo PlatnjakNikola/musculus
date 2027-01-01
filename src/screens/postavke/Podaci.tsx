@@ -59,7 +59,8 @@ export function PostavkeIzgleda() {
         <Cipovi oznaka="Theme" opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
       </section>
       <section className="kartica">
-        <Prekidac naziv="Sound when rest ends" opis="Two beeps, and a vibration on Android" vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
+        <Prekidac naziv="Sound when rest ends" opis="Two beeps" vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
+        <Prekidac naziv="Vibration" opis="Under the keys, for a finished set, the end of a rest and a new rank" vrijednost={prof.vibracija !== false} onChange={(da) => azurirajProfil({ vibracija: da })} />
         <Prekidac naziv="Quote of the day" opis="The first time you open the app each day" vrijednost={prof.citatDana !== false} onChange={(da) => azurirajProfil({ citatDana: da })} />
         <Prekidac naziv="Hide bodyweight" opis="••• on the Body tab" vrijednost={prof.sakrijKilazu} onChange={(da) => azurirajProfil({ sakrijKilazu: da })} />
       </section>

@@ -134,7 +134,7 @@ export function zapamtiOdmor(kraj: number | null): void {
   if (kraj === odmorDo) return;
   odmorDo = kraj;
   window.clearTimeout(zvucniKraj);
-  if (kraj) zvucniKraj = window.setTimeout(() => { if (zvuk) zvukKrajaOdmora(); javiOvdje(); }, kraj - Date.now());
+  if (kraj) zvucniKraj = window.setTimeout(() => { zvukKrajaOdmora(zvuk); javiOvdje(); }, kraj - Date.now());
   if (!('caches' in window) || !procitajObavijesti().odmor) return;
   void caches.open('musculus-odmor').then((c) => c.put('/__odmor', new Response(String(kraj ?? 0)))).catch(() => undefined);
 }

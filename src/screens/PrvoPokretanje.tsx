@@ -13,7 +13,7 @@ import { naVrh } from '../lib/naVrh';
 import { NAJMANJE_GODINA, prihvaceniUvjeti } from '../lib/pristanak';
 import { mapaVjezbi } from '../stanje';
 import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
-import { uKg } from '../lib/jedinice';
+import { izKg, uKg } from '../lib/jedinice';
 import { odrezi } from '../lib/tekst';
 import type { UvezenPlan } from './UvozPlana';
 
@@ -86,10 +86,23 @@ export function PrvoPokretanje() {
   const godina = new Date().getFullYear();
 
   const kilazaKg = uKg(Number(o.kilaza.replace(',', '.')), o.jedinica);
-  const valjan: boolean[] = [
-    !!o.spol && Number(o.godinaRodjenja) > godina - 100 && godina - Number(o.godinaRodjenja) >= NAJMANJE_GODINA && Number(o.visina) >= 120 && Number(o.visina) <= 230 && kilazaKg >= 30 && kilazaKg <= 250,
-    o.ciljevi.length > 0, !!o.splitId, uvozi ? !!uvoz : !!o.trajanje, o.mjesta.length > 0, o.stazPrijeMjeseci !== null, !!o.ocjenjivanje, o.procitano
-  ];
+  const rodjen = Number(o.godinaRodjenja), visina = Number(o.visina), granicaKg = (kg: number) => Math.round(izKg(kg, o.jedinica));
+  /** What is missing or can't be right on the first question, in the order the boxes stand. */
+  const oSebi: { polje: 'spol' | 'godina' | 'visina' | 'kilaza'; kaze: string } | null =
+    !o.spol ? { polje: 'spol', kaze: 'Pick male or female: strength is compared with people like you.' }
+      : !(rodjen > godina - 100 && rodjen <= godina) ? { polje: 'godina', kaze: o.godinaRodjenja ? 'Check your year of birth.' : 'Type your year of birth.' }
+        : godina - rodjen < NAJMANJE_GODINA ? { polje: 'godina', kaze: `Musculus is for people aged ${NAJMANJE_GODINA} and over.` }
+          : !(visina >= 120 && visina <= 230) ? { polje: 'visina', kaze: o.visina ? 'Your height in cm, from 120 to 230.' : 'Type your height.' }
+            : !(kilazaKg >= 30 && kilazaKg <= 250) ? { polje: 'kilaza', kaze: o.kilaza ? `Your weight in ${o.jedinica}, from ${granicaKg(30)} to ${granicaKg(250)}.` : 'Type your bodyweight.' } : null;
+  /** Why this question can't be left yet; null when it can. */
+  const fali: string | null = [
+    oSebi?.kaze ?? null, o.ciljevi.length ? null : 'Pick at least one.', o.splitId ? null : 'Pick one to start with. You can change it any time.', (uvozi ? uvoz : o.trajanje) ? null : 'Pick how long you have.',
+    o.mjesta.length ? null : 'Pick at least one place.', o.stazPrijeMjeseci !== null ? null : 'Pick the closest one.', o.ocjenjivanje ? null : 'Pick one, or No rating.', o.procitano ? null : 'Read the box at the top and tick it first.'
+  ][korak] ?? null;
+  // Said only once someone tries to go on, and gone as soon as it's put right.
+  const [probao, setProbao] = useState(-1);
+  const kaze = probao === korak ? fali : null;
+  const krivo = (polje: NonNullable<typeof oSebi>['polje']) => kaze !== null && oSebi?.polje === polje || undefined;
 
   const mjesta = glavnoIDrugo(o.mjesta);
   // Core can only move home when the main place is the gym and there is a home to move it to.
@@ -171,17 +184,17 @@ export function PrvoPokretanje() {
               <div className="polje">
                 <span>Sex</span>
                 <div className="cipovi">
-                  <button type="button" className="cip" aria-pressed={o.spol === 'm'} onClick={() => postavi({ spol: 'm' })}>Male</button>
+                  <button type="button" id="o-spol" className="cip" aria-pressed={o.spol === 'm'} onClick={() => postavi({ spol: 'm' })}>Male</button>
                   <button type="button" className="cip" aria-pressed={o.spol === 'z'} onClick={() => postavi({ spol: 'z' })}>Female</button>
                 </div>
               </div>
               <div className="mreza2">
-                <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
-                <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
+                <label className="polje"><span>Year of birth</span><input id="o-godina" aria-invalid={krivo('godina')} autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
+                <label className="polje"><span>Height (cm)</span><input id="o-visina" aria-invalid={krivo('visina')} autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
               </div>
-              {o.godinaRodjenja.length === 4 && godina - Number(o.godinaRodjenja) < NAJMANJE_GODINA && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>Musculus is for people aged {NAJMANJE_GODINA} and over.</p>}
+              {o.godinaRodjenja.length === 4 && godina - rodjen < NAJMANJE_GODINA && !kaze && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>Musculus is for people aged {NAJMANJE_GODINA} and over.</p>}
               <div className="red" style={{ alignItems: 'flex-end' }}>
-                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
+                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input id="o-kilaza" aria-invalid={krivo('kilaza')} autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
                 <div className="segmenti" role="group" aria-label="Unit for weights" style={{ flex: 'none', width: 128 }}>
                   {(['kg', 'lbs'] as const).map((j) => <button key={j} type="button" aria-pressed={o.jedinica === j} onClick={() => postavi({ jedinica: j })}>{j}</button>)}
                 </div>
@@ -285,8 +298,9 @@ export function PrvoPokretanje() {
           <div className="dno">
             {/* Over the button, where it is seen on a small phone too. */}
             {korak === 7 && <p role="status" className="boli-novo">{o.problemi.length > 0 && 'Strong or new pain? See a doctor first.'}</p>}
-            <button type="button" className="gumb glavni" disabled={!valjan[korak] || sprema}
-              onClick={() => (zadnji ? zavrsi() : setKorak(korak + 1))}>
+            <p role="alert" className="fali">{kaze}</p>
+            <button type="button" className="gumb glavni" disabled={sprema} aria-disabled={fali !== null || undefined}
+              onClick={() => { if (fali !== null) { setProbao(korak); if (oSebi && korak === 0) document.getElementById(`o-${oSebi.polje}`)?.focus(); } else if (zadnji) void zavrsi(); else setKorak(korak + 1); }}>
               {zadnji ? (uvozi ? 'Save my plan' : 'Build my plan') : 'Next'}
             </button>
           </div>
