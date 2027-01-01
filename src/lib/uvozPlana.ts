@@ -1,3 +1,4 @@
+import { kratkiTrening, odvojiDan, procitajSport, type Aktivnost } from './citacSporta';
 import { odrezi } from './tekst';
 import { KATEGORIJA_MISICA } from '../data/vjezbe';
 import { DODATNE } from '../data/vjezbe-dodatne';
@@ -23,6 +24,14 @@ export interface StavkaPlana {
   uz?: boolean;
   /** No sets or reps were written, so it starts at 3 × 8–12. */
   zadano?: boolean;
+  /** A sport, already known (lib/citacSporta): which one, how far, and what else the line said. */
+  vjezbaId?: string;
+  metara?: number;
+  najmanje?: boolean;
+  napomena?: string;
+  /** A number that can be minutes or metres, until the person says which. */
+  nejasno?: number;
+  pogodjeno?: boolean;
 }
 
 export interface DanPlana {
@@ -453,6 +462,20 @@ function uStavku(izvorno: string, naziv: string, s: Shema, uz?: boolean): Stavka
   };
 }
 
+const izSporta = ({ naziv, ...a }: Aktivnost): StavkaPlana => ({ izvorno: odrezi(naziv, 120), naziv: odrezi(naziv, 60), repMin: 1, repMax: 1, ...a });
+
+/** A workout without equipment for someone who only said how long: legs, push, hips and the middle of the body first, three sets each, about four minutes an exercise. */
+const BEZ_OPREME: [string, number, number, number?][] = [
+  ['cucanj_tt', 12, 15], ['sklekovi', 8, 12], ['most_tt', 12, 15], ['dead_bug', 8, 10], ['reverse_lunge_bodyweight', 8, 10], ['plank', 1, 1, 30], ['bird_dog', 8, 10], ['superman', 10, 12]
+];
+const bezOpreme = (minuta: number, linija: string, vjezbe: Vjezba[]): StavkaPlana[] => BEZ_OPREME.slice(0, Math.min(BEZ_OPREME.length, Math.max(3, Math.round(minuta / 4)))).flatMap(([id, repMin, repMax, sekunde]) => {
+  const v = vjezbe.find((x) => x.id === id);
+  return v ? [{ izvorno: odrezi(linija, 120), naziv: v.naziv, vjezbaId: id, serije: 3, repMin, repMax, odmor: 45, ...(sekunde ? { sekunde } : {}) }] : [];
+});
+
+/** A day somebody rests on says nothing that could be missed. */
+const ODMOR = /\b(?:rest|off|odmor\w*|pauz\w*|slobodn\w*|free)\b/i;
+
 const NAZIV_DANA = 30;
 const ocisti = (t: string) => t.trim().replace(/^[-*•·>#_\s]+|[*_\s]+$/g, '').replace(/\s*:$/, '').replace(/\s+/g, ' ');
 
@@ -495,9 +518,11 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
     return pogodak.get(naziv)!;
   };
 
+  /** A line that named a day and held something more, with nothing under it: it wasn't understood, and that has to be said. */
+  const javiPrazan = (d: Dan) => { if (!d.vjezbe.length && !d.sam && odvojiDan(d.naziv) && !ODMOR.test(d.naziv)) preskoceno.push(d.naziv); };
   const noviDan = (naziv: string) => {
     const n = ocisti(naziv);
-    if (dan && dan.vjezbe.length === 0) { dan.naziv = n; dan.sam = false; return; }
+    if (dan && dan.vjezbe.length === 0) { javiPrazan(dan); dan.naziv = n; dan.sam = false; return; }
     dan = { naziv: n, vjezbe: [], prije: preskoceno.length };
     dani.push(dan);
     grupa = undefined;
@@ -507,6 +532,11 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
     if (dan.vjezbe.length >= MAKS_VJEZBI) { skraceno = true; return; }
     dan.vjezbe.push(uStavku(izvorno, naziv, s, !!g && g === grupa && dan.vjezbe.length > 0));
     grupa = g;
+  };
+  const dodajGotove = (stavke: StavkaPlana[]) => {
+    if (!dan) { dan = { naziv: `Day ${dani.length + 1}`, vjezbe: [], sam: true, prije: preskoceno.length }; dani.push(dan); }
+    for (const s of stavke) { if (dan.vjezbe.length >= MAKS_VJEZBI) { skraceno = true; return; } dan.vjezbe.push(s); }
+    grupa = undefined;
   };
   const sljedeca = (i: number) => { let j = i + 1; while (j < linije.length && vrste[j] === 'prazno') j++; return j; };
 
@@ -534,6 +564,20 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
     if (preskacem) {
       if (!(v === 'tekst' && (DAN.test(naslov) || /:\s*$/.test(t)))) { preskoceno.push(t); continue; }
       preskacem = false;
+    }
+    // A sport, or a day with what to do on it in the same line: "Day 1 swimming 1k", "Dan 2: Bench press 3x8".
+    const podjela = odvojiDan(t), ostatak = podjela?.ostatak ?? t;
+    const sport = procitajSport(ostatak), minuta = sport ? null : kratkiTrening(ostatak);
+    if (sport || minuta) {
+      if (podjela) noviDan(podjela.dan);
+      dodajGotove(sport ? sport.map(izSporta) : bezOpreme(minuta!, ostatak, vjezbe));
+      continue;
+    }
+    const uDanu = podjela && v === 'vjezba' ? procitajRed(ostatak) : null;
+    if (uDanu?.imaShemu && uDanu.naziv && !DAN.test(bezKvacica(uDanu.naziv)) && sigurnost(uDanu.naziv) >= SIGURNO) {
+      noviDan(podjela!.dan);
+      dodaj(ostatak, uDanu.naziv, uDanu, uDanu.grupa);
+      continue;
     }
     if (v === 'smece') { if (/[a-zA-Z]{3,}/.test(t) && !SMECE.test(naslov) && !ZAGLAVLJE_TABLICE.test(naslov)) preskoceno.push(t); continue; }
     if (v === 'serija' || v === 'shema') { preskoceno.push(t); continue; }
@@ -568,6 +612,7 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
   }
 
   let puni = dani.filter((d) => d.vjezbe.length > 0);
+  if (dan) javiPrazan(dan);
   // A day that comes again with the same exercises means the plan repeats (a second week written out): the first week is
   // enough. With other exercises it's another day: Upper, Lower, Upper, Lower.
   const ponovo = puni.findIndex((d, i) => puni.slice(0, i).some((x) => istiDan(x, d)));
@@ -763,6 +808,22 @@ export function uPlan(naziv: string, dani: { naziv: string; vjezbe: { stavka: St
   for (const d of dani) {
     const vjezbe: PlanVjezba[] = [];
     for (const { stavka: s, vjezbaId } of d.vjezbe) {
+      const isti = s.vjezbaId ? vjezbe.find((x) => x.vjezbaId === vjezbaId) : undefined;
+      if (isti) {
+        // The same sport twice in a day is one, as far and as long as both together.
+        if (s.metara) isti.metara = (isti.metara ?? 0) + s.metara;
+        if (s.sekunde && s.sekunde >= 60) isti.repMin = isti.repMax = (isti.repMin >= 60 ? isti.repMin : 0) + s.sekunde;
+        if (s.napomena && !isti.napomena?.includes(s.napomena)) isti.napomena = odrezi([isti.napomena, s.napomena].filter(Boolean).join(', '), 120);
+        continue;
+      }
+      if (s.vjezbaId) {
+        // A sport, or an exercise the app picked: the time it's meant to take stands in the place of reps.
+        vjezbe.push({
+          vjezbaId, serije: s.serije, ...(s.sekunde && s.sekunde >= 60 ? { repMin: s.sekunde, repMax: s.sekunde } : { repMin: s.repMin, repMax: s.repMax }),
+          ...(s.metara ? { metara: s.metara } : {}), ...(s.najmanje ? { najmanje: true } : {}), ...(s.napomena ? { napomena: s.napomena } : {}), ...(s.odmor ? { odmor: s.odmor } : {})
+        });
+        continue;
+      }
       const ista = vjezbe.find((x) => x.vjezbaId === vjezbaId);
       if (ista) {
         ista.serije = Math.min(10, ista.serije + s.serije);

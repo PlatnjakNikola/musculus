@@ -7,8 +7,9 @@ import { Ikona } from '../components/Ikona';
 import { useStanje } from '../kontekst';
 import { idVlastite, type RezultatUvoza, type UvezenaSerija } from '../lib/csv';
 import { procitajTekst } from '../lib/datoteka';
-import { mn } from '../lib/format';
-import { novaVjezba, procitajPlan, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
+import { ciljKardija } from '../lib/daljina';
+import { mn, uMinutama } from '../lib/format';
+import { novaVjezba, procitajPlan, MOZDA, pronadiVjezbu, SIGURNO, uPlan, vjezbaIzAplikacije, type ProcitaniPlan, type StavkaPlana } from '../lib/uvozPlana';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
 import type { Jedinica, Plan, Problem, Vjezba } from '../types';
@@ -57,8 +58,8 @@ export interface UvezenPlan {
 const odradene = (r: ProcitaniPlan | null, s: StavkaPlana): UvezenaSerija[] =>
   (r?.povijest?.treninzi ?? []).flatMap((t) => t.serije).filter((x) => idVlastite(x.vjezba) === idVlastite(s.naziv));
 
-const shema = (s: StavkaPlana, naVrijeme: boolean) =>
-  `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
+const shema = (s: StavkaPlana, naVrijeme: boolean, v?: Vjezba) =>
+  uMinutama(v) ? ciljKardija(s.sekunde ? { ...s, repMin: s.sekunde, repMax: s.sekunde } : s, v!) : `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
 
 /**
  * Opened from the plan screen after the first questions (?prvi=1) and from Settings: saves the checked plan over
@@ -79,6 +80,9 @@ export function UvozPlana() {
       }} />
   );
 }
+
+/** Nothing was read: which line it stumbled over, and how to write it so that it goes. */
+const nijeProcitano = (linije: string[]): string => `I couldn't find any exercises in that.${linije.length ? ` I can't read “${odrezi(linije[0], 60)}”${linije.length > 1 ? ` and ${linije.length - 1} more like it` : ''}.` : ''} Write one exercise or sport per line, with how much of it: “Bench press 4x8”, “Swimming 1 km” or “Run 30 min”. A name on its own line above them starts a day.`;
 
 /**
  * Brings in a plan someone already has: pasted text or a file is read into days and exercises, each matched to
@@ -132,7 +136,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     setGreska(null);
     const r = procitajPlan(t, sve, { datoteka: ime, jedinica: j });
     if (r.dani.length === 0) {
-      setGreska(r.povijest?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English, export again and choose the new file.` : 'I couldn\'t find any exercises in that. One exercise per line works best, like "Bench press 4x8", with the day\'s name above.');
+      setGreska(r.povijest?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English, export again and choose the new file.` : nijeProcitano(r.preskoceno));
       return;
     }
     const izAplikacije = r.izvor === 'Hevy' || r.izvor === 'Strong';
@@ -141,6 +145,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
       kljuc: k++,
       naziv: d.naziv,
       redovi: d.vjezbe.map((s) => {
+        if (s.vjezbaId && vjezbe.has(s.vjezbaId)) return { kljuc: k++, stavka: s, vjezbaId: s.vjezbaId, sigurnost: s.pogodjeno ? MOZDA : 1 };
         const pg = izAplikacije ? vjezbaIzAplikacije(s.naziv, sve, odradene(r, s)) : pronadiVjezbu(s.naziv, sve);
         return { kljuc: k++, stavka: s, vjezbaId: pg.vjezba?.id ?? null, sigurnost: pg.sigurnost };
       })
@@ -193,6 +198,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
   if (procitan) {
     const redova = dani.reduce((s, d) => s + d.redovi.length, 0);
+    const pitanja = dani.reduce((s, d) => s + d.redovi.filter((r) => r.stavka.nejasno !== undefined).length, 0);
     const provjeri = dani.reduce((s, d) => s + d.redovi.filter((r) => !r.vjezbaId || r.sigurnost < SIGURNO).length, 0);
     const povijest = procitan.povijest;
     const odabraniRed = bira ? dani[bira.dan]?.redovi[bira.red] : undefined;
@@ -226,22 +232,34 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                 const nesigurno = !!v && r.sigurnost < SIGURNO;
                 const ime = v?.naziv ?? r.stavka.naziv;
                 return (
-                  <li key={r.kljuc} className="red" style={{ gap: 4 }}>
+                  <li key={r.kljuc} className="red" style={{ gap: 4, flexWrap: 'wrap' }}>
                     <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setBira({ dan: di, red: ri })}>
                       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                         {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
                         <span>{ime}</span>
-                        {v && v.naziv.toLowerCase() !== r.stavka.naziv.toLowerCase() && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>“{r.stavka.naziv}”</span>}
+                        {r.stavka.napomena && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>{r.stavka.napomena}</span>}
+                        {v && !r.stavka.vjezbaId && v.naziv.toLowerCase() !== r.stavka.naziv.toLowerCase() && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>“{r.stavka.naziv}”</span>}
                         {!v && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>New: added as your own exercise</span>}
                         {nesigurno && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Best guess, tap to check</span>}
                         {r.stavka.zadano && <span className="sporedno mali">No sets written, starts at 3 × 8–12</span>}
                       </span>
-                      <span className="sporedno mali" style={{ flex: 'none' }}>{shema(r.stavka, v?.tip === 'vrijeme')}</span>
+                      <span className="sporedno mali" style={{ flex: 'none' }}>{shema(r.stavka, v?.tip === 'vrijeme', v)}</span>
                     </button>
                     <button type="button" className="ikona-gumb" aria-label={`Remove ${ime}`} style={{ color: 'var(--text2)', flex: 'none', border: 0, background: 'transparent' }}
                       onClick={() => promijeniRed(di, ri, () => null)}>
                       <Ikona ime="zatvori" velicina={18} />
                     </button>
+                    {r.stavka.nejasno !== undefined && (
+                      <div className="cipovi" role="group" aria-label={`${ime}: what is ${r.stavka.nejasno}?`} style={{ width: '100%', alignItems: 'center', paddingBottom: 10 }}>
+                        <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Is {r.stavka.nejasno} m</span>
+                        {(['minutes', 'metres'] as const).map((x) => (
+                          <button key={x} type="button" className="cip" onClick={() => promijeniRed(di, ri, (y) => {
+                            const { nejasno, ...s } = y.stavka;
+                            return { ...y, stavka: { ...s, ...(x === 'minutes' ? { sekunde: nejasno! * 60 } : { metara: nejasno }) } };
+                          })}>{x}</button>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -284,7 +302,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         )}
 
         <div className="dno">
-          <button type="button" className="gumb glavni" disabled={spremam || redova === 0} onClick={spremi}>Use this plan</button>
+          <button type="button" className="gumb glavni" disabled={spremam || redova === 0 || pitanja > 0} onClick={spremi}>{pitanja > 0 ? 'Say minutes or metres first' : 'Use this plan'}</button>
           {napomena && <span className="sporedno mali" style={{ textAlign: 'center' }}>{napomena}</span>}
         </div>
 
@@ -299,7 +317,11 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
             noviNaziv={odabraniRed.stavka.naziv}
             onZatvori={() => setBira(null)}
             onOdaberi={(v) => {
-              promijeniRed(bira.dan, bira.red, (r) => ({ ...r, vjezbaId: v.id, sigurnost: 1 }));
+              // A sport changed for a gym exercise has no distance, and starts at the usual sets.
+              promijeniRed(bira.dan, bira.red, ({ stavka: { metara, najmanje, nejasno, ...s }, ...r }) => ({
+                ...r, vjezbaId: v.id, sigurnost: 1, stavka: uMinutama(v) || !s.vjezbaId ? { ...s, metara, najmanje, nejasno, ...(s.vjezbaId ? { vjezbaId: v.id } : {}) }
+                  : { ...s, vjezbaId: undefined, sekunde: undefined, serije: 3, repMin: 8, repMax: 12 }
+              }));
               setBira(null);
             }}
           />
