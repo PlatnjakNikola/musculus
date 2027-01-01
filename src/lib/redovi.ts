@@ -1,4 +1,5 @@
 import type { Jedinica, PlanVjezba, Profil, Serija, Vjezba } from '../types';
+import { imaDaljinu, izMetara, jedinicaDaljine, krivaDaljina, uMetre } from './daljina';
 import { kilazaIzPostotka } from './faze';
 import { br, parseBroj, uMinutama } from './format';
 import { broj, cisto, izKg, jedinicaZa, procitajTezinu } from './jedinice';
@@ -12,7 +13,7 @@ import type { Polje } from './tipkovnica';
 import { jeSlozena, preostalaRampa, zagrijavajuce, type ZagrijavajucaSerija } from './zagrijavanje';
 
 /** The boxes of a set. */
-export type Kutija = 'kg' | 'rep' | 'sek' | 'pomoc';
+export type Kutija = 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc';
 /** A warm-up set, a working one, or a drop after the last. */
 export type VrstaReda = 'zag' | 'radna' | 'drop';
 /** What is typed into a set that isn't done yet, as typed. A box missing here shows its suggestion in grey. */
@@ -77,7 +78,7 @@ export interface VjezbaTreninga {
 
 export const POLJA: Record<Kutija | 'sipka', Polje> = {
   kg: { najvise: 6, decimale: true }, sipka: { najvise: 5, decimale: true }, pomoc: { najvise: 5, decimale: true },
-  rep: { najvise: 3, decimale: false }, sek: { najvise: 4, decimale: false }
+  rep: { najvise: 3, decimale: false }, sek: { najvise: 4, decimale: false }, dalj: { najvise: 6, decimale: true }
 };
 export const poljeKutije = (k: Kutija | 'sipka', minute: boolean): Polje => (k === 'sek' && minute ? { decimale: true, najvise: 5 } : POLJA[k]);
 
@@ -105,10 +106,10 @@ export function kgZaKutiju(kg: number | undefined, x: Pick<VjezbaTreninga, 'jed'
 }
 
 /** A set's numbers as the boxes show them. */
-export function uKutije(s: Vrijednosti & { sipka?: number }, x: Pick<VjezbaTreninga, 'jed' | 'vrsta' | 'sipka' | 'minute' | 'kutije'>, sipka = s.sipka ?? x.sipka): Partial<Record<Kutija, string>> {
+export function uKutije(s: Vrijednosti & { sipka?: number }, x: Pick<VjezbaTreninga, 'v' | 'jed' | 'vrsta' | 'sipka' | 'minute' | 'kutije'>, sipka = s.sipka ?? x.sipka): Partial<Record<Kutija, string>> {
   const r: Partial<Record<Kutija, string>> = {};
   for (const k of x.kutije) {
-    r[k] = k === 'kg' ? kgZaKutiju(s.kg, x, sipka) : k === 'pomoc' ? broj(s.pomoc, x.jed)
+    r[k] = k === 'kg' ? kgZaKutiju(s.kg, x, sipka) : k === 'pomoc' ? broj(s.pomoc, x.jed) : k === 'dalj' ? izMetara(s.metara, x.v)
       : k === 'rep' ? (s.ponavljanja ? String(s.ponavljanja) : '') : s.sekunde ? (x.minute ? uKutiju(s.sekunde / 60) : String(s.sekunde)) : '';
   }
   return r;
@@ -130,8 +131,8 @@ export function sloziVjezbu(u: {
   const { j, pv, v } = u;
   const jed = jedinicaZa(v), minute = uMinutama(v), vrsta = vrstaSipke(v);
   const sipka = sipkaZa(v, u.profil, u.trening) ?? 0;
-  const kutije: Kutija[] = v.tip === 'kg' ? ['kg', 'rep'] : v.tip === 'vrijeme' ? ['sek'] : v.pomoc ? ['pomoc', 'rep'] : ['rep'];
-  const x = { jed, minute, vrsta, sipka, kutije };
+  const kutije: Kutija[] = v.tip === 'kg' ? ['kg', 'rep'] : v.tip === 'vrijeme' ? (imaDaljinu(v) ? ['sek', 'dalj'] : ['sek']) : v.pomoc ? ['pomoc', 'rep'] : ['rep'];
+  const x = { v, jed, minute, vrsta, sipka, kutije };
   const zagrijane = u.ove.filter((s) => s.zagrijavanje), radne = u.ove.filter((s) => !s.zagrijavanje && !s.drop), dropovi = u.ove.filter((s) => s.drop);
   const savjet = prijedlogIzProslih(v, pv, u.prosli, u.sada);
   const prosle = (u.prosli[0] ?? []).filter((s) => !s.drop), prosliDrop = (u.prosli[0] ?? []).filter((s) => s.drop);
@@ -211,11 +212,16 @@ function kgIzKutije(tekst: string, x: VjezbaTreninga, sipka: number, prije?: num
 export function procitajRed(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): { serija: Vrijednosti } | { kutija: Kutija; greska?: string } {
   const { v, jed, minute } = x, t = (k: Kutija) => tekstKutije(x, r, k, nacrt), sipka = r.s?.sipka ?? x.sipka;
   if (v.tip === 'vrijeme') {
-    const n = parseBroj(t('sek'));
+    const n = parseBroj(t('sek')), d = x.kutije.includes('dalj') ? parseBroj(t('dalj')) : undefined;
+    const metara = d ? uMetre(d, v, r.s?.metara) : undefined;
+    // The time, the distance, or both.
+    if (!n && metara) return { serija: { sekunde: undefined, metara } };
     if (n === undefined) return { kutija: 'sek' };
     const sekunde = Math.round(minute ? n * 60 : n);
     if (sekunde < 1) return { kutija: 'sek', greska: minute ? 'At least a minute.' : 'At least 1 second.' };
-    return sekunde > (minute ? 6 * 3600 : 3600) ? { kutija: 'sek', greska: `Up to ${minute ? '6 hours' : '3600 seconds'} at a time.` } : { serija: { sekunde } };
+    if (sekunde > (minute ? 6 * 3600 : 3600)) return { kutija: 'sek', greska: `Up to ${minute ? '6 hours' : '3600 seconds'} at a time.` };
+    const serija = { sekunde, metara }, krivo = metara ? krivaDaljina(serija, v) : null;
+    return krivo ? { kutija: 'dalj', greska: krivo } : { serija };
   }
   const kg = v.tip === 'kg' ? kgIzKutije(t('kg'), x, sipka, r.s?.kg) : undefined;
   if (v.tip === 'kg') {
@@ -236,7 +242,7 @@ export function procitajRed(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): { serija:
 /** The set as the rest bar names it: "42.5 kg × 8", "12 reps", "45 s". */
 export function opisReda(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): string {
   const t = (k: Kutija) => tekstKutije(x, r, k, nacrt);
-  if (x.v.tip === 'vrijeme') return t('sek') ? `${t('sek')} ${x.minute ? 'min' : 's'}` : '';
+  if (x.v.tip === 'vrijeme') return [t('sek') && `${t('sek')} ${x.minute ? 'min' : 's'}`, t('dalj') && `${t('dalj')} ${jedinicaDaljine(x.v)}`].filter(Boolean).join(', ');
   const rep = t('rep');
   if (x.v.tip !== 'kg') return rep ? `${rep} rep${rep === '1' ? '' : 's'}` : '';
   return t('kg') ? `${t('kg')} ${x.jed}${rep ? ` × ${rep}` : ''}` : rep ? `${rep} reps` : '';
@@ -250,7 +256,7 @@ export function prekrij(serije: Serija[], prekriveno: ReadonlyMap<number, Serija
   for (const [id, s] of prekriveno) if (s && !ima.has(id)) r.push(s);
   return r;
 }
-const isto = (a: Serija, b: Serija) => (['kg', 'ponavljanja', 'sekunde', 'pomoc', 'rir', 'rpe', 'ocjena', 'sipka'] as const).every((k) => a[k] === b[k]);
+const isto = (a: Serija, b: Serija) => (['kg', 'ponavljanja', 'sekunde', 'metara', 'pomoc', 'rir', 'rpe', 'ocjena', 'sipka'] as const).every((k) => a[k] === b[k]);
 /** What the live data has caught up with is dropped. */
 export function dostignuto(serije: Serija[], prekriveno: ReadonlyMap<number, Serija | null>): ReadonlyMap<number, Serija | null> {
   if (!prekriveno.size) return prekriveno;

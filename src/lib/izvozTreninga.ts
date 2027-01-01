@@ -2,7 +2,8 @@ import { jedinicaZa, tezina } from './jedinice';
 import { NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import type { Podaci } from '../stanje';
 import type { Cilj, Oprema, Problem, Serija, Trening, Vjezba } from '../types';
-import { ciljVremena, opisSerije, oznakaNapora, trajanje } from './format';
+import { ciljKardija } from './daljina';
+import { ciljVremena, opisSerije, oznakaNapora, trajanje, uMinutama } from './format';
 import { procjena1RM } from './rang';
 import { odrezi } from './tekst';
 
@@ -79,8 +80,9 @@ export function treningUTekst(t: Trening, p: Podaci): string {
     const plan = t.vjezbe.find((x) => x.vjezbaId === vid);
     if (plan) {
       const cilj = [v.tip === 'vrijeme'
-        ? `${plan.serije} ${plan.serije === 1 ? 'set' : 'sets'}, ${ciljVremena(v)}`
+        ? (uMinutama(v) && ciljKardija(plan, v)) || `${plan.serije} ${plan.serije === 1 ? 'set' : 'sets'}, ${ciljVremena(v)}`
         : `${plan.serije} sets of ${plan.repMin === plan.repMax ? plan.repMin : `${plan.repMin}-${plan.repMax}`} reps`];
+      if (plan.napomena) cilj.push(plan.napomena);
       if (plan.posto) cilj.push(`at ${plan.posto} % of 1RM`);
       if (plan.rpe) cilj.push(`RPE ${plan.rpe}`);
       if (plan.amrap) cilj.push('last set as many reps as possible');

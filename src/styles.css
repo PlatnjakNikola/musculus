@@ -374,6 +374,9 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 @keyframes znakUlazi { from { transform: scale(.3) rotate(-30deg); opacity: 0; } }
 .kutije { position: relative; display: grid; grid-template-columns: 1.16fr 1fr .98fr 52px; align-items: center; gap: 5px; }
 .kutije.bez-ocjene { grid-template-columns: 1fr 1fr 52px; }
+.kutije.daljina { grid-template-columns: 1fr 1.1fr 1fr 52px; }
+.tempo { text-align: center; font-size: 12px; line-height: 1.25; color: var(--text2); font-variant-numeric: tabular-nums; }
+.tempo b { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
 .kuc { position: relative; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--kutija); color: var(--text2); text-align: center; white-space: nowrap; }
 .kuc.siroka { grid-column: span 2; }
 .kuc > span { display: flex; align-items: baseline; justify-content: center; gap: 3px; line-height: 44px; }

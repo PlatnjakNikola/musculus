@@ -12,7 +12,8 @@ import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
-import { imeIOprema, mn, parseBroj, pocetneSerije } from '../lib/format';
+import { ciljKardija } from '../lib/daljina';
+import { imeIOprema, mn, parseBroj, pocetneSerije, uMinutama } from '../lib/format';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { odrezi } from '../lib/tekst';
 import { misicVjezbe } from '../data/vjezbe';
@@ -237,10 +238,11 @@ export function UrediPlan() {
                       {x.uz && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
                       <span>{v ? <ImeVjezbe v={v} /> : x.vjezbaId}</span>
                       {v && imeIOprema(v)[1] && <span className="sporedno mali">{imeIOprema(v)[1]}</span>}
+                      {x.napomena && <span className="sporedno mali">{x.napomena}</span>}
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
-                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? `${x.tjedni.length}-week wave` : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
+                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? `${x.tjedni.length}-week wave` : v && uMinutama(v) ? ciljKardija(x, v) : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
                   </button>
                 </li>
               );

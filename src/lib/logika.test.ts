@@ -480,7 +480,7 @@ describe('CSV import', () => {
   it('the export opens in Croatian Excel and runs no formulas', () => {
     const csv = izveziCsv([{ datum: '2026-12-06 18:05', trening: '=SUM(A1)', vjezba: 'Čučanj; sa šipkom', serija: 1, kg: 62.5, ponavljanja: 8, zagrijavanje: false }]);
     expect(csv.startsWith('\uFEFF')).toBe(true);
-    expect(csv.split('\r\n')[1]).toBe(`2026-12-06 18:05;'=SUM(A1);"Čučanj; sa šipkom";1;62,5;8;;;`);
+    expect(csv.split('\r\n')[1]).toBe(`2026-12-06 18:05;'=SUM(A1);"Čučanj; sa šipkom";1;62,5;8;;;;`);
   });
 
   it('the parser handles quotes and commas in fields', () => {

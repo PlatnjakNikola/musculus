@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from 'react';
 import { serijeIPonavljanja } from '../../lib/danas';
+import { ciljKardija } from '../../lib/daljina';
 import { br, ciljVremena, imeIOprema, mn } from '../../lib/format';
 import { tezina } from '../../lib/jedinice';
 import type { Nacrt, Nacrti, Red, VjezbaTreninga } from '../../lib/redovi';
@@ -19,7 +20,10 @@ export function opisVjezbe(x: VjezbaTreninga, sipka?: ReactNode): ReactNode {
   if (oprema) dijelovi.push(sipka ? oprema.replace(/ machine$/, '') : oprema);
   if (sipka) dijelovi.push(<>{sipka} bar</>);
   if (x.v.poRuci) dijelovi.push(`${x.jed} per hand`);
-  if (x.v.tip === 'vrijeme') dijelovi.push(dijelovi.length ? ciljVremena(x.v) : ciljVremena(x.v).replace(/^./, (s) => s.toUpperCase()));
+  // What the plan asks of a sport, in its own words too: "1000 m or more, with sprints".
+  const sport = [x.minute && ciljKardija(x.pv, x.v), x.pv.napomena].filter((y): y is string => !!y);
+  if (sport.length) dijelovi.push(...sport);
+  else if (x.v.tip === 'vrijeme') dijelovi.push(dijelovi.length ? ciljVremena(x.v) : ciljVremena(x.v).replace(/^./, (s) => s.toUpperCase()));
   else if (plan) dijelovi.push(<span className="ne-lomi">{plan.ponavljanja} reps{x.pv.rpe ? ` @ RPE ${br(x.pv.rpe)}` : ''}</span>);
   if (x.pv.posto && !x.pv.setovi) dijelovi.push(<span className="ne-lomi">{br(x.pv.posto)}% of 1RM</span>);
   if (x.pv.amrap) dijelovi.push(<span className="ne-lomi">last set all-out</span>);

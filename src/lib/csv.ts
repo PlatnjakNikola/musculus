@@ -37,6 +37,8 @@ export interface UvezenaSerija {
   kg?: number;
   ponavljanja?: number;
   sekunde?: number;
+  /** How far, in metres. */
+  metara?: number;
   zagrijavanje: boolean;
 }
 
@@ -110,6 +112,8 @@ function indeksi(zaglavlje: string[]): Record<string, number> {
 
 const uJedinicu = (t: string | undefined): Jedinica | undefined => (/^lbs?$/i.test(t?.trim() ?? '') ? 'lbs' : /^kgs?$/i.test(t?.trim() ?? '') ? 'kg' : undefined);
 
+const uMetara = (n: number | undefined, jedinica: string): number | undefined => (n ? Math.round(n * (/^mi/i.test(jedinica) ? 1609.344 : /^m/i.test(jedinica) ? 1 : 1000)) : undefined);
+
 export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoza | null {
   const redovi = parseCsv(tekst);
   if (redovi.length < 2) return null;
@@ -137,6 +141,7 @@ export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoz
         kg: kg && kg > 0 ? kg : undefined,
         ponavljanja: broj(r[h['reps']]),
         sekunde: broj(r[h['duration_seconds']]) || undefined,
+        metara: uMetara(broj(r[h['distance_km']]), 'km') ?? uMetara(broj(r[h['distance_miles']]), 'mi'),
         zagrijavanje: (r[h['set_type']] ?? '').toLowerCase() === 'warmup'
       });
     }
@@ -178,6 +183,7 @@ export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoz
         kg: kg && kg > 0 ? kg : undefined,
         ponavljanja: broj(r[h['reps']]),
         sekunde: broj(r[h['seconds']]) || undefined,
+        metara: uMetara(broj(r[h['distance'] ?? h['distance (meters)']]), 'distance (meters)' in h ? 'm' : r[h['distance unit']] || 'km'),
         zagrijavanje
       });
     }
@@ -449,8 +455,8 @@ const celija = (v: string | number | undefined) => {
   return /[";\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
-export function izveziCsv(redovi: { datum: string; trening: string; vjezba: string; serija: number; kg?: number; ponavljanja?: number; sekunde?: number; zagrijavanje: boolean; ocjena?: string }[]): string {
-  const zaglavlje = ['Date', 'Workout', 'Exercise', 'Set', 'Kg', 'Reps', 'Seconds', 'Warm-up', 'Rating'];
-  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'yes' : '', r.ocjena].map(celija).join(';'));
+export function izveziCsv(redovi: { datum: string; trening: string; vjezba: string; serija: number; kg?: number; ponavljanja?: number; sekunde?: number; zagrijavanje: boolean; ocjena?: string; metara?: number }[]): string {
+  const zaglavlje = ['Date', 'Workout', 'Exercise', 'Set', 'Kg', 'Reps', 'Seconds', 'Warm-up', 'Rating', 'Metres'];
+  const linije = redovi.map((r) => [r.datum, r.trening, r.vjezba, r.serija, r.kg, r.ponavljanja, r.sekunde, r.zagrijavanje ? 'yes' : '', r.ocjena, r.metara].map(celija).join(';'));
   return '\uFEFF' + [zaglavlje.join(';'), ...linije].join('\r\n');
 }

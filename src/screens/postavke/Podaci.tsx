@@ -138,7 +138,7 @@ export function PostavkeUvoza() {
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({
       datum: lokalnoVrijeme(t.datum), trening: t.danNaziv, vjezba: p.vjezbe.get(s.vjezbaId)?.naziv ?? s.vjezbaId,
-      serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena && OCJENA_NAZIV[s.ocjena]
+      serija: s.redni, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, ocjena: s.ocjena && OCJENA_NAZIV[s.ocjena], metara: s.metara
     })));
     spremiDatoteku(new Blob([izveziCsv(redovi)], { type: 'text/csv' }), `musculus-${danasKljuc()}.csv`);
   }

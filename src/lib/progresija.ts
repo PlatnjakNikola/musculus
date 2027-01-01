@@ -1,10 +1,12 @@
 import type { Ocjena, PlanVjezba, Serija, Trening, Vjezba } from '../types';
+import { opisKardija } from './daljina';
 import { cisto, jedinicaZa, LB, tezina } from './jedinice';
 
 export interface ZadnjaSerija {
   kg?: number;
   ponavljanja?: number;
   sekunde?: number;
+  metara?: number;
   pomoc?: number;
   ocjena?: Ocjena;
   rir?: number;
@@ -15,6 +17,7 @@ export interface Prijedlog {
   kg?: number;
   ponavljanja?: number;
   sekunde?: number;
+  metara?: number;
   pomoc?: number;
   poruka: string;
 }
@@ -102,8 +105,13 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
   if (v.tip === 'vrijeme') {
     const najbolje = Math.max(0, ...zadnje.map((s) => s.sekunde ?? 0));
     if (v.misic === 'kardio') {
-      if (!najbolje) return { sekunde: 20 * 60, poruka: 'First time: go at a pace you could keep talking at, and log how long you went.' };
-      return { sekunde: najbolje, poruka: `Last time ${Math.round(najbolje / 60)} min.` };
+      // A plan that says only how far leaves the time to be written down after.
+      const cilj = { ...(pv.metara ? { metara: pv.metara } : {}), ...(pv.repMin >= 60 ? { sekunde: pv.repMin } : {}) };
+      const prije = zadnje.at(-1);
+      if (!prije || !(prije.sekunde || prije.metara)) return { ...(pv.metara || pv.repMin >= 60 ? cilj : { sekunde: 20 * 60 }), poruka: 'First time: go at a pace you could keep talking at, and log how long you went.' };
+      if (pv.metara) return { ...cilj, poruka: `Last time ${opisKardija(prije, v)}.` };
+      const metara = zadnje.find((s) => s.sekunde === najbolje)?.metara;
+      return { ...(najbolje ? { sekunde: najbolje } : {}), ...(metara || !najbolje ? { metara: metara ?? prije.metara } : {}), poruka: `Last time ${opisKardija(najbolje ? { sekunde: najbolje, metara } : prije, v)}.` };
     }
     if (v.istezanje) return { sekunde: najbolje || 30, poruka: 'Ease into it and breathe out slowly. No bouncing, and stop before it hurts.' };
     if (!najbolje) return { sekunde: 30, poruka: 'First time: hold as long as you can with clean form.' };

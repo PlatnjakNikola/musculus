@@ -3,6 +3,7 @@ import type { Misic, PlanVjezba, Profil, RangKategorija, Serija, Trening, Vjezba
 import { najboljePoVjezbi, vrijednostSerije, type RangKategorije } from './analiza';
 import { kilazaIzPostotka } from './faze';
 import { trajanjeSerije, uMinutama } from './format';
+import { ciljKardija } from './daljina';
 import { tezina } from './jedinice';
 import { korak, prijedlogIzProslih, prosliTreninziVjezbe, raspon } from './progresija';
 import { NAJVISE_BODOVA, procjena1RM, rangIzBodova, type RangInfo } from './rang';
@@ -131,7 +132,7 @@ export function stavkeDana(vjezbe: PlanVjezba[], u: {
 
 /** The plan for an exercise in a few signs: "4 × 6–10", "3 × hold", or a wave's own reps, "5, 3, 1 reps". */
 export function opisPlana(pv: PlanVjezba, v: Vjezba): string {
-  if (uMinutama(v)) return '';
+  if (uMinutama(v)) return ciljKardija(pv, v);
   if (v.tip === 'vrijeme') return `${pv.serije} × hold`;
   const setovi = pv.setovi?.map((s) => s.ponavljanja) ?? [];
   if (new Set(setovi).size > 1) return `${setovi.join(', ')} reps`;

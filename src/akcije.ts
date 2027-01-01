@@ -512,7 +512,7 @@ function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
 }
 
 /** One set as the editor of a finished workout hands it over; with an id it's a set that was already there. */
-export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
+export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
 
 /** A workout done here, not brought from another app: only here is the warm-up done or skipped before the first set. */
 const odradjenOvdje = (t: Trening) => !t.naknadno && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme);
@@ -969,7 +969,7 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
         const n = (redni.get(vjezbaId) ?? 0) + 1;
         redni.set(vjezbaId, n);
         if (!s.zagrijavanje) radnih.set(vjezbaId, (radnih.get(vjezbaId) ?? 0) + 1);
-        serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
+        serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, ...(s.metara ? { metara: s.metara } : {}), zagrijavanje: s.zagrijavanje, datum });
       }
       await db.serije.bulkAdd(serije);
       serija += serije.length;

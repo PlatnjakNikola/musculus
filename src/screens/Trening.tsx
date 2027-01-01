@@ -332,7 +332,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (gdje.sto === 'sipka') return setSipkaTekst(utipkaj(sipkaTekst, znak, POLJA.sipka, svjeze));
     if (rOd) promijeniNacrt(xOd, rOd, { [gdje.sto]: utipkaj(tekstKutije(xOd, rOd, gdje.sto, nacrtReda(xOd, rOd)), znak, poljeKutije(gdje.sto, xOd.minute), svjeze) });
   }
-  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: 'Type the weight first.', rep: 'Type the reps first.', sek: `Type the ${x.minute ? 'minutes' : 'seconds'} first.`, pomoc: '' })[k];
+  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: 'Type the weight first.', rep: 'Type the reps first.', sek: `Type the ${x.minute ? 'minutes' : 'seconds'} first.`, dalj: 'Type the time or the distance first.', pomoc: '' })[k];
 
   /** From one step of a set to the next; the last one saves it. */
   function dalje() {
@@ -354,7 +354,9 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       return rOd.s ? zatvori() : gotovo(gdje.j, rOd);
     }
     const c = procitajRed(x, rOd, n);
-    if ('kutija' in c && c.kutija === gdje.sto) return javi(c.greska ?? treba(x, c.kutija), { greska: true });
+    // The time can stay empty when the distance is what counts.
+    const samoDaljina = gdje.sto === 'sek' && x.kutije.includes('dalj') && !tekstKutije(x, rOd, 'sek', n);
+    if ('kutija' in c && c.kutija === gdje.sto && !samoDaljina) return javi(c.greska ?? treba(x, c.kutija), { greska: true });
     if (gdje.sto === 'kg' && x.vrsta && x.vrsta !== 'smith' && n?.kg && 'serija' in c && c.serija.kg! < x.sipka) javi(`That's less than the ${tezina(x.sipka, x.v)} bar. Type the total, bar included.`, { greska: true });
     const sljedeca = x.kutije[x.kutije.indexOf(gdje.sto) + 1];
     if (sljedeca ?? ocjenjuje) { ocisti(); setGdje({ ...gdje, sto: sljedeca ?? 'ocjena' }); setSvjeze(true); } else if (rOd.s) zatvori(); else gotovo(gdje.j, rOd);
