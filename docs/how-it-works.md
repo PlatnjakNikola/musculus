@@ -16,6 +16,8 @@ flowchart LR
   ceka -- every 10 s --> slanje[Vercel: /api/podsjetnici]
   pods[(Supabase: reminders, news)] -- every 5 min --> slanje
   slanje --> push[Google, Apple, Mozilla, Microsoft] --> sw
+  ui -- errors, never whose --> greske[(Supabase: error counts)]
+  slanje -- failures --> greske
   google[Google sign-in] -- token --> auth[Supabase Auth]
 ```
 
@@ -38,8 +40,13 @@ Everything else goes straight to Postgres. No table can be written directly, and
 | `objavi_tjedne`, `prijatelji`, `saka`, `postavi_dijeljenje` | duels, news, fist bumps, and turning them off |
 | `postavi_podsjetnike`, `javi_prijatelje` | which phone gets which messages |
 | `cekaj_odmor` | the app's server only, with a password |
+| `javi_gresku`, `zdravlje` | counting errors without saying whose, and the numbers of them for the daily check. Anyone may call these two; the first only takes short plain values, the second only gives counts |
 
 `src/lib/bazaPrava.test.ts` runs every migration on a real Postgres and holds this list to the letter: a new table or function fails there until someone decides who it's for. In the same test a stranger calls all of them with other people's ids.
+
+## When something breaks
+
+An error in the app, in saving to the cloud, in the phone's own database or in sending a message is counted in `zapisi.greske`: what it says with everything personal taken out, the kind of screen, the version (the commit) and the kind of phone. One row per error and day. Four times a day `scripts/provjeri-zdravlje.mjs` looks from outside if the page, the server and the database answer and if anything new broke; if so, its run on GitHub fails and an email goes out. Read the errors in the Supabase Table Editor.
 
 ## Two phones, one account
 

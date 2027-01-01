@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -16,7 +17,14 @@ const pismoNaslova = (): Plugin => ({
 const ZAGLAVLJA = (JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] })
   .headers.find((h) => h.source === '/(.*)')!.headers;
 
+/** Which version this is, for an error report: the first letters of the commit it was built from. */
+const verzija = (): string => {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7);
+  try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return 'dev'; }
+};
+
 export default defineConfig({
+  define: { __VERZIJA__: JSON.stringify(verzija()) },
   preview: { headers: Object.fromEntries(ZAGLAVLJA.map((h) => [h.key, h.value])) },
   plugins: [
     react(),

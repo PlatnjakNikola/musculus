@@ -2,7 +2,7 @@ import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { napraviKopiju } from '../akcije';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije } from '../lib/kopija';
-import { opisGreske, zapamtiGresku, type ZapisGreske } from '../lib/greske';
+import { javiGresku, opisGreske, zapamtiGresku, type ZapisGreske } from '../lib/greske';
 
 /** When nothing opens at all, the data can still be saved to a file. */
 async function spremiKopiju() {
@@ -23,6 +23,7 @@ export class Zastita extends Component<{ children: ReactNode; mjesto?: string; c
   componentDidCatch(e: unknown, info: ErrorInfo) {
     const greska = opisGreske(e, info.componentStack ?? undefined);
     zapamtiGresku(greska);
+    void javiGresku('app', e);
     this.setState({ greska });
   }
 

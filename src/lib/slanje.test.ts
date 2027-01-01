@@ -15,7 +15,8 @@ vi.mock('web-push', async (original) => {
 vi.mock('@vercel/functions', () => ({ waitUntil: (p: Promise<unknown>) => cekaju.push(p) }));
 
 import { readFileSync } from 'node:fs';
-import { BAZA, JAVNI_KLJUC, mreza } from '../../api/_baza';
+import { mreza } from '../../api/_baza';
+import { BAZA, JAVNI_KLJUC } from '../../api/_greske';
 import { lozinkaPodsjetnika, provjeriPretplatu } from '../../api/_slanje';
 import { POST as odmor } from '../../api/odmor';
 import { POST as podsjetnici } from '../../api/podsjetnici';

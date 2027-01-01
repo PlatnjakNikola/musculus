@@ -19,6 +19,10 @@ jobs:
       - if: always()
         run: node scripts/provjeri-obavijesti.mjs
       - if: always()
+        run: node scripts/provjeri-zdravlje.mjs
+        env:
+          DNEVNO: da
+      - if: always()
         run: npm ci --ignore-scripts && xvfb-run -a node scripts/provjeri-push.mjs
       # The page's rules against the real Google: the live app, and this branch's own build.
       - if: always()

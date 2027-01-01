@@ -23,7 +23,7 @@ import { App } from './App';
 import { Zastita } from './components/Zastita';
 import { ANDROID, bezIzbornika, pratiTipkovnicu } from './lib/android';
 import { pitajZaInstalirani, uhvatiApk } from './lib/apk';
-import { opisGreske, zapamtiGresku } from './lib/greske';
+import { javiGresku, opisGreske, zapamtiGresku } from './lib/greske';
 import { uhvatiPozivnicu } from './lib/pozivnica';
 
 uhvatiApk();
@@ -40,7 +40,9 @@ if (ANDROID) {
 // Everything lives only on this device: ask the browser not to clear it when space runs low.
 navigator.storage?.persist?.().catch(() => undefined);
 // After a deploy the old page can ask for a file the new version no longer has; a reload picks up the new one.
-window.addEventListener('unhandledrejection', (e) => zapamtiGresku(opisGreske(e.reason)));
+window.addEventListener('unhandledrejection', (e) => { zapamtiGresku(opisGreske(e.reason)); void javiGresku('app', e.reason); });
+// Only our own scripts: what a browser add-on does on the page is not the app's error.
+window.addEventListener('error', (e) => { if (e.error && e.filename.startsWith(window.location.origin)) void javiGresku('app', e.error); });
 // Safari also calls it a failure when the page is being left while something still loads: a reload then would fight the new page.
 let odlazak = -Infinity;
 window.addEventListener('beforeunload', () => { odlazak = performance.now(); });
@@ -73,7 +75,7 @@ const azuriraj = registerSW({
 
 void ocistiPohranu().catch(() => undefined).then(pocistiSlike);
 // Old exercise ids are fixed before the first read, so no screen ever meets one. A failure must not block the app.
-popraviSpojeneVjezbe().catch(() => undefined).finally(() => {
+popraviSpojeneVjezbe().catch((e: unknown) => javiGresku('baza', e)).finally(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <Zastita cijela><App /></Zastita>

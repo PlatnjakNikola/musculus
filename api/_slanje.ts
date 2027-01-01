@@ -1,5 +1,6 @@
 import { createECDH, createHmac, timingSafeEqual } from 'node:crypto';
 import { sendNotification } from 'web-push';
+import { prijavi } from './_greske.js';
 
 /**
  * Sending push messages. The private key lives only in Vercel's settings (VAPID_PRIVATE_KEY); its public half is in
@@ -58,7 +59,9 @@ export async function posalji(p: Pretplata, poruka: object, ttl: number): Promis
     // 404 and 410 are phones that turned notifications off or removed the app: nothing to fix here.
     const { statusCode, body } = e as { statusCode?: number; body?: string };
     const razlog = [statusCode ?? 'network', /"reason"\s*:\s*"(\w{1,40})"/.exec(body ?? '')?.[1]].filter(Boolean).join(' ');
-    zapisi('push', { razlog, servis: new URL(p.endpoint).hostname });
+    const servis = new URL(p.endpoint).hostname;
+    zapisi('push', { razlog, servis });
+    if (statusCode !== 404 && statusCode !== 410) prijavi('push', `${servis}: ${razlog}`);
     return razlog;
   }
 }
