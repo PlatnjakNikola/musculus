@@ -4,10 +4,11 @@
 
 Everything on `main` is published by Vercel within a minute or two. The app on a phone takes the new version the next time it opens with a connection.
 
-Before merging:
+Each change has a branch of its own and reaches `main` as one merge commit that says what it does and why. Before merging:
 
-- `Provjera` is green on the pull request (types, logic, database rules, build, a walk through the app in Chrome and in Safari's engine).
-- Changes to logging a workout, data, the account, the league or Android: push the same commit to `proba-android` too and read `izvjestaj.txt` on the branch `android-slike`.
+- Something small: the tests of what it touches, locally.
+- Changes to logging a workout, data, the account, the league or Android: push the same commit to `proba-android`. `Provjera` (types, logic, database rules, build, a walk through the app in Chrome and in Safari's engine) and `Android proba` run there; merge when both are green and `izvjestaj.txt` on the branch `android-slike` has nothing that failed.
+- After the push to `main`, `Provjera` runs once more on what is published.
 - A change to the phone's database (`src/db.ts`) has a new version number there and a test that opens an old one.
 - A change to Supabase is a new file in `supabase/migrations`. Old files are never edited or deleted.
 
