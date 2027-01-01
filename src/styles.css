@@ -577,7 +577,7 @@ span.ploca-uz { min-height: 0; }
 [data-veci-tekst] .brojke dd { font-size: min(1.375rem, 5.6vw); } [data-veci-tekst] .brojke dt { font-size: min(.875rem, 4.6vw); }
 [data-veci-tekst] .znacke-mreza { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 [data-veci-tekst] .znacka { font-size: min(.875rem, 5.6vw); } [data-veci-tekst] .znacka-naziv { min-height: 0; max-width: 100%; overflow-wrap: anywhere; }
-[data-veci-tekst] .put-ranga { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+[data-veci-tekst] .put-ranga { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding-block: 8px; } [data-veci-tekst] .put-ranga svg { grid-column: 1 / -1; order: 1; }
 [data-veci-tekst] header.red { flex-wrap: wrap; } [data-veci-tekst] header.red > .stup { flex: 1 1 65% !important; }
 [data-veci-tekst] .program { grid-template-columns: minmax(0, 1fr); }
 /* The workout: a set takes two rows, the numbers in the first, how hard it was and Done in the second. */
@@ -1700,3 +1700,15 @@ h1.or-ime { font-size: 2.25rem; line-height: 1.2; animation: orIme .8s var(--eas
 .granice td { padding: 12px 0; font-size: 1rem; }
 .mjere > li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; }
 .mjere .sporedno { font-size: .875rem; text-align: right; }
+
+/* The last 30, 60 or 90 days beside as many before them (components/Usporedba.tsx). */
+.usporedba { display: flex; flex-direction: column; gap: 14px; margin: 4px 0 0; }
+.usporedba > div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: 5px 12px; }
+.usporedba dt { color: var(--text2); } .usporedba dd { margin: 0; } .usporedba dt + dd { display: flex; align-items: baseline; gap: 10px; font-variant-numeric: tabular-nums; }
+.usporedba dd strong { font-size: 1.25rem; } .usporedba dd > span { min-width: 4.2em; text-align: right; font-size: .875rem; font-weight: 600; color: var(--text2); }
+.usp-trake { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; } .usp-trake i { height: 7px; min-width: 2px; border-radius: 4px; background: var(--muted); } .usp-trake i.sada { background: var(--primary); }
+.usp-legenda { display: flex; align-items: center; gap: 6px; } .usp-legenda i { width: 14px; height: 7px; border-radius: 4px; background: var(--muted); } .usp-legenda i.sada { background: var(--primary); } .usp-legenda i:not(.sada) { margin-left: 12px; }
+.usp-vjezba { min-height: 46px; gap: 12px; } .usp-vjezba > :first-child { flex: 1; min-width: 0; } .usp-vjezba > :last-child { min-width: 4.6em; text-align: right; font-size: .875rem; font-weight: 600; color: var(--text2); }
+.usporedba dd .gore, .usp-vjezba > .gore:last-child { color: var(--emerald); }
+[data-veci-tekst] .usporedba > div { grid-template-columns: minmax(0, 1fr); } [data-veci-tekst] .usporedba dt + dd { justify-content: space-between; } [data-veci-tekst] .usporedba dt + dd > * { min-width: 0; white-space: nowrap; }
+[data-veci-tekst] .usp-vjezba { flex-wrap: wrap; } [data-veci-tekst] .usp-vjezba > :first-child { flex-basis: 100%; } [data-veci-tekst] .usp-legenda { flex-wrap: wrap; }
