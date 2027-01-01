@@ -1,5 +1,6 @@
 import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Trening, Vjezba } from '../types';
+import { sekundeKardija } from './daljina';
 import { danasKljuc, pocetakTjedna } from './vrijeme';
 
 /**
@@ -19,14 +20,14 @@ import { danasKljuc, pocetakTjedna } from './vrijeme';
 export const KARDIO_UMJESTO_TRENINGA = 15;
 
 /** Days with a finished cardio session of at least that long (day keys): no XP is lost for the workout missed then. */
-export function daniKardija(treninzi: Pick<Trening, 'id' | 'datum' | 'zavrseno' | 'vrsta'>[], serije: Pick<Serija, 'treningId' | 'vjezbaId' | 'sekunde'>[],
+export function daniKardija(treninzi: Pick<Trening, 'id' | 'datum' | 'zavrseno' | 'vrsta'>[], serije: Pick<Serija, 'treningId' | 'vjezbaId' | 'sekunde' | 'metara'>[],
   vjezbe: Map<string, Vjezba>): string[] {
   const dani = new Map(treninzi.filter((t) => t.zavrseno && t.vrsta === 'oporavak' && t.id !== undefined).map((t) => [t.id!, danasKljuc(new Date(t.datum))]));
   const sekunde = new Map<string, number>();
   for (const s of serije) {
     const dan = dani.get(s.treningId);
     const v = vjezbe.get(s.vjezbaId);
-    if (dan && v && misicVjezbe(v) === 'kardio') sekunde.set(dan, (sekunde.get(dan) ?? 0) + (s.sekunde ?? 0));
+    if (dan && v && misicVjezbe(v) === 'kardio') sekunde.set(dan, (sekunde.get(dan) ?? 0) + sekundeKardija(s, v));
   }
   return [...sekunde].filter(([, n]) => n >= KARDIO_UMJESTO_TRENINGA * 60).map(([dan]) => dan);
 }
@@ -102,7 +103,7 @@ export function radTreninga(ove: Serija[], ranije: Serija[], vjezbe: Map<string,
   const prijeUTjednu = new Map<string, number>();
   for (const s of tjedan ?? []) {
     const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.istezanje || s.zagrijavanje || !(s.ponavljanja || s.sekunde)) continue;
+    if (!v || v.istezanje || s.zagrijavanje || !(s.ponavljanja || s.sekunde || s.metara)) continue;
     const m = misicVjezbe(v);
     prijeUTjednu.set(m, (prijeUTjednu.get(m) ?? 0) + 1);
   }
@@ -115,7 +116,7 @@ export function radTreninga(ove: Serija[], ranije: Serija[], vjezbe: Map<string,
     if (!v || v.istezanje) continue;
     const misic = misicVjezbe(v);
     if (misic === 'kardio') {
-      if (s.sekunde) kardio += s.sekunde / 60 / KARDIO_MINUTA;
+      kardio += sekundeKardija(s, v) / 60 / KARDIO_MINUTA;
       continue;
     }
     let vrijednost: number;

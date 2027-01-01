@@ -4,7 +4,7 @@ import { trajanjeSerije, uMinutama } from './format';
 import { izKg, jedinicaZa, tezina, uKg } from './jedinice';
 import { rangoviMisica } from './misicniRang';
 
-export type Vrijednosti = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>;
+export type Vrijednosti = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc'>;
 
 /** More than this is never saved, whatever the exercise (strong people do pass 500 kg on a leg press). */
 export const NAJVISE_KG = 1000;
@@ -40,7 +40,7 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
     const granica = uMinutama(v) ? Math.max(120 * 60, najdulje * 2) : Math.max(180, najdulje * 3);
     if (sek <= granica) return null;
     const m = najdulje ? pomakniZarez(sek, najdulje) : undefined;
-    return { broj: trajanjeSerije(sek), razlog: najdulje ? `Your longest so far is ${trajanjeSerije(najdulje)}.` : 'That\'s very long for a first time.', prijedlog: m ? { sekunde: Math.round(m) } : undefined };
+    return { broj: trajanjeSerije(sek), razlog: najdulje ? `Your longest so far is ${trajanjeSerije(najdulje)}.` : 'That\'s very long for a first time.', prijedlog: m ? { ...nova, sekunde: Math.round(m) } : undefined };
   }
 
   const najvisePon = Math.max(0, ...radne.map((s) => s.ponavljanja ?? 0));

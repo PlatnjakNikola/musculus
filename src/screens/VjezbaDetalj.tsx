@@ -11,6 +11,7 @@ import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
 import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../data/vjezbe';
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, rekordneSerije, vrijednostSerije } from '../lib/analiza';
+import { opisDaljine, tempo } from '../lib/daljina';
 import { br, imeIOprema, iznimkaNapora, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
@@ -62,6 +63,10 @@ export function VjezbaDetalj() {
   const ovaJeNajbolja = kat?.vjezbaId === v.id;
   const fali = kat && ovaJeNajbolja ? kolikoFali(kat, v, p.profil, pr.kilaza) : null;
   const iskljucena = p.profil.iskljuceneVjezbe.includes(v.id);
+  // How far and how fast, for sports written down by distance.
+  const saDaljinom = radne.filter((s) => s.metara), saTempom = saDaljinom.filter((s) => s.sekunde);
+  const najdalja = saDaljinom.length ? saDaljinom.reduce((a, s) => (s.metara! > a.metara! ? s : a)) : null;
+  const najbrza = saTempom.length ? saTempom.reduce((a, s) => (s.metara! / s.sekunde! > a.metara! / a.sekunde! ? s : a)) : null;
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
   // Before the first set there is only the guide.
@@ -121,15 +126,21 @@ export function VjezbaDetalj() {
       {dio === 'rekordi' && najbolja && (
         <>
           <dl className="mreza2 vjezba-brojke">
-            <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>
+            {najdalja ? (
+              <>
+                <div><dt className="sporedno mali">Farthest</dt><dd>{opisDaljine(najdalja.metara!, v)}</dd></div>
+                {najbrza && <div><dt className="sporedno mali">{/km\/h|mph/.test(tempo(najbrza, v)!) ? 'Best speed' : 'Best pace'}</dt><dd>{tempo(najbrza, v)}</dd></div>}
+                {vrh !== null && <div><dt className="sporedno mali">Longest</dt><dd>{br(vrh)} min</dd></div>}
+              </>
+            ) : <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>}
             <div><dt className="sporedno mali">Total working sets</dt><dd>{radne.length}</dd></div>
           </dl>
 
-          <section className="kartica">
+          {(vrh !== null || !najdalja) && <section className="kartica">
             <span className="sporedno mali">{naslovGrafa}</span>
             <span className="broj velik">{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
             {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
-          </section>
+          </section>}
 
           {v.tip === 'kg' && (() => {
             const rekordi = rekordiPoPonavljanjima(serijeGotovih(p).filter((s) => s.vjezbaId === v.id));

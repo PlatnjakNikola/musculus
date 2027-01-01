@@ -1,4 +1,5 @@
 import type { Serija, Trening } from '../types';
+import { sekundeKardija } from './daljina';
 import type { Nacrti, PlanZag } from './redovi';
 
 /**
@@ -76,20 +77,34 @@ const OSTAVLJEN_DO_SUTRA_MIN = 60;
 /** What a workout that was opened and left gets before its first set, for the warm-up. */
 const PRIPREMA_MIN = 15;
 
+type SerijaSVremenom = Pick<Serija, 'vjezbaId' | 'datum' | 'sekunde' | 'metara'>;
+const trajala = (s: SerijaSVremenom) => sekundeKardija(s, { id: s.vjezbaId }) * 1000;
+/** How long the sets written down by time or distance took together, ms. */
+export const trajaleZajedno = (serije: SerijaSVremenom[]): number => serije.reduce((a, s) => a + trajala(s), 0);
+
+/**
+ * The latest a workout with these sets can have begun: with its first one, or as long before the last one as they took
+ * together. A run timed on a watch is typed in when it's over, so the workout is as long as the run, not as the typing.
+ */
+export const najkasnijiPocetak = (serije: SerijaSVremenom[]): number => {
+  const kad = serije.map((s) => new Date(s.datum).getTime());
+  return Math.min(...kad, Math.max(...kad) - trajaleZajedno(serije));
+};
+
 /**
  * When a workout really began: when it was opened, or shortly before its first set when it was opened and left. So one
  * opened on Sunday and trained on Wednesday is Wednesday's. Without a set yet, one that was left begins now.
  */
-export function pocetakTreninga(otvoren: string, serije: Pick<Serija, 'datum' | 'sekunde'>[], sada = new Date()): Date {
+export function pocetakTreninga(otvoren: string, serije: SerijaSVremenom[], sada = new Date()): Date {
   const o = new Date(otvoren);
   // A run is written down once, at its end.
-  const prva = serije.length ? Math.min(...serije.map((s) => new Date(s.datum).getTime() - (s.sekunde ?? 0) * 1000)) : sada.getTime();
+  const prva = serije.length ? Math.min(...serije.map((s) => new Date(s.datum).getTime() - trajala(s))) : sada.getTime();
   const ostavljen = prva - o.getTime() > (new Date(prva).toDateString() === o.toDateString() ? OSTAVLJEN_MIN : OSTAVLJEN_DO_SUTRA_MIN) * 60_000;
   const satUnatrag = serije.some((s) => new Date(s.datum) < o);
-  if (!ostavljen && !satUnatrag) return o;
-  if (!serije.length) return sada;
+  if (!serije.length) return ostavljen ? sada : o;
   // The warm-up never takes it back to the day before.
-  return new Date(Math.max(prva - PRIPREMA_MIN * 60_000, new Date(prva).setHours(0, 0, 0, 0)));
+  const pocetak = ostavljen || satUnatrag ? Math.max(prva - PRIPREMA_MIN * 60_000, new Date(prva).setHours(0, 0, 0, 0)) : o.getTime();
+  return new Date(Math.min(pocetak, najkasnijiPocetak(serije)));
 }
 
 /** A workout really going on. One left open since this morning, or last week, holds nothing back. */

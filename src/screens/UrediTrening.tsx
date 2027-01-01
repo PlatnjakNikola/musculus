@@ -9,8 +9,10 @@ import { Ikona } from '../components/Ikona';
 import { Natrag, natrag } from '../components/Natrag';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
+import { misicVjezbe } from '../data/vjezbe';
 import { useNatrag } from '../lib/android';
-import { br, imeIOprema, mn, opisSerije, parseBroj, uMinutama } from '../lib/format';
+import { imaDaljinu, izMetara, jedinicaDaljine, krivaDaljina, sekundeKardija, uMetre } from '../lib/daljina';
+import { br, imeIOprema, mn, opisSerije, parseBroj, trajanje, uMinutama } from '../lib/format';
 import { nacinOcjene, poljaNapora } from '../lib/rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, sumnjivaSerija, type Sumnja, type Vrijednosti } from '../lib/sumnja';
 import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
@@ -20,22 +22,22 @@ import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
 
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
 interface Red {
-  kljuc: number; id?: number; kg: string; rep: string; sek: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean;
+  kljuc: number; id?: number; kg: string; rep: string; sek: string; dalj: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean;
   /** The saved numbers behind the text, so an untouched one stays exactly as it was. */
   bilo?: Vrijednosti;
 }
 interface Nacrt { vjezbaId: string; redovi: Red[] }
 
 let brojac = 0;
-const prazan = (): Red => ({ kljuc: ++brojac, kg: '', rep: '', sek: '', pomoc: '', napor: '', zagrijavanje: false });
+const prazan = (): Red => ({ kljuc: ++brojac, kg: '', rep: '', sek: '', dalj: '', pomoc: '', napor: '', zagrijavanje: false });
 /** The saved numbers as they read in the boxes. */
-const uPolja = (s: Vrijednosti, v: Vjezba | undefined): Pick<Red, 'kg' | 'rep' | 'sek' | 'pomoc'> => ({
+const uPolja = (s: Vrijednosti, v: Vjezba | undefined): Pick<Red, 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc'> => ({
   kg: broj(s.kg, jedinicaZa(v)), rep: s.ponavljanja ? String(s.ponavljanja) : '',
-  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', pomoc: broj(s.pomoc, jedinicaZa(v))
+  sek: s.sekunde ? (uMinutama(v) ? br(s.sekunde / 60, 2) : String(s.sekunde)) : '', dalj: v ? izMetara(s.metara, v) : '', pomoc: broj(s.pomoc, jedinicaZa(v))
 });
 const naporTekst = (s: Serija) => (s.rir !== undefined ? `rir${s.rir}` : s.rpe !== undefined ? `rpe${s.rpe}` : s.ocjena ?? '');
 const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
-  kljuc: ++brojac, id: novi ? undefined : s.id, ...uPolja(s, v), bilo: { kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
+  kljuc: ++brojac, id: novi ? undefined : s.id, ...uPolja(s, v), bilo: { kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, metara: s.metara, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
 });
 
 /**
@@ -45,13 +47,16 @@ const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
  */
 function procitaj(r: Red, v: Vjezba, ranije: Serija[] = []): Vrijednosti | null | 'prazan' {
   const staro = r.id !== undefined && r.bilo ? uPolja(r.bilo, v) : null;
-  const isto = (polje: 'kg' | 'rep' | 'sek' | 'pomoc') => staro?.[polje] === r[polje];
-  if (isto('kg') && isto('rep') && isto('sek') && isto('pomoc')) return r.bilo!;
+  const isto = (polje: 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc') => staro?.[polje] === r[polje];
+  if (isto('kg') && isto('rep') && isto('sek') && isto('dalj') && isto('pomoc')) return r.bilo!;
   if (v.tip === 'vrijeme') {
-    if (!r.sek.trim()) return 'prazan';
+    const d = imaDaljinu(v) && r.dalj.trim() ? parseBroj(r.dalj) : undefined;
+    if (imaDaljinu(v) && r.dalj.trim() && !d) return null;
+    const metara = d ? uMetre(d, v, r.bilo?.metara) : undefined;
+    if (!r.sek.trim()) return metara ? { sekunde: undefined, metara } : 'prazan';
     const n = parseBroj(r.sek);
-    const sek = n === undefined ? 0 : Math.round(uMinutama(v) ? n * 60 : n);
-    return sek > 0 && sek <= (uMinutama(v) ? 6 * 3600 : 3600) ? { sekunde: sek } : null;
+    const sek = n === undefined ? 0 : isto('sek') ? r.bilo!.sekunde! : Math.round(uMinutama(v) ? n * 60 : n);
+    return sek > 0 && sek <= (uMinutama(v) ? 6 * 3600 : 3600) && !krivaDaljina({ sekunde: sek, metara }, v) ? { sekunde: sek, metara } : null;
   }
   if (!r.rep.trim() && (v.tip !== 'kg' || !r.kg.trim())) return 'prazan';
   const rep = isto('rep') ? r.bilo!.ponavljanja : parseBroj(r.rep);
@@ -103,7 +108,8 @@ export function UrediTrening() {
     const d = new URLSearchParams(location.search).get('dan') ?? '';
     return /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= danasKljuc() ? d : danasKljuc(dodajDane(new Date(), -1));
   });
-  const [minuta, setMinuta] = useState(p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60);
+  /** How long it was, once it's said; until then the usual, or as long as the cardio when there is nothing else. */
+  const [recenoMinuta, setMinuta] = useState<number | null>(null);
   const [planDan, setPlanDan] = useState<number | null>(null);
   const [zagrijan, setZagrijan] = useState(false);
 
@@ -143,7 +149,7 @@ export function UrediTrening() {
 
   /** Picking a plan day fills in its exercises with empty rows; the numbers are typed or taken from last time. */
   async function odaberiDan(i: number | null) {
-    const upisano = nacrt.some((n) => n.redovi.some((r) => r.kg || r.rep || r.sek));
+    const upisano = nacrt.some((n) => n.redovi.some((r) => r.kg || r.rep || r.sek || r.dalj));
     if (upisano && !(await pitaj({ naslov: 'Switch the day?', tekst: 'The sets you typed are lost.', da: 'Switch', opasno: true }))) return;
     setPlanDan(i);
     const d = i === null ? undefined : p.plan?.dani[i];
@@ -160,6 +166,10 @@ export function UrediTrening() {
   const prazniStari = redovi.filter((x) => x.s === 'prazan' && x.r.id);
   const puni = redovi.filter((x): x is typeof x & { s: Exclude<typeof x.s, null | 'prazan'> } => x.s !== null && x.s !== 'prazan');
   const radnih = puni.filter((x) => !x.r.zagrijavanje).length;
+  const kardio = puni.filter((x) => misicVjezbe(x.v) === 'kardio');
+  const kardioMin = Math.ceil(kardio.reduce((n, x) => n + sekundeKardija(x.s, x.v), 0) / 60);
+  const uobicajeno = p.profil.trajanje >= 30 && p.profil.trajanje <= 90 ? p.profil.trajanje : 60;
+  const minuta = Math.max(recenoMinuta ?? (kardio.length && kardio.length === puni.length ? 0 : uobicajeno), kardioMin);
   // Just after midnight an hour-long workout can't have been today: it would land on yesterday, maybe in last week.
   const prerano = dan === danas && Date.now() - new Date(`${dan}T00:00:00`).getTime() < minuta * 60_000;
   const krivDan = !novi ? null : !dan ? 'Pick the day it was on.' : dan > danas ? 'That day hasn\'t come yet.'
@@ -174,7 +184,7 @@ export function UrediTrening() {
       const stare = new Map(p.serije.filter((s) => s.treningId === t?.id).map((s) => [s.id, s]));
       const cudne = puni.flatMap(({ v, r, s }) => {
         const prije = r.id ? stare.get(r.id) : undefined;
-        if (r.zagrijavanje || (prije && prije.kg === s.kg && prije.ponavljanja === s.ponavljanja && prije.sekunde === s.sekunde)) return [];
+        if (r.zagrijavanje || (prije && prije.kg === s.kg && prije.ponavljanja === s.ponavljanja && prije.sekunde === s.sekunde && prije.metara === s.metara)) return [];
         const x = sumnjivaSerija(v, s, druge, p.profil, pr.kilaza);
         return x ? [{ v, s: x }] : [];
       });
@@ -183,7 +193,7 @@ export function UrediTrening() {
     setProvjera(null);
     setSprema(true);
     const serije: SerijaUnos[] = puni.map(({ v, r, s }) => ({
-      ...(r.id ? { id: r.id } : {}), vjezbaId: v.id, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, pomoc: s.pomoc,
+      ...(r.id ? { id: r.id } : {}), vjezbaId: v.id, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, metara: s.metara, pomoc: s.pomoc,
       ...naporPolja(r.napor), zagrijavanje: r.zagrijavanje, ...(r.drop ? { drop: true } : {})
     }));
     if (t) {
@@ -220,7 +230,7 @@ export function UrediTrening() {
             </span>
           </label>
           <div className="stup" style={{ gap: 8 }}>
-            <span className="sporedno mali">How long (min)</span>
+            <span className="sporedno mali">{TRAJANJA.includes(minuta) ? 'How long (min)' : `How long: ${trajanje(minuta)}, from the cardio below`}</span>
             <Cipovi oznaka="How long" jedinica="min" opcije={TRAJANJA.map((m) => [m, String(m)] as [number, string])} vrijednost={minuta} onChange={setMinuta} />
           </div>
           <div className="stup" style={{ gap: 8 }}>
@@ -250,7 +260,7 @@ export function UrediTrening() {
               {(prosli || imeIOprema(v)[1]) && <span className="sporedno mali">{[imeIOprema(v)[1], prosli && `Last time: ${prosli.map((s) => opisSerije(s, v, true)).join(' · ')}`].filter(Boolean).join(' · ')}</span>}
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">
-              <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>
+              <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>{imaDaljinu(v) && <span>{{ m: 'Metres', km: 'Kilometres', mi: 'Miles' }[jedinicaDaljine(v)]}</span>}
               {v.tip === 'ponavljanja' && v.pomoc && <span>Help, {jedinicaZa(v)}</span>}{v.tip !== 'vrijeme' && (nacin || n.redovi.some((r) => r.napor)) && <span>Effort</span>}<i />
             </div>
             <ol className="uredi-serije">
@@ -267,6 +277,7 @@ export function UrediTrening() {
                     {v.tip === 'vrijeme'
                       ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? 'minutes' : 'seconds'}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
                       : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={`${opis}: reps`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
+                    {imaDaljinu(v) && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.dalj} placeholder="–" aria-label={`${opis}: distance in ${jedinicaDaljine(v)}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { dalj: e.target.value })} /></label>}
                     {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: ${jedinicaZa(v)} of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
                     {v.tip !== 'vrijeme' && (nacin || n.redovi.some((q) => q.napor)) && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
                       <select value={r.napor} aria-label={`${opis}: how hard`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>

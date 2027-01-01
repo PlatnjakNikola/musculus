@@ -1,5 +1,6 @@
 import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
+import { opisKardija } from './daljina';
 import { broj, jedinicaZa, tezina } from './jedinice';
 
 /** Number for display: decimal point, at most one decimal by default ("62.5"). */
@@ -82,8 +83,8 @@ export const ciljVremena = (v: Vjezba): string =>
   uMinutama(v) ? 'log how long you went' : v.istezanje ? 'hold 20 to 40 s, breathing slowly' : 'hold as long as you can';
 
 /** One set as text, in the exercise's unit: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
-export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc'>, v: Vjezba, kratko = false): string {
-  if (v.tip === 'vrijeme') return trajanjeSerije(s.sekunde ?? 0);
+export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc'>, v: Vjezba, kratko = false): string {
+  if (v.tip === 'vrijeme') return s.metara ? opisKardija(s, v, !kratko) : trajanjeSerije(s.sekunde ?? 0);
   if (v.tip === 'ponavljanja') {
     const pomoc = s.pomoc ? (kratko ? ` (assist ${broj(s.pomoc, jedinicaZa(v))})` : `, assist ${tezina(s.pomoc, v)}`) : '';
     return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;

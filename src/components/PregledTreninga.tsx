@@ -6,7 +6,8 @@ import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
 import { rijecimaDana, serijeIPonavljanja, type MisiciDana } from '../lib/danas';
 import { grupa } from '../lib/tok';
-import { imeIOprema, mn } from '../lib/format';
+import { ciljKardija } from '../lib/daljina';
+import { imeIOprema, mn, uMinutama } from '../lib/format';
 import type { PlanVjezba, Vjezba } from '../types';
 
 /**
@@ -66,12 +67,13 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
         {vjezbe.map((pv, i) => {
           const g = grupa(vjezbe, i);
           const v = katalog.get(pv.vjezbaId);
-          const koliko = v && serijeIPonavljanja(pv, v);
+          const koliko = v && serijeIPonavljanja(pv, v), cilj = v && uMinutama(v) ? ciljKardija(pv, v) : '';
           const oprema = v && imena.filter((x) => x === imena[i]).length > 1 && imeIOprema(v)[1];
           return (
             <li key={`${pv.vjezbaId}-${i}`} className="red razmak">
               <span className="stup" style={{ gap: 2, minWidth: 0 }}>
                 <strong style={{ fontWeight: 600 }}>{v ? <ImeVjezbe v={v} /> : pv.vjezbaId}</strong>
+                {pv.napomena && <span className="sporedno mali">{pv.napomena}</span>}
                 {(oprema || g.length > 1 || pv.dropset) && (
                   <span className="red sporedno" style={{ gap: 8, flexWrap: 'wrap' }}>
                     {oprema}
@@ -80,6 +82,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
                   </span>
                 )}
               </span>
+              {cilj && <span className="sporedno pregled-serije"><b>{cilj}</b></span>}
               {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {koliko.serija === 1 ? 'set' : 'sets'} · <b>{koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ' reps'}</span>}
             </li>
           );

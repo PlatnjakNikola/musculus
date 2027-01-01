@@ -14,7 +14,7 @@ import { danZaMjesto, napraviPlan, vratiPlanUUpotrebu, zamijeniUDanima } from '.
 import { oporavakZa, type Oporavak } from './lib/raspored';
 import { posteniBodovi, radTreninga, radZa } from './lib/rad';
 import { ocistiTekst, odrezi } from './lib/tekst';
-import { krajTreninga, pocetakTreninga } from './lib/tijek';
+import { krajTreninga, najkasnijiPocetak, pocetakTreninga, trajaleZajedno } from './lib/tijek';
 import { napravljeno } from './lib/tok';
 import { istiPlan } from './lib/baza';
 import { daniPlana, planIzPrograma, PROGRAMI } from './lib/programi';
@@ -512,7 +512,7 @@ function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
 }
 
 /** One set as the editor of a finished workout hands it over; with an id it's a set that was already there. */
-export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
+export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
 
 /** A workout done here, not brought from another app: only here is the warm-up done or skipped before the first set. */
 const odradjenOvdje = (t: Trening) => !t.naknadno && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme);
@@ -547,6 +547,10 @@ export async function ispraviTrening(id: number, unos: SerijaUnos[]): Promise<vo
       const nove = [...new Set(unos.map((s) => s.vjezbaId))].filter((v) => !t.vjezbe.some((x) => x.vjezbaId === v));
       if (nove.length) await db.treninzi.update(id, { vjezbe: [...t.vjezbe, ...nove.map((v) => ({ vjezbaId: v, serije: unos.filter((s) => s.vjezbaId === v && !s.zagrijavanje).length, repMin: 8, repMax: 12 }))] });
     }
+    // Cardio written with another time changes how long the workout was, when it was that long because of it.
+    const nove = await db.serije.where('treningId').equals(id).toArray(), pocetak = new Date(t.datum).getTime();
+    const datum = pocetak === najkasnijiPocetak(stare) ? najkasnijiPocetak(nove) : Math.min(pocetak, new Date(t.zavrseno).getTime() - trajaleZajedno(nove));
+    if (datum !== pocetak) await db.treninzi.update(id, { datum: new Date(datum).toISOString() });
     if (odradjenOvdje(t) || (await db.xp.where('treningId').equals(id).count())) {
       await db.xp.where('treningId').equals(id).delete();
       const p = await ucitajPodatke();
@@ -969,7 +973,7 @@ export async function uvezi(r: RezultatUvoza): Promise<{ treninga: number; serij
         const n = (redni.get(vjezbaId) ?? 0) + 1;
         redni.set(vjezbaId, n);
         if (!s.zagrijavanje) radnih.set(vjezbaId, (radnih.get(vjezbaId) ?? 0) + 1);
-        serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, zagrijavanje: s.zagrijavanje, datum });
+        serije.push({ uid: uidSerije({ datum, vjezbaId, redni: n }), treningId: id, vjezbaId, redni: n, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, ...(s.metara ? { metara: s.metara } : {}), zagrijavanje: s.zagrijavanje, datum });
       }
       await db.serije.bulkAdd(serije);
       serija += serije.length;

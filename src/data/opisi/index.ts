@@ -9,8 +9,9 @@ import { DIO_8 } from './dio8';
 import { DIO_9 } from './dio9';
 import { DIO_10 } from './dio10';
 import { DIO_11 } from './dio11';
+import { DIO_12 } from './dio12';
 import type { OpisVjezbe } from './tip';
 
 /** How to do every built-in exercise. Loaded only when someone opens it, so the app starts as fast as before. */
-export const OPISI: Record<string, OpisVjezbe> = { ...DIO_1, ...DIO_2, ...DIO_3, ...DIO_4, ...DIO_5, ...DIO_6, ...DIO_7, ...DIO_8, ...DIO_9, ...DIO_10, ...DIO_11 };
+export const OPISI: Record<string, OpisVjezbe> = { ...DIO_1, ...DIO_2, ...DIO_3, ...DIO_4, ...DIO_5, ...DIO_6, ...DIO_7, ...DIO_8, ...DIO_9, ...DIO_10, ...DIO_11, ...DIO_12 };
 export type { OpisVjezbe };

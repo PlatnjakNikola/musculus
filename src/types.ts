@@ -179,6 +179,11 @@ export interface PlanVjezba {
   rpe?: number;
   /** Rest after a set, seconds; without it heavy lifts get longer rests than isolation work. */
   odmor?: number;
+  /** How far to go, in metres; `najmanje`: that far or more. */
+  metara?: number;
+  najmanje?: boolean;
+  /** What the plan said besides, in the words it was written with: "with sprints". */
+  napomena?: string;
   /** A weekly wave that repeats: week 1 uses the first entry, week 2 the second, and so on. */
   tjedni?: TjedanVjezbe[];
   /** In a running workout: how many sets were planned before some were added, dropped or handed to a swap. */
@@ -292,6 +297,8 @@ export interface Serija {
   kg?: number;
   ponavljanja?: number;
   sekunde?: number;
+  /** How far it went, in metres, for a run, a swim or a ride (lib/daljina). Without a time only the distance was written down. */
+  metara?: number;
   /** Kilos of help on an assisted set (band or machine); less help is progress. */
   pomoc?: number;
   /** The Smith bar inside kg on a Smith machine set, so an edit splits it back into plates and bar. */

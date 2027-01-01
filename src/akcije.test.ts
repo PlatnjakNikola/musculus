@@ -13,7 +13,7 @@ import { godinaZaZnacku } from './lib/trofej';
 import { nadjiZnacku, razinaZnacke } from './lib/znacke';
 import { procitajKopiju } from './lib/kopija';
 import { serijePoMisicu } from './lib/volumen';
-import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
+import { izracunajPregled, praviTreninzi, ucitajPodatke, ulazRanga } from './stanje';
 import type { Profil } from './types';
 import { poljaNapora } from './lib/rpe';
 
@@ -126,6 +126,44 @@ describe('workout', () => {
     expect(await db.znacke.get('prvi_trening')).toBeUndefined();
     expect(await db.serije.count()).toBe(0);
     expect(await db.xp.count()).toBe(0);
+  });
+});
+
+describe('cardio timed on a watch and typed in afterwards', () => {
+  /** Opened two minutes ago, with a run typed in just now. */
+  const trcanje = async (sekunde: number | undefined, metara?: number) => {
+    const id = await zapocniTrening(0);
+    await db.treninzi.update(id, { datum: new Date(Date.now() - 2 * 60000).toISOString(), bezPripreme: true });
+    await spremiSeriju({ treningId: id, vjezbaId: 'running', redni: 1, sekunde, metara, zagrijavanje: false });
+    await zavrsiTrening(id);
+    return id;
+  };
+  const stanje = async (id: number) => {
+    const t = (await db.treninzi.get(id))!;
+    return [Math.round((Date.parse(t.zavrseno!) - Date.parse(t.datum)) / 60000), (t.xp ?? 0) > 0, praviTreninzi((await ucitajPodatke())!).length];
+  };
+  it('is a workout as long as the run, with its points', async () => {
+    expect(await stanje(await trcanje(45 * 60))).toEqual([45, true, 1]);
+  });
+  it('by the distance alone too', async () => {
+    expect((await stanje(await trcanje(undefined, 5000))).slice(1)).toEqual([true, 1]);
+  });
+  it('a short one is still a short one', async () => {
+    expect(await stanje(await trcanje(8 * 60))).toEqual([8, false, 0]);
+  });
+  it('a time corrected later changes how long it was, both ways', async () => {
+    const id = await trcanje(10 * 60);
+    const s = (await db.serije.toArray())[0];
+    await ispraviTrening(id, [{ ...s, sekunde: 100 * 60 }]);
+    expect(await stanje(id)).toEqual([100, true, 1]);
+    await ispraviTrening(id, [{ ...s, sekunde: 30 * 60 }]);
+    expect(await stanje(id)).toEqual([30, true, 1]);
+  });
+  it('a workout done in the app keeps its own time', async () => {
+    const id = await trening();
+    await spremiSeriju({ treningId: id, vjezbaId: 'running', redni: 1, sekunde: 20 * 60, zagrijavanje: false });
+    await zavrsiTrening(id);
+    expect((await stanje(id))[0]).toBe(40);
   });
 });
 
