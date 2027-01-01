@@ -11,7 +11,7 @@ import { usredTreninga } from './lib/tijek';
 import { danasKljuc } from './lib/vrijeme';
 import { postaviJedinice } from './lib/jedinice';
 import { naVrh } from './lib/naVrh';
-import { naslovStranice } from './lib/adrese';
+import { naslovStranice, obrazacAdrese } from './lib/adrese';
 import { pokreniStatistiku } from './lib/statistika';
 import { PotvrdaProzor } from './components/Potvrda';
 import { PitanjeStatistike } from './components/PitanjeStatistike';
@@ -186,7 +186,7 @@ export function App() {
   // The sign-in sheet keeps its place while the screen under it changes (a restore swaps the welcome screen for the app).
   let sadrzaj;
   if (podaci === null) sadrzaj = <Ucitavanje />;
-  else if (podaci === 'nema-profila' || !p || !pregled) sadrzaj = <div className="app"><PrvoPokretanje /></div>;
+  else if (podaci === 'nema-profila' || !p || !pregled) sadrzaj = <div className="app">{obrazacAdrese(location.pathname) ? <PrvoPokretanje /> : <NemaStranice prvi />}</div>;
   else sadrzaj = (
     <StanjeKontekst.Provider value={{ p, pr: pregled }}>
       <BrowserRouter>

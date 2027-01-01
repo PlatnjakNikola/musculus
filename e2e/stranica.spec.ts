@@ -21,15 +21,28 @@ test('every screen has its own title and description, and a wrong address says s
   await page.goto('/nema-ovoga');
   await expect(page.getByRole('heading', { name: 'This page skipped leg day' })).toBeVisible();
   await expect(page).toHaveTitle('Page not found · Musculus');
-  await page.getByRole('link', { name: 'Go to Today' }).click();
+  // The mouse has more than one joke.
+  await page.getByRole('button', { name: /Tap the mouse/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('A mouse carried this page off to the gym');
+  await page.getByRole('link', { name: 'Back to training' }).click();
   await expect(page.getByText('This week', { exact: true })).toBeVisible();
-  // The server's own page for it, outside the app.
+});
+
+test('a wrong address before the app was ever opened: the same page, then the start', async ({ page }) => {
+  // What the server answers a wrong address with is the app itself, kept out of searches.
+  const odgovor = await (await page.request.get('/404.html')).text();
+  expect(odgovor).toContain('<title>Page not found · Musculus</title>');
+  expect(odgovor).toContain('<meta name="robots" content="noindex" />');
+  expect(odgovor).toContain('<div id="root">');
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/404.html');
   await expect(page.getByRole('heading', { name: 'This page skipped leg day' })).toBeVisible();
-  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(page).toHaveTitle('Page not found · Musculus');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await expect(page.getByRole('link', { name: 'Open Musculus' })).toBeInViewport();
   await page.getByRole('link', { name: 'Open Musculus' }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
 });
 
 test('opened screens are counted only after a yes, asked once, never over Today or before the first workout', async ({ page }) => {

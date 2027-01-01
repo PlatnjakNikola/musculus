@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -11,10 +12,21 @@ const pismo = (): Plugin => ({
     .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head-prepend' as const })) }
 });
 
+/** The server answers an address that isn't there with 404.html. It is the app itself, so there is one such page, with its own title. */
+const nemaStranice = (): Plugin => ({
+  name: 'nema-stranice',
+  apply: 'build',
+  writeBundle({ dir }) {
+    const html = readFileSync(`${dir}/index.html`, 'utf8');
+    writeFileSync(`${dir}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Musculus</title>\n    <meta name="robots" content="noindex" />'));
+  }
+});
+
 export default defineConfig({
   plugins: [
     react(),
     pismo(),
+    nemaStranice(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.
       registerType: 'prompt',
@@ -46,7 +58,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Push messages; it runs inside the service worker, so it isn't a file to keep for the pages.
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js'],
+        globIgnores: ['push-sw.js', '404.html'],
         // The Android app's file is a download, not a page: never answer it with the app.
         navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//]
       }
