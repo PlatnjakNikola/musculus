@@ -21,7 +21,7 @@ export function sporedniMisici(v: Vjezba): Misic[] {
 
 /** Weekly working sets that grow most muscles; small or heavily used-elsewhere muscles need fewer. */
 export function preporukaSerija(m: Misic): [number, number] {
-  if (m === 'rotatori' || m === 'tibijalis') return [0, 8];
+  if (m === 'tibijalis') return [0, 8];
   if (m === 'donja_ledja' || m === 'podlaktice' || m === 'aduktori' || m === 'abduktori' || m === 'kosi' || m === 'trapez') return [4, 12];
   if (m === 'prednje_rame') return [6, 16];
   return [10, 20];

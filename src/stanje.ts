@@ -29,8 +29,11 @@ export interface Podaci {
   znacke: OsvojenaZnacka[];
 }
 
+/** An own exercise for the rotator cuff, from when that was a muscle in the app, belongs to the rear delts. */
+const uDanasnjiMisic = (v: Vjezba): Vjezba => ((v.misic as string) === 'rotatori' ? { ...v, misic: 'straznje_rame' } : v);
+
 export function mapaVjezbi(vlastite: Vjezba[]): Map<string, Vjezba> {
-  return new Map([...VJEZBE, ...UKINUTE, ...vlastite].map((v) => [v.id, v]));
+  return new Map([...VJEZBE, ...UKINUTE, ...vlastite.map(uDanasnjiMisic)].map((v) => [v.id, v]));
 }
 
 /** Reads every table. Null when there is no profile yet. */
@@ -48,7 +51,7 @@ export async function ucitajPodatke(): Promise<Podaci | null> {
   ]);
   if (!profil) return null;
   return {
-    profil, plan, vlastite, vjezbe: mapaVjezbi(vlastite),
+    profil, plan, vlastite: vlastite.map(uDanasnjiMisic), vjezbe: mapaVjezbi(vlastite),
     treninzi: treninzi.filter((t) => t.zavrseno),
     aktivni: treninzi.find((t) => !t.zavrseno),
     serije, mjerenja, testovi, xp, znacke

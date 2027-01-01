@@ -14,7 +14,7 @@ import { nadjiZnacku, razinaZnacke } from './lib/znacke';
 import { procitajKopiju } from './lib/kopija';
 import { serijePoMisicu } from './lib/volumen';
 import { izracunajPregled, ucitajPodatke, ulazRanga } from './stanje';
-import type { Profil } from './types';
+import type { Misic, Profil } from './types';
 import { poljaNapora } from './lib/rpe';
 
 /** A program from the library made the plan, as Change plan does it. */
@@ -110,6 +110,13 @@ describe('workout', () => {
     expect(await xpTipa('tjedni_cilj')).toBe(0);
     await zavrsiTrening(await trening());
     expect(await xpTipa('tjedni_cilj')).toBe(1);
+  });
+
+  it('an own exercise made for the rotator cuff, before it joined the rear delts, still opens there', async () => {
+    await db.vlastiteVjezbe.put({ id: 'v_cuff', naziv: 'Cuff thing', kategorija: 'ostalo', misic: 'rotatori' as Misic, tip: 'kg', oprema: 'kabel', opterecuje: [], standard: null, faktor: 1, vlastita: true });
+    const p = (await ucitajPodatke())!;
+    expect(p.vlastite.find((v) => v.id === 'v_cuff')?.misic).toBe('straznje_rame');
+    expect(p.vjezbe.get('v_cuff')?.misic).toBe('straznje_rame');
   });
 
   it('the next day is the one after the last one done', async () => {

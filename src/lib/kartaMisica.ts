@@ -26,8 +26,8 @@ export function misicDijela(spol: SpolCrteza, pogled: PogledCrteza, dio: string,
   }
 }
 
-/** Every muscle the body map can colour: the parts above plus the side delts and the rotator cuff cut out of a part. */
+/** Every muscle the body map can colour: the parts above plus the side delts, cut out of the front or the whole cap. */
 export const NA_KARTI: ReadonlySet<Misic> = new Set<Misic>([
   'prsa', 'kosi', 'trbuh', 'biceps', 'triceps', 'trapez', 'prednje_rame', 'bocno_rame', 'straznje_rame', 'lats', 'gornja_ledja',
-  'rotatori', 'donja_ledja', 'podlaktice', 'abduktori', 'gluteus', 'aduktori', 'kvadriceps', 'loza', 'listovi', 'tibijalis'
+  'donja_ledja', 'podlaktice', 'abduktori', 'gluteus', 'aduktori', 'kvadriceps', 'loza', 'listovi', 'tibijalis'
 ]);

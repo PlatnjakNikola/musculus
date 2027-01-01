@@ -43,7 +43,7 @@ export function misiciDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], ka
 
 /** Muscles in the words a beginner knows, in the order they are read: large ones above the waist, then the legs, then core and calves. */
 const RIJECI: [string, readonly Misic[]][] = [
-  ['chest', ['prsa']], ['back', ['lats', 'gornja_ledja', 'donja_ledja', 'trapez']], ['shoulders', ['prednje_rame', 'bocno_rame', 'straznje_rame', 'rotatori']],
+  ['chest', ['prsa']], ['back', ['lats', 'gornja_ledja', 'donja_ledja', 'trapez']], ['shoulders', ['prednje_rame', 'bocno_rame', 'straznje_rame']],
   ['arms', ['biceps', 'triceps']], ['thighs', ['kvadriceps', 'aduktori']], ['hamstrings', ['loza']], ['glutes', ['gluteus', 'abduktori']],
   ['core', ['trbuh', 'kosi']], ['calves', ['listovi', 'tibijalis']]
 ];

@@ -147,17 +147,17 @@ export const VJEZBE: Vjezba[] = [
   { id: 'upright_row_cable', naziv: 'Upright Row (Cable)', kategorija: 'iznad', misic: 'bocno_rame', sporedni: ['trapez', 'prednje_rame', 'biceps'], tip: 'kg', oprema: 'kabel', opterecuje: ['rame'], oprez: ['zapesce'], raspon: [10, 15], standard: null, faktor: 1 },
 
   // Shoulders: rear delts and rotator cuff
-  { id: 'face_pull', naziv: 'Face Pull (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['rotatori', 'gornja_ledja', 'trapez'], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1 },
-  { id: 'band_face_pull', naziv: 'Face Pull (Band)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['rotatori', 'gornja_ledja', 'trapez'], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1 },
-  { id: 'obrnuto_razvlacenje', naziv: 'Reverse Fly (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'kg', oprema: 'kabel', opterecuje: [], standard: null, faktor: 1, raspon: [12, 15] },
-  { id: 'single_arm_reverse_fly_cable', naziv: 'Single-Arm Reverse Fly (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
-  { id: 'reverse_pec_deck', naziv: 'Reverse Pec Deck (Machine)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'kg', oprema: 'sprava', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1 },
-  { id: 'reverse_fly_dumbbell', naziv: 'Reverse Fly (Dumbbell)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['ledja'], raspon: [12, 20], standard: null, faktor: 1, poRuci: true },
-  { id: 'chest_supported_reverse_fly', naziv: 'Chest-Supported Reverse Fly (Dumbbell)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'kg', oprema: 'bucice', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1, poRuci: true },
-  { id: 'band_pull_apart', naziv: 'Band Pull-Apart', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'rotatori'], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1 },
-  { id: 'external_rotation_cable', naziv: 'External Rotation (Cable)', kategorija: 'ostalo', misic: 'rotatori', sporedni: ['straznje_rame'], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
-  { id: 'external_rotation_dumbbell', naziv: 'Side-Lying External Rotation (Dumbbell)', kategorija: 'ostalo', misic: 'rotatori', sporedni: ['straznje_rame'], tip: 'kg', oprema: 'bucice', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1, poRuci: true },
-  { id: 'external_rotation_band', naziv: 'External Rotation (Band)', kategorija: 'ostalo', misic: 'rotatori', sporedni: ['straznje_rame'], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
+  { id: 'face_pull', naziv: 'Face Pull (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'trapez'], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1 },
+  { id: 'band_face_pull', naziv: 'Face Pull (Band)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja', 'trapez'], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1 },
+  { id: 'obrnuto_razvlacenje', naziv: 'Reverse Fly (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'kg', oprema: 'kabel', opterecuje: [], standard: null, faktor: 1, raspon: [12, 15] },
+  { id: 'single_arm_reverse_fly_cable', naziv: 'Single-Arm Reverse Fly (Cable)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
+  { id: 'reverse_pec_deck', naziv: 'Reverse Pec Deck (Machine)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'kg', oprema: 'sprava', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1 },
+  { id: 'reverse_fly_dumbbell', naziv: 'Reverse Fly (Dumbbell)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'kg', oprema: 'bucice', opterecuje: [], oprez: ['ledja'], raspon: [12, 20], standard: null, faktor: 1, poRuci: true },
+  { id: 'chest_supported_reverse_fly', naziv: 'Chest-Supported Reverse Fly (Dumbbell)', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'kg', oprema: 'bucice', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1, poRuci: true },
+  { id: 'band_pull_apart', naziv: 'Band Pull-Apart', kategorija: 'vuca', misic: 'straznje_rame', sporedni: ['gornja_ledja'], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [12, 20], standard: null, faktor: 1 },
+  { id: 'external_rotation_cable', naziv: 'External Rotation (Cable)', kategorija: 'ostalo', misic: 'straznje_rame', sporedni: [], tip: 'kg', oprema: 'kabel', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
+  { id: 'external_rotation_dumbbell', naziv: 'Side-Lying External Rotation (Dumbbell)', kategorija: 'ostalo', misic: 'straznje_rame', sporedni: [], tip: 'kg', oprema: 'bucice', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1, poRuci: true },
+  { id: 'external_rotation_band', naziv: 'External Rotation (Band)', kategorija: 'ostalo', misic: 'straznje_rame', sporedni: [], tip: 'ponavljanja', oprema: 'bucice', opterecuje: [], raspon: [12, 20], jednostrano: true, standard: null, faktor: 1 },
 
   // Arms: biceps
   { id: 'biceps', naziv: 'Biceps Curl (Dumbbell)', kategorija: 'ostalo', misic: 'biceps', sporedni: ['podlaktice'], tip: 'kg', oprema: 'bucice', opterecuje: ['lakat'], oprez: ['zapesce'], raspon: [10, 15], standard: null, faktor: 1, poRuci: true },
@@ -496,7 +496,7 @@ export function glavnoIDrugo(mjesta: Oprema[]): { oprema: Oprema; drugoMjesto?: 
 export const SKUPINE_MISICA: { naziv: string; misici: [Misic, string][] }[] = [
   { naziv: 'Chest', misici: [['prsa', 'Chest']] },
   { naziv: 'Back', misici: [['lats', 'Lats'], ['gornja_ledja', 'Upper back'], ['trapez', 'Traps'], ['donja_ledja', 'Lower back']] },
-  { naziv: 'Shoulders', misici: [['prednje_rame', 'Front delts'], ['bocno_rame', 'Side delts'], ['straznje_rame', 'Rear delts'], ['rotatori', 'Rotator cuff']] },
+  { naziv: 'Shoulders', misici: [['prednje_rame', 'Front delts'], ['bocno_rame', 'Side delts'], ['straznje_rame', 'Rear delts']] },
   { naziv: 'Arms', misici: [['biceps', 'Biceps'], ['triceps', 'Triceps'], ['podlaktice', 'Forearms and grip']] },
   { naziv: 'Legs', misici: [['kvadriceps', 'Quads'], ['loza', 'Hamstrings'], ['gluteus', 'Glutes'], ['listovi', 'Calves'], ['tibijalis', 'Shins'], ['aduktori', 'Adductors'], ['abduktori', 'Abductors']] },
   { naziv: 'Core', misici: [['trbuh', 'Abs'], ['kosi', 'Obliques']] }
@@ -515,5 +515,5 @@ export const misicVjezbe = (v: Vjezba): Misic => v.misic ?? MISIC_KATEGORIJE[v.k
 export const KATEGORIJA_MISICA: Record<Misic, Kategorija> = {
   prsa: 'potisak', lats: 'vuca', gornja_ledja: 'vuca', donja_ledja: 'kuk', prednje_rame: 'iznad', bocno_rame: 'iznad', straznje_rame: 'vuca',
   biceps: 'ostalo', triceps: 'ostalo', podlaktice: 'ostalo', kvadriceps: 'noge', loza: 'kuk', gluteus: 'kuk', listovi: 'noge', aduktori: 'noge', abduktori: 'noge',
-  trbuh: 'trup', kosi: 'trup', trapez: 'vuca', rotatori: 'ostalo', tibijalis: 'noge', kardio: 'ostalo'
+  trbuh: 'trup', kosi: 'trup', trapez: 'vuca', tibijalis: 'noge', kardio: 'ostalo'
 };
