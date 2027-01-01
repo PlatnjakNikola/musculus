@@ -71,9 +71,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Push messages; it runs inside the service worker, so it isn't a file to keep for the pages.
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js', '404.html'],
-        // The Android app's file is a download, not a page: never answer it with the app.
-        navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//]
+        globIgnores: ['push-sw.js', '404.html', 'about.html', 'about-files/**'],
+        // Never answered with the app: the Android app's file, which is a download, and the page for people who don't have the app yet.
+        navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//, /^\/about\b/]
       }
     })
   ],

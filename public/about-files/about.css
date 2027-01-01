@@ -1,0 +1,60 @@
+/* The page about the app (about.html). The font, the colours and the links come from pravila.css. */
+:root { --card: #FFFFFF; --primary: #FFC91F; --on-primary: #14100A; }
+@media (prefers-color-scheme: dark) { :root { --card: #16130F; } }
+body { font-size: 1.0625rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+p, h1, h2 { margin: 0; }
+img, picture { display: block; max-width: 100%; height: auto; }
+main { max-width: 1040px; padding: 0 20px 56px; overflow: clip; }
+header { gap: 10px; margin: 0; padding: 18px 0; font-weight: 800; letter-spacing: .08em; }
+header img { width: 34px; height: 34px; border-radius: 9px; }
+
+h1 { font-weight: 800; font-size: clamp(2.75rem, 13.4vw, 5.6rem); line-height: .98; letter-spacing: -.035em; text-wrap: balance; }
+h1 b { font-weight: 800; color: var(--accent); }
+h2 { font-weight: 800; font-size: clamp(1.9rem, 7.6vw, 2.9rem); line-height: 1.04; letter-spacing: -.025em; text-wrap: balance; }
+.uvod { margin-top: 16px; max-width: 27em; color: var(--muted); font-size: 1.1875rem; line-height: 1.42; }
+.uz { margin-top: 10px; font-size: .9375rem; color: var(--muted); }
+.gumb { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 22px; padding: 12px 28px; border: 0; border-radius: 16px; background: var(--primary); color: var(--on-primary); font: 700 1.1875rem/1.2 'Gabarito Variable', system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; transition: transform .12s; }
+.gumb:active { transform: scale(.97); }
+:is(a, button):focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+.mobitel { width: min(78%, 330px); height: 430px; margin: 34px auto 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 38px 38px 0 0; overflow: hidden; }
+.mobitel img, .dio img { width: 100%; }
+.dio { display: grid; gap: 18px; padding: 52px 0 0; }
+.dio p { margin-top: 10px; max-width: 30em; color: var(--muted); }
+.dio picture { border: 1px solid var(--line); border-radius: 22px; overflow: hidden; }
+
+.gdje { margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--text); }
+.gdje h2 { font-size: 1.9rem; line-height: 1.1; }
+dl { margin: 18px 0 0; }
+dl > div { padding: 14px 0; }
+dl > div + div { border-top: 1px solid var(--line); }
+dt { font-weight: 700; font-size: 1.125rem; }
+dd { margin: 2px 0 0; color: var(--muted); }
+.rijec { padding-top: 56px; text-align: center; font-size: 1.1875rem; }
+.rijec i { color: var(--muted); }
+footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 22px; margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); font-size: .9375rem; }
+footer a { padding: 11px 0; color: var(--muted); text-underline-offset: 4px; }
+
+dialog { width: 100%; max-width: 440px; max-height: calc(100dvh - 24px); margin: auto auto 0; padding: 26px 22px calc(18px + env(safe-area-inset-bottom)); border: 0; border-radius: 26px 26px 0 0; background: var(--card); color: var(--text); overflow-y: auto; }
+dialog::backdrop { background: rgb(0 0 0 / .6); }
+dialog h2 { font-size: 1.75rem; }
+dialog ol { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: korak; }
+dialog li { position: relative; margin: 0; padding: 12px 0 12px 44px; counter-increment: korak; }
+dialog li + li { border-top: 1px solid var(--line); }
+dialog li::before { content: counter(korak); position: absolute; left: 0; top: 10px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 800; }
+dialog svg { width: 1.35em; height: 1.35em; vertical-align: -.28em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tipka { display: inline-block; padding: 0 9px; border: 1px solid var(--line); border-radius: 99px; letter-spacing: .04em; }
+dialog .gumb { width: 100%; margin-top: 18px; }
+.preglednik { display: block; margin-top: 4px; padding: 12px 0; text-align: center; color: var(--muted); text-underline-offset: 4px; }
+[hidden] { display: none !important; }
+@media (min-width: 600px) { dialog { margin: auto; border-radius: 26px; } }
+
+@media (min-width: 820px) {
+  .prvi { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; }
+  .mobitel { width: 330px; height: 600px; margin-top: 0; }
+  .dio { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding-top: 88px; }
+  .dio:nth-of-type(even) > :first-child { order: 1; }
+  dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
+  dl > div + div { border-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .gumb { transition: none; } .gumb:active { transform: none; } }
