@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { bezCitata, drugiDan, drugo, drzi, gotovo, kartica, kutija, medjuspremnik, ocijeni, ploca, potvrdjuj, sad, serijaBr, test, upisi as upisiSet } from './pomoc';
+import { bezCitata, drugiDan, drugo, drzi, gotovo, kartica, kutija, medjuspremnik, ocijeni, ploca, potvrdjuj, sad, serijaBr, slozi, test, upisi as upisiSet } from './pomoc';
 import { readFileSync } from 'node:fs';
 
 /**
@@ -107,7 +107,13 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect(page.getByRole('status').filter({ hasText: 'Strong or new pain? See a doctor first.' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Build my plan' })).toBeDisabled();
     await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
+    // Nobody has to touch anything: the bar fills up, and then there is a message and one button.
     await page.getByRole('button', { name: 'Build my plan' }).click();
+    const slaze = page.getByRole('dialog', { name: 'Putting your plan together' });
+    await expect(slaze.getByText('Picking the exercises')).toBeVisible();
+    await expect(slaze.getByRole('button')).toHaveCount(0);
+    await expect(slaze.getByRole('heading', { name: 'The bar is loaded.' })).toBeVisible();
+    await slaze.getByRole('button', { name: 'See my plan' }).click();
     await expect(page.getByRole('heading', { name: 'Your plan' })).toBeVisible();
 
     const plan = (await tablica(page, 'plan'))[0];
@@ -132,7 +138,7 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
     await page.getByRole('button', { name: 'Save and start' }).click();
     // The setup ends on a short celebration that sums up the plan, shown once.
-    const kraj = page.getByRole('dialog', { name: /The bar is loaded/ });
+    const kraj = page.getByRole('dialog', { name: /Your plan is ready/ });
     await expect(kraj).toContainText('First up');
     await kraj.getByRole('button', { name: "Let's go" }).click();
     await expect(kraj).toHaveCount(0);
@@ -584,7 +590,7 @@ test('superset, finished sets move on, and the last one opens the finish', async
   await page.getByRole('button', { name: 'Next' }).click();
   await ocjenjivanje(page);
   await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
-  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await slozi(page);
 
   // 30 minutes: three blocks, the third a superset of chest fly and the curl machine. Drop set on the side raise.
   const push = page.locator('section.kartica', { has: page.getByRole('heading', { name: 'Push', exact: true }) });
@@ -707,7 +713,7 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   // Sets rated by reps in reserve, picked during setup.
   await ocjenjivanje(page, 'Reps in reserve (RIR)');
   await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
-  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await slozi(page);
 
   // Ready plans: filter to four days, open 5/3/1 and take it. It comes back here to be accepted like any other.
   await page.getByRole('link', { name: 'Ready plans' }).click();
@@ -829,7 +835,7 @@ test('three short weeks in a row offer a split with fewer days', async ({ page }
   await page.getByRole('button', { name: 'Next' }).click();
   await ocjenjivanje(page, 'No rating');
   await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
-  await page.getByRole('button', { name: 'Build my plan' }).click();
+  await slozi(page);
   await page.getByRole('button', { name: 'Any day (no fixed days)' }).click();
   await page.getByRole('button', { name: 'Save and start' }).click();
   await page.getByRole('button', { name: "Let's go" }).click();
@@ -1035,7 +1041,7 @@ Sandbag carry 3x40m`);
     await ocjenjivanje(page);
     await expect(page.getByText('You get a tip on every exercise that is hard on it.')).toBeVisible();
     await page.getByRole('checkbox', { name: 'I\'ve read this' }).check();
-    await page.getByRole('button', { name: 'Save my plan' }).click();
+    await slozi(page, 'Save my plan');
   });
 
   await test.step('the app opens on that plan', async () => {

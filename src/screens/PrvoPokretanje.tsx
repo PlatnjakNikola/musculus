@@ -107,8 +107,8 @@ export function PrvoPokretanje() {
     // A Hevy or Strong history goes in before the profile, which is what opens the app.
     if (uvoz && uvozi && uvoz.povijest) await uvezi(uvoz.povijest);
     await dodajMjerenje({ datum: new Date().toISOString(), kg: kilazaKg });
-    // The app opens on the proposed plan, to accept or change it before the first workout.
-    history.replaceState(null, '', '/plan?prvi=1');
+    // The app opens on the proposed plan, to accept or change it before the first workout; first the bar gets its last plates.
+    history.replaceState(null, '', '/plan?prvi=1&slaze=1');
     if (uvoz && uvozi) await uveziPlan(uvoz.plan, uvoz.nove, profil);
     else await spremiProfilIPlan(profil, o.splitId!);
   }
