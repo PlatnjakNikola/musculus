@@ -1,0 +1,26 @@
+# Looks at the live app four times a day (scripts/provjeri-zdravlje.mjs). When something is down, or a new kind of error
+# came up, the run fails and GitHub sends an email to whoever set the schedule.
+name: Zdravlje aplikacije
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+    - cron: '17 11,17,23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zdravlje:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/provjeri-zdravlje.mjs
+        env:
+          # New errors once a day, in the morning run; by hand always.
+          DNEVNO: ${{ (github.event.schedule == '17 5 * * *' || github.event_name == 'workflow_dispatch') && 'da' || 'ne' }}

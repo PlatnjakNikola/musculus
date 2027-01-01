@@ -5,6 +5,7 @@ import { db } from '../db';
 import { provjeriKopiju, type Kopija } from './kopija';
 import { procitajObavijesti, promijeniAdresu, zapisiObavijesti } from './obavijesti';
 import { najdulje } from './najdulje';
+import { javiGresku as prijaviGresku } from './greske';
 import { javiPonovno, javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavljeno } from './podsjetniciServer';
 import { zaboraviPozivnicu } from './pozivnica';
 import { povuciZdravlje } from './pristanak';
@@ -244,7 +245,10 @@ function javiGresku(e: unknown) {
     postavi({ sinkronizacija: 'ceka-mrezu' });
     if (procitajRacun().promjena) zakazi(120_000);
   } else {
-    postavi({ sinkronizacija: 'greska', greska: porukaGreske(e) });
+    const rijeci = porukaGreske(e);
+    postavi({ sinkronizacija: 'greska', greska: rijeci });
+    // One that has words of its own, like a sign-in that expired, is for the person; the rest are for whoever makes the app.
+    if (rijeci === ((e as { message?: string })?.message ?? String(e)) || /too large/i.test(String((e as Error)?.message))) void prijaviGresku('sync', e);
   }
 }
 

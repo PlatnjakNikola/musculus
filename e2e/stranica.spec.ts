@@ -61,6 +61,12 @@ test('opened screens are counted only after a yes, asked once, never over Today 
 
   // Changed later in Settings, both ways.
   await page.goto('/postavke/privatnost');
+  // Errors are counted until someone says no, and it stays that way.
+  const greske = page.getByRole('switch', { name: /Count errors/ });
+  await expect(greske).toBeChecked();
+  await greske.click();
+  await page.reload();
+  await expect(greske).not.toBeChecked();
   const prekidac = page.getByRole('switch', { name: /Count opened screens/ });
   await expect(prekidac).not.toBeChecked();
   await prekidac.click();

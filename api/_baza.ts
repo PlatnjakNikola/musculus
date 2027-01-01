@@ -1,9 +1,7 @@
 import { createHmac } from 'node:crypto';
+import { BAZA, JAVNI_KLJUC, prijavi } from './_greske.js';
 import { lozinkaPodsjetnika, type Pretplata } from './_slanje.js';
 
-/** The app's database, the same public address and key the app itself has (.env, which a server function doesn't see). */
-export const BAZA = 'https://maqbseythfxpahohhihz.supabase.co';
-export const JAVNI_KLJUC = 'sb_publishable_HiFhfZF16cIx1UtrYLyEbA_BApT-A_E';
 
 /** One network: an address, or for IPv6 the half of it that one home or phone gets whole. */
 export function mreza(ip: string): string {
@@ -24,8 +22,11 @@ export async function ostaviOdmor(tajni: string, pretplata: Pretplata, kraj: num
     const r = await fetch(`${BAZA}/rest/v1/rpc/cekaj_odmor`, {
       method: 'POST', headers: { apikey: JAVNI_KLJUC, 'Content-Type': 'application/json' }, body: JSON.stringify(tijelo), signal: AbortSignal.timeout(5000)
     });
-    return r.ok ? ((await r.json()) as Odluka) : 'greska';
+    if (r.ok) return (await r.json()) as Odluka;
+    prijavi('server', `rest: the database said ${r.status}`);
+    return 'greska';
   } catch {
+    prijavi('server', 'rest: no answer from the database');
     return 'greska';
   }
 }
