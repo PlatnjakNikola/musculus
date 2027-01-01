@@ -137,11 +137,9 @@ export interface Profil {
   jedinica?: Jedinica;
   /** Exercises logged in the other unit, like one machine marked in pounds. */
   jedinicaVjezbi?: Record<string, Jedinica>;
-  /** Barbell weight for the plate calculator, kg. */
+  /** What the bars weigh, from when the app asked. Not used any more; kept so old backups and phones still agree. */
   sipka?: number;
-  /** The Smith machine's bar, kg (they differ a lot: 6 to 20). Unset: not known yet, so it's asked before the first set. */
   smithSipka?: number;
-  /** The EZ bar, kg; 10 unless set. */
   ezSipka?: number;
   /** Weekdays to train, 0 = Monday. The rest are rest days on Today. Empty: no fixed days; missing: not asked yet. */
   daniTreninga?: number[];
@@ -259,7 +257,7 @@ export interface Trening {
   izPlana: boolean;
   /** Where it was done, when not at the main place. */
   mjesto?: Oprema;
-  /** The bars of this workout, when they differ from Settings (another gym). */
+  /** Its bars, from when the app asked what they weigh; not used any more. */
   sipka?: number;
   smithSipka?: number;
   ezSipka?: number;
@@ -301,7 +299,7 @@ export interface Serija {
   metara?: number;
   /** Kilos of help on an assisted set (band or machine); less help is progress. */
   pomoc?: number;
-  /** The Smith bar inside kg on a Smith machine set, so an edit splits it back into plates and bar. */
+  /** Only on old Smith machine sets: how much of kg was the bar, when just the plates were typed. kg was always the whole weight. */
   sipka?: number;
   zagrijavanje: boolean;
   /** The drop set after the last planned set: lighter, to failure, does not move the progression. */

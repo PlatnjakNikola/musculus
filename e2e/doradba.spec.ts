@@ -148,7 +148,6 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await page.getByRole('button', { name: 'This one is in lbs' }).click();
   const prva = serijaBr(page, 'Bench Press', 1);
   await expect(prva).toContainText('lbs');
-  await expect(page.locator('.sipka-broj')).toHaveText('45 lbs');
   await kutija(prva, 'kg').click();
   await expect(page.getByRole('button', { name: 'Use last time: 137.8 × 8' })).toBeVisible();
   await upisiSet(page, { kg: '140', rep: '8' }, prva);
@@ -169,7 +168,6 @@ test('weights in lbs: one machine, then the whole app, and what was logged in kg
   await expect(page.getByText('Bench Press (Barbell) in lbs')).toBeVisible();
   await page.getByRole('button', { name: 'Pounds (lbs)' }).click();
   await expect(page.getByText('Bench Press (Barbell) in lbs')).toHaveCount(0);
-  await expect(page.getByRole('group', { name: 'Barbell weight' }).getByRole('button', { name: '45 lbs' })).toHaveAttribute('aria-pressed', 'true');
   const kg = (await tablica(page, 'mjerenja'))[0].kg as number;
   await page.goto('/napredak');
   await page.getByRole('tab', { name: 'Body' }).click();

@@ -49,7 +49,7 @@ const PROZORI: Record<Prozor, [naslov: string, sadrzaj: ComponentType]> = {
 const DIJELOVI: Record<string, [naslov: string, sadrzaj: ComponentType]> = {
   plan: ['Goal, places and joints', PostavkePlana],
   vjezbe: ['My exercises', PostavkeVjezbi],
-  upis: ['Units, bars and effort', PostavkeUpisa],
+  upis: ['Units and effort', PostavkeUpisa],
   zagrijavanje: ['Warm-up', PostavkeZagrijavanja],
   izgled: ['Look and sound', PostavkeIzgleda],
   profil: ['About you', PostavkeOsobe],
@@ -129,7 +129,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
         <ul className="popis kartica postavke-popis">
           <Redak put="/programi" ikona="popis" naziv="Plan" sada={p.plan && kratkiNaziv(p.plan.splitNaziv)} />
           <Redak put="/postavke/plan" ikona="zastava" naziv="Goal, places and joints" sada={ciljevi} />
-          <Redak put="/postavke/upis" ikona="metar" naziv="Units, bars and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
+          <Redak put="/postavke/upis" ikona="metar" naziv="Units and effort" sada={`${prof.jedinica ?? 'kg'}, ${napor}`} />
           <Redak put="/postavke/zagrijavanje" ikona="termometar" naziv="Warm-up" sada={prof.zagSerije === false ? 'No sets' : '3 sets'} />
           <Redak put="/postavke/vjezbe" ikona="oznaka" naziv="My exercises" sada={vjezbe || undefined} />
         </ul>

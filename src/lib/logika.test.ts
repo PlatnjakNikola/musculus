@@ -685,30 +685,16 @@ describe('supersets never pair the same muscle', () => {
   });
 });
 
-describe('Smith machine bar', () => {
-  it('Smith lifts use the Smith bar, 10 kg until it is set, barbell lifts the barbell, machines none', async () => {
-    const { sipkaZa, ploceZaKilazu } = await import('./ploce');
-    const smith = { id: 'bench_press_smith', naziv: 'Bench Press (Smith Machine)', oprema: 'sprava', tip: 'kg' };
-    const vlastita = { id: 'v_1', naziv: 'Smith squat narrow', oprema: 'sprava', tip: 'kg' };
-    expect(sipkaZa(smith, { sipka: 20 })).toBe(10);
-    expect(sipkaZa(smith, { smithSipka: 8 })).toBe(8);
-    expect(sipkaZa(vlastita, { smithSipka: 13 })).toBe(13);
-    expect(sipkaZa({ id: 'bench', naziv: 'Bench Press (Barbell)', oprema: 'sipka', tip: 'kg' }, { smithSipka: 8 })).toBe(20);
-    expect(sipkaZa({ id: 'leg_press', naziv: 'Leg Press', oprema: 'sprava', tip: 'kg' }, { smithSipka: 8 })).toBeNull();
-    // The EZ bar is 10 kg until set, and a workout's own bars win over the ones in Settings.
-    const ez = { id: 'ez_bar_curl', naziv: 'Biceps Curl (EZ Bar)', oprema: 'sipka', tip: 'kg' };
-    const bench = { id: 'bench', naziv: 'Bench Press (Barbell)', oprema: 'sipka', tip: 'kg' };
-    expect(sipkaZa(ez, { sipka: 15, smithSipka: 8 })).toBe(10);
-    expect(sipkaZa(ez, { ezSipka: 9 })).toBe(9);
-    expect(sipkaZa(ez, { ezSipka: 9 }, { ezSipka: 12, sipka: 15 })).toBe(12);
-    expect(sipkaZa(smith, { smithSipka: 20 }, { smithSipka: 8 })).toBe(8);
-    expect(sipkaZa(bench, {}, { smithSipka: 8, ezSipka: 9 })).toBe(20);
-    expect(sipkaZa(bench, { sipka: 20 }, { sipka: 15 })).toBe(15);
-    // Every exercise in the list named after it, and none by accident ("squeeze", "breeze").
+describe('the lightest warm-up set', () => {
+  it('an empty barbell, half of it for the lighter bars, one step for the rest; nobody is asked what a bar weighs', async () => {
+    const { najlaksaZagrijavanja, rampaDo } = await import('./zagrijavanje');
     const { VJEZBE } = await import('../data/vjezbe');
-    const { vrstaSipke } = await import('./ploce');
-    expect(VJEZBE.filter((v) => vrstaSipke(v) === 'ez').map((v) => v.id).sort()).toEqual(VJEZBE.filter((v) => v.naziv.includes('(EZ Bar)')).map((v) => v.id).sort());
-    // 48 kg on an 8 kg Smith bar: 20 per side.
-    expect(ploceZaKilazu(48, 8).poStrani).toEqual([20]);
+    const v = (id: string) => VJEZBE.find((x) => x.id === id)!;
+    expect(['bench', 'bench_press_smith', 'ez_bar_curl', 'leg_press', 'bucice_ravna'].map((id) => najlaksaZagrijavanja(v(id)))).toEqual([20, 10, 10, 5, 2]);
+    expect(najlaksaZagrijavanja({ ...v('leg_press'), id: 'v_1', naziv: 'Smith squat narrow' })).toBe(10);
+    expect(rampaDo(30, v('bench')).map((z) => z.kg)).toEqual([20, 22.5]);
+    expect(rampaDo(60, v('smith_kosi')).map((z) => z.kg)).toEqual([22.5, 35, 47.5]);
+    // Every exercise in the list named after the EZ bar, and none by accident ("squeeze", "breeze").
+    expect(VJEZBE.filter((x) => x.oprema === 'sipka' && najlaksaZagrijavanja(x) === 10).map((x) => x.id).sort()).toEqual(VJEZBE.filter((x) => x.naziv.includes('(EZ Bar)')).map((x) => x.id).sort());
   });
 });

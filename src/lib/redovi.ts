@@ -2,15 +2,14 @@ import type { Jedinica, PlanVjezba, Profil, Serija, Vjezba } from '../types';
 import { imaDaljinu, izMetara, jedinicaDaljine, krivaDaljina, uMetre } from './daljina';
 import { kilazaIzPostotka } from './faze';
 import { br, parseBroj, uMinutama } from './format';
-import { broj, cisto, izKg, jedinicaZa, procitajTezinu } from './jedinice';
-import { sipkaZa, vrstaSipke, type Sipke, type VrstaSipke } from './ploce';
+import { broj, izKg, jedinicaZa, procitajTezinu } from './jedinice';
 import { korak, prijedlogIzProslih, type Prijedlog } from './progresija';
 import { procjena1RM } from './rang';
 import { naporSerije, type Napor } from './rpe';
 import { NAJVISE_KG, NAJVISE_POMOCI, type Vrijednosti } from './sumnja';
 import { brojDropova, kilazaDropa } from './tok';
 import type { Polje } from './tipkovnica';
-import { jeSlozena, preostalaRampa, zagrijavajuce, type ZagrijavajucaSerija } from './zagrijavanje';
+import { jeSlozena, najlaksaZagrijavanja, preostalaRampa, rampaDo } from './zagrijavanje';
 
 /** The boxes of a set. */
 export type Kutija = 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc';
@@ -54,11 +53,6 @@ export interface VjezbaTreninga {
   kutije: Kutija[];
   /** Holds and cardio aren't rated. */
   ocjenjuje: boolean;
-  vrsta: VrstaSipke | null;
-  /** The bar in use, in kilos. */
-  sipka: number;
-  /** A Smith machine's bar nobody has told yet: asked for over the sets. */
-  pitaSipku: boolean;
   redovi: Red[];
   /** The warm-up sets still to come. */
   zag: PlanZag[];
@@ -76,40 +70,24 @@ export interface VjezbaTreninga {
   ranije: Serija[];
 }
 
-export const POLJA: Record<Kutija | 'sipka', Polje> = {
-  kg: { najvise: 6, decimale: true }, sipka: { najvise: 5, decimale: true }, pomoc: { najvise: 5, decimale: true },
+const POLJA: Record<Kutija, Polje> = {
+  kg: { najvise: 6, decimale: true }, pomoc: { najvise: 5, decimale: true },
   rep: { najvise: 3, decimale: false }, sek: { najvise: 4, decimale: false }, dalj: { najvise: 6, decimale: true }
 };
-export const poljeKutije = (k: Kutija | 'sipka', minute: boolean): Polje => (k === 'sek' && minute ? { decimale: true, najvise: 5 } : POLJA[k]);
+export const poljeKutije = (k: Kutija, minute: boolean): Polje => (k === 'sek' && minute ? { decimale: true, najvise: 5 } : POLJA[k]);
 
-/** No bar weighs more, kg. */
-export const NAJTEZA_SIPKA = 40;
 /** The most reps one set can have; more is a typo. */
 const NAJVISE_PON = 100;
 /** A tapped number makes a warm-up of half the weight for this many reps. */
 const PON_ZAGRIJAVANJA = 10;
 
-/** The warm-up sets up to a weight. On a Smith machine they go by plates that exist, whatever its bar weighs. */
-export function rampaDo(kg: number, v: Vjezba, sipka: number): ZagrijavajucaSerija[] {
-  const k = korak(v), rampa = zagrijavajuce(kg, k, sipka || k);
-  if (vrstaSipke(v) !== 'smith') return rampa;
-  const sa = rampa.map((z) => ({ ...z, kg: cisto(sipka + Math.floor((z.kg - sipka) / k + 1e-6) * k) }));
-  return sa.filter((z, i) => i === 0 || z.kg !== sa[i - 1].kg);
-}
-
 const uKutiju = (n: number) => br(Math.round(n * 100) / 100, 2);
 
-/** A weight for the box: the plates alone where only they are typed. */
-export function kgZaKutiju(kg: number | undefined, x: Pick<VjezbaTreninga, 'jed' | 'vrsta'>, sipka: number): string {
-  if (kg === undefined) return '';
-  return x.vrsta === 'smith' ? uKutiju(Math.max(0, izKg(kg, x.jed) - izKg(sipka, x.jed))) : broj(kg, x.jed);
-}
-
 /** A set's numbers as the boxes show them. */
-export function uKutije(s: Vrijednosti & { sipka?: number }, x: Pick<VjezbaTreninga, 'v' | 'jed' | 'vrsta' | 'sipka' | 'minute' | 'kutije'>, sipka = s.sipka ?? x.sipka): Partial<Record<Kutija, string>> {
+export function uKutije(s: Vrijednosti, x: Pick<VjezbaTreninga, 'v' | 'jed' | 'minute' | 'kutije'>): Partial<Record<Kutija, string>> {
   const r: Partial<Record<Kutija, string>> = {};
   for (const k of x.kutije) {
-    r[k] = k === 'kg' ? kgZaKutiju(s.kg, x, sipka) : k === 'pomoc' ? broj(s.pomoc, x.jed) : k === 'dalj' ? izMetara(s.metara, x.v)
+    r[k] = k === 'kg' ? broj(s.kg, x.jed) : k === 'pomoc' ? broj(s.pomoc, x.jed) : k === 'dalj' ? izMetara(s.metara, x.v)
       : k === 'rep' ? (s.ponavljanja ? String(s.ponavljanja) : '') : s.sekunde ? (x.minute ? uKutiju(s.sekunde / 60) : String(s.sekunde)) : '';
   }
   return r;
@@ -120,8 +98,8 @@ export function uKutije(s: Vrijednosti & { sipka?: number }, x: Pick<VjezbaTreni
  * number every box suggests. `zag`: the warm-up sets as someone changed them; without it they are worked out.
  */
 export function sloziVjezbu(u: {
-  j: number; pv: PlanVjezba; v: Vjezba; trening: Sipke;
-  profil: Pick<Profil, 'maksimumi' | 'zagSerije' | 'ocjenjivanje'> & Sipke;
+  j: number; pv: PlanVjezba; v: Vjezba;
+  profil: Pick<Profil, 'maksimumi' | 'zagSerije' | 'ocjenjivanje'>;
   /** Its sets of this workout, in the order they were done. */
   ove: Serija[];
   /** Its working sets of the last workouts, newest first, and all its sets ever. */
@@ -129,10 +107,9 @@ export function sloziVjezbu(u: {
   zag?: PlanZag[]; preskocena: boolean; sada?: number;
 }): VjezbaTreninga {
   const { j, pv, v } = u;
-  const jed = jedinicaZa(v), minute = uMinutama(v), vrsta = vrstaSipke(v);
-  const sipka = sipkaZa(v, u.profil, u.trening) ?? 0;
+  const jed = jedinicaZa(v), minute = uMinutama(v);
   const kutije: Kutija[] = v.tip === 'kg' ? ['kg', 'rep'] : v.tip === 'vrijeme' ? (imaDaljinu(v) ? ['sek', 'dalj'] : ['sek']) : v.pomoc ? ['pomoc', 'rep'] : ['rep'];
-  const x = { v, jed, minute, vrsta, sipka, kutije };
+  const x = { v, jed, minute, kutije };
   const zagrijane = u.ove.filter((s) => s.zagrijavanje), radne = u.ove.filter((s) => !s.zagrijavanje && !s.drop), dropovi = u.ove.filter((s) => s.drop);
   const savjet = prijedlogIzProslih(v, pv, u.prosli, u.sada);
   const prosle = (u.prosli[0] ?? []).filter((s) => !s.drop), prosliDrop = (u.prosli[0] ?? []).filter((s) => s.drop);
@@ -147,13 +124,13 @@ export function sloziVjezbu(u: {
   /** What working set i suggests: the plan's percentage, else the last set of today, else the progression from last time. */
   const sivaRadna = (i: number) => {
     const c = cilj(i), osnova: Vrijednosti = radne.at(-1) ?? savjet;
-    return uKutije(c?.kg ? { kg: c.kg, ponavljanja: c.amrap ? undefined : c.ponavljanja } : c?.amrap ? { kg: osnova.kg } : osnova, x, sipka);
+    return uKutije(c?.kg ? { kg: c.kg, ponavljanja: c.amrap ? undefined : c.ponavljanja } : c?.amrap ? { kg: osnova.kg } : osnova, x);
   };
 
-  // Every compound lift starts with its warm-up sets, worked out from today's weight; with a barbell and nothing to work from, the empty bar for 10.
+  // Every compound lift starts with its warm-up sets, worked out from today's weight; with a barbell and nothing to work from, 10 with the lightest it can be.
   const ciljnaKg = cilj(0)?.kg ?? savjet.kg;
   const rampa: PlanZag[] = u.zag ?? (!jeSlozena(v) || radne.length > 0 || u.profil.zagSerije === false ? []
-    : preostalaRampa(ciljnaKg ? rampaDo(ciljnaKg, v, sipka) : sipka ? [{ kg: sipka, ponavljanja: PON_ZAGRIJAVANJA }] : [], zagrijane));
+    : preostalaRampa(ciljnaKg ? rampaDo(ciljnaKg, v) : v.oprema === 'sipka' ? [{ kg: najlaksaZagrijavanja(v), ponavljanja: PON_ZAGRIJAVANJA }] : [], zagrijane));
 
   const red = (vrsta: VrstaReda, i: number, n: number, ostalo: Pick<Red, 'sivo'> & Partial<Red>): Red =>
     ({ kljuc: `${vrsta}-${i}`, vrsta, i, n, oznaka: vrsta === 'zag' ? 'W' : vrsta === 'drop' ? 'D' : String(i + 1), ...ostalo });
@@ -165,18 +142,17 @@ export function sloziVjezbu(u: {
   let dropKg = (dropovi.at(-1) ?? radne.at(-1))?.kg ?? ciljnaKg;
   const redovi = [
     ...gotove,
-    ...rampa.map((z, n) => red('zag', zagrijane.length + n, n, { sivo: uKutije(z, x, sipka) })),
+    ...rampa.map((z, n) => red('zag', zagrijane.length + n, n, { sivo: uKutije(z, x) })),
     ...ceka(pv.serije - radne.length, (n) => { const i = radne.length + n; return red('radna', i, n, { sivo: sivaRadna(i), amrap: cilj(i)?.amrap, prosla: prosle[i] }); }),
     ...ceka(brojDropova(pv, v) - dropovi.length, (n) => {
       const i = dropovi.length + n;
       dropKg = dropKg ? kilazaDropa(dropKg, korak(v)) : undefined;
-      return red('drop', i, n, { sivo: uKutije({ kg: dropKg, ponavljanja: prosliDrop[i]?.ponavljanja }, x, sipka), prosla: prosliDrop[i] });
+      return red('drop', i, n, { sivo: uKutije({ kg: dropKg, ponavljanja: prosliDrop[i]?.ponavljanja }, x), prosla: prosliDrop[i] });
     })
   ];
   return {
-    j, pv, v, jed, minute, kutije, vrsta, sipka, redovi, savjet, jedanRM, ciljnaKg, zag: rampa, ranije: u.ranije,
+    j, pv, v, jed, minute, kutije, redovi, savjet, jedanRM, ciljnaKg, zag: rampa, ranije: u.ranije,
     ocjenjuje: v.tip !== 'vrijeme' && u.profil.ocjenjivanje !== 'bez',
-    pitaSipku: vrsta === 'smith' && u.trening.smithSipka === undefined && u.profil.smithSipka === undefined,
     radnih: radne.length,
     gotova: u.preskocena || !redovi.some((r) => !r.s && r.vrsta !== 'zag'),
     naPostotku: v.tip === 'kg' && (!!pv.setovi?.length || !!pv.posto)
@@ -191,26 +167,26 @@ export const tekstKutije = (x: VjezbaTreninga, r: Red, k: Kutija, nacrt?: Nacrt)
 export const naporReda = (r: Red, nacrt?: Nacrt): Napor | null => nacrt?.napor ?? (r.s ? naporSerije(r.s) : null);
 
 /** The weight of a set as it stands in its box, in kilos. */
-export const kgReda = (x: VjezbaTreninga, r: Red, nacrt?: Nacrt) => (x.v.tip === 'kg' ? kgIzKutije(tekstKutije(x, r, 'kg', nacrt), x, r.s?.sipka ?? x.sipka) : undefined);
+export const kgReda = (x: VjezbaTreninga, r: Red, nacrt?: Nacrt) => (x.v.tip === 'kg' ? kgIzKutije(tekstKutije(x, r, 'kg', nacrt), x) : undefined);
 
-/** The warm-up set a tap on a number makes: half of that set's weight, never less than the bar; without a weight half its reps. */
+/** The warm-up set a tap on a number makes: half of that set's weight, never less than it can be; without a weight half its reps. */
 export function zagrijavanjeZa(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): PlanZag {
   if (x.v.tip !== 'kg') return { ponavljanja: Math.max(1, Math.round((parseBroj(tekstKutije(x, r, 'rep', nacrt)) ?? PON_ZAGRIJAVANJA) / 2)) };
   const kg = kgReda(x, r, nacrt);
   if (!kg) return { ponavljanja: PON_ZAGRIJAVANJA };
   const k = korak(x.v);
-  return { kg: Math.max(x.sipka || k, Math.floor((kg * 0.5) / k + 1e-6) * k), ponavljanja: PON_ZAGRIJAVANJA };
+  return { kg: Math.max(najlaksaZagrijavanja(x.v), Math.floor((kg * 0.5) / k + 1e-6) * k), ponavljanja: PON_ZAGRIJAVANJA };
 }
 
-/** The weight in a box, in kilos, with the bar where only the plates are typed. */
-function kgIzKutije(tekst: string, x: VjezbaTreninga, sipka: number, prije?: number): number | undefined {
+/** The weight in a box, in kilos. */
+function kgIzKutije(tekst: string, x: VjezbaTreninga, prije?: number): number | undefined {
   const n = parseBroj(tekst);
-  return n === undefined ? undefined : procitajTezinu(Math.round((n + (x.vrsta === 'smith' ? izKg(sipka, x.jed) : 0)) * 100) / 100, x.jed, prije, x.ranije.map((s) => s.kg));
+  return n === undefined ? undefined : procitajTezinu(n, x.jed, prije, x.ranije.map((s) => s.kg));
 }
 
 /** The set as its boxes say, or the box to go to and why: without a word when it's only empty. */
 export function procitajRed(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): { serija: Vrijednosti } | { kutija: Kutija; greska?: string } {
-  const { v, jed, minute } = x, t = (k: Kutija) => tekstKutije(x, r, k, nacrt), sipka = r.s?.sipka ?? x.sipka;
+  const { v, jed, minute } = x, t = (k: Kutija) => tekstKutije(x, r, k, nacrt);
   if (v.tip === 'vrijeme') {
     const n = parseBroj(t('sek')), d = x.kutije.includes('dalj') ? parseBroj(t('dalj')) : undefined;
     const metara = d ? uMetre(d, v, r.s?.metara) : undefined;
@@ -223,7 +199,7 @@ export function procitajRed(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): { serija:
     const serija = { sekunde, metara }, krivo = metara ? krivaDaljina(serija, v) : null;
     return krivo ? { kutija: 'dalj', greska: krivo } : { serija };
   }
-  const kg = v.tip === 'kg' ? kgIzKutije(t('kg'), x, sipka, r.s?.kg) : undefined;
+  const kg = v.tip === 'kg' ? kgIzKutije(t('kg'), x, r.s?.kg) : undefined;
   if (v.tip === 'kg') {
     if (kg === undefined) return { kutija: 'kg' };
     if (kg <= 0) return { kutija: 'kg', greska: 'The weight can\'t be 0.' };

@@ -2,7 +2,6 @@ import { Fragment, type ReactNode } from 'react';
 import { serijeIPonavljanja } from '../../lib/danas';
 import { ciljKardija } from '../../lib/daljina';
 import { br, ciljVremena, imeIOprema, mn } from '../../lib/format';
-import { tezina } from '../../lib/jedinice';
 import type { Nacrt, Nacrti, Red, VjezbaTreninga } from '../../lib/redovi';
 import { brojDropova } from '../../lib/tok';
 import type { NacinOcjene } from '../../lib/rpe';
@@ -13,12 +12,11 @@ import { RedSerije, type Mjesto, type Radnje } from './RedSerije';
 /** Where the number pad types: an exercise, a row of it, and what in that row. */
 export interface Gdje { j: number; kljuc: string; sto: Mjesto }
 
-/** The small line under the name: what it's done with, what the bar weighs, and how many reps. */
-export function opisVjezbe(x: VjezbaTreninga, sipka?: ReactNode): ReactNode {
+/** The small line under the name: what it's done with, and how many reps. */
+export function opisVjezbe(x: VjezbaTreninga): ReactNode {
   const oprema = imeIOprema(x.v)[1]?.replace(/ Machine$/, ' machine'), plan = serijeIPonavljanja(x.pv, x.v);
   const dijelovi: ReactNode[] = [];
-  if (oprema) dijelovi.push(sipka ? oprema.replace(/ machine$/, '') : oprema);
-  if (sipka) dijelovi.push(<>{sipka} bar</>);
+  if (oprema) dijelovi.push(oprema);
   if (x.v.poRuci) dijelovi.push(`${x.jed} per hand`);
   // What the plan asks of a sport, in its own words too: "1000 m or more, with sprints".
   const sport = [x.minute && ciljKardija(x.pv, x.v), x.pv.napomena].filter((y): y is string => !!y);
@@ -30,24 +28,13 @@ export function opisVjezbe(x: VjezbaTreninga, sipka?: ReactNode): ReactNode {
   return dijelovi.map((d, i) => <Fragment key={i}>{i > 0 && ', '}{d}</Fragment>);
 }
 
-/** The bar as a box of its own while nobody has said what it weighs, or while it is being changed. Then only the number under the name is left of it. */
-function RedSipke({ x, otvoren, tekst, tipka, svjeze, onOtvori }: { x: VjezbaTreninga; otvoren: boolean; tekst: string; tipka: boolean; svjeze: boolean; onOtvori: () => void }) {
-  return (
-    <div className={`sipka-red${otvoren ? '' : ' zatvoren'}`} inert={!otvoren}><div><div className="sipka-unutra">
-      <i aria-hidden="true">Bar</i>
-      <button type="button" className={`kuc${tipka ? ` da${svjeze ? ' svjeze' : ' upisana'}` : ' ceka'}`} aria-label={`Weight of the bar (${x.jed}): ${tekst}`} onClick={onOtvori}><span><b>{tekst}</b><small>{x.jed}</small></span></button>
-      <p>How heavy is the {x.vrsta === 'ez' ? 'EZ bar' : 'empty bar'}?</p>
-    </div></div></div>
-  );
-}
-
 /** One exercise, or the ones of a superset together. Every exercise looks the same from the start, all its sets in sight. */
-export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sipkaTekst, sada, aktivna, otvorena, gotova, preskocene, rekordi, novi, sveZagrijane, nacin, mjeri, biljeske, napomene, tjedan, radnje, onSklopi, onSakrijSavjet }: {
+export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, aktivna, otvorena, gotova, preskocene, rekordi, novi, sveZagrijane, nacin, mjeri, biljeske, napomene, tjedan, radnje, onSklopi, onSakrijSavjet }: {
   vjezbe: VjezbaTreninga[];
   nacrti: Record<string, Nacrti>;
   /** A done set being corrected. */
   ispravak: { id: number; nacrt: Nacrt } | null;
-  gdje: Gdje | null; svjeze: boolean; sipkaTekst: string;
+  gdje: Gdje | null; svjeze: boolean;
   sada: { j: number; kljuc: string } | null;
   aktivna: boolean; otvorena: boolean; gotova: boolean;
   preskocene: ReadonlySet<string>;
@@ -72,7 +59,7 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sipkaTek
     const slozi = zag.length > 1 && zag.every((r) => r.s) && !sveZagrijane.has(v.id) && !otvorenaZag;
     const rekord = x.redovi.some((r) => r.s && rekordi.has(r.s.id!));
     const prviDrop = x.redovi.find((r) => r.vrsta === 'drop')?.kljuc, prvaW = zag[0]?.kljuc;
-    const naSipki = moje?.sto === 'sipka', brojSerija = Math.max(x.pv.serije, x.radnih);
+    const brojSerija = Math.max(x.pv.serije, x.radnih);
     const red = (r: Red) => {
       if (slozi && r.vrsta === 'zag') {
         return r.kljuc !== prvaW ? null : (
@@ -91,7 +78,6 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sipkaTek
         </Fragment>
       );
     };
-    const sipka = x.vrsta && !x.pitaSipku && <button type="button" className="sipka-broj" aria-label={`${tezina(x.sipka, v)}, change the bar`} onClick={() => radnje.sipka(j)}>{tezina(x.sipka, v)}</button>;
     const napomena = napomene.get(v.id);
     return (
       <div key={`${j}-${v.id}`} data-vjezba={j} className={prva ? undefined : 'vk-druga'}>
@@ -100,7 +86,7 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sipkaTek
           {otvorena && <button type="button" className="vise-gumb" aria-label={`More for ${v.naziv}`} onClick={() => radnje.vise(j)}><Ikona ime="vise" velicina={22} debljina={3.4} /></button>}
         </GlavaKartice>
         <Sklopivo otvoreno={otvorena}>
-          <p className="vk-opis">{opisVjezbe(x, sipka)}</p>
+          <p className="vk-opis">{opisVjezbe(x)}</p>
           {tjedan && prva && <p className="vk-opis">{tjedan}</p>}
           {biljeske?.[v.id] && <p className="vk-biljeska"><Ikona ime="olovka" velicina={15} /><span>{biljeske[v.id]}</span></p>}
           {napomena && (
@@ -111,7 +97,6 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sipkaTek
             </div>
           )}
           {x.naPostotku && !x.jedanRM && !gotova && <button type="button" className="gumb mali vk-maks" onClick={() => radnje.maks(j)}>Set your 1RM to get the weights</button>}
-          {x.vrsta && <RedSipke x={x} otvoren={x.pitaSipku || naSipki} tekst={naSipki ? sipkaTekst : tezina(x.sipka, v).replace(/ \w+$/, '')} tipka={naSipki} svjeze={svjeze} onOtvori={() => radnje.sipka(j)} />}
           {x.redovi.map(red)}
           <div className="vk-noga">
             {gotova ? <span /> : <button type="button" className="zamijeni" onClick={() => radnje.zamijeni(j)}><Ikona ime="zamjena" velicina={17} debljina={2.2} />Swap</button>}

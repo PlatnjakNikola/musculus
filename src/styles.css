@@ -311,17 +311,6 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .vk-opis { margin: 0 0 9px; font-size: 14px; line-height: 19px; color: var(--text2); }
 .vk-opis + .vk-opis { margin-top: -5px; }
 .ne-lomi { white-space: nowrap; }
-/* What the bar weighs: a number that can be tapped. */
-.sipka-broj { position: relative; padding: 0; border: 0; border-bottom: 1.5px solid var(--text); background: none; color: var(--text); font: inherit; font-weight: 600; line-height: 17px; font-variant-numeric: tabular-nums; }
-.sipka-broj::after { content: ''; position: absolute; inset: -14px -12px; }
-.sipka-leti { position: fixed; left: 0; top: 0; z-index: 30; pointer-events: none; color: var(--text); font-size: 17.5px; font-weight: 600; line-height: 1; white-space: nowrap; transform-origin: 0 0; }
-.sipka-red { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .36s var(--klizi); }
-.sipka-red > div { min-height: 0; overflow: hidden; transition: opacity .2s; }
-.sipka-red.zatvoren { grid-template-rows: 0fr; }
-.sipka-red.zatvoren > div { opacity: 0; visibility: hidden; transition: opacity .16s, visibility 0s .36s; }
-.sipka-unutra { display: grid; grid-template-columns: 42px 86px 1fr; align-items: center; min-height: 52px; margin-bottom: 4px; }
-.sipka-unutra i { font-style: normal; font-size: 14px; font-weight: 600; color: var(--text2); }
-.sipka-unutra p { margin: 0 0 0 12px; font-size: 14px; font-weight: 500; line-height: 1.3; }
 .vk-biljeska { display: flex; gap: 8px; margin: 0 0 9px; font-size: 14px; }
 .vk-biljeska svg { flex: none; margin-top: 3px; color: var(--text2); }
 .vk-biljeska > span { white-space: pre-wrap; overflow-wrap: anywhere; }

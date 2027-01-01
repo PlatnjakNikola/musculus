@@ -3,7 +3,6 @@ import { naYouTubeu } from './youtube';
 import { misicVjezbe, OPREMA_NAZIVI, SKUPINE_MISICA, VJEZBE } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { kilazaIzPostotka, mjestoUPlanu, pocetakZaTjedan, PREDLOSCI_FAZA, vjezbaUTjednu } from './faze';
-import { ploceZaKilazu } from './ploce';
 import { naglasakPrograma, planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
@@ -22,22 +21,6 @@ const mapa = new Map<string, Vjezba>(VJEZBE.map((v) => [v.id, v]));
 const v = (id: string) => mapa.get(id)!;
 const serija = (vjezbaId: string, kg: number | undefined, ponavljanja: number, datum = '2026-12-02T10:00:00', extra: Partial<Serija> = {}): Serija =>
   ({ treningId: 1, vjezbaId, redni: 1, kg, ponavljanja, zagrijavanje: false, datum, ...extra });
-
-describe('plate calculator', () => {
-  it('loads plates per side, heaviest first', () => {
-    expect(ploceZaKilazu(100).poStrani).toEqual([25, 15]);
-    expect(ploceZaKilazu(62.5).poStrani).toEqual([20, 1.25]);
-    expect(ploceZaKilazu(20).poStrani).toEqual([]);
-  });
-  it('says what it can really load when the plates do not add up', () => {
-    const u = ploceZaKilazu(61);
-    expect(u.ukupno).toBe(60);
-    expect(ploceZaKilazu(15).ukupno).toBe(20);
-  });
-  it('works with another bar', () => {
-    expect(ploceZaKilazu(55, 15).poStrani).toEqual([20]);
-  });
-});
 
 describe('warm-up generator', () => {
   it('ramps 40, 60, 80 percent, rounded down to the step, never below the bar', () => {

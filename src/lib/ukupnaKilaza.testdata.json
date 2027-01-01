@@ -1,0 +1,104 @@
+{
+ "rang": 11.304315476190476,
+ "kategorije": {
+  "potisak": 12.107142857142858,
+  "noge": 10.5,
+  "kuk": 10.232142857142858,
+  "vuca": 12.37797619047619
+ },
+ "najbolje": {
+  "bench": 109.5,
+  "squat": 147,
+  "row": 102.91666666666666
+ },
+ "misici": {
+  "prsa": 12.107142857142858,
+  "kvadriceps": 10.5,
+  "loza": 10.232142857142858,
+  "gornja_ledja": 12.37797619047619,
+  "triceps": 8.591836734693878,
+  "biceps": 8.833333333333334
+ },
+ "podignuto": {
+  "bench": 14556.25,
+  "smith_kosi": 15925,
+  "bench_press_smith": 13627.5,
+  "skull_crusher_ez": 10331.25,
+  "ez_bar_curl": 11056.25,
+  "cucanj": 18912.5,
+  "rumunjsko": 23287.5,
+  "veslanje_sipka": 17393.75,
+  "rdl_smith": 16387.5,
+  "bucice_ravna": 8970
+ },
+ "rekordi": {
+  "smith_kosi": [
+   72.5,
+   72.5,
+   72.5,
+   72.5,
+   72.5,
+   72.5,
+   72.5,
+   72.5,
+   72.5
+  ],
+  "bench_press_smith": [
+   70.5,
+   70.5,
+   70.5,
+   70.5,
+   70.5,
+   70.5,
+   70.5,
+   70.5
+  ],
+  "skull_crusher_ez": [
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25,
+   41.25
+  ],
+  "bench": [
+   91.25,
+   91.25,
+   91.25,
+   91.25,
+   91.25,
+   91.25
+  ]
+ },
+ "moji": [
+  "bench: 1RM 109.5 kg",
+  "smith_kosi: 1RM 94.3 kg",
+  "bench_press_smith: 1RM 89.3 kg",
+  "skull_crusher_ez: 1RM 55 kg",
+  "ez_bar_curl: 1RM 58.3 kg",
+  "cucanj: 1RM 147 kg",
+  "rumunjsko: 1RM 142.5 kg",
+  "veslanje_sipka: 1RM 102.9 kg",
+  "rdl_smith: 1RM 104.5 kg",
+  "bucice_ravna: 1RM 50.7 kg"
+ ],
+ "serije": {
+  "prsa": 120,
+  "triceps": 90,
+  "prednje_rame": 60,
+  "biceps": 45,
+  "kvadriceps": 30,
+  "gluteus": 45,
+  "aduktori": 15,
+  "donja_ledja": 60,
+  "loza": 60,
+  "podlaktice": 15,
+  "gornja_ledja": 30,
+  "lats": 15,
+  "straznje_rame": 15
+ }
+}

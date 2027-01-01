@@ -115,7 +115,7 @@ export const sad = (page: Page) => page.locator('.serija.sada');
 /** Set n of an exercise, from 1, warm-ups and drops not counted. */
 export const serijaBr = (page: Page, naziv: string | RegExp, n: number) => kartica(page, naziv).locator('.serija.radna').nth(n - 1);
 
-const KUTIJE = { kg: /^(Weight|Plates),/, rep: /^Reps,/, sek: /^(Seconds|Minutes),/, pomoc: /^Assistance,/ };
+const KUTIJE = { kg: /^Weight,/, rep: /^Reps,/, sek: /^(Seconds|Minutes),/, pomoc: /^Assistance,/ };
 export type Brojevi = Partial<Record<keyof typeof KUTIJE, string>>;
 export const kutija = (red: Locator, k: keyof typeof KUTIJE) => red.getByRole('button', { name: KUTIJE[k] });
 export const ploca = (page: Page) => page.locator('.ploca-unosa.da');

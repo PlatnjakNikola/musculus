@@ -9,7 +9,7 @@ import { Ikona } from '../Ikona';
 import { Tipka } from '../Tipka';
 
 /** What is typed in: a box of a set, its rating, or the bar over the sets. */
-export type Mjesto = Kutija | 'ocjena' | 'sipka';
+export type Mjesto = Kutija | 'ocjena';
 
 /** What can be done with a set, or with a whole exercise when there is none. */
 export interface Radnje {
@@ -22,7 +22,6 @@ export interface Radnje {
   makni: (j: number, r?: Red) => boolean;
   smijeOtici: (j: number, r: Red) => boolean;
   stoperica: (j: number, r: Red) => void;
-  sipka: (j: number) => void;
   zamijeni: (j: number) => void;
   vise: (j: number) => void;
   maks: (j: number) => void;
@@ -33,7 +32,7 @@ export interface Radnje {
 export const imeReda = (r: Red) => (r.vrsta === 'zag' ? `warm-up ${r.i + 1}` : r.vrsta === 'drop' ? `drop ${r.i + 1}` : `set ${r.i + 1}`);
 const OSJECAJ = { lako: 'Easy', taman: 'Just right', tesko: 'Hard' };
 const TRAZI: Record<NacinOcjene, string> = { rir: 'reps left', osjecaj: 'feel', rpe: 'RPE' };
-export const NAZIV_KUTIJE = (x: VjezbaTreninga, k: Kutija) => k === 'kg' ? (x.vrsta === 'smith' ? 'Plates' : 'Weight') : k === 'rep' ? 'Reps' : k === 'pomoc' ? 'Assistance' : k === 'dalj' ? 'Distance' : x.minute ? 'Minutes' : 'Seconds';
+export const NAZIV_KUTIJE = (x: VjezbaTreninga, k: Kutija) => k === 'kg' ? 'Weight' : k === 'rep' ? 'Reps' : k === 'pomoc' ? 'Assistance' : k === 'dalj' ? 'Distance' : x.minute ? 'Minutes' : 'Seconds';
 
 function Ocjena({ n }: { n: Napor }) {
   if ('rir' in n) return <><b>{n.rir >= 4 ? '4+' : n.rir}</b><small>left</small></>;
@@ -81,7 +80,7 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
       <button key={k} type="button" onClick={() => radnje.otvori(j, r, k)}
         className={`kuc${gotov || nacrt?.[k] || (da && !svjeze) ? ' upisana' : ''}${prazna && k !== 'pomoc' && k !== 'dalj' ? ' ceka' : ''}${da ? ` da${svjeze ? ' svjeze' : ''}` : ''}${siroka ? ' siroka' : ''}`}
         aria-label={`${NAZIV_KUTIJE(x, k)}, ${ime}: ${tekst || 'empty'}`}>
-        <span>{x.vrsta === 'smith' && k === 'kg' && tekst === '0' && !da ? <small>bar only</small> : prazna ? <small>{k === 'pomoc' ? 'no help' : r.amrap && k === 'rep' ? `${x.pv.repMin}+ reps` : jedinica}</small> : <><b>{k === 'pomoc' && tekst ? '−' : ''}{tekst}</b><small>{jedinica}</small></>}</span>
+        <span>{prazna ? <small>{k === 'pomoc' ? 'no help' : r.amrap && k === 'rep' ? `${x.pv.repMin}+ reps` : jedinica}</small> : <><b>{k === 'pomoc' && tekst ? '−' : ''}{tekst}</b><small>{jedinica}</small></>}</span>
       </button>
     );
   };

@@ -1,6 +1,7 @@
 
 import type { Vjezba } from '../types';
-import { cisto } from './jedinice';
+import { cisto, jedinicaZa, uKg } from './jedinice';
+import { korak } from './progresija';
 
 export interface ZagrijavajucaSerija {
   kg: number;
@@ -20,12 +21,31 @@ export const kratkaRampa = () => RAMPA.map(([u, n]) => `${Math.round(u * 100)}% 
 export const jeSlozena = (v: Vjezba) => v.tip === 'kg' && !v.raspon && !v.istezanje && v.misic !== 'kardio'
   && (['potisak', 'vuca', 'noge', 'kuk', 'iznad'] as string[]).includes(v.kategorija);
 
+/** A Smith machine exercise: by its id, or by name for one of your own. */
+const jeSmith = (v: Pick<Vjezba, 'id' | 'naziv'>) => v.id.includes('smith') || /smith/i.test(v.naziv);
+/** One with the short bent EZ bar. */
+const jeEz = (v: Pick<Vjezba, 'id' | 'naziv'>) => /(^|_)ez(_|$)/.test(v.id) || /\bez\b/i.test(v.naziv);
+
+/**
+ * The lightest warm-up set worth suggesting, in kilos: nobody can put less than an empty barbell on a bench press. The
+ * lighter bars start at half of that, and everything else at one step of its weights. Nobody is asked what their bar weighs.
+ */
+export function najlaksaZagrijavanja(v: Vjezba): number {
+  const lbs = jedinicaZa(v) === 'lbs';
+  if (v.tip !== 'kg') return korak(v);
+  if (jeSmith(v) || (v.oprema === 'sipka' && jeEz(v))) return lbs ? uKg(20, 'lbs') : 10;
+  return v.oprema === 'sipka' ? (lbs ? uKg(45, 'lbs') : 20) : korak(v);
+}
+
+/** The warm-up sets up to a weight. */
+export const rampaDo = (kg: number, v: Vjezba): ZagrijavajucaSerija[] => zagrijavajuce(kg, korak(v), najlaksaZagrijavanja(v));
+
 /** What the app suggests for getting warm; each user can write their own in Settings. The joints have lib/razgibavanje. */
 export const PREDLOZENO_ZAGRIJAVANJE = '5 min on a treadmill, bike or incline walk';
 
 /**
  * Warm-up sets for a working weight, rounded down to a step that exists (bar, plates, dumbbells) and never
- * below the empty bar. Sets that would repeat a weight are dropped, and a weight too light to ramp gets none.
+ * below the lightest one worth doing. Sets that would repeat a weight are dropped, and a weight too light to ramp gets none.
  */
 export function zagrijavajuce(radnaKg: number, korak: number, najmanje = korak): ZagrijavajucaSerija[] {
   if (!(radnaKg > najmanje + korak)) return [];
