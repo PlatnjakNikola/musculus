@@ -172,11 +172,12 @@ test('a workout comes back where it was after Android closes the app', async ({ 
   await upisi(page, { rep: '9' }, druga.locator('.serija.radna').first());
   if (await druga.getByRole('button', { name: /^Weight, set 1/ }).count()) await upisi(page, { kg: '10' }, druga.locator('.serija.radna').first());
   await ocijeni(page, undefined, druga.locator('.serija.radna').first());
-  await page.evaluate(() => {
+  // Closed in the same moment: the app writes this down itself whenever something changes, and would put its own rest back.
+  await Promise.all([page.waitForEvent('load'), page.evaluate(() => {
     const t = JSON.parse(localStorage.getItem('musculus-tijek')!);
     localStorage.setItem('musculus-tijek', JSON.stringify({ ...t, odmorDo: Date.now() + 90_000, odmorUkupno: 120 }));
-  });
-  await page.reload();
+    location.reload();
+  })]);
   await expect(page.locator('.vk.ak h2').first()).toHaveText(vjezba);
   await expect(page.locator('.vk.ak')).toBeInViewport();
   await expect(page.locator('.odmor-broj')).toHaveText(/^1:[12]\d$/);

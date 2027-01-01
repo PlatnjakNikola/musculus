@@ -22,6 +22,14 @@ describe('addresses', () => {
     for (const x of ['/wp-admin', '/login', '/vjezba', '/vjezbe/x', '/treninga', '/kraj/1/2', '/api/odmor', '/assets/x.js', '/robots.txt']) expect(app.test(x), x).toBe(false);
   });
 
+  it('every answer says that the page can\'t be put in a frame, and that a file is only what it says it is', () => {
+    const { headers } = JSON.parse(procitaj('vercel.json')) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+    const sve = headers.find((h) => h.source === '/(.*)');
+    expect(Object.fromEntries((sve?.headers ?? []).map((h) => [h.key, h.value]))).toEqual({
+      'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Content-Security-Policy': "frame-ancestors 'none'"
+    });
+  });
+
   it('an exact address wins over one with a number, and nothing personal stays in it', () => {
     expect(obrazacAdrese('/povijest/novi')).toBe('/povijest/novi');
     expect(obrazacAdrese('/povijest/27')).toBe('/povijest/:id');

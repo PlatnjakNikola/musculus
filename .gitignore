@@ -9,7 +9,14 @@ android/.gradle
 android/build
 android/app/build
 android/local.properties
-# Signing keys never go into this public repo.
+# Signing keys and other secrets never go into this public repo.
 *.p12
 *.jks
 *.keystore
+*.pem
+*.key
+vapid*.json
+service-account*.json
+# .env itself is here on purpose: only values that are public anyway (see .env.example). Local copies are not.
+.env.*
+!.env.example
