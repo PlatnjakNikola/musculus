@@ -1,0 +1,60 @@
+# How it works
+
+Everything you log is written to the phone first. The app works without an account and without a connection; the servers only add a backup, a second phone, leagues and notifications.
+
+```mermaid
+flowchart LR
+  subgraph phone[Phone]
+    ui[Screens] --> db[(IndexedDB)]
+    photos[(Photos, never sent)]
+    sw[Service worker: offline, messages]
+  end
+  db -- backup, one per account --> kopije[(Supabase: backup)]
+  db -- rank and points, never weights --> liga[(Supabase: leagues)]
+  ui -- end of a rest --> odmor[Vercel: /api/odmor]
+  odmor --> ceka[(Supabase: waiting rests)]
+  ceka -- every 10 s --> slanje[Vercel: /api/podsjetnici]
+  pods[(Supabase: reminders, news)] -- every 5 min --> slanje
+  slanje --> push[Google, Apple, Mozilla, Microsoft] --> sw
+  google[Google sign-in] -- token --> auth[Supabase Auth]
+```
+
+## Every way in
+
+The app's own server has two addresses:
+
+| Address | Who may call it | What it does |
+| --- | --- | --- |
+| `POST /api/odmor` | the app's own page, with the phone's notification address and keys | leaves a rest with the database, which counts requests by phone and by network |
+| `POST /api/podsjetnici` | only the database, with a password | sends the messages it's handed, keeps nothing |
+
+Everything else goes straight to Postgres. No table can be written directly, and only your own backup can be read; the rest are functions that take who you are from the sign-in, never from what the app sends.
+
+| Functions | For |
+| --- | --- |
+| `spremi_kopiju`, `obrisi_racun` | the backup, and deleting the account with everything in it |
+| `objavi_rang`, `azuriraj_ligu`, `moja_liga`, `rang_lige`, `dots_ljestvica`, `postavi_igraca` | the league: your place, the ladder, your name |
+| `stvori_malu_ligu`, `moje_male_lige`, `mala_liga`, `pozivnica`, `pridruzi_se`, `preimenuj_malu_ligu`, `napusti_malu_ligu`, `izbaci_iz_male_lige`, `obrisi_malu_ligu` | friend leagues |
+| `objavi_tjedne`, `prijatelji`, `saka`, `postavi_dijeljenje` | duels, news, fist bumps, and turning them off |
+| `postavi_podsjetnike`, `javi_prijatelje` | which phone gets which messages |
+| `cekaj_odmor` | the app's server only, with a password |
+
+`src/lib/bazaPrava.test.ts` runs every migration on a real Postgres and holds this list to the letter: a new table or function fails there until someone decides who it's for. In the same test a stranger calls all of them with other people's ids.
+
+## Two phones, one account
+
+A backup names the revision it builds on. When another phone was faster, the server refuses it, the app takes that version in, joins both workout by workout and sends the result. Deleting leaves a mark, so a workout deleted on one phone doesn't come back from the other. When the workouts on the phone may be someone else's, the app asks before joining anything. The rules are in `src/lib/spajanje.ts`, and `src/dvaMobitela.test.ts` plays random days on two phones against them.
+
+## Where things are
+
+| | |
+| --- | --- |
+| `src/screens`, `src/components` | what you see |
+| `src/lib` | the rules: progression, ranks, leagues, plans, sync. No React, so all of it has tests |
+| `src/data` | exercises, programs, figures |
+| `supabase/migrations` | the database, in order |
+| `api` | the two server functions |
+| `e2e` | the whole app in Chrome, as an Android app and in Safari's engine |
+| `docs` | [publishing and going back](release.md), [backup of the database](backup.md) |
+
+Names in the code are Croatian, the app speaks English.

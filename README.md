@@ -12,7 +12,7 @@ Gym log with ranks. *Musculus* is Latin for muscle, literally "little mouse".
 - League that counts hard sets, weekly duels with friends
 - Works offline. Data stays on the phone; signing in adds a backup and a second phone
 
-React, TypeScript, Vite, Dexie, Supabase, Vercel.
+React, TypeScript, Vite, Dexie, Supabase, Vercel. [How it works](docs/how-it-works.md): where the data goes, every address and function, two phones on one account.
 
 ```bash
 npm install
