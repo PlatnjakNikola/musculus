@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { idi, klupa, ocijeni, odradjen, prvaPitanja, serijaBr, test, upisi } from './pomoc';
+import { idi, klupa, ligaOtvorena, ocijeni, odradjen, prvaPitanja, serijaBr, test, upisi } from './pomoc';
 
 /** The rank around a workout: the warning before it drops, how it moved over time, and the goal while lifting. */
 test.beforeEach(async ({ context }) => {
@@ -116,8 +116,10 @@ test('a tap on a crest plays the whole show, the second time too, for a league a
   await detalji.getByRole('button', { name: 'Close' }).first().click();
   await expect(detalji).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Rank over time' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Ranks and rules/ })).toBeVisible();
   await expect(detalji).toHaveCount(0);
+  // Three days of training draw no line yet, so there is no empty card for it.
+  await expect(page.getByRole('heading', { name: 'Rank over time' })).toHaveCount(0);
   // The ranks explain themselves at the end of Strength, not among the league's rules.
   await page.getByRole('button', { name: /^Ranks and rules/ }).click();
   const pravila = page.getByRole('dialog', { name: 'How ranks work' });
@@ -139,6 +141,7 @@ test('the next league shows from the third light: its boss in shadow, awake with
   }, xp);
   await prvaPitanja(page);
   await odradjen(page, 3, 73.5);
+  await ligaOtvorena(page);
   const liga = page.locator('.liga-sve');
 
   await test.step('an ordinary day keeps the next league to itself', async () => {

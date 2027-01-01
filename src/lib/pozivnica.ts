@@ -33,6 +33,17 @@ export function uhvatiPozivnicu(): void {
   history.replaceState(null, '', '/liga');
 }
 
+/** The code in what a friend sent: the whole message, its link, or just the code. */
+export const kodPozivnice = (tekst: string): string | null =>
+  (/\/pridruzi\/([A-Za-z2-9]{8})(?![A-Za-z0-9])/.exec(tekst) ?? /^([A-Za-z2-9]{8})$/.exec(tekst.trim()))?.[1].toUpperCase() ?? null;
+
+/** An invite pasted in, for when its link opened in another browser than the app. False when there is no whole code in it. */
+export function upisiPozivnicu(tekst: string): boolean {
+  const kod = kodPozivnice(tekst);
+  if (kod) zapisi(kod);
+  return !!kod;
+}
+
 export const zaboraviPozivnicu = () => zapisi(null);
 
 function pretplati(f: () => void) {

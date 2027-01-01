@@ -8,22 +8,19 @@ export const LIGE = [
   ['Lion', 'var(--legend)'], ['Dragon', 'var(--mythic)']
 ] as const;
 
-/** Your DOTS score, from this phone, then what DOTS is (after the ladder, when signed in). */
-export function MojDots({ objasnjenje = true }: { objasnjenje?: boolean }) {
+/** Your DOTS score, from this phone. What DOTS is stands under the ladder. */
+export function MojDots() {
   const { pr } = useStanje();
   const dots = pr.dots;
   return (
-    <>
-      <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={56} stupanj={pr.ukupno.stupanj} />}
-        <div className="stup" style={{ gap: 4 }}>
-          <span className="sporedno mali">Your DOTS score</span>
-          <span className="broj velik">{dots ? Math.round(dots) : '–'}</span>
-          {pr.ukupno && <span style={{ fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}>{pr.ukupno.naziv}</span>}
-        </div>
-      </section>
-      {objasnjenje && <DotsObjasnjenje />}
-    </>
+    <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+      {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={56} stupanj={pr.ukupno.stupanj} />}
+      <div className="stup" style={{ gap: 4 }}>
+        <span className="sporedno mali">Your DOTS score</span>
+        <span className="broj velik">{dots ? Math.round(dots) : '–'}</span>
+        {pr.ukupno && <span style={{ fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}>{pr.ukupno.naziv}</span>}
+      </div>
+    </section>
   );
 }
 

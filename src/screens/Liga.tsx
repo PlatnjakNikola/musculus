@@ -1,10 +1,14 @@
-import { lazy, Suspense, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { MojDots } from '../components/LigaDijelovi';
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { GrbLige } from '../components/LigaPrikaz';
 import { PutIPravila, RangHero } from '../components/RangLige';
 import { PrijavaGumb } from '../components/PrijavaGumb';
-import { useStanje } from '../kontekst';
-import { usePozivnica } from '../lib/pozivnica';
+import { Sheet } from '../components/Sheet';
+import { Zakljucano } from '../components/Zakljucano';
+import { useOtvoreno, useStanje } from '../kontekst';
+import { mn } from '../lib/format';
+import { TRENINGA_ZA_LIGU } from '../lib/otvoreno';
+import { upisiPozivnicu, usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
 
 // Your place on the ladder works on this phone for everyone; the standings, friend leagues and DOTS ladder load only for someone signed in.
@@ -12,7 +16,12 @@ const LigaRacun = lazy(() => import('./LigaRacun'));
 
 export function Liga() {
   const racun = useRacun();
+  const { liga, treninga } = useOtvoreno();
+  // A message about friends and the name in Settings open their own part of it (#prijatelji, #ime).
+  const { hash } = useLocation();
+  const [clan, setClan] = useState(false);
   const prijavljen = !!racun.email && !racun.prekinuto;
+  if (!liga && !clan && !hash) return <LigaCekaTreninge treninga={treninga} prijavljen={prijavljen} onClan={() => setClan(true)} />;
   if (prijavljen) {
     return (
       <Suspense fallback={<main className="ekran"><h1>League</h1><span className="sporedno">Loading your league…</span></main>}>
@@ -23,36 +32,60 @@ export function Liga() {
   return <LigaBezRacuna prekinuto={racun.prekinuto} />;
 }
 
+/** Until the third workout: what waits here and how far it is, and a way in for someone a friend has invited. */
+function LigaCekaTreninge({ treninga, prijavljen, onClan }: { treninga: number; prijavljen: boolean; onClan: () => void }) {
+  const [upis, setUpis] = useState(false);
+  // Joined a friend's league already, on another phone or before the app stood on the Home Screen: it's open here too.
+  useEffect(() => {
+    if (!prijavljen) return;
+    let zivo = true;
+    void import('../lib/liga').then((l) => l.mojeMaleLige()).then((l) => { if (zivo && l.length) onClan(); }, () => undefined);
+    return () => { zivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prijavljen]);
+  return (
+    <main className="ekran">
+      <h1>League</h1>
+      <Zakljucano grb={<GrbLige liga={0} velicina={190} />} od={TRENINGA_ZA_LIGU} imam={treninga}
+        naslov={treninga ? `${mn(TRENINGA_ZA_LIGU - treninga, 'more workout')} to the league` : `The league opens after ${TRENINGA_ZA_LIGU} workouts`}
+        tekst="Eight leagues, from Mouse to Dragon. The more you train, the higher you climb. What you earn until then counts.">
+        <button type="button" className="tekst-gumb" onClick={() => setUpis(true)} aria-haspopup="dialog">A friend invited you?</button>
+      </Zakljucano>
+      {upis && <UpisPozivnice onZatvori={() => setUpis(false)} />}
+    </main>
+  );
+}
+
+function UpisPozivnice({ onZatvori }: { onZatvori: () => void }) {
+  const [tekst, setTekst] = useState('');
+  const [greska, setGreska] = useState(false);
+  const spremi = (e: FormEvent) => {
+    e.preventDefault();
+    setGreska(!upisiPozivnicu(tekst));
+  };
+  return (
+    <Sheet naslov="Join a friend's league" onZatvori={onZatvori}>
+      <form className="stup" style={{ gap: 16 }} onSubmit={spremi}>
+        <label className="polje">
+          <span>The link they sent you</span>
+          <input value={tekst} onChange={(e) => { setTekst(e.target.value); setGreska(false); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Paste it here" />
+        </label>
+        {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>That isn't a whole invite link. Copy it again from your friend's message.</span>}
+        <button type="submit" className="gumb glavni" disabled={!tekst.trim()}>Open the league</button>
+      </form>
+    </Sheet>
+  );
+}
+
 function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
   const { pr } = useStanje();
-  const [kartica, setKartica] = useState<'tjedna' | 'dots'>('tjedna');
   const pozivnica = usePozivnica();
   return (
     <main className="ekran">
       <h1>League</h1>
       <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" className="u-recenici">rank</Link>.</p>
-      <div className="segmenti" role="tablist" aria-label="League type">
-        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global league</button>
-        <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength (DOTS)</button>
-      </div>
-      {kartica === 'tjedna' && (
-        <>
-          <RangHero r={pr.rangLige} />
-          <PutIPravila liga={pr.rangLige.liga} />
-        </>
-      )}
-      {kartica === 'dots' && (
-        <>
-          <MojDots />
-          {pr.dots && (
-            <section className="kartica">
-              <span className="sporedno mali">Roughly where you stand</span>
-              <span style={{ fontSize: '1rem' }}>{pr.dots < 200 ? 'Getting started. Most recreational lifters are between 200 and 300.' : pr.dots < 300 ? 'A typical recreational lifter who trains regularly.' : pr.dots < 400 ? 'Very good, above most people in the gym.' : 'Competition level.'}</span>
-            </section>
-          )}
-          <span className="sporedno mali">Sign in to see where you stand among everyone, and to compare with your friends.</span>
-        </>
-      )}
+      <RangHero r={pr.rangLige} />
+      <PutIPravila liga={pr.rangLige.liga} />
       <section className="kartica" style={{ gap: 12 }}>
         <h2>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
         <span className="sporedno" style={{ fontSize: '.875rem' }}>

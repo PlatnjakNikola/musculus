@@ -167,7 +167,7 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .kartica-dno > svg { flex: none; color: var(--text2); }
 .oznaka { font-size: .75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text2); }
 .oznaka.danas { color: var(--primary-tekst); }
-.oznaka.nagrada { color: var(--reward); }
+.oznaka.zlatna { color: var(--reward); }
 .sporedno { color: var(--text2); font-size: .875rem; }
 .mali { font-size: .875rem; }
 .broj { font-weight: 700; letter-spacing: -.01em; }
@@ -541,6 +541,16 @@ span.ploca-uz { min-height: 0; }
 .tipkovnica .tabbar { display: none; }
 .jedan-red { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* What opens with training (components/Zakljucano.tsx): a crest in the dark, when it comes, a circle for every workout on the way. */
+.u-mraku { display: inline-flex; filter: grayscale(1) brightness(.34) contrast(1.15); }
+:root[data-theme='svijetla'] .u-mraku { filter: grayscale(1) brightness(.8) contrast(.6) opacity(.5); }
+.zakljucano { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px 0 8px; text-align: center; }
+.zakljucano h2 { max-width: 15em; font-size: 1.375rem; line-height: 1.25; text-wrap: balance; }
+.zakljucano > p { max-width: 21em; text-wrap: balance; }
+.zakljucano-broj { display: flex; gap: 12px; margin: 8px 0 4px; padding: 0; list-style: none; }
+.zakljucano-broj li { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 2px dashed var(--border); border-radius: 50%; color: var(--text2); font-weight: 600; }
+.zakljucano-broj li.da { border: 0; background: var(--primary); color: var(--on-primary); }
+
 /* Letters set a quarter larger than usual or more (lib/velicinaTeksta.ts), up to twice. What stands side by side goes one
    under another, nothing is cut with three dots, and a word that is already big stops at the edge of the screen. */
 [data-veci-tekst] :is(.jedan-red, .pov-serija, .pov-serija > span, .postavka-sada, .stat-ime, .poredak-ime, .poredak-ime > *, .mini-ime strong, .podij-ime, .red-lige-ime, .odmor-tekst, .ploca-glava p, .cip.filtar > span, .dan-rang, .racun-email, .red-plana .sporedno, .vjezba-dan .red.sporedno > span, .mala-liga-ime h2, .stat-vodi > *, .dvoboj-ime, .rd-plocica strong, .kartica-dno > span, .ime-cip-tekst) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
@@ -552,7 +562,7 @@ span.ploca-uz { min-height: 0; }
 [data-veci-tekst] .tabbar a { font-size: min(.75rem, 4.8vw); }
 [data-veci-tekst] .segmenti { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: 1fr 1fr; }
 [data-veci-tekst] .dani-odabir .cip { font-size: min(.875rem, 4vw); }
-[data-veci-tekst] .popis-red { flex-wrap: wrap; }
+[data-veci-tekst] :is(.popis-red, .jos-rekorda li) { flex-wrap: wrap; }
 [data-veci-tekst] .popis-red > .stup { flex: 1 1 60% !important; }
 [data-veci-tekst] .postavka-naziv { flex: 1; max-width: none; }
 [data-veci-tekst] .postavka-sada { order: 1; flex: 1 0 100%; padding-left: 36px; text-align: left; }
@@ -773,7 +783,7 @@ input[type='checkbox']:not(.prekidac):checked { border-color: var(--text); backg
 .kontrola-red { animation: xpUlaz .4s var(--ease-out) var(--kasni) both; }
 .kontrola-red + .kontrola-red { border-top: 1px solid var(--border); }
 .kontrola-krug { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 2px dashed var(--muted); color: var(--bg); }
-.kontrola-red.gotovo .kontrola-krug { border: 0; background: var(--text); animation: kontrolaPop .45s var(--ease-opruga) calc(var(--kasni) + .15s) both; }
+.kontrola-red.da .kontrola-krug { border: 0; background: var(--text); animation: kontrolaPop .45s var(--ease-opruga) calc(var(--kasni) + .15s) both; }
 .kontrola-krug path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: kontrolaCrta .3s var(--ease-out) calc(var(--kasni) + .35s) forwards; }
 @keyframes kontrolaPop { from { transform: scale(0); } 70% { transform: scale(1.2); } to { transform: scale(1); } }
 @keyframes kontrolaCrta { to { stroke-dashoffset: 0; } }

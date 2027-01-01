@@ -305,10 +305,10 @@ test('from the first launch to the second workout', async ({ page, context }, in
     await expect.soft(page.getByRole('heading', { name: /new badges?$/i }), 'the summary lists the first badges').toBeVisible();
     await doSazetka(page);
     await expect.soft(page.getByText(/^Muscles? ranked up/), 'the summary lists the muscles that got a rank').toBeVisible();
-    // The workout's XP fills the league bar: Mouse, first light, with how far to the next division.
+    // The league opens with the third workout; until then it says how many are left, and that the points count.
     const liga = page.locator('.rang-nakon');
-    await expect(liga).toContainText('Mouse');
-    await expect(liga).toContainText(/XP to Mouse 2 of 3|Another light on/);
+    await expect(liga).toContainText('2 more workouts');
+    await expect(liga).toContainText('these points are already in it');
     // Said once, with what it is made of behind a tap.
     await expect(page.getByText(/^\+\d+ XP$/)).toHaveCount(1);
     await expect(page.getByText(/^Work: [\d.]+ effective sets$/)).toBeHidden();
@@ -792,6 +792,9 @@ test('a program from the library: 1RM, percentages, warm-up, plates, note and th
   expect.soft((await tablica(page, 'treninzi'))[0].istezanje).toBe(true);
   await expect(page.locator('.kontrola-red', { hasText: 'Warm-up' })).toContainText('Done');
   await expect(page.locator('.kontrola-red', { hasText: 'Workout' })).toContainText('1 exercise · 1 set');
+  // The steps stand under one another, each with its tick, name and result in one line.
+  const redovi = await page.locator('.kontrola-red').evaluateAll((svi) => svi.map((el) => [...el.children].map((x) => { const r = x.getBoundingClientRect(), o = el.getBoundingClientRect(); return r.top >= o.top && r.bottom <= o.bottom; })));
+  expect(redovi.flat()).not.toContain(false);
 
   // The muscle map counts the one working set of the finished workout for the front delts.
   await page.goto('/napredak');

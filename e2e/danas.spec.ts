@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { bezCitata, drugiDan, odradjen, prvaPitanja, test } from './pomoc';
+import { bezCitata, drugiDan, ligaOtvorena, odradjen, prvaPitanja, test } from './pomoc';
 
 const slika = async (page: Page, ime: string) => { if (process.env.SNIMKE) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SNIMKE}/danas-${ime}.png` }); } };
 
@@ -85,6 +85,7 @@ test('Today is one card with one button: what is trained, what it can bring, and
   await test.step('a waiting boss takes the big place, with one of today\'s exercises to beat it', async () => {
     await expect(page.getByRole('link', { name: /Beat the Snake/ })).toHaveCount(0);
     await upisi(page, { xp: 950 });
+    await ligaOtvorena(page);
     await page.reload();
     const cilj = page.getByRole('link', { name: /Beat the Snake/ });
     await expect(cilj).toContainText('Bench Press 60 × 9');

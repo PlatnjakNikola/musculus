@@ -26,29 +26,28 @@ export function GrafRanga() {
   const crte = (['ukupno', ...RANG_KATEGORIJE] as const).map((k) => ({
     k, naziv: k === 'ukupno' ? 'Overall' : KATEGORIJE_NAZIVI[k],
     tocke: povijest.flatMap((t): Tocka[] => { const b = k === 'ukupno' ? t.ukupno : t.kategorije[k]; return b === null || b === undefined ? [] : [{ datum: t.datum, b }]; })
-  })).filter((c) => c.tocke.length > 0);
-  if (!crte.length) return null;
+  }));
+  // One point is no line yet: until a week or two of training there is nothing to show.
   const duge = crte.filter((c) => c.tocke.length > 1);
+  if (!duge.length) return null;
   const pocetak = new Date(Math.min(...duge.map((c) => c.tocke[0].datum.getTime())));
-  const od = duge.length ? pocetak.toLocaleDateString('en-GB', { month: 'long', ...(pocetak.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }) : '';
+  const od = pocetak.toLocaleDateString('en-GB', { month: 'long', ...(pocetak.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
   return (
     <section className="kartica" style={{ gap: 4 }}>
-      <div className="red razmak"><h2>Rank over time</h2>{od && <span className="sporedno">since {od}</span>}</div>
-      {duge.length === 0 ? <span className="sporedno" style={{ paddingTop: 8 }}>The lines start after a week or two of training.</span> : (
-        <ul className="popis">
-          {duge.map(({ k, naziv, tocke }) => {
-            const sada = rangIzBodova(tocke.at(-1)!.b);
-            const { kratko, recenica, smjer } = pomak(tocke[0].b, tocke.at(-1)!.b);
-            return (
-              <li key={k} className="put-ranga">
-                <span>{naziv}</span>
-                <Crta tocke={tocke} boja={ISPUNA_RANGA[sada.rang]} opis={`${naziv}: ${sada.naziv}, ${recenica} since ${tocke[0].datum.toLocaleDateString('en-GB', { month: 'long' })}`} />
-                <span aria-hidden="true" className={smjer > 0 ? 'gore' : smjer < 0 ? 'dolje' : undefined}>{kratko}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="red razmak"><h2>Rank over time</h2><span className="sporedno">since {od}</span></div>
+      <ul className="popis">
+        {duge.map(({ k, naziv, tocke }) => {
+          const sada = rangIzBodova(tocke.at(-1)!.b);
+          const { kratko, recenica, smjer } = pomak(tocke[0].b, tocke.at(-1)!.b);
+          return (
+            <li key={k} className="put-ranga">
+              <span>{naziv}</span>
+              <Crta tocke={tocke} boja={ISPUNA_RANGA[sada.rang]} opis={`${naziv}: ${sada.naziv}, ${recenica} since ${tocke[0].datum.toLocaleDateString('en-GB', { month: 'long' })}`} />
+              <span aria-hidden="true" className={smjer > 0 ? 'gore' : smjer < 0 ? 'dolje' : undefined}>{kratko}</span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

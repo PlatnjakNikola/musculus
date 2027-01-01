@@ -7,7 +7,7 @@ import { kratkiDatum } from '../lib/vrijeme';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
-import { OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
+import { OtkrivanjeLige, OtkrivanjeRanga } from '../components/OtkrivanjeRanga';
 import { PrijelazLige } from '../components/PrijelazLige';
 import { Medalja } from '../components/Medalja';
 import { PrijavaGumb } from '../components/PrijavaGumb';
@@ -15,13 +15,15 @@ import { SJedinicom } from '../components/SJedinicom';
 import { DodajSliku, SlikaTreninga } from '../components/SlikaTreninga';
 import { OtkrivanjeZnacke } from '../components/OtkrivanjeZnacke';
 import { Ucitavanje } from '../components/Ucitavanje';
+import { LigaCeka } from '../components/Zakljucano';
 import { KATEGORIJE_NAZIVI, NAZIV_MISICA } from '../data/vjezbe';
-import { useJosUcitava, useStanje } from '../kontekst';
+import { useJosUcitava, useOtvoreno, useStanje } from '../kontekst';
 import { kolikoFali, rangoviKategorija, rekordiUTreningu, ukupniRang, type Rekord } from '../lib/analiza';
 import { br, imeIOprema, mn, opisSerije, trajanje } from '../lib/format';
 import { tezina } from '../lib/jedinice';
 import type { PodaciKartice } from '../lib/kartica';
 import { rangoviMisica } from '../lib/misicniRang';
+import { LIGA_VIDJENA, ligaVidjena, TRENINGA_ZA_LIGU } from '../lib/otvoreno';
 import { posteniBodovi, radZa } from '../lib/rad';
 import type { RangInfo } from '../lib/rang';
 import { nadjiZnacku, razinaZnacke, zaBrojTreninga, type Znacka } from '../lib/znacke';
@@ -145,8 +147,11 @@ export function Kraj() {
   const pocetak = 300;
   // Hooks run on every render, so the counters start here and simply wait behind the overlays.
   const novaLiga = !!rangPrije && pr.rangLige.sezona.broj === rangPrije.sezona.broj && pr.rangLige.liga > rangPrije.liga;
+  // The workout that opens the league: its first crest is the biggest thing of the day, and it happens once.
+  const otvoreno = useOtvoreno();
+  const otvaraLigu = !!rangPrije && otvoreno.treninga === TRENINGA_ZA_LIGU && !ligaVidjena();
   const noveZnacke = (izracun?.znacke ?? []).map((z) => nadjiZnacku(z.id)).filter((z) => !!z);
-  const velika: 'liga' | 'rang' | 'znacka' | null = novaLiga ? 'liga' : izracun && glavni(izracun) ? 'rang' : noveZnacke.length ? 'znacka' : null;
+  const velika: 'liga' | 'otvorenje' | 'rang' | 'znacka' | null = novaLiga ? 'liga' : otvaraLigu ? 'otvorenje' : izracun && glavni(izracun) ? 'rang' : noveZnacke.length ? 'znacka' : null;
   const naSazetku = !overlay || !velika;
   const brojXp = useBrojac(naSazetku ? ukupnoXp : 0, pocetak, 800);
   useEffect(() => {
@@ -187,13 +192,13 @@ export function Kraj() {
 
   const opisNove = (z: Znacka) => (zaBrojTreninga(z.id) ? `${kratkiDatum(new Date(t.datum))}, ${t.danNaziv}` : z.opis);
 
-  if (overlay && velika === 'liga') {
+  if (overlay && (velika === 'liga' || velika === 'otvorenje')) {
     // Seen here, so the League tab doesn't play its own promotion again.
     const zatvoriLigu = () => {
-      try { localStorage.setItem('rang-vidjen', JSON.stringify({ sezona: pr.rangLige.sezona.broj, liga: pr.rangLige.liga })); } catch { /* private mode */ }
+      try { localStorage.setItem(LIGA_VIDJENA, JSON.stringify({ sezona: pr.rangLige.sezona.broj, liga: pr.rangLige.liga })); } catch { /* private mode */ }
       zatvoriOverlay();
     };
-    return <PrijelazLige prije={rangPrije!} poslije={pr.rangLige} onZatvori={zatvoriLigu} />;
+    return velika === 'liga' ? <PrijelazLige prije={rangPrije!} poslije={pr.rangLige} onZatvori={zatvoriLigu} /> : <OtkrivanjeLige liga={pr.rangLige.liga} onZatvori={zatvoriLigu} />;
   }
 
   if (overlay && velika === 'rang' && glavniPomak) {
@@ -264,7 +269,7 @@ export function Kraj() {
 
       <section className="kartica" style={{ gap: 4 }}>
         {rangPrije ? (
-          <Link to="/liga" className="poslije-xp bez-crte"><RangNakonTreninga prije={rangPrije} poslije={pr.rangLige} xp={brojXp} /></Link>
+          <Link to="/liga" className="poslije-xp bez-crte">{otvoreno.liga ? <RangNakonTreninga prije={rangPrije} poslije={pr.rangLige} xp={brojXp} /> : <LigaCeka treninga={otvoreno.treninga} xp={brojXp} />}</Link>
         ) : ukupnoXp > 0 && <strong className="rang-plus">+{brojXp} XP</strong>}
         {xp.length ? (
           <details className="raspis">
@@ -303,7 +308,7 @@ export function Kraj() {
       <section className="kartica uska" style={{ gap: 0 }}>
         <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 0 }}>
           {koraci.map((k, i) => (
-            <li key={k.naziv} className={`red kontrola-red${k.gotovo ? ' gotovo' : ''}`} style={{ '--kasni': `${0.15 + i * KORAK_S}s`, gap: 12, minHeight: 42 } as CSSProperties}>
+            <li key={k.naziv} className={`red kontrola-red${k.gotovo ? ' da' : ''}`} style={{ '--kasni': `${0.15 + i * KORAK_S}s`, gap: 12, minHeight: 42 } as CSSProperties}>
               <span className="kontrola-krug" aria-hidden="true">
                 {k.gotovo && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} /></svg>}
               </span>
@@ -315,7 +320,7 @@ export function Kraj() {
       </section>
 
       <Link to={`/povijest/${t.id}/uredi`} className="tekst-gumb mali" style={{ alignSelf: 'center' }}>Typed something wrong? Fix a set</Link>
-      <PonudaPrijave />
+      <PonudaPrijave liga={otvoreno.liga} />
 
       {greskaDijeljenja && <p role="alert" className="sporedno">Sharing didn't work. Try again.</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>
@@ -363,7 +368,7 @@ const ODBIJENO = 'musculus-ponuda-prijave';
  * Once there is a workout to lose: back it up and join the league. "Not now" is remembered, and sign-in stays in
  * Settings and on the League tab.
  */
-function PonudaPrijave() {
+function PonudaPrijave({ liga }: { liga: boolean }) {
   const racun = useRacun();
   const [odbijeno, setOdbijeno] = useState(() => {
     try {
@@ -376,7 +381,7 @@ function PonudaPrijave() {
   return (
     <section className="kartica" style={{ gap: 12 }}>
       <strong>Your workouts are only on this phone</strong>
-      <span className="sporedno" style={{ fontSize: '.875rem' }}>Sign in to back them up and join the standings.</span>
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga ? 'Sign in to back them up and join the standings.' : 'Sign in to back them up.'}</span>
       <PrijavaGumb />
       <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
         try {

@@ -43,6 +43,12 @@ describe('nagradeDana', () => {
     expect(vrste({ liga: { ...blizu, divizija: 2 } })).not.toContain('svjetlo');
     expect(vrste({ liga: blizu, velika: { boss: true, cilj: null } })).not.toContain('svjetlo');
   });
+  it('the workout that opens the league says only that up big: its badge stands small, and a closed league promises no light', () => {
+    const { znacka, male } = dana({ velika: { otvaraLigu: true, boss: false, cilj: null }, liga: null, poslije: { brojTreninga: 50, nizTjedana: 5 } });
+    expect(znacka).toBeNull();
+    expect(male.map((n) => n.vrsta)).toEqual(['znacka', 'pr']);
+    expect(vrste({ liga: null })).not.toContain('svjetlo');
+  });
   it('has one prize an exercise, and nothing to promise where nothing is known', () => {
     const cilj = { stavka: BENCH, kg: 60, ponavljanja: 9, pr: true } as CiljDana;
     expect(vrste({ velika: { boss: true, cilj } })).toEqual(['kg']);

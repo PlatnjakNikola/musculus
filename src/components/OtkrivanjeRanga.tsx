@@ -6,6 +6,8 @@ import { vibriraj } from '../lib/vibracija';
 import { zvukRanga } from '../lib/zvuk';
 import type { RangInfo } from '../lib/rang';
 import { Ikona } from './Ikona';
+import { LIGE } from './LigaDijelovi';
+import { bojaLige, GrbLige } from './LigaPrikaz';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
 
 const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -65,7 +67,7 @@ function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori,
         <span className="or-bljesak" aria-hidden="true" />
       </div>
       <div className="stup" style={{ alignItems: 'center', textAlign: 'center', gap: 8, position: 'relative', animation: 'rankRise .5s var(--ease-out) 1.3s both' }}>
-        <span className="oznaka nagrada">{oznaka}</span>
+        <span className="oznaka zlatna">{oznaka}</span>
         <h1 className="or-ime" style={{ color: boja }}>{ime}</h1>
         {children}
       </div>
@@ -93,6 +95,17 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj &
       <span style={{ fontWeight: 600, fontSize: '1rem' }}>{naziv}</span>
       {prije && <span className="sporedno">Before: {prije.naziv}</span>}
       {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
+    </Otkrivanje>
+  );
+}
+
+/** The workout that opens the league: the first crest comes out of the dark it stood in until now. */
+export function OtkrivanjeLige({ liga, onZatvori }: { liga: number; onZatvori: () => void }) {
+  const boja = bojaLige(liga);
+  return (
+    <Otkrivanje sjaj={boja} ispuna={boja} boja={boja} oznaka="The league is open" ime={LIGE[liga][0]} grb={<GrbLige liga={liga} velicina={200} sjaj />} onZatvori={onZatvori}>
+      <span style={{ fontWeight: 600, fontSize: '1rem' }}>League {liga + 1} of {LIGE.length}</span>
+      <span className="sporedno" style={{ marginTop: 8, maxWidth: 300, textWrap: 'balance' }}>The more you train, the higher you climb. Your workouts so far already count.</span>
     </Otkrivanje>
   );
 }

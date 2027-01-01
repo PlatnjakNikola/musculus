@@ -5,7 +5,7 @@ import { pitaj } from '../components/Potvrda';
 import { BiracVjezbe } from '../components/BiracVjezbe';
 import { Ikona } from '../components/Ikona';
 import { BOJA_RANGA, RankIcon } from '../components/RankIcon';
-import { useStanje } from '../kontekst';
+import { useOtvoreno, useStanje } from '../kontekst';
 import { KATEGORIJE_NAZIVI, MJESTA } from '../data/vjezbe';
 import { CiljRed, kratkoIme } from '../components/CiljDana';
 import { CrticeVjezbi, KarticaDana } from '../components/KarticaDana';
@@ -38,6 +38,7 @@ import { tonaza } from '../lib/jedinice';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi, serijeGotovih } from '../stanje';
 import { naVrh } from '../lib/naVrh';
+import { TRENINGA_ZA_LIGU } from '../lib/otvoreno';
 import { usePozivnica } from '../lib/pozivnica';
 import { useApk } from '../lib/apk';
 import { useRacun } from '../lib/racun';
@@ -160,14 +161,16 @@ export function Danas() {
   // The muscles, the weights and what today can bring, all from this workout's own exercises.
   const misici = useMemo(() => misiciDana(uTjednu, p.vjezbe), [uTjednu, p.vjezbe]);
   const stavke = useMemo(() => stavkeDana(uTjednu, p), [uTjednu, p]);
-  const boss = pr.rangLige.boss;
+  const otvoreno = useOtvoreno();
+  const otvaraLigu = !otvoreno.liga && otvoreno.treninga === TRENINGA_ZA_LIGU - 1;
+  const boss = otvoreno.liga ? pr.rangLige.boss : null;
   const ciljevi = useMemo(() => ciljeviDana({ stavke, kategorije: pr.kategorije, serije: serijeGotovih(p), vjezbe: p.vjezbe, profil: p.profil, kilaza: pr.kilaza, boss }), [stavke, p, pr.kategorije, pr.kilaza, boss]);
   const nagrade = useMemo(() => nagradeDana({
-    stavke, velika: { boss: !!boss, cilj: ciljevi.dolje }, koraci: ciljevi.uPopisu, serije: serijeGotovih(p), vjezbe: p.vjezbe, kilaza: pr.kilaza,
-    imaZnacke: new Set(p.znacke.map((x) => x.id)), ovajTjedan: pr.ovajTjedan, tjedno: p.profil.daniTjedno, liga: pr.rangLige,
+    stavke, velika: { otvaraLigu, boss: !!boss, cilj: otvaraLigu ? null : ciljevi.dolje }, koraci: ciljevi.uPopisu, serije: serijeGotovih(p), vjezbe: p.vjezbe, kilaza: pr.kilaza,
+    imaZnacke: new Set(p.znacke.map((x) => x.id)), ovajTjedan: pr.ovajTjedan, tjedno: p.profil.daniTjedno, liga: otvoreno.liga ? pr.rangLige : null,
     // As it will stand once this workout is done.
     poslije: { brojTreninga: pravi.length + 1, nizTjedana: nizTjedana([...pravi.map((t) => new Date(t.datum)), new Date()], new Date(), pr.pauze).tjedana }
-  }), [stavke, ciljevi, boss, p, pr, pravi]);
+  }), [stavke, ciljevi, otvaraLigu, otvoreno.liga, boss, p, pr, pravi]);
   const biljeska = planDan && p.treninzi.filter((x) => x.zavrseno && !x.vrsta && x.danNaziv === planDan.naziv).at(-1)?.biljeska;
 
   // Everything lives only on this phone, so after a few workouts remind about a backup once a month.
@@ -239,14 +242,14 @@ export function Danas() {
           <span className="sporedno">{formatDatum(new Date(), true)}</span>
           <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime ? `Hi, ${p.profil.ime}` : 'Today'}</h1>
         </div>
-        <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Strength rank: ${pr.ukupno.naziv}${sljedeciNaziv(pr.ukupno) ? `, ${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : ''}` : 'Strength rank'}
+        {otvoreno.rang && <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Strength rank: ${pr.ukupno.naziv}${sljedeciNaziv(pr.ukupno) ? `, ${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : ''}` : 'Strength rank'}
           style={{ flex: 'none', minHeight: 44, padding: '6px 16px 6px 10px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 8 }}>
           {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="rang" />}
           <span className="stup dan-rang">
             <strong>{pr.ukupno?.naziv ?? 'No rank'}</strong>
             {pr.ukupno && <span>{sljedeciNaziv(pr.ukupno) ? `${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : 'The top'}</span>}
           </span>
-        </Link>
+        </Link>}
       </header>
 
       {/* The week in circles; a tap opens the whole month, with the plan and every workout behind it. */}
@@ -342,7 +345,7 @@ export function Danas() {
             <button type="button" className="tekst-gumb dan-veza" onClick={() => setBiraDan(true)} aria-haspopup="dialog">Not {planDan.naziv.length <= 16 ? planDan.naziv : 'this one'} today?</button>
             {umjesto && izPlana && <button type="button" className="tekst-gumb dan-veza" onClick={() => void azurirajProfil({ umjestoDanas: undefined })}>Back to {izPlana.naziv}</button>}
           </div>
-          <NagradeDana nagrade={nagrade} boss={boss} cilj={ciljevi.dolje} liga={pr.rangLige} />
+          <NagradeDana nagrade={nagrade} otvaraLigu={otvaraLigu} boss={boss} cilj={ciljevi.dolje} liga={pr.rangLige} />
           {ipakDanas && <button type="button" className="tekst-gumb dan-veza" onClick={() => setIpakDanas(false)}>Back to rest day</button>}
         </>
       ) : null}

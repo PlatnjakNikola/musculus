@@ -44,13 +44,22 @@ function Mala({ n, liga }: { n: MalaNagrada; liga: Liga }) {
 }
 
 /** What today's workout can bring, the rarest first: one big prize at most and two small ones. On a plain day only the small ones stand here. */
-export function NagradeDana({ nagrade, boss, cilj, liga }: { nagrade: Nagrade; boss: Boss | null; cilj: CiljDana | null; liga: Liga }) {
+export function NagradeDana({ nagrade, otvaraLigu, boss, cilj, liga }: { nagrade: Nagrade; otvaraLigu: boolean; boss: Boss | null; cilj: CiljDana | null; liga: Liga }) {
   const { znacka, male } = nagrade;
-  if (!boss && !cilj && !znacka && !male.length) return null;
+  if (!otvaraLigu && !boss && !cilj && !znacka && !male.length) return null;
   return (
     <section className="nagrade" aria-label="Up for grabs today">
       <h2>Up for grabs today</h2>
-      {boss || cilj ? <CiljRed boss={boss} cilj={cilj} /> : znacka && (
+      {otvaraLigu ? (
+        <Link to="/liga" className="cilj-dana">
+          <span className="cilj-tekst">
+            <span className="cilj-naslov">The league opens</span>
+            <strong className="cilj-serija">Finish this workout</strong>
+            <span className="sporedno">You start as a {LIGE[liga.liga][0]}</span>
+          </span>
+          <span className="u-mraku" style={{ flex: 'none' }}><GrbLige liga={liga.liga} velicina={96} /></span>
+        </Link>
+      ) : boss || cilj ? <CiljRed boss={boss} cilj={cilj} /> : znacka && (
         <Link to="/profil" className="cilj-dana">
           <span className="cilj-tekst">
             <span className="cilj-naslov">{znacka.naziv}</span>

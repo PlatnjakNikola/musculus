@@ -65,6 +65,9 @@ export async function prvaPitanja(page: Page) {
   await page.getByRole('button', { name: "Let's go" }).click();
 }
 
+/** The league opens after three workouts, or for someone who has seen it: this phone has (lib/otvoreno.ts). */
+export const ligaOtvorena = (page: Page) => page.evaluate(() => localStorage.setItem('rang-vidjen', 'null'));
+
 /** The quote of the day lies over everything on the first opening of a day: this page has seen today's. */
 export const bezCitata = (page: Page) => page.addInitScript(() => {
   const d = new Date();
