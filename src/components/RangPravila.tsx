@@ -7,7 +7,7 @@ import { potrebnoZaBodove, RANG_NAZIVI, RANGOVI, type Rang } from '../lib/rang';
 import { Ikona } from './Ikona';
 import { RankIcon } from './RankIcon';
 import { Sheet } from './Sheet';
-import { UsporedbaRed } from './Usporedba';
+import { BrojkeRed } from './Brojke';
 
 /** The seven ranks from the lowest, yours bigger and those above it still grey: the same picture as the leagues have. */
 function PutRangova({ rang }: { rang: Rang | null }) {
@@ -24,7 +24,7 @@ function PutRangova({ rang }: { rang: Rang | null }) {
   );
 }
 
-/** At the end of Strength, each one tap away: the last 30 days beside the ones before, then the seven ranks and what decides them. */
+/** At the end of Strength, each one tap away: the numbers of the last 30 days, then the seven ranks and what decides them. */
 export function RangPravila() {
   const { p, pr } = useStanje();
   const [otvoreno, setOtvoreno] = useState(false);
@@ -35,7 +35,7 @@ export function RangPravila() {
   };
   return (
     <ul className="popis kartica postavke-popis">
-      <li><UsporedbaRed /></li>
+      <li><BrojkeRed /></li>
       <li>
         <button type="button" className="popis-red postavka" onClick={() => setOtvoreno(true)}>
           <RankIcon rang={rang ?? 'gold'} size={32} />

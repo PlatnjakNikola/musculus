@@ -74,22 +74,21 @@ test('a rank about to drop says so, the graph shows how it moved, and the goal l
   });
 });
 
-test('the last 30, 60 or 90 days beside the ones before, one tap from Strength', async ({ page }) => {
+test('the numbers of the last 30, 60 or 90 days, one tap from Strength', async ({ page }) => {
   await prvaPitanja(page);
-  for (const [dana, kg] of [[70, 60], [40, 62.5], [12, 65], [3, 70]]) await odradjen(page, dana, kg);
+  for (const [dana, kg] of [[70, 60], [40, 75], [12, 65], [3, 70]]) await odradjen(page, dana, kg);
   await page.goto('/napredak');
   const red = page.getByRole('button', { name: /^Last 30 days/ });
-  await expect(red).toContainText('2 workouts, 1 more');
+  await expect(red).toContainText('2 workouts');
   await red.click();
-  const prozor = page.getByRole('dialog', { name: 'Then and now' });
-  await expect(prozor.locator('.usporedba > div', { hasText: 'Workouts' })).toContainText('2+1');
-  await expect(prozor.locator('.usporedba > div', { hasText: 'Time' })).toContainText('2 h+1 h');
-  // 62.5 kg and 70 kg for 8, as an estimated 1RM in whole kilos.
-  await expect(prozor.locator('.usp-vjezba')).toHaveText(/Bench Press.*79.*89 kg.*\+10 kg/);
-  await expect(prozor).toContainText('the 30 before');
+  const prozor = page.getByRole('dialog', { name: 'Your numbers' });
+  const broj = (naziv: string) => prozor.locator('.zbroj-brojke > div', { hasText: naziv }).locator('dd');
+  await expect(broj('Workouts')).toHaveText('2');
+  await expect(broj('Time')).toHaveText('2 h');
+  await expect(prozor.locator('.zbroj-vjezba')).toHaveText(/Bench Press.*70 kg × 8/);
   await prozor.getByRole('button', { name: '60 days' }).click();
-  await expect(prozor).toContainText('There will be 60 days to compare with from');
-  await expect(prozor.locator('.usp-trake, .usp-vjezba')).toHaveCount(0);
+  await expect(broj('Workouts')).toHaveText('3');
+  await expect(prozor.locator('.zbroj-vjezba')).toHaveText(/75 kg × 8/);
   await page.keyboard.press('Escape');
   await expect(prozor).toHaveCount(0);
 });
