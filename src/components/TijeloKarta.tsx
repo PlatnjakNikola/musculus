@@ -113,10 +113,10 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
         lijeva.push(crtaj(d, m, `${kljuc}-u`, `${id}-${kljuc}-u`), crtaj(d, 'bocno_rame', `${kljuc}-v`, `${id}-${kljuc}-v`));
         return;
       }
-      // The shoulder blade: its outer part, toward the shoulder, is the rotator cuff; the rest is the upper back.
+      // The shoulder blade: its outer part belongs to the back of the shoulder; the rest is the upper back.
       if (pogled === 'straznji' && dio === 'upper-back' && i === 0) {
         izrezi(REZ_LOPATICE, 'r', 'g');
-        lijeva.push(crtaj(d, 'rotatori', `${kljuc}-r`, `${id}-${kljuc}-r`), crtaj(d, m, `${kljuc}-g`, `${id}-${kljuc}-g`));
+        lijeva.push(crtaj(d, 'straznje_rame', `${kljuc}-r`, `${id}-${kljuc}-r`), crtaj(d, m, `${kljuc}-g`, `${id}-${kljuc}-g`));
         return;
       }
       lijeva.push(crtaj(d, m, kljuc));

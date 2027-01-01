@@ -208,6 +208,8 @@ export const SL_80: Record<string, { sl: [number, number, number, number]; preko
 
 /** Where Strength Level doesn't describe the same effort, and the rank keeps its own reasoning. */
 export const SL_ODSTUPA: Record<string, string> = {
+  external_rotation_cable: 'sets for the rear delts, never a rank',
+  external_rotation_dumbbell: 'sets for the rear delts, never a rank',
   pause_deadlift: 'people who log it are stronger than the lift is hard',
   cucanj_klupa: 'powerlifters box squat more than they squat',
   hack_squat_barbell: 'a niche lift logged by strong people',

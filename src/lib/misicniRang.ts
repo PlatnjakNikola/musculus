@@ -96,8 +96,7 @@ export const STANDARDI_MISICA: Partial<Record<Misic, StandardMisica[]>> = {
     mjera: 'omjer', pragovi: { m: izRazina([0.33, 0.55, 0.85, 1.21, 1.63]) },
     vjezbe: { cable_crunch: 1, standing_cable_crunch: 1.02, trbusnjaci_sprava: 0.89, weighted_crunch: 2.4, decline_sit_up_weighted: 2.4 }
   }],
-  kosi: [{ mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.24, 0.46, 0.75, 1.1]) }, vjezbe: { rotacija_kabel: 1, side_bend_dumbbell: 1.06 } }],
-  rotatori: [{ mjera: 'omjer', pragovi: { m: izRazina([0.025, 0.09, 0.21, 0.4, 0.64]) }, vjezbe: { external_rotation_dumbbell: 1, external_rotation_cable: 0.78 } }]
+  kosi: [{ mjera: 'omjer', pragovi: { m: izRazina([0.1, 0.24, 0.46, 0.75, 1.1]) }, vjezbe: { rotacija_kabel: 1, side_bend_dumbbell: 1.06 } }]
 };
 
 /**
@@ -129,6 +128,9 @@ export interface RangMisica {
   vjezbaId: string;
   serija: Serija;
 }
+
+/** Small turns of the shoulder, for its health: they count as sets, but say nothing about how strong the delts are. */
+export const BEZ_RANGA: ReadonlySet<string> = new Set(['external_rotation_cable', 'external_rotation_dumbbell', 'external_rotation_band', 'external_rotation_90_90_cable', 'internal_rotation_cable', 'internal_rotation_band', 'cuban_press_dumbbell']);
 
 /**
  * Rank of every muscle from its best set of the last 12 weeks: the main lifts of that muscle on their own standards
@@ -189,7 +191,7 @@ export function rangoviMisica(
   for (const s of serije) {
     if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
     const v = vjezbe.get(s.vjezbaId);
-    if (!v || v.istezanje || v.ukinuta) continue;
+    if (!v || v.istezanje || v.ukinuta || BEZ_RANGA.has(v.id)) continue;
     const m = misicVjezbe(v);
     if (m === 'kardio' || pokrivena(v, m)) continue;
     if (v.tip === 'kg') {

@@ -15,7 +15,7 @@ export type Misic =
   | 'biceps' | 'triceps' | 'podlaktice'
   | 'kvadriceps' | 'loza' | 'gluteus' | 'listovi' | 'aduktori' | 'abduktori'
   | 'trbuh' | 'kosi'
-  | 'trapez' | 'rotatori' | 'tibijalis'
+  | 'trapez' | 'tibijalis'
   /** Not a muscle: running, rowing machine, sports. Kept off the muscle map and the sets per muscle. */
   | 'kardio';
 

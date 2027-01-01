@@ -40,7 +40,8 @@ describe('every exercise on the body', () => {
 
   it('variations count the helping muscles their main version counts: a curl is a curl, with one arm or on a cable', () => {
     const uvijekPomazu = ['biceps', 'bocno_rame', 'prednje_rame', 'straznje_rame', 'loza', 'trbuh'];
-    expect(VJEZBE.filter((v) => !v.istezanje && uvijekPomazu.includes(misicVjezbe(v)) && !v.sporedni?.length).map((v) => v.id)).toEqual([]);
+    // Turning the arm out is the one that really works alone.
+    expect(VJEZBE.filter((v) => !v.istezanje && !v.id.startsWith('external_rotation') && uvijekPomazu.includes(misicVjezbe(v)) && !v.sporedni?.length).map((v) => v.id)).toEqual([]);
   });
 
   it('stretches are only for stretching: no arm balance or strength hold is marked as one', () => {

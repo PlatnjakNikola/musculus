@@ -8,7 +8,7 @@ import { naglasakPrograma, planIzPrograma, PROGRAMI } from './programi';
 import { idsPredlozaka, zamjene } from './plan';
 import { odmorZa, stanjeOdmora } from './odmor';
 import { prijedlogManjegSplita } from './manjiSplit';
-import { rangoviMisica, STANDARDI_MISICA } from './misicniRang';
+import { BEZ_RANGA, rangoviMisica, STANDARDI_MISICA } from './misicniRang';
 import { ocijeniTrening } from './ocjenaTreninga';
 import { RANG_KAO } from '../data/rangVarijanti';
 import { kljucTjedna, nizTjedana } from './vrijeme';
@@ -335,6 +335,15 @@ describe('rank per muscle', () => {
     expect(rangoviMisica([serija('triceps_dip', undefined, 20)], mapa, { ...ja, spol: 'z' }, 60, sada).triceps?.info.rang).toBe('platinum');
   });
 
+  it('the rotator cuff is part of the rear delts: turning the arm adds sets there, but never a rank', () => {
+    const rotacije = VJEZBE.filter((x) => /^(external_rotation|internal_rotation|cuban_press)/.test(x.id)).map((x) => x.id);
+    expect(rotacije.sort()).toEqual([...BEZ_RANGA].sort());
+    expect(rangoviMisica(rotacije.map((id) => serija(id, 30, 20)), mapa, ja, 80, sada)).toEqual({});
+    expect(serijePoMisicu([serija('external_rotation_cable', 8, 15)], mapa, new Date('2026-12-01'))).toEqual({ straznje_rame: 1 });
+    // One set, one muscle: what helped is never counted twice.
+    for (const x of VJEZBE) expect(new Set([misicVjezbe(x), ...(x.sporedni ?? [])]).size, x.id).toBe(1 + (x.sporedni?.length ?? 0));
+  });
+
   it('variants rank like their base lift: chest-supported T-bar row, cable reverse fly, machine shoulder press', () => {
     const r = rangoviMisica([serija('chest_supported_t_bar_row', 80, 8), serija('obrnuto_razvlacenje', 10, 12), serija('potisak_iznad_sprava', 50, 8)], mapa, ja, 80, sada);
     expect(r.gornja_ledja?.vjezbaId).toBe('chest_supported_t_bar_row');
@@ -359,7 +368,7 @@ describe('rank per muscle', () => {
   it('every exercise that works a muscle puts something on the map (not stretches or cardio)', () => {
     const bez: string[] = [];
     for (const x of VJEZBE) {
-      if (x.istezanje || misicVjezbe(x) === 'kardio') continue;
+      if (x.istezanje || misicVjezbe(x) === 'kardio' || BEZ_RANGA.has(x.id)) continue;
       const s = x.tip === 'kg' ? serija(x.id, 20, 10) : x.tip === 'ponavljanja' ? serija(x.id, undefined, 10) : { ...serija(x.id, undefined, 0), ponavljanja: undefined, sekunde: 40 };
       for (const spol of ['m', 'z'] as const) if (!rangoviMisica([s], mapa, { ...ja, spol }, 80, sada)[misicVjezbe(x)]) bez.push(`${x.id} (${spol})`);
     }
