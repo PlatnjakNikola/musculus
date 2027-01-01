@@ -11,7 +11,9 @@ const MAPA = new URL('../../supabase/migrations/', import.meta.url);
 const MIGRACIJE = readdirSync(MAPA).filter((f) => f.endsWith('.sql')).sort();
 const SHEME = `('public', 'liga', 'podsjetnici')`;
 
-/** What the app may call when someone is signed in. Nothing at all is for a visitor. */
+/** What a visitor may call: only what the app's own server calls that way, and it asks for a password (0010_odmori.sql). */
+const ZA_POSJETITELJE = ['cekaj_odmor'];
+/** What the app may call when someone is signed in. */
 const ZA_PRIJAVLJENE = [
   'azuriraj_ligu', 'dots_ljestvica', 'izbaci_iz_male_lige', 'javi_prijatelje', 'mala_liga', 'moja_liga', 'moje_male_lige', 'napusti_malu_ligu',
   'objavi_rang', 'objavi_tjedne', 'obrisi_malu_ligu', 'obrisi_racun', 'postavi_dijeljenje', 'postavi_igraca', 'postavi_podsjetnike', 'pozivnica',
@@ -73,10 +75,10 @@ describe('who may touch what', () => {
     expect(pravila[0].r).toMatch(/^public\.kopije: SELECT .*auth\.uid\(\).* = user_id/);
   });
 
-  it('a visitor can call nothing, and someone signed in only what the app needs', async () => {
+  it('a visitor can call only what has a password, and someone signed in only what the app needs', async () => {
     const smije = (uloga: string) => redovi<{ ime: string }>(`select n.nspname || '.' || p.proname as ime from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname in ${SHEME} and has_function_privilege($1, p.oid, 'execute') order by 1`, [uloga]).then((r) => r.map((x) => x.ime));
-    expect(await smije('anon')).toEqual([]);
+    expect(await smije('anon')).toEqual(ZA_POSJETITELJE.map((f) => `public.${f}`));
     expect(await smije('authenticated')).toEqual(ZA_PRIJAVLJENE.map((f) => `public.${f}`));
   });
 

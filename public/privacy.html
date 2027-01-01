@@ -12,7 +12,7 @@
 <main>
   <header><img src="/favicon.svg" alt=""><a href="/">MUSCULUS</a><a class="jezik" href="/privatnost.html" hreflang="hr" lang="hr">Hrvatski</a></header>
   <h1>Privacy policy</h1>
-  <p class="sporedno">Last updated 27 December 2026</p>
+  <p class="sporedno">Last updated 1 January 2027</p>
 
   <p><strong>In short.</strong> Without an account, what you enter stays on your phone. If you sign in, a copy is kept in the cloud and the league shows your name, rank and points. Other people never see your weights, bodyweight or measurements. There are no ads, nothing follows you around, and nothing is sold.</p>
 
@@ -41,7 +41,7 @@
 
   <h2>If you turn on notifications</h2>
   <ul>
-    <li><strong>End of a rest.</strong> When you leave the app during a rest, your phone's notification address and the seconds left go to the server at Vercel in Frankfurt. It waits, sends the notification and keeps nothing.</li>
+    <li><strong>End of a rest.</strong> When you leave the app during a rest, your phone's notification address and the seconds left go through the server at Vercel to Supabase, both in Frankfurt. They wait there, are deleted a few seconds before the rest ends, and the notification is sent. So that nobody can flood it, codes made from that address and your IP address are kept for about ten minutes.</li>
     <li><strong>Workout reminders.</strong> The notification address and the texts for the next two weeks are kept at Supabase. The texts have the name of the workout and your streak or the days since your last workout.</li>
     <li><strong>Friends.</strong> The notification address is kept at Supabase. A message about a duel, a friend moving up or a fist bump waits there for two days at most.</li>
   </ul>
