@@ -15,6 +15,7 @@ import { naVisinu, visinaEkrana } from '../lib/naVrh';
 import { imeIOprema, mn } from '../lib/format';
 import { OPREMA_FILTER, SKUPINE_FILTER } from '../lib/trazenjeVjezbi';
 import type { Vjezba } from '../types';
+import { malim, prevedi } from '../lib/jezik';
 
 const PO_STRANICI = 40;
 /** Where the list was left, so coming back from an exercise lands on the same row. */
@@ -63,29 +64,29 @@ export function Vjezbe() {
 
   const opis = (v: Vjezba) => {
     const jako = v.opterecuje.filter((z) => bolni.has(z));
-    if (jako.length) return `Hard on: ${jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', ')}`;
-    if (v.vlastita) return 'Your exercise';
+    if (jako.length) return prevedi('Hard on: {0}', jako.map((z) => malim(ZGLOBOVI.find(([y]) => y === z)?.[1] ?? '')).join(', '));
+    if (v.vlastita) return prevedi('Your exercise');
     return v.istezanje ? NAZIV_MISICA[misicVjezbe(v)] : imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema];
   };
   return (
     <main className="ekran">
-      <div className="red zaglavlje"><Natrag /><h1>All exercises</h1></div>
+      <div className="red zaglavlje"><Natrag /><h1>{prevedi('All exercises')}</h1></div>
       <div className="trazi-traka" ref={traka}>
-        <Trazilica vrijednost={trazi} onFokus={naTraku} onChange={(v) => { postavi({ q: v }); naTraku(); }} ime="Search exercises" primjer="e.g. single arm cable row" />
+        <Trazilica vrijednost={trazi} onFokus={naTraku} onChange={(v) => { postavi({ q: v }); naTraku(); }} ime={prevedi('Search exercises')} primjer={prevedi('e.g. single arm cable row')} />
         <FilterVjezbi skupina={skupina} oprema={oprema} onSkupina={(m) => postavi({ m })} onOprema={(o) => postavi({ o })}>
-          {(moje.size > 0 || samoMoje) && <button type="button" className="cip" aria-pressed={samoMoje} onClick={() => postavi({ m: samoMoje ? null : 'yours' })}>Yours</button>}
+          {(moje.size > 0 || samoMoje) && <button type="button" className="cip" aria-pressed={samoMoje} onClick={() => postavi({ m: samoMoje ? null : 'yours' })}>{prevedi('Yours')}</button>}
         </FilterVjezbi>
       </div>
       {nova ? (
-        <Sheet naslov="Your own exercise" onZatvori={() => setNova(false)}><NovaVjezba naziv={upit} onOdustani={() => setNova(false)} onSpremljena={(v) => { zapamti(); setNova(false); navigate(`/vjezba/${v.id}`); }} /></Sheet>
+        <Sheet naslov={prevedi('Your own exercise')} onZatvori={() => setNova(false)}><NovaVjezba naziv={upit} onOdustani={() => setNova(false)} onSpremljena={(v) => { zapamti(); setNova(false); navigate(`/vjezba/${v.id}`); }} /></Sheet>
       ) : null}
-      <span className={upit ? 'sr' : 'sporedno mali'} role="status">{ukupno ? mn(ukupno, 'exercise') : nista ? `Nothing for ${upit}` : samoMoje && !moje.size ? 'Every exercise you do will show up here.' : upit ? '' : 'No such exercise. Try fewer filters.'}</span>
+      <span className={upit ? 'sr' : 'sporedno mali'} role="status">{ukupno ? mn(ukupno, 'exercise') : nista ? prevedi('Nothing for {0}', upit) : samoMoje && !moje.size ? prevedi('Every exercise you do will show up here.') : upit ? '' : prevedi('No such exercise. Try fewer filters.')}</span>
       <PopisVjezbi odjeljci={odjeljci} koliko={koliko} onKoliko={setKoliko} red={(v) => (
         <Link to={`/vjezba/${v.id}`} className="popis-red vjezba-red" onClick={zapamti}>
           <SlicicaVjezbe v={v} />
           <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
             <strong><ImeVjezbe v={v} /></strong>
-            <span className="sporedno mali" style={{ color: v.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(v)}{moje.has(v.id) ? ` · best ${moje.get(v.id)}` : ''}</span>
+            <span className="sporedno mali" style={{ color: v.opterecuje.some((z) => bolni.has(z)) ? 'var(--reward)' : undefined }}>{opis(v)}{moje.has(v.id) ? ` · ${prevedi('best {0}', moje.get(v.id))}` : ''}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>

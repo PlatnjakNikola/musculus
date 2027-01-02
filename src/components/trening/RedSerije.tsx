@@ -7,6 +7,7 @@ import type { Napor, NacinOcjene } from '../../lib/rpe';
 import { DODIR, vibriraj } from '../../lib/vibracija';
 import { Ikona } from '../Ikona';
 import { Tipka } from '../Tipka';
+import { prevedi, rijec } from '../../lib/jezik';
 
 /** What is typed in: a box of a set, its rating, or the bar over the sets. */
 export type Mjesto = Kutija | 'ocjena';
@@ -31,23 +32,23 @@ export interface Radnje {
 }
 
 /** "set 2", "warm-up 1", "drop 1": the row, for whoever can't see it. */
-export const imeReda = (r: Red) => (r.vrsta === 'zag' ? `warm-up ${r.i + 1}` : r.vrsta === 'drop' ? `drop ${r.i + 1}` : `set ${r.i + 1}`);
-const OSJECAJ = { lako: 'Easy', taman: 'Just right', tesko: 'Hard' };
-const TRAZI: Record<NacinOcjene, string> = { rir: 'reps left', osjecaj: 'feel', rpe: 'RPE' };
-export const NAZIV_KUTIJE = (x: VjezbaTreninga, k: Kutija) => k === 'kg' ? 'Weight' : k === 'rep' ? 'Reps' : k === 'pomoc' ? 'Assistance' : k === 'dalj' ? 'Distance' : x.minute ? 'Minutes' : 'Seconds';
+export const imeReda = (r: Red) => (r.vrsta === 'zag' ? prevedi('warm-up {0}', r.i + 1) : r.vrsta === 'drop' ? prevedi('drop {0}', r.i + 1) : prevedi('set {0}', r.i + 1));
+const OSJECAJ = { lako: prevedi('Easy'), taman: prevedi('Just right'), tesko: prevedi('Hard') };
+const TRAZI: Record<NacinOcjene, string> = { rir: prevedi('reps left'), osjecaj: prevedi('feel'), rpe: 'RPE' };
+export const NAZIV_KUTIJE = (x: VjezbaTreninga, k: Kutija) => k === 'kg' ? prevedi('Weight') : k === 'rep' ? prevedi('Reps') : k === 'pomoc' ? prevedi('Assistance') : k === 'dalj' ? prevedi('Distance') : x.minute ? prevedi('Minutes') : prevedi('Seconds');
 
 function Ocjena({ n }: { n: Napor }) {
-  if ('rir' in n) return <><b>{n.rir >= 4 ? '4+' : n.rir}</b><small>left</small></>;
+  if ('rir' in n) return <><b>{n.rir >= 4 ? '4+' : n.rir}</b><small>{prevedi('left')}</small></>;
   if ('rpe' in n) return <><small>RPE</small><b>{n.rpe}</b></>;
   return <b className="rijec">{OSJECAJ[n.ocjena]}</b>;
 }
-export const ocjenaRijecima = (n: Napor) => ('rir' in n ? `${n.rir >= 4 ? '4+' : n.rir} left` : 'rpe' in n ? `RPE ${n.rpe}` : OSJECAJ[n.ocjena]);
+export const ocjenaRijecima = (n: Napor) => ('rir' in n ? prevedi('{0} left', n.rir >= 4 ? '4+' : n.rir) : 'rpe' in n ? `RPE ${n.rpe}` : OSJECAJ[n.ocjena]);
 
 function Stoperica({ od, minute }: { od: number; minute: boolean }) {
   const [, otkucaj] = useState(0);
   useEffect(() => { const i = window.setInterval(() => otkucaj((n) => n + 1), 250); return () => window.clearInterval(i); }, []);
   const s = Math.max(0, Math.floor((Date.now() - od) / 1000));
-  return <>Stop {minute || s >= 60 ? formatVrijeme(s) : s}</>;
+  return <>{prevedi('Stop {0}', minute || s >= 60 ? formatVrijeme(s) : s)}</>;
 }
 
 /** How far a set has to be pulled to be added or deleted, px, and how far it goes at all. */
@@ -77,12 +78,12 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
   const brzina = gotov ? tempo(r.s!, x.v) : c && 'serija' in c && (nacrt?.sek || nacrt?.dalj) ? tempo(c.serija, x.v) : null;
   const kutija = (k: Kutija, siroka = false) => {
     const tekst = tekstKutije(x, r, k, nacrt), da = tipka === k, prazna = !tekst && !da;
-    const jedinica = k === 'rep' ? (tekst === '1' ? 'rep' : 'reps') : k === 'sek' ? (x.minute ? 'min' : 'sec') : k === 'dalj' ? jedinicaDaljine(x.v) : x.jed;
+    const jedinica = k === 'rep' ? rijec(+tekst, 'rep#box', 'reps') : k === 'sek' ? (x.minute ? 'min' : 'sec') : k === 'dalj' ? jedinicaDaljine(x.v) : x.jed;
     return (
       <button key={k} type="button" onClick={() => radnje.otvori(j, r, k)}
         className={`kuc${gotov || nacrt?.[k] || (da && !svjeze) ? ' upisana' : ''}${prazna && k !== 'pomoc' && k !== 'dalj' ? ' ceka' : ''}${da ? ` da${svjeze ? ' svjeze' : ''}` : ''}${siroka ? ' siroka' : ''}`}
-        aria-label={`${NAZIV_KUTIJE(x, k)}, ${ime}: ${tekst || 'empty'}`}>
-        <span>{prazna ? <small>{k === 'pomoc' ? 'no help' : r.amrap && k === 'rep' ? `${x.pv.repMin}+ reps` : jedinica}</small> : <><b>{k === 'pomoc' && tekst ? '−' : ''}{tekst}</b><small>{jedinica}</small></>}</span>
+        aria-label={`${NAZIV_KUTIJE(x, k)}, ${ime}: ${tekst || prevedi('empty')}`}>
+        <span>{prazna ? <small>{k === 'pomoc' ? prevedi('no help') : r.amrap && k === 'rep' ? prevedi('{0}+ reps', x.pv.repMin) : jedinica}</small> : <><b>{k === 'pomoc' && tekst ? '−' : ''}{tekst}</b><small>{jedinica}</small></>}</span>
       </button>
     );
   };
@@ -133,7 +134,7 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
       // Letting go after a pull is not a tap on whatever is under the finger.
       onClickCapture={(e) => { if (performance.now() - pusteno.current < 120) { e.stopPropagation(); e.preventDefault(); } }}>
       {mozeW ? (
-        <button type="button" className={`znak${sada ? ' sada' : ''}`} aria-label={r.vrsta === 'zag' ? `${Ime}: take it away` : `${Ime}: add a warm-up set`} onClick={() => radnje.broj(j, r)}><b key={r.vrsta}>{r.oznaka}</b></button>
+        <button type="button" className={`znak${sada ? ' sada' : ''}`} aria-label={r.vrsta === 'zag' ? prevedi('{0}: take it away', Ime) : prevedi('{0}: add a warm-up set', Ime)} onClick={() => radnje.broj(j, r)}><b key={r.vrsta}>{r.oznaka}</b></button>
       ) : (
         <button type="button" className={`znak${gotov ? ' gotov' : sada ? ' sada' : ''}`} aria-label={Ime} onClick={() => radnje.otvori(j, r, x.kutije[0])}>
           <b>{r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={16} debljina={2.8} /> : r.oznaka}</b>
@@ -142,15 +143,15 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
       <div className={`kutije${naDaljinu ? ' daljina' : nacin ? '' : ' bez-ocjene'}`}>
         {x.kutije.map((k) => kutija(k, x.kutije.length === 1 && k === 'rep'))}
         {x.v.tip === 'vrijeme' && (gotov || (brzina && !mjeri) ? <span className="tempo">{brzina && <><b>{brzina.slice(0, brzina.indexOf(' '))}</b> {brzina.slice(brzina.indexOf(' ') + 1)}</>}</span> : (
-          <button type="button" className={`mjeri${mjeri ? ' da' : ''}`} aria-label={mjeri ? 'Stop the stopwatch' : `Stopwatch, ${ime}`} onClick={() => radnje.stoperica(j, r)}>{mjeri ? <Stoperica od={mjeri} minute={x.minute} /> : 'Timer'}</button>
+          <button type="button" className={`mjeri${mjeri ? ' da' : ''}`} aria-label={mjeri ? prevedi('Stop the stopwatch') : prevedi('Stopwatch, {0}', ime)} onClick={() => radnje.stoperica(j, r)}>{mjeri ? <Stoperica od={mjeri} minute={x.minute} /> : prevedi('Timer')}</button>
         ))}
         {ocjenjuje && nacin ? (
-          <button type="button" className={`kuc ocjena${napor ? ' upisana' : ' ceka'}${tipka === 'ocjena' ? ' da' : ''}`} aria-label={`Rating, ${ime}: ${napor ? ocjenaRijecima(napor) : 'none yet'}`} onClick={() => radnje.otvori(j, r, 'ocjena')}>
+          <button type="button" className={`kuc ocjena${napor ? ' upisana' : ' ceka'}${tipka === 'ocjena' ? ' da' : ''}`} aria-label={prevedi('Rating, {0}: {1}', ime, napor ? ocjenaRijecima(napor) : prevedi('none yet'))} onClick={() => radnje.otvori(j, r, 'ocjena')}>
             <span>{napor ? <Ocjena n={napor} /> : <small>{TRAZI[nacin]}</small>}</span>
           </button>
         ) : nacin && !naDaljinu && <span />}
-        <Tipka className={`gotovo${gotov ? ' da' : napor || (sada && !ocjenjuje && !mjeri) ? ' spremno' : ''}`} pritisnuto={gotov} naziv={`Done, ${ime}`} onPritisak={() => radnje.gotovo(j, r)}>
-          {gotov ? <Ikona ime="kvacica" velicina={19} debljina={3.2} /> : <span>Done</span>}
+        <Tipka className={`gotovo${gotov ? ' da' : napor || (sada && !ocjenjuje && !mjeri) ? ' spremno' : ''}`} pritisnuto={gotov} naziv={prevedi('Done, {0}', ime)} onPritisak={() => radnje.gotovo(j, r)}>
+          {gotov ? <Ikona ime="kvacica" velicina={19} debljina={3.2} /> : <span>{prevedi('Done')}</span>}
         </Tipka>
         {rekord && <span className="pr-pecat" aria-hidden="true">PR</span>}
       </div>

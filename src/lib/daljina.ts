@@ -1,6 +1,7 @@
 import type { PlanVjezba, Serija, Vjezba } from '../types';
-import { br, formatVrijeme, trajanjeSerije } from './format';
+import { br, formatVrijeme, parseBroj, trajanjeSerije } from './format';
 import { jedinicaZa } from './jedinice';
+import { prevedi } from './jezik';
 
 /**
  * How far a run, a swim or a ride went. Always kept in metres; shown in the unit people use for that sport, with the pace
@@ -39,7 +40,7 @@ export const jedinicaDaljine = (v: Pick<Vjezba, 'id'>): JedinicaDaljine => {
 /** The distance as the box shows it, without the unit. */
 export const izMetara = (m: number | undefined, v: Pick<Vjezba, 'id'>): string => (m ? br(m / METARA[jedinicaDaljine(v)], 2) : '');
 /** What's typed in the box, in metres. One that reads the same as before stays exactly as it was. */
-export const uMetre = (n: number, v: Pick<Vjezba, 'id'>, prije?: number): number => (prije && Number(izMetara(prije, v)) === n ? prije : Math.round(n * METARA[jedinicaDaljine(v)]));
+export const uMetre = (n: number, v: Pick<Vjezba, 'id'>, prije?: number): number => (prije && parseBroj(izMetara(prije, v)) === n ? prije : Math.round(n * METARA[jedinicaDaljine(v)]));
 export const opisDaljine = (m: number, v: Pick<Vjezba, 'id'>): string => `${izMetara(m, v)} ${jedinicaDaljine(v)}`;
 
 /** "5:06 /km", "24 km/h", "2:30 /100 m"; nothing without both the time and the distance. */
@@ -60,14 +61,14 @@ export const opisKardija = (s: Pick<Serija, 'sekunde' | 'metara'>, v: Pick<Vjezb
 export function ciljKardija(pv: Pick<PlanVjezba, 'serije' | 'repMin' | 'repMax' | 'metara' | 'najmanje'>, v: Pick<Vjezba, 'id'>): string {
   const sekunde = pv.repMin >= 60 && pv.repMin === pv.repMax ? pv.repMin : undefined;
   const cilj = opisKardija({ sekunde, metara: pv.metara }, v, false);
-  return cilj && `${pv.serije > 1 ? `${pv.serije} × ` : ''}${cilj}${pv.najmanje ? ' or more' : ''}`;
+  return cilj && `${pv.serije > 1 ? `${pv.serije} × ` : ''}${cilj}${pv.najmanje ? prevedi(' or more') : ''}`;
 }
 
 /** Why a distance can't be right, or nothing. */
 export function krivaDaljina(s: Pick<Serija, 'sekunde' | 'metara'>, v: Pick<Vjezba, 'id'>): string | null {
   if (!s.metara) return null;
-  if (s.metara > NAJVISE_M) return `Up to ${opisDaljine(NAJVISE_M, v)} at a time.`;
-  return s.sekunde && s.metara / s.sekunde > sport(v).najbrze ? `That would be ${tempo(s, v)}: check both numbers.` : null;
+  if (s.metara > NAJVISE_M) return prevedi('Up to {0} at a time.', opisDaljine(NAJVISE_M, v));
+  return s.sekunde && s.metara / s.sekunde > sport(v).najbrze ? prevedi('That would be {0}: check both numbers.', tempo(s, v)) : null;
 }
 
 /** How long a cardio set took, for what counts by the minute: a swim written down only by its length took about as long as an easy one. */

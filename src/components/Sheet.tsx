@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ANDROID, useNatrag } from '../lib/android';
 import { useZamah } from '../lib/zamah';
 import { Ikona } from './Ikona';
+import { prevedi } from '../lib/jezik';
 
 /** The open sheets, the newest last: signing in opens over the account's own window, and Escape closes one at a time. */
 const otvoreni: HTMLDivElement[] = [];
@@ -39,7 +40,7 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false, cijeli = 
       if (!prije?.matches?.('input, textarea')) prije?.focus?.({ preventScroll: true });
     };
   }, [obavezno]);
-  const x = !obavezno && <button type="button" className="ikona-gumb" onClick={onZatvori} aria-label="Close"><Ikona ime="zatvori" velicina={18} /></button>;
+  const x = !obavezno && <button type="button" className="ikona-gumb" onClick={onZatvori} aria-label={prevedi('Close')}><Ikona ime="zatvori" velicina={18} /></button>;
   return (
     <div className={`sheet-pozadina${cijeli ? ' cijela' : ''}`} onClick={(e) => { if (e.target === e.currentTarget && !obavezno) onZatvori(); }}>
       <div className={`sheet${cijeli ? ' cijeli' : ''}`} role="dialog" aria-modal="true" aria-label={naslov} tabIndex={-1} ref={ref} style={dno ? { paddingBottom: dno } : undefined}>

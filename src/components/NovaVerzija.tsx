@@ -1,29 +1,31 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNatrag } from '../lib/android';
 import { APK_VERZIJA, AZURIRAJ_SAM, odgodiApk, ovoNijeApp, useApk } from '../lib/apk';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
-const APK = `Musculus-${APK_VERZIJA}.apk`;
-const ZIP = `Musculus-${APK_VERZIJA}.zip`;
+const APK = prevedi('Musculus-{0}.apk', APK_VERZIJA);
+const ZIP = prevedi('Musculus-{0}.zip', APK_VERZIJA);
 /** What was tapped: the app that updates itself, the file, or the same file in a ZIP, for phones that won't open it otherwise. */
 export type Preuzeto = 'sam' | 'apk' | 'zip';
 
 /** How an APK from outside the store gets onto the phone. */
 export function KoraciApka({ skida, prvi = false }: { skida: Preuzeto | null; /** Nothing to update yet. */ prvi?: boolean }) {
-  const zavrsi = prvi ? 'Install' : 'Update';
+  const zavrsi = prvi ? prevedi('Install') : prevedi('Update');
   if (skida === 'zip') {
     return (
       <ol className="nova-verzija-koraci" data-korak={2}>
-        <li><span>Tap <strong>Get the ZIP</strong></span></li>
-        <li><span>Open your phone's <strong>Files</strong> app, find <strong className="datoteka">{ZIP}</strong> in Downloads, tap it and choose <strong>Extract</strong>. If it opens like a folder, hold the file inside, then tap <strong>⋮</strong> and <strong>Extract to…</strong></span></li>
-        <li><span>Tap <strong className="datoteka">{APK}</strong> that comes out, then <strong>{zavrsi}</strong>. If Android asks about Files, turn on <strong>Allow from this source</strong> and go back</span></li>
+        <li><span>{prevediRedak('Tap <0>Get the ZIP</0>', (x) => <strong>{x}</strong>)}</span></li>
+        <li><span>{prevediRedak('Open your phone\'s <0>Files</0> app, find {1} in Downloads, tap it and choose <2>Extract</2>. If it opens like a folder, hold the file inside, then tap {3} and <4>Extract to…</4>', (x) => <strong>{x}</strong>, <strong className="datoteka">{ZIP}</strong>, (x) => <strong>{x}</strong>, <strong>⋮</strong>, (x) => <strong>{x}</strong>)}</span></li>
+        <li><span>{prevediRedak('Tap {0} that comes out, then {1}. If Android asks about Files, turn on <2>Allow from this source</2> and go back', <strong className="datoteka">{APK}</strong>, <strong>{zavrsi}</strong>, (x) => <strong>{x}</strong>)}</span></li>
       </ol>
     );
   }
   return (
     <ol className="nova-verzija-koraci" data-korak={skida ? 2 : 1}>
-      <li><span>Tap <strong>{prvi ? 'Get the app' : 'Update now'}</strong>. If Chrome says the file might be harmful, choose <strong>Download anyway</strong>: it says that about every app from outside Google Play</span></li>
-      <li><span>Tap <strong>Open</strong> at the top, then <strong className="datoteka">{APK}</strong> if you get a list. It's in your notifications too</span></li>
-      <li><span>Tap <strong>{zavrsi}</strong>. The first time, Android asks about Chrome: tap <strong>Settings</strong>, turn on <strong>Allow from this source</strong> and go back</span></li>
+      <li><span>{prevediRedak('Tap {0}. If Chrome says the file might be harmful, choose <1>Download anyway</1>: it says that about every app from outside Google Play', <strong>{prvi ? prevedi('Get the app') : prevedi('Update now')}</strong>, (x) => <strong>{x}</strong>)}</span></li>
+      <li><span>{prevediRedak('Tap <0>Open</0> at the top, then {1} if you get a list. It\'s in your notifications too', (x) => <strong>{x}</strong>, <strong className="datoteka">{APK}</strong>)}</span></li>
+      <li><span>{prevediRedak('Tap {0}. The first time, Android asks about Chrome: tap <1>Settings</1>, turn on <2>Allow from this source</2> and go back', <strong>{zavrsi}</strong>, (x) => <strong>{x}</strong>, (x) => <strong>{x}</strong>)}</span></li>
     </ol>
   );
 }
@@ -34,9 +36,9 @@ export function GumbiAzuriranja({ skida, onSkida, sam, natpis }: { skida: Preuze
   return (
     <>
       {sam && <a className="gumb glavni" href={AZURIRAJ_SAM} onClick={() => onSkida('sam')}>{natpis}</a>}
-      {sam && datoteke && <span className="sporedno mali" style={{ textAlign: 'center' }}>Nothing opened? Download it instead.</span>}
-      {datoteke && <a className={sam ? 'gumb' : 'gumb glavni'} href="/Musculus.apk" download={APK} onClick={() => onSkida('apk')}>{sam ? 'Get the file' : skida === 'apk' ? 'Download again' : natpis}</a>}
-      {datoteke && <a className="gumb" href="/Musculus.zip" download={ZIP} onClick={() => onSkida('zip')}>{skida === 'zip' ? 'Get the ZIP again' : sam ? 'Get the ZIP' : 'Won\'t install? Get the ZIP'}</a>}
+      {sam && datoteke && <span className="sporedno mali" style={{ textAlign: 'center' }}>{prevedi('Nothing opened? Download it instead.')}</span>}
+      {datoteke && <a className={sam ? 'gumb' : 'gumb glavni'} href="/Musculus.apk" download={APK} onClick={() => onSkida('apk')}>{sam ? prevedi('Get the file') : skida === 'apk' ? prevedi('Download again') : natpis}</a>}
+      {datoteke && <a className="gumb" href="/Musculus.zip" download={ZIP} onClick={() => onSkida('zip')}>{skida === 'zip' ? prevedi('Get the ZIP again') : sam ? prevedi('Get the ZIP') : prevedi('Won\'t install? Get the ZIP')}</a>}
     </>
   );
 }
@@ -58,20 +60,20 @@ export function NovaVerzija({ onKasnije }: { onKasnije: () => void }) {
     <div className="nova-verzija" role="dialog" aria-modal="true" aria-labelledby="nova-verzija-naslov" tabIndex={-1} ref={okvir}>
       <div className="nova-verzija-sadrzaj">
         <img src="/icon-192.png" alt="" width={88} height={88} />
-        <h1 id="nova-verzija-naslov">{preuzima ? 'Almost there' : 'Time to update'}</h1>
+        <h1 id="nova-verzija-naslov">{preuzima ? prevedi('Almost there') : prevedi('Time to update')}</h1>
         <p className="sporedno">{preuzima
-          ? 'It\'s downloading. Steps 2 and 3 are all that\'s left.'
+          ? prevedi('It\'s downloading. Steps 2 and 3 are all that\'s left.')
           : mozda
-            ? `Did you install Musculus from a file? Update it to ${APK_VERZIJA}: your workouts, rank and league stay. If you added it from your browser's menu, it's always up to date and you don't need this.`
-            : `Musculus ${APK_VERZIJA} is out. Your workouts, rank and league stay exactly as they are.`}</p>
+            ? prevedi('Did you install Musculus from a file? Update it to {0}: your workouts, rank and league stay. If you added it from your browser\'s menu, it\'s always up to date and you don\'t need this.', APK_VERZIJA)
+            : prevedi('Musculus {0} is out. Your workouts, rank and league stay exactly as they are.', APK_VERZIJA)}</p>
         {sam && !preuzima
-          ? <p className="sporedno">One tap and it updates itself, in a few seconds.</p>
+          ? <p className="sporedno">{prevedi('One tap and it updates itself, in a few seconds.')}</p>
           : <KoraciApka skida={skida} />}
       </div>
       <div className="stup" style={{ gap: 8 }}>
-        <GumbiAzuriranja skida={skida} onSkida={setSkida} sam={sam} natpis="Update now" />
-        {mozda && <button type="button" className="gumb" onClick={() => { ovoNijeApp(); onKasnije(); }}>I added it from the browser</button>}
-        <button type="button" className="gumb" onClick={kasnije}>Later</button>
+        <GumbiAzuriranja skida={skida} onSkida={setSkida} sam={sam} natpis={prevedi('Update now')} />
+        {mozda && <button type="button" className="gumb" onClick={() => { ovoNijeApp(); onKasnije(); }}>{prevedi('I added it from the browser')}</button>}
+        <button type="button" className="gumb" onClick={kasnije}>{prevedi('Later')}</button>
       </div>
     </div>
   );

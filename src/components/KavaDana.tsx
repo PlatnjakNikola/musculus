@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { prevedi } from '../lib/jezik';
 
 /** A different coffee joke each rest day, picked by the date so it stays the same all day. */
 const SALE: [string, string][] = [
-  ['Today is coffee day', 'The only thing you lift today is the cup. Slow on the way down, that\'s where the gains are.'],
-  ['Coffee day', 'Your muscles are rebuilding. The coffee is just supervising.'],
-  ['Heavy day: double espresso', 'Form check: back straight, pinky up, zero spills.'],
-  ['Cardio today', 'Walking to the coffee machine. Twice counts as intervals.'],
-  ['Today\'s PR attempt', 'Longest coffee break of the week. You\'ve trained for this.'],
-  ['3 sets of sip', 'Rest between sets: also sip. You sit, the muscles grow.'],
-  ['Only coffee today', 'One coffee, one sofa, zero burpees. Coach\'s orders.']
+  [prevedi('Today is coffee day'), prevedi('The only thing you lift today is the cup. Slow on the way down, that\'s where the gains are.')],
+  [prevedi('Coffee day'), prevedi('Your muscles are rebuilding. The coffee is just supervising.')],
+  [prevedi('Heavy day: double espresso'), prevedi('Form check: back straight, pinky up, zero spills.')],
+  [prevedi('Cardio today'), prevedi('Walking to the coffee machine. Twice counts as intervals.')],
+  [prevedi('Today\'s PR attempt'), prevedi('Longest coffee break of the week. You\'ve trained for this.')],
+  [prevedi('3 sets of sip'), prevedi('Rest between sets: also sip. You sit, the muscles grow.')],
+  [prevedi('Only coffee today'), prevedi('One coffee, one sofa, zero burpees. Coach\'s orders.')]
 ];
 
 export function salaDana(datum = new Date()): [string, string] {
@@ -24,12 +25,12 @@ export const TRAJANJE_KAVE = 1900;
 
 /** What the card says after the n-th coffee of the day. Never is one enough. */
 export function natpisKave(n: number): [string, string] {
-  if (n <= 1) return ['Coffee logged', 'Your muscles have been notified. Rest well.'];
-  if (n === 2) return ['Coffee number two', 'You can now hear colours. Still counts as rest.'];
-  if (n === 3) return ['Third coffee', 'You could deadlift the sofa right now. Please don\'t.'];
-  if (n === 4) return ['Four coffees', 'Your heart is doing the cardio so you don\'t have to.'];
-  if (n >= 10) return ['Ten coffees', 'Counter reset before you start vibrating. Next one is number one again.'];
-  return [`Coffee number ${n}`, 'At this point it\'s a pre-workout. On a rest day.'];
+  if (n <= 1) return [prevedi('Coffee logged'), prevedi('Your muscles have been notified. Rest well.')];
+  if (n === 2) return [prevedi('Coffee number two'), prevedi('You can now hear colours. Still counts as rest.')];
+  if (n === 3) return [prevedi('Third coffee'), prevedi('You could deadlift the sofa right now. Please don\'t.')];
+  if (n === 4) return [prevedi('Four coffees'), prevedi('Your heart is doing the cardio so you don\'t have to.')];
+  if (n >= 10) return [prevedi('Ten coffees'), prevedi('Counter reset before you start vibrating. Next one is number one again.')];
+  return [prevedi('Coffee number {0}', n), prevedi('At this point it\'s a pre-workout. On a rest day.')];
 }
 
 /** Coffees are counted 1 to 10, then the count starts over (the day stays a coffee day). */
@@ -58,7 +59,7 @@ export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void 
   const jak = Math.min(3, 1 + (Math.max(1, broj) - 1) * 0.6);
   return (
     <button type="button" className={`kava-dana${pije ? ' kd-pije' : ''}${broj >= 3 ? ' kd-hiper' : ''}`} onClick={pritisni}
-      style={{ ['--jak' as string]: jak }} aria-label={broj > 0 ? `Coffee day: ${broj} so far today, have another` : 'Coffee day: have today\'s coffee'}>
+      style={{ ['--jak' as string]: jak }} aria-label={broj > 0 ? prevedi('Coffee day: {0} so far today, have another', broj) : prevedi('Coffee day: have today\'s coffee')}>
       <svg key={pije} className="kava-salica" viewBox="0 0 80 64" width="64" height="51" aria-hidden="true">
         <g className="kava-para" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
           <path d="M34 18c-3-3 3-6 0-10" />
@@ -69,7 +70,7 @@ export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void 
           <path d="M16 22 l-7-4" /><path d="M14 36 l-8 0" /><path d="M20 12 l-5-6" />
           <path d="M70 18 l7-5" /><path d="M74 32 l8 0" /><path d="M66 8 l4-7" />
         </g>
-        <text className="kava-slurp" x="62" y="18" fontSize="10" fontStyle="italic" fontWeight="700" fill="#C08A5B">slurp</text>
+        <text className="kava-slurp" x="62" y="18" fontSize="10" fontStyle="italic" fontWeight="700" fill="#C08A5B">{prevedi('slurp')}</text>
         <ellipse cx="44" cy="58" rx="22" ry="4" fill="#C9A27E" opacity=".55" />
         <g className="kava-cup">
           <path d="M60 28h3.5a7 7 0 0 1 0 14H58" fill="none" stroke="#A47551" strokeWidth="6.5" />
@@ -82,7 +83,7 @@ export function KavaDana({ broj, onPopij }: { broj: number; onPopij: () => void 
       <span className="stup" style={{ gap: 4, minWidth: 0 }} aria-live="polite">
         <strong className="kava-naslov">{gore}</strong>
         <span className="kava-sala">{dolje}</span>
-        <span className="kava-dodir">{broj > 0 ? 'Tap for another' : 'Tap for your coffee'}</span>
+        <span className="kava-dodir">{broj > 0 ? prevedi('Tap for another') : prevedi('Tap for your coffee')}</span>
       </span>
     </button>
   );

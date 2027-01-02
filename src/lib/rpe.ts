@@ -1,4 +1,6 @@
 import type { Ocjena, Profil, Serija } from '../types';
+import { mn } from './format';
+import { prevedi } from './jezik';
 
 /** How a set's effort is rated: a quick feel, reps in reserve, or RPE. */
 export type NacinOcjene = 'osjecaj' | 'rir' | 'rpe';
@@ -7,16 +9,16 @@ export type NacinOcjene = 'osjecaj' | 'rir' | 'rpe';
 export const nacinOcjene = (p: Pick<Profil, 'ocjenjivanje'>): NacinOcjene | null => (p.ocjenjivanje === 'bez' ? null : p.ocjenjivanje ?? 'osjecaj');
 
 export const RIR_OPCIJE: { v: number; naziv: string; opis: string }[] = [
-  { v: 0, naziv: '0', opis: 'Nothing left' },
-  { v: 1, naziv: '1', opis: '1 more rep' },
-  { v: 2, naziv: '2', opis: '2 more reps' },
-  { v: 3, naziv: '3', opis: '3 more reps' },
-  { v: 4, naziv: '4+', opis: '4 or more' }
+  { v: 0, naziv: '0', opis: prevedi('Nothing left') },
+  { v: 1, naziv: '1', opis: prevedi('1 more rep') },
+  { v: 2, naziv: '2', opis: prevedi('2 more reps') },
+  { v: 3, naziv: '3', opis: prevedi('3 more reps') },
+  { v: 4, naziv: '4+', opis: prevedi('4 or more') }
 ];
 
 export const RPE_OPCIJE: { v: number; opis: string }[] = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => ({
   v,
-  opis: v === 10 ? 'Max effort' : v >= 9.5 ? 'Maybe 1 more' : `${Math.round(10 - v)} more rep${10 - v >= 1.5 ? 's' : ''}`
+  opis: v === 10 ? prevedi('Max effort') : v >= 9.5 ? prevedi('Maybe 1 more') : mn(Math.round(10 - v), 'more rep')
 }));
 
 /**

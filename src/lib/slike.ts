@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { db } from '../db';
 import { uidTreninga } from './oznake';
 import type { Trening } from '../types';
+import { prevedi } from './jezik';
 
 /**
  * Photos of workouts. In a database of their own, so no backup, no cloud copy and no merge of two phones can ever pick
@@ -49,7 +50,7 @@ async function pripremi(datoteka: Blob): Promise<Blob> {
     const platno = document.createElement('canvas');
     [platno.width, platno.height] = velicinaSlike(slika.naturalWidth, slika.naturalHeight);
     platno.getContext('2d')!.drawImage(slika, 0, 0, platno.width, platno.height);
-    return await new Promise<Blob>((da, ne) => platno.toBlob((b) => (b ? da(b) : ne(new Error('No picture'))), 'image/jpeg', 0.85));
+    return await new Promise<Blob>((da, ne) => platno.toBlob((b) => (b ? da(b) : ne(new Error(prevedi('No picture')))), 'image/jpeg', 0.85));
   } finally {
     URL.revokeObjectURL(url);
   }

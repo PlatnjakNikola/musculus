@@ -2,6 +2,8 @@ import { jedinicaZa, LB, tezina } from './jedinice';
 import type { Profil, RangKategorija, Serija, Standard, Vjezba, Jedinica } from '../types';
 import { bodoviZaStandard, dots, NAJVISE_BODOVA, potrebnoZaBodove, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { dob } from './vrijeme';
+import { br, mn } from './format';
+import { prevedi } from './jezik';
 
 export const RANG_KATEGORIJE: RangKategorija[] = ['noge', 'kuk', 'potisak', 'iznad', 'vuca', 'trup'];
 export const PROZOR_DANA = 84; // 12 weeks
@@ -105,7 +107,7 @@ export function najslabija(kategorije: Partial<Record<RangKategorija, RangKatego
 }
 
 /** Targets round up to the next half kilo (or whole pound), so doing exactly that is always enough. */
-const gore = (kg: number, j: Jedinica) => (j === 'lbs' ? `${Math.ceil(kg / LB - 1e-6)} lbs` : `${Math.ceil(kg * 2 - 1e-9) / 2} kg`);
+const gore = (kg: number, j: Jedinica) => (j === 'lbs' ? `${Math.ceil(kg / LB - 1e-6)} lbs` : `${br(Math.ceil(kg * 2 - 1e-9) / 2)} kg`);
 
 /** What it takes to reach the next step in a category, in the terms of its best exercise. */
 export function kolikoFali(
@@ -121,13 +123,13 @@ export function kolikoFali(
   const potrebno = potrebnoZaBodove(v.standard, ciljBodovi, profil.spol, kilaza, dob(profil.godinaRodjenja));
   if (potrebno === null) return null;
   const zaVjezbu = potrebno / v.faktor;
-  if (v.tip === 'vrijeme') return { cilj, serija: `${Math.ceil(zaVjezbu)} s`, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} s. Now ${Math.round(rk.vrijednost)} s.` };
-  if (v.tip === 'ponavljanja') return { cilj, serija: `${Math.ceil(zaVjezbu)} reps`, tekst: `${v.naziv}: ${Math.ceil(zaVjezbu)} reps. Now ${Math.round(rk.vrijednost)}.` };
+  if (v.tip === 'vrijeme') return { cilj, serija: `${Math.ceil(zaVjezbu)} s`, tekst: prevedi('{0}: {1} s. Now {2} s.', v.naziv, Math.ceil(zaVjezbu), Math.round(rk.vrijednost)) };
+  if (v.tip === 'ponavljanja') return { cilj, serija: `${mn(Math.ceil(zaVjezbu), 'rep')}`, tekst: prevedi('{0}: {1}. Now {2}.', v.naziv, mn(Math.ceil(zaVjezbu), 'rep'), Math.round(rk.vrijednost)) };
   const zaPet = zaVjezbu / (1 + 5 / 30);
-  const poRuci = v.poRuci ? ' per dumbbell' : '';
+  const poRuci = v.poRuci ? prevedi(' per dumbbell') : '';
   const j = jedinicaZa(v);
   const serija = `${gore(zaPet, j)} × 5`;
-  return { cilj, serija, tekst: `${v.naziv}: 1RM ${gore(zaVjezbu, j)}${poRuci}, for example ${serija}. Now ${j === 'kg' ? `${Math.round(rk.vrijednost * 2) / 2} kg` : tezina(rk.vrijednost, v, 0)}.` };
+  return { cilj, serija, tekst: prevedi('{0}: 1RM {1}{2}, for example {3}. Now {4}.', v.naziv, gore(zaVjezbu, j), poRuci, serija, j === 'kg' ? `${br(Math.round(rk.vrijednost * 2) / 2)} kg` : tezina(rk.vrijednost, v, 0)) };
 }
 
 /** Best equivalent 1RM per standard lift (for DOTS and trophies). */

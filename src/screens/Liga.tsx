@@ -10,6 +10,8 @@ import { mn } from '../lib/format';
 import { TRENINGA_ZA_LIGU } from '../lib/otvoreno';
 import { upisiPozivnicu, usePozivnica } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 // Your place on the ladder works on this phone for everyone; the standings, friend leagues and DOTS ladder load only for someone signed in.
 const LigaRacun = lazy(() => import('./LigaRacun'));
@@ -24,7 +26,7 @@ export function Liga() {
   if (!liga && !clan && !hash) return <LigaCekaTreninge treninga={treninga} prijavljen={prijavljen} onClan={() => setClan(true)} />;
   if (prijavljen) {
     return (
-      <Suspense fallback={<main className="ekran"><h1>League</h1><span className="sporedno">Loading your league…</span></main>}>
+      <Suspense fallback={<main className="ekran"><h1>{prevedi('League')}</h1><span className="sporedno">{prevedi('Loading your league…')}</span></main>}>
         <LigaRacun />
       </Suspense>
     );
@@ -45,11 +47,11 @@ function LigaCekaTreninge({ treninga, prijavljen, onClan }: { treninga: number; 
   }, [prijavljen]);
   return (
     <main className="ekran">
-      <h1>League</h1>
+      <h1>{prevedi('League')}</h1>
       <Zakljucano grb={<GrbLige liga={0} velicina={190} />} od={TRENINGA_ZA_LIGU} imam={treninga}
-        naslov={treninga ? `${mn(TRENINGA_ZA_LIGU - treninga, 'more workout')} to the league` : `The league opens after ${TRENINGA_ZA_LIGU} workouts`}
-        tekst="Eight leagues, from Mouse to Dragon. The more you train, the higher you climb. What you earn until then counts.">
-        <button type="button" className="tekst-gumb" onClick={() => setUpis(true)} aria-haspopup="dialog">A friend invited you?</button>
+        naslov={treninga ? prevedi('{0} to the league', mn(TRENINGA_ZA_LIGU - treninga, 'more workout')) : prevedi('The league opens after {0} workouts', TRENINGA_ZA_LIGU)}
+        tekst={prevedi('Eight leagues, from Mouse to Dragon. The more you train, the higher you climb. What you earn until then counts.')}>
+        <button type="button" className="tekst-gumb" onClick={() => setUpis(true)} aria-haspopup="dialog">{prevedi('A friend invited you?')}</button>
       </Zakljucano>
       {upis && <UpisPozivnice onZatvori={() => setUpis(false)} />}
     </main>
@@ -64,14 +66,14 @@ function UpisPozivnice({ onZatvori }: { onZatvori: () => void }) {
     setGreska(!upisiPozivnicu(tekst));
   };
   return (
-    <Sheet naslov="Join a friend's league" onZatvori={onZatvori}>
+    <Sheet naslov={prevedi('Join a friend\'s league')} onZatvori={onZatvori}>
       <form className="stup" style={{ gap: 16 }} onSubmit={spremi}>
         <label className="polje">
-          <span>The link they sent you</span>
-          <input value={tekst} onChange={(e) => { setTekst(e.target.value); setGreska(false); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Paste it here" />
+          <span>{prevedi('The link they sent you')}</span>
+          <input value={tekst} onChange={(e) => { setTekst(e.target.value); setGreska(false); }} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={prevedi('Paste it here')} />
         </label>
-        {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>That isn't a whole invite link. Copy it again from your friend's message.</span>}
-        <button type="submit" className="gumb glavni" disabled={!tekst.trim()}>Open the league</button>
+        {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{prevedi('That isn\'t a whole invite link. Copy it again from your friend\'s message.')}</span>}
+        <button type="submit" className="gumb glavni" disabled={!tekst.trim()}>{prevedi('Open the league')}</button>
       </form>
     </Sheet>
   );
@@ -82,15 +84,15 @@ function LigaBezRacuna({ prekinuto }: { prekinuto: boolean }) {
   const pozivnica = usePozivnica();
   return (
     <main className="ekran">
-      <h1>League</h1>
-      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" className="u-recenici">rank</Link>.</p>
+      <h1>{prevedi('League')}</h1>
+      <p className="sporedno" style={{ marginTop: -8 }}>{prevediRedak('How much you train. How strong you are is your <0>rank</0>', (x) => <Link to="/napredak" className="u-recenici">{x}</Link>)}.</p>
       <RangHero r={pr.rangLige} />
       <PutIPravila liga={pr.rangLige.liga} />
       <section className="kartica" style={{ gap: 12 }}>
-        <h2>{pozivnica ? 'You\'re invited to a league' : prekinuto ? 'Sign in again to stay in the standings' : 'See where you stand among everyone'}</h2>
+        <h2>{pozivnica ? prevedi('You\'re invited to a league') : prekinuto ? prevedi('Sign in again to stay in the standings') : prevedi('See where you stand among everyone')}</h2>
         <span className="sporedno" style={{ fontSize: '.875rem' }}>
-          {pozivnica && 'Sign in and you can join it right here. '}
-          Others see your name, rank and league. Never your weights, bodyweight, age or measurements.
+          {pozivnica && prevedi('Sign in and you can join it right here. ')}
+          {prevedi('Others see your name, rank and league. Never your weights, bodyweight, age or measurements.')}
         </span>
         <PrijavaGumb />
       </section>

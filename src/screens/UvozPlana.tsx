@@ -13,16 +13,18 @@ import { novaVjezba, procitajPlan, MOZDA, pronadiVjezbu, SIGURNO, uPlan, vjezbaI
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
 import type { Jedinica, Plan, Problem, Vjezba } from '../types';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 type Izvor = 'biljeske' | 'tablica' | 'aplikacija' | 'slika';
 
-const IZVORI: [Izvor, string][] = [['biljeske', 'Notes or a message'], ['tablica', 'Excel or Sheets'], ['aplikacija', 'Another app'], ['slika', 'PDF or photo']];
+const IZVORI: [Izvor, string][] = [['biljeske', prevedi('Notes or a message')], ['tablica', prevedi('Excel or Sheets')], ['aplikacija', prevedi('Another app')], ['slika', prevedi('PDF or photo')]];
 
 const SAVJETI: Record<Izvor, string> = {
-  biljeske: 'One exercise per line, like "Squat 4x6-8". Each day\'s name on its own line.',
-  tablica: 'Select the cells with the exercises, the header row too if there is one, then copy and paste them below. Or download the sheet as CSV and choose the file.',
-  aplikacija: 'Hevy or Strong: export your data as CSV in that app\'s settings and choose the file. Your latest workouts become the plan, and your history can come along. Other apps: share a workout as text and paste it, or try their CSV.',
-  slika: 'iPhone: open the photo or PDF, press and hold on the text, tap Select All, then Copy. Android: open it with Google Lens, tap Text, select all and copy. Then paste it below.'
+  biljeske: prevedi('One exercise per line, like "Squat 4x6-8". Each day\'s name on its own line.'),
+  tablica: prevedi('Select the cells with the exercises, the header row too if there is one, then copy and paste them below. Or download the sheet as CSV and choose the file.'),
+  aplikacija: prevedi('Hevy or Strong: export your data as CSV in that app\'s settings and choose the file. Your latest workouts become the plan, and your history can come along. Other apps: share a workout as text and paste it, or try their CSV.'),
+  slika: prevedi('iPhone: open the photo or PDF, press and hold on the text, tap Select All, then Copy. Android: open it with Google Lens, tap Text, select all and copy. Then paste it below.')
 };
 
 const PRIMJER = `Day 1 Push
@@ -59,7 +61,7 @@ const odradene = (r: ProcitaniPlan | null, s: StavkaPlana): UvezenaSerija[] =>
   (r?.povijest?.treninzi ?? []).flatMap((t) => t.serije).filter((x) => idVlastite(x.vjezba) === idVlastite(s.naziv));
 
 const shema = (s: StavkaPlana, naVrijeme: boolean, v?: Vjezba) =>
-  uMinutama(v) ? ciljKardija(s.sekunde ? { ...s, repMin: s.sekunde, repMax: s.sekunde } : s, v!) : `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
+  uMinutama(v) ? ciljKardija(s.sekunde ? { ...s, repMin: s.sekunde, repMax: s.sekunde } : s, v!) : `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? prevedi('hold') : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
 
 /**
  * Opened from the plan screen after the first questions (?prvi=1) and from Settings: saves the checked plan over
@@ -72,7 +74,7 @@ export function UvozPlana() {
   const prvi = parametri.has('prvi');
   return (
     <UvozTijek vjezbe={p.vjezbe} problemi={p.profil.problemi} mojaJedinica={p.profil.jedinica} onNatrag={() => navigate(-1)}
-      napomena={prvi ? undefined : 'This replaces your current plan. Your history and ranks stay.'}
+      napomena={prvi ? undefined : prevedi('This replaces your current plan. Your history and ranks stay.')}
       onGotovo={async (u) => {
         await uveziPlan(u.plan, u.nove);
         if (u.povijest) await uvezi(u.povijest);
@@ -82,7 +84,7 @@ export function UvozPlana() {
 }
 
 /** Nothing was read: which line it stumbled over, and how to write it so that it goes. */
-const nijeProcitano = (linije: string[]): string => `I couldn't find any exercises in that.${linije.length ? ` I can't read “${odrezi(linije[0], 60)}”${linije.length > 1 ? ` and ${linije.length - 1} more like it` : ''}.` : ''} Write one exercise or sport per line, with how much of it: “Bench press 4x8”, “Swimming 1 km” or “Run 30 min”. A name on its own line above them starts a day.`;
+const nijeProcitano = (linije: string[]): string => prevedi('I couldn\'t find any exercises in that.{0} Write one exercise or sport per line, with how much of it: “Bench press 4x8”, “Swimming 1 km” or “Run 30 min”. A name on its own line above them starts a day.', linije.length ? prevedi(' I can\'t read “{0}”{1}.', odrezi(linije[0], 60), linije.length > 1 ? prevedi(' and {0} more like it', linije.length - 1) : '') : '');
 
 /**
  * Brings in a plan someone already has: pasted text or a file is read into days and exercises, each matched to
@@ -127,7 +129,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     </>
   ) : (
     <div className="red zaglavlje">
-      <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
+      <button type="button" className="ikona-gumb" aria-label={prevedi('Back')} onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
       <h1>{naslov}</h1>
     </div>
   ));
@@ -136,7 +138,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     setGreska(null);
     const r = procitajPlan(t, sve, { datoteka: ime, jedinica: j });
     if (r.dani.length === 0) {
-      setGreska(r.povijest?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English, export again and choose the new file.` : nijeProcitano(r.preskoceno));
+      setGreska(r.povijest?.bezDatuma ? prevedi('The dates in this {0} file can\'t be read. Set {1} to English, export again and choose the new file.', r.izvor, r.izvor) : nijeProcitano(r.preskoceno));
       return;
     }
     const izAplikacije = r.izvor === 'Hevy' || r.izvor === 'Strong';
@@ -150,7 +152,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         return { kljuc: k++, stavka: s, vjezbaId: pg.vjezba?.id ?? null, sigurnost: pg.sigurnost };
       })
     })));
-    setNaziv(izAplikacije ? `${r.izvor} routine` : ime ? odrezi(ime.replace(/\.[a-z]+$/i, ''), 40) : 'My plan');
+    setNaziv(izAplikacije ? prevedi('{0} routine', r.izvor) : ime ? odrezi(ime.replace(/\.[a-z]+$/i, ''), 40) : prevedi('My plan'));
     setProcitan(r);
     naVrh();
   }
@@ -160,11 +162,11 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     const pocetak = new Uint8Array(await f.slice(0, 5).arrayBuffer());
     const zaglavlje = String.fromCharCode(...pocetak);
     if (f.type.startsWith('image/') || zaglavlje.startsWith('%PDF')) {
-      setGreska('A PDF or a photo can\'t be read directly. Open it, copy the text out of it (see "PDF or photo" above) and paste it here.');
+      setGreska(prevedi('A PDF or a photo can\'t be read directly. Open it, copy the text out of it (see "PDF or photo" above) and paste it here.'));
       return;
     }
     if (zaglavlje.startsWith('PK')) {
-      setGreska('That\'s an Excel file. Open it, select the cells and copy them here, or save it as CSV and choose that.');
+      setGreska(prevedi('That\'s an Excel file. Open it, select the cells and copy them here, or save it as CSV and choose that.'));
       return;
     }
     const t = await procitajTekst(f);
@@ -204,24 +206,23 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
     const odabraniRed = bira ? dani[bira.dan]?.redovi[bira.red] : undefined;
     return (
       <main className="ekran bez-nav">
-        {zaglavlje(() => setProcitan(null), 'Check your plan')}
+        {zaglavlje(() => setProcitan(null), prevedi('Check your plan'))}
         <p className="sporedno">
-          {dani.length} {dani.length === 1 ? 'day' : 'days'}, {redova} {redova === 1 ? 'exercise' : 'exercises'}.
-          {provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{provjeri} to check.</strong></> : ' Everything matched.'} Tap an exercise to change it.
+          {prevediRedak('{0}, {1}.{2} Tap an exercise to change it.', mn(dani.length, 'day'), mn(redova, 'exercise'), provjeri > 0 ? <> <strong style={{ color: 'var(--reward)' }}>{prevedi('{0} to check.', provjeri)}</strong></> : prevedi(' Everything matched.'))}
         </p>
-        <label className="polje"><span>Plan name</span><input autoComplete="off" value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
+        <label className="polje"><span>{prevedi('Plan name')}</span><input autoComplete="off" value={naziv} maxLength={40} onChange={(e) => setNaziv(e.target.value)} /></label>
 
         {(procitan.samoPrviTjedan || procitan.skraceno) && (
           <p className="sporedno mali kartica">
-            {procitan.samoPrviTjedan ? 'Your plan has more than one week written out. Only the first came in; how it changes week to week can be set under Phases. ' : ''}
-            {procitan.skraceno ? 'A plan here has at most 7 days and 15 exercises a day, so the rest was left out.' : ''}
+            {procitan.samoPrviTjedan ? prevedi('Your plan has more than one week written out. Only the first came in; how it changes week to week can be set under Phases. ') : ''}
+            {procitan.skraceno ? prevedi('A plan here has at most 7 days and 15 exercises a day, so the rest was left out.') : ''}
           </p>
         )}
 
         {dani.map((d, di) => (
           <section key={d.kljuc} className="kartica" style={{ gap: 8 }}>
             <div className="red razmak">
-              <input autoComplete="off" aria-label={`Name of day ${di + 1}`} value={d.naziv} maxLength={30}
+              <input autoComplete="off" aria-label={prevedi('Name of day {0}', di + 1)} value={d.naziv} maxLength={30}
                 onChange={(e) => setDani((ds) => ds.map((x, j) => (j === di ? { ...x, naziv: e.target.value } : x)))}
                 style={{ font: '800 1rem/1.5 var(--f)', textTransform: 'uppercase', border: 0, background: 'transparent', padding: '4px 0', flex: 1, minWidth: 0 }} />
               <span className="sporedno" style={{ flex: 'none', display: 'inline-flex' }} aria-hidden="true"><Ikona ime="olovka" velicina={16} /></span>
@@ -235,28 +236,28 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                   <li key={r.kljuc} className="red" style={{ gap: 4, flexWrap: 'wrap' }}>
                     <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setBira({ dan: di, red: ri })}>
                       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                        {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
+                        {r.stavka.uz && ri > 0 && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>{prevedi('↳ superset with previous')}</span>}
                         <span>{ime}</span>
                         {r.stavka.napomena && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>{r.stavka.napomena}</span>}
                         {v && !r.stavka.vjezbaId && v.naziv.toLowerCase() !== r.stavka.naziv.toLowerCase() && <span className="sporedno mali" style={{ overflowWrap: 'anywhere' }}>“{r.stavka.naziv}”</span>}
-                        {!v && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>New: added as your own exercise</span>}
-                        {nesigurno && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Best guess, tap to check</span>}
-                        {r.stavka.zadano && <span className="sporedno mali">No sets written, starts at 3 × 8–12</span>}
+                        {!v && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>{prevedi('New: added as your own exercise')}</span>}
+                        {nesigurno && <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>{prevedi('Best guess, tap to check')}</span>}
+                        {r.stavka.zadano && <span className="sporedno mali">{prevedi('No sets written, starts at 3 × 8–12')}</span>}
                       </span>
                       <span className="sporedno mali" style={{ flex: 'none' }}>{shema(r.stavka, v?.tip === 'vrijeme', v)}</span>
                     </button>
-                    <button type="button" className="ikona-gumb" aria-label={`Remove ${ime}`} style={{ color: 'var(--text2)', flex: 'none', border: 0, background: 'transparent' }}
+                    <button type="button" className="ikona-gumb" aria-label={prevedi('Remove {0}', ime)} style={{ color: 'var(--text2)', flex: 'none', border: 0, background: 'transparent' }}
                       onClick={() => promijeniRed(di, ri, () => null)}>
                       <Ikona ime="zatvori" velicina={18} />
                     </button>
                     {r.stavka.nejasno !== undefined && (
-                      <div className="cipovi" role="group" aria-label={`${ime}: what is ${r.stavka.nejasno}?`} style={{ width: '100%', alignItems: 'center', paddingBottom: 10 }}>
-                        <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Is {r.stavka.nejasno} m</span>
+                      <div className="cipovi" role="group" aria-label={prevedi('{0}: what is {1}?', ime, r.stavka.nejasno)} style={{ width: '100%', alignItems: 'center', paddingBottom: 10 }}>
+                        <span className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>{prevedi('Is {0}', r.stavka.nejasno)} m</span>
                         {(['minutes', 'metres'] as const).map((x) => (
                           <button key={x} type="button" className="cip" onClick={() => promijeniRed(di, ri, (y) => {
                             const { nejasno, ...s } = y.stavka;
                             return { ...y, stavka: { ...s, ...(x === 'minutes' ? { sekunde: nejasno! * 60 } : { metara: nejasno }) } };
-                          })}>{x}</button>
+                          })}>{x === 'minutes' ? prevedi('minutes') : prevedi('metres')}</button>
                         ))}
                       </div>
                     )}
@@ -264,9 +265,9 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                 );
               })}
             </ul>
-            {d.redovi.length === 0 && <span className="sporedno mali">Empty days are left out.</span>}
+            {d.redovi.length === 0 && <span className="sporedno mali">{prevedi('Empty days are left out.')}</span>}
             <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start', color: 'var(--text2)' }}
-              onClick={() => setDani((ds) => ds.filter((_, j) => j !== di))}>Remove this day</button>
+              onClick={() => setDani((ds) => ds.filter((_, j) => j !== di))}>{prevedi('Remove this day')}</button>
           </section>
         ))}
 
@@ -275,17 +276,17 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
             <label className="red" style={{ gap: 12, alignItems: 'flex-start' }}>
               <input type="checkbox" checked={sPovijesti} onChange={(e) => setSPovijesti(e.target.checked)} />
               <span className="stup" style={{ gap: 4 }}>
-                <span>Bring in my history too</span>
+                <span>{prevedi('Bring in my history too')}</span>
                 <span className="sporedno mali">
-                  {povijest.treninzi.length} {povijest.treninzi.length === 1 ? 'workout' : 'workouts'}, {povijest.treninzi.reduce((s, t) => s + t.serije.length, 0)} sets from {procitan.izvor}. Your ranks and weights start from your real numbers.
+                  {prevedi('{0}, {1} from {2}. Your ranks and weights start from your real numbers.', mn(povijest.treninzi.length, 'workout'), mn(povijest.treninzi.reduce((s, t) => s + t.serije.length, 0), 'set'), procitan.izvor)}
                 </span>
-                {povijest.bezDatuma && <span className="sporedno mali">Left out: {mn(povijest.bezDatuma, 'set')} with a date that can't be read.</span>}
+                {povijest.bezDatuma && <span className="sporedno mali">{prevedi('Left out: {0} with a date that can\'t be read.', mn(povijest.bezDatuma, 'set'))}</span>}
               </span>
             </label>
             {procitan.izvor === 'Strong' && !povijest.jedinica && (
-              <div className="cipovi" role="group" aria-label="Unit in the file">
+              <div className="cipovi" role="group" aria-label={prevedi('Unit in the file')}>
                 {(['kg', 'lbs'] as const).map((u) => (
-                  <button key={u} type="button" className="cip" aria-pressed={jedinica === u} onClick={() => { setJedinica(u); procitaj(tekst, imeDatoteke, u); }}>{u === 'kg' ? 'Weights in kg' : 'Weights in lbs'}</button>
+                  <button key={u} type="button" className="cip" aria-pressed={jedinica === u} onClick={() => { setJedinica(u); procitaj(tekst, imeDatoteke, u); }}>{u === 'kg' ? prevedi('Weights in kg') : prevedi('Weights in lbs')}</button>
                 ))}
               </div>
             )}
@@ -294,7 +295,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
         {procitan.preskoceno.length > 0 && (
           <details className="kartica">
-            <summary className="sporedno mali" style={{ cursor: 'pointer' }}>Lines left out ({procitan.preskoceno.length}): warm-ups, stretching, notes</summary>
+            <summary className="sporedno mali" style={{ cursor: 'pointer' }}>{prevedi('Lines left out ({0}): warm-ups, stretching, notes', procitan.preskoceno.length)}</summary>
             <ul className="sporedno mali" style={{ margin: '8px 0 0', paddingLeft: 16, display: 'flex', flexDirection: 'column', gap: 4 }}>
               {procitan.preskoceno.map((l, i) => <li key={i} style={{ overflowWrap: 'anywhere' }}>{l}</li>)}
             </ul>
@@ -302,13 +303,13 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
         )}
 
         <div className="dno">
-          <button type="button" className="gumb glavni" disabled={spremam || redova === 0 || pitanja > 0} onClick={spremi}>{pitanja > 0 ? 'Say minutes or metres first' : 'Use this plan'}</button>
+          <button type="button" className="gumb glavni" disabled={spremam || redova === 0 || pitanja > 0} onClick={spremi}>{pitanja > 0 ? prevedi('Say minutes or metres first') : prevedi('Use this plan')}</button>
           {napomena && <span className="sporedno mali" style={{ textAlign: 'center' }}>{napomena}</span>}
         </div>
 
         {bira && odabraniRed && (
           <BiracVjezbe
-            naslov={`Instead of: ${odabraniRed.stavka.naziv}`}
+            naslov={prevedi('Instead of: {0}', odabraniRed.stavka.naziv)}
             trenutna={odabraniRed.vjezbaId ? vjezbe.get(odabraniRed.vjezbaId) : undefined}
             oprema="teretana"
             iskoristene={[]}
@@ -332,26 +333,26 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
 
   return (
     <main className="ekran bez-nav">
-      {zaglavlje(onNatrag, 'Import your workout')}
-      <p className="sporedno">Paste your plan or choose a file. You check it before it's saved.</p>
+      {zaglavlje(onNatrag, prevedi('Import your workout'))}
+      <p className="sporedno">{prevedi('Paste your plan or choose a file. You check it before it\'s saved.')}</p>
 
-      <span className="sporedno mali">Where is it now?</span>
-      <div className="cipovi" role="group" aria-label="Where it is now">
+      <span className="sporedno mali">{prevedi('Where is it now?')}</span>
+      <div className="cipovi" role="group" aria-label={prevedi('Where it is now')}>
         {IZVORI.map(([k, n]) => <button key={k} type="button" className="cip" aria-pressed={izvor === k} onClick={() => setIzvor(k)}>{n}</button>)}
       </div>
       <p className="sporedno" style={{ fontSize: '.875rem' }}>{SAVJETI[izvor]}</p>
 
-      <label className="polje"><span>Your workout</span>
+      <label className="polje"><span>{prevedi('Your workout')}</span>
         <textarea className="uvoz-tekst" value={tekst} placeholder={PRIMJER} spellCheck={false} autoCapitalize="sentences"
           onChange={(e) => { setTekst(e.target.value); setImeDatoteke(undefined); setGreska(null); }} />
       </label>
       <input ref={datoteka} type="file" accept={vrsteDatoteka('.txt,.csv,.tsv,text/plain,text/csv,text/tab-separated-values')} hidden
         onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
-      <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose a file (.txt or .csv)</button>
+      <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />{prevedi('Choose a file (.txt or .csv)')}</button>
       {greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{greska}</p>}
 
       <div className="dno">
-        <button type="button" className="gumb glavni" disabled={!tekst.trim()} onClick={() => procitaj(tekst, imeDatoteke)}>Read my workout</button>
+        <button type="button" className="gumb glavni" disabled={!tekst.trim()} onClick={() => procitaj(tekst, imeDatoteke)}>{prevedi('Read my workout')}</button>
       </div>
     </main>
   );

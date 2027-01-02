@@ -3,8 +3,9 @@ import { boje } from '../lib/pokret/boje';
 import { kontekst2d } from '../lib/platno';
 import type { Pogled, Prikaz, Slika } from '../lib/pokret/prikaz';
 import type { Misic } from '../types';
+import { malim, prevedi } from '../lib/jezik';
 
-const NAZIV: Record<Pogled | 'misici', string> = { bok: 'Side', prednji: 'Front', straznji: 'Back', misici: 'Muscles' };
+const NAZIV: Record<Pogled | 'misici', string> = { bok: prevedi('Side'), prednji: prevedi('Front#view'), straznji: prevedi('Back#view'), misici: prevedi('Muscles') };
 
 /** Pixels per metre at most, so a small body doesn't blow up. */
 const NAJVECE = 200;
@@ -84,7 +85,7 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, mapa, legenda }
           const oznaka = prikaz.oznake[i];
           return (
             <figure key={i} style={{ width: r.mjesta[i].sirina }}>
-              <Crtez slika={s} mjesto={r.mjesta[i]} glavni={glavni} pomocni={pomocni} opis={`${naziv}${oznaka && `, ${oznaka.toLowerCase()}`}, ${NAZIV[pogled].toLowerCase()} view`} />
+              <Crtez slika={s} mjesto={r.mjesta[i]} glavni={glavni} pomocni={pomocni} opis={prevedi('{0}{1}, {2} view', naziv, oznaka && `, ${malim(oznaka)}`, malim(NAZIV[pogled]))} />
               {oznaka && <figcaption>{oznaka}</figcaption>}
             </figure>
           );
@@ -93,8 +94,8 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, mapa, legenda }
       {legenda}
       {/* Under the picture it changes, and in words only: a second row of framed tabs would compete with the page's own. */}
       {pogledi.length > 1 && (
-        <div className="pogledi" role="group" aria-label="What is shown">
-          {pogledi.map((q) => <button key={q} type="button" aria-label={q === 'misici' ? 'Muscles' : `${NAZIV[q]} view`} aria-pressed={q === pogled} onClick={() => setPogled(q)}><span>{NAZIV[q]}</span></button>)}
+        <div className="pogledi" role="group" aria-label={prevedi('What is shown')}>
+          {pogledi.map((q) => <button key={q} type="button" aria-label={q === 'misici' ? prevedi('Muscles') : prevedi('{0} view', NAZIV[q])} aria-pressed={q === pogled} onClick={() => setPogled(q)}><span>{NAZIV[q]}</span></button>)}
         </div>
       )}
     </section>

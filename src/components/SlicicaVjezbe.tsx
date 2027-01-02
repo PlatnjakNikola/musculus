@@ -7,7 +7,7 @@ import type { Vjezba } from '../types';
 import { Ikona, type ImeIkone } from './Ikona';
 
 const VELICINA = 64;
-const NOGE = new Set<string>(SKUPINE_MISICA.find((g) => g.naziv === 'Legs')!.misici.map(([m]) => m));
+const NOGE = new Set<string>(SKUPINE_MISICA.find((g) => g.misici.some(([m]) => m === 'kvadriceps'))!.misici.map(([m]) => m));
 /** Waiting to be drawn: one a frame, the newest first, so a fast scroll stays smooth and what is on screen isn't behind what was passed. */
 const red = new Set<() => void>();
 let radi = false;

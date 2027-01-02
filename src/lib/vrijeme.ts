@@ -1,3 +1,5 @@
+import { jezik, lokala } from './jezik';
+
 /** Monday 00:00 local time of the week a date falls in. */
 export function pocetakTjedna(d: Date): Date {
   const r = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -71,19 +73,18 @@ export function dob(godinaRodjenja: number, sada = new Date()): number {
   return sada.getFullYear() - godinaRodjenja;
 }
 
-const MJESECI = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-const DANI = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const pisi = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(lokala, o);
 /** Short weekday names, Monday first. */
-export const DANI_KRATKO = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+export const DANI_KRATKO = [1, 2, 3, 4, 5, 6, 7].map((d) => pisi(new Date(2024, 0, d), { weekday: 'short' }).replace('.', ''));
 
 /** "8 December", or "Tuesday, 8 December" with the weekday. */
 export function formatDatum(d: Date, sDanom = false): string {
-  const osnova = `${d.getDate()} ${MJESECI[d.getMonth()]}`;
-  return sDanom ? `${DANI[d.getDay()]}, ${osnova}` : osnova;
+  const osnova = pisi(d, { day: 'numeric', month: 'long' });
+  return sDanom ? `${pisi(d, { weekday: 'long' })}, ${osnova}` : osnova;
 }
 
 /** "8 Dec", for tight spaces like chart labels. */
-export const kratkiDatum = (d: Date): string => `${d.getDate()} ${MJESECI[d.getMonth()].slice(0, 3)}`;
+export const kratkiDatum = (d: Date): string => `${d.getDate()}${jezik === 'en' ? '' : '.'} ${pisi(d, { month: 'short' }).replace('.', '').slice(0, 3)}`;
 
 /** Today as a key ("2026-12-11", local time): the quote of the day shows once per key. */
 export const danasKljuc = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

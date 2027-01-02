@@ -2,12 +2,13 @@ import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { opisKardija } from './daljina';
 import { broj, jedinicaZa, tezina } from './jedinice';
+import { decimale, prevedi, rijec } from './jezik';
 
 /** Number for display: decimal point, at most one decimal by default ("62.5"). */
 export function br(n: number | undefined | null, decimala = 1): string {
   if (n === undefined || n === null || !Number.isFinite(n)) return '';
   const f = 10 ** decimala;
-  return String(Math.round(n * f) / f);
+  return decimale(String(Math.round(n * f) / f));
 }
 
 /** Reads a typed number; a decimal comma works as well as a point. */
@@ -32,7 +33,7 @@ export function formatVrijeme(sekunde: number): string {
   return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
 
-export const OCJENA_NAZIV = { lako: 'easy', taman: 'just right', tesko: 'hard' } as const;
+export const OCJENA_NAZIV = { lako: prevedi('easy'), taman: prevedi('just right'), tesko: prevedi('hard') } as const;
 
 /** How a set was rated, the way it was rated: reps in reserve, RPE, or the quick feel. */
 export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string | null {
@@ -43,7 +44,7 @@ export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string 
 
 /** The same in a list of old sets: nearly all of them were just right, so only an easy or a hard one says it. */
 /** Under the sets of an exercise done on another machine than usual. */
-export const DRUGA_SPRAVA = 'Done on another machine, so not compared.';
+export const DRUGA_SPRAVA = prevedi('Done on another machine, so not compared.');
 
 export const iznimkaNapora = (s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>) => (s.rir === undefined && s.rpe === undefined && s.ocjena === 'taman' ? null : oznakaNapora(s));
 
@@ -53,12 +54,11 @@ export function imeIOprema(v: Pick<Vjezba, 'naziv' | 'vlastita'>): [ime: string,
   return m ? [m[1], m[2]] : [v.naziv, null];
 }
 
-/** 3861 as "3,861". */
-export const tisuce = (n: number) => n.toLocaleString('en');
+export { tisuce } from './jezik';
 
 /** A count with its noun: 1 set, 2 sets. The plural defaults to the singular plus "s". */
 export function mn(n: number, jedan: string, vise = `${jedan}s`): string {
-  return `${n} ${n === 1 ? jedan : vise}`;
+  return `${n} ${rijec(n, jedan, vise)}`;
 }
 
 /** Local date and time as "2026-12-06 18:05", for CSV export. */
@@ -83,13 +83,13 @@ export const pocetneSerije = (v: Vjezba | undefined): number => (uMinutama(v) ? 
 
 /** What a timed exercise asks for. */
 export const ciljVremena = (v: Vjezba): string =>
-  uMinutama(v) ? 'log how long you went' : v.istezanje ? 'hold 20 to 40 s, breathing slowly' : 'hold as long as you can';
+  uMinutama(v) ? prevedi('log how long you went') : v.istezanje ? prevedi('hold 20 to 40 s, breathing slowly') : prevedi('hold as long as you can');
 
 /** One set as text, in the exercise's unit: "62.5 kg × 8", "12 reps", "8 reps, assist 15 kg" or "45 s". Short form drops the units, for the workout table. */
 export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc'>, v: Vjezba, kratko = false): string {
   if (v.tip === 'vrijeme') return s.metara ? opisKardija(s, v, !kratko) : trajanjeSerije(s.sekunde ?? 0);
   if (v.tip === 'ponavljanja') {
-    const pomoc = s.pomoc ? (kratko ? ` (assist ${broj(s.pomoc, jedinicaZa(v))})` : `, assist ${tezina(s.pomoc, v)}`) : '';
+    const pomoc = s.pomoc ? (kratko ? ` (${prevedi('assist {0}', broj(s.pomoc, jedinicaZa(v)))})` : `, ${prevedi('assist {0}', tezina(s.pomoc, v))}`) : '';
     return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;
   }
   return `${kratko ? broj(s.kg ?? 0, jedinicaZa(v)) : tezina(s.kg ?? 0, v)} × ${s.ponavljanja ?? 0}`;
@@ -107,7 +107,7 @@ export function serijeUkratko(serije: Serija[], v: Vjezba): string {
   if (v.tip === 'vrijeme') return serije.map((s) => opisSerije(s, v)).join(' · ');
   if (v.tip === 'ponavljanja') {
     const pomoc = serije.at(-1)?.pomoc;
-    return `${serije.map((s) => s.ponavljanja ?? 0).join(', ')} reps${pomoc ? ` · −${tezina(pomoc, v)}` : ''}`;
+    return prevedi('{0} reps{1}', serije.map((s) => s.ponavljanja ?? 0).join(', '), pomoc ? ` · −${tezina(pomoc, v)}` : '');
   }
   const skupine: { kg?: number; rep: number[] }[] = [];
   for (const s of serije) {

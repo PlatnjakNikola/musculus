@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import type { Trening } from '../types';
 import { procitajTijek } from './tijek';
 import { zvukKrajaOdmora } from './zvuk';
+import { prevedi } from './jezik';
 
 /**
  * Notifications on this phone: the end of a rest while the app is closed or the phone locked, a reminder to train, and
@@ -181,7 +182,7 @@ export function najaviKrajOdmora(kraj: number, sada = Date.now()): boolean {
 /** The rest ran out while the app is in the background and still awake (Android), and no server will say so. */
 export function javiOvdje(): void {
   if (!bezServera || document.visibilityState !== 'hidden' || !procitajObavijesti().odmor || Notification.permission !== 'granted') return;
-  void navigator.serviceWorker.ready.then((r) => r.showNotification('Rest is over', { body: 'Time for your next set.', tag: 'odmor', icon: '/icon-192.png', badge: '/badge-96.png', data: { put: '/trening' } })).catch(() => undefined);
+  void navigator.serviceWorker.ready.then((r) => r.showNotification(prevedi('Rest is over'), { body: prevedi('Time for your next set.'), tag: 'odmor', icon: '/icon-192.png', badge: '/badge-96.png', data: { put: '/trening' } })).catch(() => undefined);
 }
 
 /**

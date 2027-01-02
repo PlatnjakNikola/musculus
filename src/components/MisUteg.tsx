@@ -1,3 +1,5 @@
+import { prevedi } from '../lib/jezik';
+
 /**
  * The mascot: a little mouse, which is what "musculus" means, holding up the zero of 404. The zero is a weight plate; it
  * gets too heavy, drops, and up it goes again. Drawn by hand as shapes, so each part can move on its own (styles.css).
@@ -33,7 +35,7 @@ export function MisUteg() {
           <circle r="46" fill="var(--ploca)" /><circle r="42.8" fill="none" stroke="var(--ploca2)" strokeWidth="2" /><circle r="30.4" fill="none" stroke="var(--ploca2)" strokeWidth="4.6" />
           <circle r="16.6" fill="var(--ploca2)" /><circle r="9.2" fill="var(--bg)" />
           <path id="mis-luk" d="M-34.4,0 A34.4,34.4 0 0 1 34.4,0" fill="none" />
-          <text fontSize="8.7" fontWeight="800" fill="var(--ploca3)" textAnchor="middle" letterSpacing="2"><textPath href="#mis-luk" startOffset="50%">MUSCULUS</textPath></text>
+          <text fontSize="8.7" fontWeight="800" fill="var(--ploca3)" textAnchor="middle" letterSpacing="2"><textPath href="#mis-luk" startOffset="50%">{prevedi('MUSCULUS')}</textPath></text>
         </g>
       </g>
       <g className="mis-ruke" fill="none" strokeWidth="11" strokeLinecap="round"><path d="M160,160 C146,146 142,128 150,106" stroke="var(--krzno2)" /><path d="M196,160 C216,150 220,128 212,106" stroke="var(--krzno)" /></g>

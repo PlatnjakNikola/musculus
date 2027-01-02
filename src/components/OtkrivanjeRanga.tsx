@@ -9,6 +9,8 @@ import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
 import { bojaLige, GrbLige } from './LigaPrikaz';
 import { BOJA_RANGA, ISPUNA_RANGA, RankIcon, SJAJ_RANGA } from './RankIcon';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -43,7 +45,7 @@ function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori,
     <main className="ekran bez-nav ploca otkrivanje-ranga" style={{ alignItems: 'center', gap: 20, '--sjaj': sjaj } as CSSProperties}>
       <span className="or-zatamni" aria-hidden="true" />
       <div style={{ alignSelf: 'stretch', display: 'flex', justifyContent: 'flex-end' }}>
-        <button type="button" className="ikona-gumb" aria-label="Close" onClick={onZatvori}><Ikona ime="zatvori" velicina={18} /></button>
+        <button type="button" className="ikona-gumb" aria-label={prevedi('Close')} onClick={onZatvori}><Ikona ime="zatvori" velicina={18} /></button>
       </div>
       <div className="or-scena" style={{ position: 'relative', width: 280, height: 280, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <span className="zrake" style={{ '--zraka': `color-mix(in srgb, ${sjaj} 30%, transparent)`, animationDelay: '1.05s, 1.05s' } as CSSProperties} />
@@ -72,9 +74,9 @@ function Otkrivanje({ sjaj, ispuna, boja, grb, oznaka, ime, children, onZatvori,
         {children}
       </div>
       <div className="dno">
-        <button type="button" className="gumb glavni" onClick={onZatvori}>Continue</button>
-        {onPodijeli && <button type="button" className="tekst-gumb" onClick={onPodijeli}>Share</button>}
-        {greskaDijeljenja && <span role="alert" className="sporedno" style={{ textAlign: 'center' }}>Sharing didn't work. Try again.</span>}
+        <button type="button" className="gumb glavni" onClick={onZatvori}>{prevedi('Continue')}</button>
+        {onPodijeli && <button type="button" className="tekst-gumb" onClick={onPodijeli}>{prevedi('Share')}</button>}
+        {greskaDijeljenja && <span role="alert" className="sporedno" style={{ textAlign: 'center' }}>{prevedi('Sharing didn\'t work. Try again.')}</span>}
       </div>
     </main>
   );
@@ -90,11 +92,11 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj &
   fali?: { cilj: string; tekst: string } | null;
 }) {
   return (
-    <Otkrivanje sjaj={SJAJ_RANGA[poslije.rang]} ispuna={ISPUNA_RANGA[poslije.rang]} boja={BOJA_RANGA[poslije.rang]} oznaka="New rank" ime={poslije.naziv}
+    <Otkrivanje sjaj={SJAJ_RANGA[poslije.rang]} ispuna={ISPUNA_RANGA[poslije.rang]} boja={BOJA_RANGA[poslije.rang]} oznaka={prevedi('New rank')} ime={poslije.naziv}
       grb={<RankIcon rang={poslije.rang} size={190} stupanj={poslije.stupanj} ziv klik="vrti" />} {...kraj}>
       <span style={{ fontWeight: 600, fontSize: '1rem' }}>{naziv}</span>
-      {prije && <span className="sporedno">Before: {prije.naziv}</span>}
-      {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>Next: <strong>{fali.cilj}</strong>. {fali.tekst}</span>}
+      {prije && <span className="sporedno">{prevedi('Before: {0}', prije.naziv)}</span>}
+      {fali && <span className="sporedno" style={{ marginTop: 8, maxWidth: 320 }}>{prevediRedak('Next: {0}. {1}', <strong>{fali.cilj}</strong>, fali.tekst)}</span>}
     </Otkrivanje>
   );
 }
@@ -103,9 +105,9 @@ export function OtkrivanjeRanga({ naziv, prije, poslije, fali, ...kraj }: Kraj &
 export function OtkrivanjeLige({ liga, onZatvori }: { liga: number; onZatvori: () => void }) {
   const boja = bojaLige(liga);
   return (
-    <Otkrivanje sjaj={boja} ispuna={boja} boja={boja} oznaka="The league is open" ime={LIGE[liga][0]} grb={<GrbLige liga={liga} velicina={200} sjaj />} onZatvori={onZatvori}>
-      <span style={{ fontWeight: 600, fontSize: '1rem' }}>League {liga + 1} of {LIGE.length}</span>
-      <span className="sporedno" style={{ marginTop: 8, maxWidth: 300, textWrap: 'balance' }}>The more you train, the higher you climb. Your workouts so far already count.</span>
+    <Otkrivanje sjaj={boja} ispuna={boja} boja={boja} oznaka={prevedi('The league is open')} ime={LIGE[liga][0]} grb={<GrbLige liga={liga} velicina={200} sjaj />} onZatvori={onZatvori}>
+      <span style={{ fontWeight: 600, fontSize: '1rem' }}>{prevedi('League {0} of {1}', liga + 1, LIGE.length)}</span>
+      <span className="sporedno" style={{ marginTop: 8, maxWidth: 300, textWrap: 'balance' }}>{prevedi('The more you train, the higher you climb. Your workouts so far already count.')}</span>
     </Otkrivanje>
   );
 }

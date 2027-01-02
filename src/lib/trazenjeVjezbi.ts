@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { misicVjezbe, NAZIV_MISICA, SKUPINE_MISICA } from '../data/vjezbe';
 import type { OpremaVjezbe, Vjezba } from '../types';
+import { prevedi } from './jezik';
 
 /** Lower case, no accents or punctuation, plural "s" dropped: "Single-Arm Push-Ups" and "single arm pushup" meet. */
 const normaliziraj = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -40,21 +41,21 @@ export function poMisicima(sve: Vjezba[], trenutna?: Vjezba): Odjeljak[] {
   const mjesto = (v: Vjezba) => { const i = CESTI_KARDIO.indexOf(v.id); return i < 0 ? 99 : i; };
   const odjeljci: Odjeljak[] = SKUPINE_MISICA.flatMap((g) => g.misici.map(([m, n]) => {
     const isti = m === moj && !trenutna?.istezanje;
-    return { kljuc: m, skupina: g.naziv, naslov: `${g.naziv === n ? n : `${g.naziv} · ${n}`}${isti ? ' · same muscle' : ''}`, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === m) };
+    return { kljuc: m, skupina: g.naziv, naslov: `${g.naziv === n ? n : `${g.naziv} · ${n}`}${isti ? prevedi(' · same muscle') : ''}`, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === m) };
   })).sort((a, b) => Number(b.kljuc === moj && !trenutna?.istezanje) - Number(a.kljuc === moj && !trenutna?.istezanje));
   const kardio = { kljuc: 'kardio', skupina: KARDIO, naslov: KARDIO, vjezbe: sve.filter((v) => !v.istezanje && misicVjezbe(v) === 'kardio').sort((a, b) => mjesto(a) - mjesto(b)) };
   const istezanje = {
-    kljuc: 'istezanje', skupina: ISTEZANJE, naslov: 'Stretching and mobility',
+    kljuc: 'istezanje', skupina: ISTEZANJE, naslov: prevedi('Stretching and mobility'),
     vjezbe: sve.filter((v) => v.istezanje).sort((a, b) => red.indexOf(misicVjezbe(a)) - red.indexOf(misicVjezbe(b)) || a.naziv.localeCompare(b.naziv))
   };
   return (trenutna?.istezanje ? [istezanje, ...odjeljci, kardio] : moj === 'kardio' ? [kardio, ...odjeljci, istezanje] : [...odjeljci, kardio, istezanje]).filter((o) => o.vjezbe.length);
 }
 
-export const KARDIO = 'Cardio';
-export const ISTEZANJE = 'Stretching';
+export const KARDIO = prevedi('Cardio');
+export const ISTEZANJE = prevedi('Stretching');
 /** What exercises are browsed by: the muscle groups, then cardio and stretches. */
 export const SKUPINE_FILTER = [...SKUPINE_MISICA.map((g) => g.naziv), KARDIO, ISTEZANJE];
-export const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', 'Barbell'], ['bucice', 'Dumbbells'], ['sprava', 'Machine'], ['kabel', 'Cable'], ['bez', 'Bodyweight'], ['sipka_zgibovi', 'Bar'], ['kettlebell', 'Kettlebell']];
+export const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', prevedi('Barbell')], ['bucice', prevedi('Dumbbells')], ['sprava', prevedi('Machine')], ['kabel', prevedi('Cable')], ['bez', prevedi('Bodyweight#equipment')], ['sipka_zgibovi', prevedi('Bar')], ['kettlebell', prevedi('Kettlebell')]];
 
 const NISTA: Vjezba[] = [];
 /** When nothing matches, what may have been meant: loaded only then, from the reader of written plans. */

@@ -1,6 +1,7 @@
 import { NAZIV_MISICA } from '../data/vjezbe';
 import type { Misic, Problem, Serija, Vjezba } from '../types';
 import { zaVjezbe } from './razgibavanje';
+import { prevedi } from './jezik';
 
 /** A static stretch for after the workout: what it stretches, how to get into it, and how long to hold. */
 export interface Istezanje {
@@ -20,23 +21,23 @@ export interface Istezanje {
 
 /** A short list of classic static stretches, one or two per muscle group. */
 export const ISTEZANJA: Istezanje[] = [
-  { id: 'prsa_vrata', naziv: 'Doorway chest stretch', kako: 'Forearm on a door frame at shoulder height, step through until the chest opens.', sekunde: 30, straneObje: true, misici: ['prsa', 'prednje_rame'] },
-  { id: 'biceps_zid', naziv: 'Wall biceps stretch', kako: 'Palm flat on a wall behind you, arm straight, turn your body away.', sekunde: 30, straneObje: true, misici: ['biceps', 'prednje_rame', 'podlaktice'] },
-  { id: 'triceps_iznad', naziv: 'Overhead triceps stretch', kako: 'Hand down your back, the other hand eases the elbow back.', sekunde: 30, straneObje: true, misici: ['triceps', 'lats'] },
-  { id: 'rame_preko', naziv: 'Cross-body shoulder stretch', kako: 'Pull the straight arm across your chest, just above the elbow.', sekunde: 30, straneObje: true, misici: ['straznje_rame', 'bocno_rame', 'gornja_ledja'] },
-  { id: 'lats_stalak', naziv: 'Lat stretch on a rack', kako: 'Hold a rack or bench at hip height, sit the hips back, let the arms and back lengthen.', sekunde: 30, misici: ['lats', 'gornja_ledja'] },
-  { id: 'gornja_ledja', naziv: 'Upper back hug', kako: 'Hug your shoulders, round the upper back and breathe into it.', sekunde: 30, misici: ['gornja_ledja', 'straznje_rame', 'trapez'] },
-  { id: 'trapez_vrat', naziv: 'Neck and trap stretch', kako: 'Ear toward the shoulder, the other arm reaching down to the floor.', sekunde: 20, straneObje: true, misici: ['trapez'] },
-  { id: 'podlaktica', naziv: 'Forearm stretch', kako: 'Arm straight, palm up, gently pull the fingers back.', sekunde: 20, straneObje: true, misici: ['podlaktice'] },
-  { id: 'kvadriceps', naziv: 'Standing quad stretch', kako: 'Hold the ankle behind you, knees together, hips pushed forward.', sekunde: 30, straneObje: true, misici: ['kvadriceps'], koljena: true },
-  { id: 'pregibaci', naziv: 'Standing hip flexor stretch', kako: 'Long split stance, back heel up, tuck the hips and lean forward a little.', sekunde: 30, straneObje: true, misici: ['donja_ledja', 'kvadriceps'] },
-  { id: 'loza', naziv: 'Hamstring stretch', kako: 'Heel on a low bench, leg straight, hinge forward with a flat back.', sekunde: 30, straneObje: true, misici: ['loza', 'listovi'] },
-  { id: 'listovi', naziv: 'Wall calf stretch', kako: 'Hands on a wall, back leg straight, heel down on the floor.', sekunde: 30, straneObje: true, misici: ['listovi', 'tibijalis'] },
-  { id: 'gluteus', naziv: 'Figure-four glute stretch', kako: 'On your back, ankle over the other knee, pull the bottom thigh in.', sekunde: 30, straneObje: true, misici: ['gluteus', 'abduktori'], naPodu: true },
-  { id: 'aduktori', naziv: 'Butterfly stretch', kako: 'Sit with the soles together, knees out, lean forward from the hips.', sekunde: 30, misici: ['aduktori'], naPodu: true },
-  { id: 'donja_ledja', naziv: 'Knees to chest', kako: 'On your back, hug both knees in and let the lower back relax.', sekunde: 30, misici: ['donja_ledja', 'gluteus'], naPodu: true },
-  { id: 'trbuh', naziv: 'Sphinx stretch', kako: 'Face down on your forearms, hips stay on the floor, chest lifts.', sekunde: 30, misici: ['trbuh'], naPodu: true },
-  { id: 'kosi', naziv: 'Seated twist', kako: 'Sit tall, one leg crossed over, turn toward the bent knee.', sekunde: 30, straneObje: true, misici: ['kosi', 'donja_ledja'], naPodu: true }
+  { id: 'prsa_vrata', naziv: prevedi('Doorway chest stretch'), kako: prevedi('Forearm on a door frame at shoulder height, step through until the chest opens.'), sekunde: 30, straneObje: true, misici: ['prsa', 'prednje_rame'] },
+  { id: 'biceps_zid', naziv: prevedi('Wall biceps stretch'), kako: prevedi('Palm flat on a wall behind you, arm straight, turn your body away.'), sekunde: 30, straneObje: true, misici: ['biceps', 'prednje_rame', 'podlaktice'] },
+  { id: 'triceps_iznad', naziv: prevedi('Overhead triceps stretch'), kako: prevedi('Hand down your back, the other hand eases the elbow back.'), sekunde: 30, straneObje: true, misici: ['triceps', 'lats'] },
+  { id: 'rame_preko', naziv: prevedi('Cross-body shoulder stretch'), kako: prevedi('Pull the straight arm across your chest, just above the elbow.'), sekunde: 30, straneObje: true, misici: ['straznje_rame', 'bocno_rame', 'gornja_ledja'] },
+  { id: 'lats_stalak', naziv: prevedi('Lat stretch on a rack'), kako: prevedi('Hold a rack or bench at hip height, sit the hips back, let the arms and back lengthen.'), sekunde: 30, misici: ['lats', 'gornja_ledja'] },
+  { id: 'gornja_ledja', naziv: prevedi('Upper back hug'), kako: prevedi('Hug your shoulders, round the upper back and breathe into it.'), sekunde: 30, misici: ['gornja_ledja', 'straznje_rame', 'trapez'] },
+  { id: 'trapez_vrat', naziv: prevedi('Neck and trap stretch'), kako: prevedi('Ear toward the shoulder, the other arm reaching down to the floor.'), sekunde: 20, straneObje: true, misici: ['trapez'] },
+  { id: 'podlaktica', naziv: prevedi('Forearm stretch'), kako: prevedi('Arm straight, palm up, gently pull the fingers back.'), sekunde: 20, straneObje: true, misici: ['podlaktice'] },
+  { id: 'kvadriceps', naziv: prevedi('Standing quad stretch'), kako: prevedi('Hold the ankle behind you, knees together, hips pushed forward.'), sekunde: 30, straneObje: true, misici: ['kvadriceps'], koljena: true },
+  { id: 'pregibaci', naziv: prevedi('Standing hip flexor stretch'), kako: prevedi('Long split stance, back heel up, tuck the hips and lean forward a little.'), sekunde: 30, straneObje: true, misici: ['donja_ledja', 'kvadriceps'] },
+  { id: 'loza', naziv: prevedi('Hamstring stretch'), kako: prevedi('Heel on a low bench, leg straight, hinge forward with a flat back.'), sekunde: 30, straneObje: true, misici: ['loza', 'listovi'] },
+  { id: 'listovi', naziv: prevedi('Wall calf stretch'), kako: prevedi('Hands on a wall, back leg straight, heel down on the floor.'), sekunde: 30, straneObje: true, misici: ['listovi', 'tibijalis'] },
+  { id: 'gluteus', naziv: prevedi('Figure-four glute stretch'), kako: prevedi('On your back, ankle over the other knee, pull the bottom thigh in.'), sekunde: 30, straneObje: true, misici: ['gluteus', 'abduktori'], naPodu: true },
+  { id: 'aduktori', naziv: prevedi('Butterfly stretch'), kako: prevedi('Sit with the soles together, knees out, lean forward from the hips.'), sekunde: 30, misici: ['aduktori'], naPodu: true },
+  { id: 'donja_ledja', naziv: prevedi('Knees to chest'), kako: prevedi('On your back, hug both knees in and let the lower back relax.'), sekunde: 30, misici: ['donja_ledja', 'gluteus'], naPodu: true },
+  { id: 'trbuh', naziv: prevedi('Sphinx stretch'), kako: prevedi('Face down on your forearms, hips stay on the floor, chest lifts.'), sekunde: 30, misici: ['trbuh'], naPodu: true },
+  { id: 'kosi', naziv: prevedi('Seated twist'), kako: prevedi('Sit tall, one leg crossed over, turn toward the bent knee.'), sekunde: 30, straneObje: true, misici: ['kosi', 'donja_ledja'], naPodu: true }
 ];
 
 /** How hard each muscle worked today: a working set counts 1 for the main muscle and half for the helpers. */
@@ -81,7 +82,7 @@ export function zastoIstezanje(i: Istezanje, vjezbe: Vjezba[]): string {
   const radile = (f: (v: Vjezba) => boolean) => vjezbe.filter((v) => !v.istezanje && v.misic !== 'kardio' && f(v));
   const [glavni] = i.misici, bas = radile((v) => v.misic === glavni);
   const nakon = bas.length ? bas : radile((v) => !!v.misic && i.misici.includes(v.misic) || (v.sporedni ?? []).includes(glavni));
-  return NAZIV_MISICA[glavni] + (nakon.length ? `, after ${zaVjezbe(nakon)}` : '');
+  return nakon.length ? prevedi('{0}, after {1}', NAZIV_MISICA[glavni], zaVjezbe(nakon)) : NAZIV_MISICA[glavni];
 }
 
 /** About how long the stretches take, in minutes. */

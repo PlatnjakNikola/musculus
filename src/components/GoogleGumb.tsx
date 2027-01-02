@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pokreni, prijaviPreusmjeravanjem, prijaviTokenom, useOblak, type RezultatPrijave } from '../lib/oblak';
 import { GOOGLE_CLIENT_ID } from '../lib/supabase';
 import { GoogleIkona } from './GoogleIkona';
+import { prevedi } from '../lib/jezik';
 
 interface GoogleId {
   initialize(o: { client_id: string; nonce: string; ux_mode: 'popup'; auto_select: boolean; callback: (r: { credential: string }) => void }): void;
@@ -91,10 +92,10 @@ export function GoogleGumb({ onPrijava }: { onPrijava?: (r: RezultatPrijave) => 
       {rezerva && (
         <button type="button" className="gumb" style={{ width: '100%', maxWidth: 400 }} disabled={zauzet} onClick={() => void prijaviPreusmjeravanjem()}>
           <GoogleIkona />
-          Continue with Google
+          {prevedi('Continue with Google')}
         </button>
       )}
-      {zauzet && <span className="sporedno mali" role="status">{radi === 'vracanje' ? 'Bringing your workouts back…' : 'Signing in…'}</span>}
+      {zauzet && <span className="sporedno mali" role="status">{radi === 'vracanje' ? prevedi('Bringing your workouts back…') : prevedi('Signing in…')}</span>}
       {greska && !zauzet && <span role="alert" className="mali" style={{ color: 'var(--danger)', textAlign: 'center' }}>{greska}</span>}
     </div>
   );

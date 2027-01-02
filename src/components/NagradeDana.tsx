@@ -14,6 +14,7 @@ import { GrbLige } from './LigaPrikaz';
 import { LIGE } from './LigaDijelovi';
 import { Medalja } from './Medalja';
 import { RankIcon } from './RankIcon';
+import { prevedi } from '../lib/jezik';
 
 type Liga = Pick<StanjeRanga, 'liga' | 'divizija'>;
 
@@ -21,22 +22,22 @@ type Liga = Pick<StanjeRanga, 'liga' | 'divizija'>;
 function Mala({ n, liga }: { n: MalaNagrada; liga: Liga }) {
   const [put, slika, naslov, opis] = ((): [string, ReactNode, string, string] => {
     switch (n.vrsta) {
-      case 'znacka': return ['/profil', <Medalja z={n.znacka} velicina={42} />, n.znacka.naziv, 'New badge'];
-      case 'tjedan': return ['/povijest', <span className="nagrada-znak"><Ikona ime="kvacica" velicina={22} debljina={2.4} /></span>, 'Full week', `Last one of ${n.tjedno}`];
-      case 'svjetlo': return ['/liga', <GrbLige liga={liga.liga} velicina={42} />, liga.divizija ? 'Third light' : 'Second light', `${LIGE[liga.liga][0]}, ${n.xp} XP away`];
-      case 'pr': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-pr" aria-hidden="true">PR</span>, kratkoIme(n.stavka.v), `Hit ${opisSerije(n, n.stavka.v)}`];
+      case 'znacka': return ['/profil', <Medalja z={n.znacka} velicina={42} />, n.znacka.naziv, prevedi('New badge')];
+      case 'tjedan': return ['/povijest', <span className="nagrada-znak"><Ikona ime="kvacica" velicina={22} debljina={2.4} /></span>, prevedi('Full week'), prevedi('Last one of {0}', n.tjedno)];
+      case 'svjetlo': return ['/liga', <GrbLige liga={liga.liga} velicina={42} />, liga.divizija ? prevedi('Third light') : prevedi('Second light'), prevedi('{0}, {1} XP away', LIGE[liga.liga][0], n.xp)];
+      case 'pr': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-pr" aria-hidden="true">PR</span>, kratkoIme(n.stavka.v), prevedi('Hit {0}', opisSerije(n, n.stavka.v))];
       case 'korak': {
         const { kategorija, info } = n.cilj.rang!;
-        return ['/napredak', <RankIcon rang={info.rang} size={42} stupanj={info.stupanj} />, `${KATEGORIJE_NAZIVI[kategorija]} to ${info.naziv.replace(`${RANG_NAZIVI[info.rang]} `, '')}`, `${kratkoIme(n.cilj.stavka.v)} ${opisSerije(n.cilj, n.cilj.stavka.v, true)}`];
+        return ['/napredak', <RankIcon rang={info.rang} size={42} stupanj={info.stupanj} />, prevedi('{0} to {1}#rank', KATEGORIJE_NAZIVI[kategorija], info.naziv.replace(`${RANG_NAZIVI[info.rang]} `, '')), `${kratkoIme(n.cilj.stavka.v)} ${opisSerije(n.cilj, n.cilj.stavka.v, true)}`];
       }
-      case 'kg': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-znak"><Ikona ime="gore" velicina={22} debljina={2.4} /></span>, `Try +${tezina(n.vise, n.stavka.v)}`, kratkoIme(n.stavka.v)];
+      case 'kg': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-znak"><Ikona ime="gore" velicina={22} debljina={2.4} /></span>, prevedi('Try +{0}', tezina(n.vise, n.stavka.v)), kratkoIme(n.stavka.v)];
     }
   })();
   return (
     <Link to={put} className="nagrada">
       {slika}
       <span className="nagrada-tekst">
-        <strong>{naslov}{n.vrsta === 'pr' && <span className="sr">: new PR</span>}</strong>
+        <strong>{naslov}{n.vrsta === 'pr' && <span className="sr">{prevedi(': new PR')}</span>}</strong>
         <span>{opis}</span>
       </span>
     </Link>
@@ -48,14 +49,14 @@ export function NagradeDana({ nagrade, otvaraLigu, boss, cilj, liga }: { nagrade
   const { znacka, male } = nagrade;
   if (!otvaraLigu && !boss && !cilj && !znacka && !male.length) return null;
   return (
-    <section className="nagrade" aria-label="Up for grabs today">
-      <h2>Up for grabs today</h2>
+    <section className="nagrade" aria-label={prevedi('Up for grabs today')}>
+      <h2>{prevedi('Up for grabs today')}</h2>
       {otvaraLigu ? (
         <Link to="/liga" className="cilj-dana">
           <span className="cilj-tekst">
-            <span className="cilj-naslov">The league opens</span>
-            <strong className="cilj-serija">Finish this workout</strong>
-            <span className="sporedno">You start as a {LIGE[liga.liga][0]}</span>
+            <span className="cilj-naslov">{prevedi('The league opens')}</span>
+            <strong className="cilj-serija">{prevedi('Finish this workout')}</strong>
+            <span className="sporedno">{prevedi('You start as a {0}', LIGE[liga.liga][0])}</span>
           </span>
           <span className="u-mraku" style={{ flex: 'none' }}><GrbLige liga={liga.liga} velicina={96} /></span>
         </Link>
@@ -63,8 +64,8 @@ export function NagradeDana({ nagrade, otvaraLigu, boss, cilj, liga }: { nagrade
         <Link to="/profil" className="cilj-dana">
           <span className="cilj-tekst">
             <span className="cilj-naslov">{znacka.naziv}</span>
-            <strong className="cilj-serija">Finish this workout</strong>
-            <span className="sporedno">{zaBrojTreninga(znacka.id) ? 'New badge' : znacka.opis}</span>
+            <strong className="cilj-serija">{prevedi('Finish this workout')}</strong>
+            <span className="sporedno">{zaBrojTreninga(znacka.id) ? prevedi('New badge') : znacka.opis}</span>
           </span>
           <Medalja z={znacka} velicina={92} />
         </Link>

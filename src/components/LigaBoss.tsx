@@ -1,21 +1,22 @@
 import type { CSSProperties } from 'react';
-import { tisuce } from '../lib/format';
+import { mn, tisuce } from '../lib/format';
+import { malim, prevedi, rijec } from '../lib/jezik';
 import { ZADNJA_LIGA, type Boss, type StanjeRanga } from '../lib/rangLiga';
 import { bojaLige, Mjesto } from './LigaPrikaz';
 
-const BROJKE = ['', 'One', 'Two', 'Three'];
+const BROJKE = ['', prevedi('One'), prevedi('Two'), prevedi('Three')];
 
 /** What is still needed, in one line: "Two more new PRs in the next 5 workouts", and at the end "Last workout: one more new PR". */
 export function stoTreba(b: Boss): string {
   const fali = b.potrebno - b.pr.length, ostalo = b.rok - b.treninga;
-  const sto = `${BROJKE[fali] ?? fali}${b.pr.length ? ' more' : ''} new PR${fali === 1 ? '' : 's'}`;
-  return ostalo === 1 ? `Last workout: ${sto[0].toLowerCase()}${sto.slice(1)}` : `${sto} in the next ${ostalo} workouts`;
+  const sto = `${BROJKE[fali] ?? fali} ${b.pr.length ? rijec(fali, 'more new PR') : rijec(fali, 'new PR')}`;
+  return ostalo === 1 ? prevedi('Last workout: {0}{1}', malim(sto[0]), sto.slice(1)) : prevedi('{0} in the next {1}', sto, mn(ostalo, 'workout'));
 }
 
 /** One stamp for every PR the boss takes, gold once it's done. */
 export function Pecati({ od, imam }: { od: number; imam: number }) {
   return (
-    <span className="boss-pecati" role="img" aria-label={`${imam} of ${od} PRs`}>
+    <span className="boss-pecati" role="img" aria-label={prevedi('{0} of {1} PRs', imam, od)}>
       {Array.from({ length: od }, (_, i) => <b key={i} aria-hidden="true" className={i < imam ? 'da' : undefined}>PR</b>)}
     </span>
   );
@@ -38,8 +39,8 @@ export function TrakaLige({ r }: { r: Pick<StanjeRanga, 'liga' | 'divizija' | 'x
     <div className="rang-traka-okvir" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
       <div className="rang-traka"><span style={{ width: `${posto}%` }} /></div>
       <div className="red razmak rang-traka-tekst">
-        <span><strong>{tisuce(r.xp)}</strong>{vrh ? ' XP · no top here' : ` / ${tisuce(r.velicina)} XP`}</span>
-        {!vrh && <span>{r.divizija < 2 ? <>Next: <Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /></> : 'to the boss'}</span>}
+        <span><strong>{tisuce(r.xp)}</strong>{vrh ? prevedi(' XP · no top here') : ` / ${tisuce(r.velicina)} XP`}</span>
+        {!vrh && <span>{r.divizija < 2 ? <>{prevedi('Next:')}{' '}<Mjesto liga={r.liga} divizija={r.divizija + 1} velicina={7} /></> : prevedi('to the boss')}</span>}
       </div>
     </div>
   );

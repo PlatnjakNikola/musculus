@@ -1,5 +1,6 @@
 import { useStanje } from '../kontekst';
 import { BOJA_RANGA, RankIcon } from './RankIcon';
+import { prevedi } from '../lib/jezik';
 
 /** The eight leagues, lowest first. The same numbers the server counts with (liga 0 to 7). */
 export const LIGE = [
@@ -16,7 +17,7 @@ export function MojDots() {
     <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
       {pr.ukupno && <RankIcon rang={pr.ukupno.rang} size={56} stupanj={pr.ukupno.stupanj} />}
       <div className="stup" style={{ gap: 4 }}>
-        <span className="sporedno mali">Your DOTS score</span>
+        <span className="sporedno mali">{prevedi('Your DOTS score')}</span>
         <span className="broj velik">{dots ? Math.round(dots) : '–'}</span>
         {pr.ukupno && <span style={{ fontWeight: 600, color: BOJA_RANGA[pr.ukupno.rang] }}>{pr.ukupno.naziv}</span>}
       </div>
@@ -29,9 +30,9 @@ export function DotsObjasnjenje() {
   return (
     <>
       <p className="sporedno" style={{ fontSize: '.875rem' }}>
-        Your estimated bench, squat and deadlift 1RM added up, adjusted for bodyweight and sex. Your bodyweight is never shown to anyone.
+        {prevedi('Your estimated bench, squat and deadlift 1RM added up, adjusted for bodyweight and sex. Your bodyweight is never shown to anyone.')}
       </p>
-      {!pr.dots && <p className="sporedno" style={{ fontSize: '.875rem' }}>It needs your bodyweight and a result in all three lifts, or their variations, in the last 12 weeks.</p>}
+      {!pr.dots && <p className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('It needs your bodyweight and a result in all three lifts, or their variations, in the last 12 weeks.')}</p>}
     </>
   );
 }

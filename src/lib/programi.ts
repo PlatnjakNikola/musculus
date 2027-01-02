@@ -2,6 +2,7 @@ import { misicVjezbe } from '../data/vjezbe';
 import type { CiljSerije, Faza, Misic, Oprema, Plan, PlanDan, PlanVjezba, Profil, TjedanVjezbe, Vjezba } from '../types';
 import { kontekstIz, odaberi } from './plan';
 import { brojeniSporedni } from './volumen';
+import { prevedi } from './jezik';
 
 /** One exercise in a program: the first choice that fits the equipment and joints is used. */
 export interface StavkaPrograma {
@@ -18,6 +19,7 @@ export interface StavkaPrograma {
 }
 
 export type Razina = 'Beginner' | 'Intermediate' | 'Advanced';
+export const RAZINE: Record<Razina, string> = { Beginner: prevedi('Beginner#level'), Intermediate: prevedi('Intermediate'), Advanced: prevedi('Advanced') };
 
 export interface Program {
   id: string;
@@ -75,8 +77,8 @@ const BBB = (izbor: string[]) => s(izbor, 5, 10, 10, { posto: 45 });
 
 export const PROGRAMI: Program[] = [
   {
-    id: 'sogi', naziv: 'Šogi workout', razina: 'Intermediate', cilj: 'Muscle', oprema: 'teretana', daniTjedno: 4,
-    opis: 'Upper and lower twice a week. A heavy bench, row, squat or deadlift first, then machines and cables, with side delts every day.',
+    id: 'sogi', naziv: 'Šogi workout', razina: 'Intermediate', cilj: prevedi('Muscle'), oprema: 'teretana', daniTjedno: 4,
+    opis: prevedi('Upper and lower twice a week. A heavy bench, row, squat or deadlift first, then machines and cables, with side delts every day.'),
     dani: [
       { naziv: 'Upper A', vjezbe: [s(['propadanja', 'triceps_dip', 'seated_dip_machine'], 2, 8, 12, { amrap: true }), s('bench', 3, 8), s('veslanje_sipka', 3, 8), s('bucice_kosa', 3, 10), s('lat_pull', 3, 12), s('lateralno_kabel', 3, 15), s(['ez_bar_curl', 'biceps'], 4, 12), s(['v_bar_pushdown', 'triceps_kabel'], 3, 12), s(['letenje_sprava', 'letenje_kabel'], 1, 15, 15, { amrap: true })] },
       { naziv: 'Lower A', vjezbe: [s('cucanj', 3, 8), s('leg_press', 2, 12), s(['lying_leg_curl', 'pregib_nogu'], 3, 12), s('list', 3, 15), s(['podizanje_nogu', 'podizanje_koljena'], 3, 15), s('lateralno_kabel', 3, 15), s('cekic', 3, 12), s('triceps_iznad', 3, 12)] },
@@ -85,24 +87,24 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'stronglifts', naziv: 'StrongLifts 5×5', autor: 'Mehdi Hadim', razina: 'Beginner', cilj: 'Strength', oprema: 'teretana', daniTjedno: 3,
-    opis: 'Two alternating barbell workouts, five sets of five. Add weight every session you hit all 25 reps.',
+    id: 'stronglifts', naziv: 'StrongLifts 5×5', autor: 'Mehdi Hadim', razina: 'Beginner', cilj: prevedi('Strength'), oprema: 'teretana', daniTjedno: 3,
+    opis: prevedi('Two alternating barbell workouts, five sets of five. Add weight every session you hit all 25 reps.'),
     dani: [
       { naziv: 'Workout A', vjezbe: [s(SQ, 5, 5), s(BP, 5, 5), s(ROW, 5, 5)] },
       { naziv: 'Workout B', vjezbe: [s(SQ, 5, 5), s(OHP, 5, 5), s(DL, 1, 5)] }
     ]
   },
   {
-    id: 'starting_strength', naziv: 'Starting Strength', autor: 'Mark Rippetoe', razina: 'Beginner', cilj: 'Strength', oprema: 'teretana', daniTjedno: 3,
-    opis: 'Three sets of five on the big lifts, squatting every session. The simplest way to get strong fast.',
+    id: 'starting_strength', naziv: 'Starting Strength', autor: 'Mark Rippetoe', razina: 'Beginner', cilj: prevedi('Strength'), oprema: 'teretana', daniTjedno: 3,
+    opis: prevedi('Three sets of five on the big lifts, squatting every session. The simplest way to get strong fast.'),
     dani: [
       { naziv: 'Workout A', vjezbe: [s(SQ, 3, 5), s(BP, 3, 5), s(DL, 1, 5)] },
       { naziv: 'Workout B', vjezbe: [s(SQ, 3, 5), s(OHP, 3, 5), s(PULLUP, 3, 5, 10)] }
     ]
   },
   {
-    id: 'gzclp', naziv: 'GZCLP', autor: 'Cody Lefever', razina: 'Beginner', cilj: 'Strength and muscle', oprema: 'teretana', daniTjedno: 4,
-    opis: 'A heavy main lift (T1, 5×3 with the last set all-out), a lighter second lift (T2, 3×10) and pump work (T3, 3×15+).',
+    id: 'gzclp', naziv: 'GZCLP', autor: 'Cody Lefever', razina: 'Beginner', cilj: prevedi('Strength and muscle'), oprema: 'teretana', daniTjedno: 4,
+    opis: prevedi('A heavy main lift (T1, 5×3 with the last set all-out), a lighter second lift (T2, 3×10) and pump work (T3, 3×15+).'),
     dani: [
       { naziv: 'Day 1', vjezbe: [s(SQ, 5, 3, 3, { amrap: true }), s(BP, 3, 10), s(LAT, 3, 15, 15, { amrap: true })] },
       { naziv: 'Day 2', vjezbe: [s(OHP, 5, 3, 3, { amrap: true }), s(DL, 3, 10), s(DBROW, 3, 15, 15, { amrap: true })] },
@@ -111,8 +113,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'bbb', naziv: '5/3/1 Boring But Big', autor: 'Jim Wendler', razina: 'Intermediate', cilj: 'Strength and muscle', oprema: 'teretana', daniTjedno: 4, trebaMaks: true,
-    opis: 'Four-week waves on one main lift a day (5s, 3s, 5/3/1, deload), then 5×10 for size. Enter your 1RMs and every weight is worked out.',
+    id: 'bbb', naziv: '5/3/1 Boring But Big', autor: 'Jim Wendler', razina: 'Intermediate', cilj: prevedi('Strength and muscle'), oprema: 'teretana', daniTjedno: 4, trebaMaks: true,
+    opis: prevedi('Four-week waves on one main lift a day (5s, 3s, 5/3/1, deload), then 5×10 for size. Enter your 1RMs and every weight is worked out.'),
     dani: [
       { naziv: 'Press day', vjezbe: [s(OHP, 3, 5, 5, { tjedni: VAL_531 }), BBB(['bucice_iznad', 'potisak_iznad_sprava']), s(LAT, 5, 10)] },
       { naziv: 'Deadlift day', vjezbe: [s(DL, 3, 5, 5, { tjedni: VAL_531 }), BBB(['rumunjsko', 'rdl_bucice']), s(CORE, 5, 10, 15)] },
@@ -121,8 +123,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'phul', naziv: 'PHUL', autor: 'Brandon Campbell', razina: 'Intermediate', cilj: 'Strength and muscle', oprema: 'teretana', daniTjedno: 4,
-    opis: 'Power Hypertrophy Upper Lower: two heavy days with low reps, two pump days with higher reps.',
+    id: 'phul', naziv: 'PHUL', autor: 'Brandon Campbell', razina: 'Intermediate', cilj: prevedi('Strength and muscle'), oprema: 'teretana', daniTjedno: 4,
+    opis: prevedi('Power Hypertrophy Upper Lower: two heavy days with low reps, two pump days with higher reps.'),
     dani: [
       { naziv: 'Upper power', vjezbe: [s(BP, 3, 3, 5), s(ROW, 3, 3, 5), s(['bucice_iznad', 'vojnicki'], 3, 6, 10), s(LAT, 3, 6, 10), s(CURL, 2, 6, 10), s(PUSHDOWN, 2, 6, 10, { uz: true })] },
       { naziv: 'Lower power', vjezbe: [s(SQ, 3, 3, 5), s(DL, 3, 3, 5), s(LEGPRESS, 3, 10, 15), s(LEGCURL, 3, 6, 10), s(CALF, 4, 6, 10)] },
@@ -131,8 +133,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'reddit_ppl', naziv: 'Push Pull Legs (Reddit)', autor: 'Metallicadpa', razina: 'Beginner', cilj: 'Strength and muscle', oprema: 'teretana', daniTjedno: 6,
-    opis: 'Six days, each muscle twice a week. A heavy main lift with an all-out last set, then volume work.',
+    id: 'reddit_ppl', naziv: 'Push Pull Legs (Reddit)', autor: 'Metallicadpa', razina: 'Beginner', cilj: prevedi('Strength and muscle'), oprema: 'teretana', daniTjedno: 6,
+    opis: prevedi('Six days, each muscle twice a week. A heavy main lift with an all-out last set, then volume work.'),
     dani: [
       { naziv: 'Pull', vjezbe: [s(DL, 1, 5, 5, { amrap: true }), s(LAT, 3, 8, 12), s(CROW, 3, 8, 12), s(FACEPULL, 5, 15, 20), s(HAMMER, 4, 8, 12), s(CURL, 4, 8, 12)] },
       { naziv: 'Push', vjezbe: [s(BP, 5, 5, 5, { amrap: true }), s(OHP, 3, 8, 12), s(INCLINE, 3, 8, 12), s(PUSHDOWN, 3, 8, 12), s(LATERAL, 3, 15, 20, { uz: true }), s(OVERHEAD_TRI, 3, 8, 12)] },
@@ -140,8 +142,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'phat', naziv: 'PHAT', autor: 'Layne Norton', razina: 'Advanced', cilj: 'Strength and muscle', oprema: 'teretana', daniTjedno: 5,
-    opis: 'Power Hypertrophy Adaptive Training: two power days, then three body-part hypertrophy days.',
+    id: 'phat', naziv: 'PHAT', autor: 'Layne Norton', razina: 'Advanced', cilj: prevedi('Strength and muscle'), oprema: 'teretana', daniTjedno: 5,
+    opis: prevedi('Power Hypertrophy Adaptive Training: two power days, then three body-part hypertrophy days.'),
     dani: [
       { naziv: 'Upper power', vjezbe: [s(ROW, 3, 3, 5), s(PULLUP, 2, 6, 10), s(BP, 3, 3, 5), s(['propadanja', 'bucice_ravna'], 2, 6, 10), s(OHP, 3, 6, 10), s(CURL, 3, 6, 10), s(OVERHEAD_TRI, 3, 6, 10, { uz: true })] },
       { naziv: 'Lower power', vjezbe: [s(SQ, 3, 3, 5), s(LEGPRESS, 2, 6, 10), s(LEGEXT, 2, 6, 10), s(RDL, 3, 5, 8), s(LEGCURL, 2, 6, 10), s(CALF, 3, 6, 10)] },
@@ -151,8 +153,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'arnold', naziv: 'Arnold split', autor: 'Arnold Schwarzenegger', razina: 'Advanced', cilj: 'Muscle', oprema: 'teretana', daniTjedno: 6,
-    opis: 'Chest and back, shoulders and arms, legs, each twice a week with lots of volume.',
+    id: 'arnold', naziv: 'Arnold split', autor: 'Arnold Schwarzenegger', razina: 'Advanced', cilj: prevedi('Muscle'), oprema: 'teretana', daniTjedno: 6,
+    opis: prevedi('Chest and back, shoulders and arms, legs, each twice a week with lots of volume.'),
     dani: [
       { naziv: 'Chest and back', vjezbe: [s(BP, 4, 6, 10), s(PULLUP, 4, 6, 10, { uz: true }), s(INCLINE, 3, 8, 12), s(ROW, 3, 8, 12, { uz: true }), s(['letenje_kabel', 'letenje_sprava'], 3, 10, 15), s(CROW, 3, 10, 12, { uz: true })] },
       { naziv: 'Shoulders and arms', vjezbe: [s(OHP, 4, 6, 10), s(LATERAL, 4, 12, 15), s(FACEPULL, 3, 12, 15), s(CURL, 4, 8, 12), s(OVERHEAD_TRI, 4, 8, 12, { uz: true }), s(HAMMER, 3, 10, 12), s(PUSHDOWN, 3, 10, 12, { uz: true })] },
@@ -160,8 +162,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'bro_split', naziv: 'Bro split', razina: 'Intermediate', cilj: 'Muscle', oprema: 'teretana', daniTjedno: 5,
-    opis: 'One body part a day: chest, back, shoulders, legs, arms. Each muscle hit hard once a week.',
+    id: 'bro_split', naziv: 'Bro split', razina: 'Intermediate', cilj: prevedi('Muscle'), oprema: 'teretana', daniTjedno: 5,
+    opis: prevedi('One body part a day: chest, back, shoulders, legs, arms. Each muscle hit hard once a week.'),
     dani: [
       { naziv: 'Chest', vjezbe: [s(BP, 4, 6, 10), s(INCLINE, 3, 8, 12), s(['sprava_prsa', 'bucice_ravna'], 3, 10, 12), s(['letenje_kabel', 'letenje_sprava'], 3, 12, 15), s(['propadanja', 'sklekovi'], 2, 8, 15)] },
       { naziv: 'Back', vjezbe: [s(DL, 3, 5, 8), s(PULLUP, 3, 6, 10), s(ROW, 3, 8, 10), s(CROW, 3, 10, 12), s(['veslanje_bucica'], 3, 10, 12), s(FACEPULL, 3, 15, 20)] },
@@ -171,8 +173,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'glute_focus', naziv: 'Glutes and legs focus', razina: 'Beginner', cilj: 'Glutes', oprema: 'teretana', daniTjedno: 3,
-    opis: 'Full body three times a week with hip thrusts and hinges first, for stronger, rounder glutes.',
+    id: 'glute_focus', naziv: 'Glutes and legs focus', razina: 'Beginner', cilj: prevedi('Glutes'), oprema: 'teretana', daniTjedno: 3,
+    opis: prevedi('Full body three times a week with hip thrusts and hinges first, for stronger, rounder glutes.'),
     dani: [
       { naziv: 'Day A', vjezbe: [s(THRUST, 4, 8, 12), s(RDL, 3, 8, 10), s(['goblet_cucanj', 'leg_press'], 3, 10, 12), s(['abdukcija', 'most_tt'], 3, 15, 20), s(LAT, 3, 10, 12), s(['bucice_ravna', 'sprava_prsa'], 3, 10, 12)] },
       { naziv: 'Day B', vjezbe: [s(['iskorak_bucice', 'step_up'], 3, 10, 12), s(THRUST, 3, 12, 15), s(LEGCURL, 3, 10, 15), s(['adukcija'], 3, 12, 15), s(DBROW, 3, 10, 12), s(LATERAL, 3, 12, 15)] },
@@ -180,8 +182,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'home_dumbbell', naziv: 'Home dumbbell full body', razina: 'Beginner', cilj: 'General fitness', oprema: 'doma', daniTjedno: 3,
-    opis: 'Only dumbbells and a mat. Three full-body sessions with a little core work at the end.',
+    id: 'home_dumbbell', naziv: 'Home dumbbell full body', razina: 'Beginner', cilj: prevedi('General fitness'), oprema: 'doma', daniTjedno: 3,
+    opis: prevedi('Only dumbbells and a mat. Three full-body sessions with a little core work at the end.'),
     dani: [
       { naziv: 'Day A', vjezbe: [s('goblet_cucanj', 3, 10, 15), s('bucice_ravna', 3, 8, 12), s('veslanje_bucica', 3, 10, 12), s('rdl_bucice', 3, 10, 12), s('lateralno', 2, 12, 20), s('dead_bug', 2, 8, 12)] },
       { naziv: 'Day B', vjezbe: [s('iskorak_bucice', 3, 8, 12), s('bucice_iznad', 3, 8, 12), s(['bucice_kosa', 'sklekovi'], 3, 8, 12), s('most_bucica', 3, 12, 15), s('cekic', 2, 10, 12), s('bocni_plank', 2, 20, 40)] },
@@ -189,8 +191,8 @@ export const PROGRAMI: Program[] = [
     ]
   },
   {
-    id: 'bodyweight', naziv: 'Bodyweight routine', razina: 'Beginner', cilj: 'General fitness', oprema: 'bez', daniTjedno: 3,
-    opis: 'No weights at all, a pull-up bar helps. Push, pull and legs in pairs, with core at the end.',
+    id: 'bodyweight', naziv: 'Bodyweight routine', razina: 'Beginner', cilj: prevedi('General fitness'), oprema: 'bez', daniTjedno: 3,
+    opis: prevedi('No weights at all, a pull-up bar helps. Push, pull and legs in pairs, with core at the end.'),
     dani: [
       { naziv: 'Full body', vjezbe: [s(['zgibovi', 'australsko'], 3, 5, 8), s('sklekovi', 3, 5, 12, { uz: true }), s('cucanj_tt', 3, 10, 20), s('most_tt', 3, 10, 15, { uz: true }), s('pike_sklek', 3, 5, 10), s('dijamant_sklek', 2, 6, 12), s('dead_bug', 3, 8, 12), s('bocni_plank', 2, 20, 40)] }
     ]

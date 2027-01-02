@@ -1,3 +1,5 @@
+import { decimale } from './jezik';
+
 /** What a box holds, for the number pad: how long it can get, and if it takes decimals. */
 export interface Polje { najvise: number; decimale: boolean }
 
@@ -6,8 +8,9 @@ export function utipkaj(tekst: string, tipka: string, polje: Polje, svjeze = fal
   if (tipka === 'brisi') return svjeze ? '' : tekst.slice(0, -1);
   const prije = svjeze || tekst === '0' ? '' : tekst;
   if (tipka === '.') {
-    if (!polje.decimale || prije.includes('.')) return tekst;
-    return prije ? `${prije}.` : '0.';
+    const znak = decimale('.');
+    if (!polje.decimale || prije.includes(znak)) return tekst;
+    return `${prije || '0'}${znak}`;
   }
   return prije.length < polje.najvise ? prije + tipka : prije;
 }

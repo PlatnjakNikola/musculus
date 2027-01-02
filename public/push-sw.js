@@ -7,6 +7,12 @@ async function krajOdmora() {
   return r ? Number(await r.text()) || 0 : null;
 }
 
+/** What to say in the app's language (src/lib/jezik.ts keeps it); nothing when that is English. */
+async function prijevod() {
+  const r = await caches.match('/__obavijesti', { cacheName: 'musculus-jezici' }).catch(() => undefined);
+  return r ? r.json().catch(() => ({})) : {};
+}
+
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* an empty message still has to show something */ }
@@ -16,10 +22,11 @@ self.addEventListener('push', (e) => {
     // A rest that was skipped, or already followed by another, has nothing to say any more.
     const spremljeno = d.v === 'odmor' && d.kraj ? await krajOdmora() : null;
     const suvisno = d.v === 'odmor' && (gleda || (spremljeno !== null && spremljeno !== d.kraj));
+    const p = await prijevod(), [odmor, sljedeca] = p.odmor || ['Rest is over', 'Time for your next set.'], [radi, izgled] = p.proba || ['Notifications work', 'This is how the end of a rest will look.'];
     const n = d.v === 'trening' ? { naslov: d.naslov || 'Time to train', tekst: d.tekst || '', oznaka: 'trening', put: '/' }
       : d.v === 'prijatelji' ? { naslov: d.naslov || 'Your friends are training', tekst: d.tekst || '', oznaka: 'prijatelji', put: '/liga#prijatelji' }
-      : d.v === 'proba' ? { naslov: 'Notifications work', tekst: 'This is how the end of a rest will look.', oznaka: 'proba', put: '/' }
-        : { naslov: 'Rest is over', tekst: 'Time for your next set.', oznaka: 'odmor', put: '/trening' };
+      : d.v === 'proba' ? { naslov: radi, tekst: izgled, oznaka: 'proba', put: '/' }
+        : { naslov: odmor, tekst: sljedeca, oznaka: 'odmor', put: '/trening' };
     // An iPhone stops delivering to an app that shows nothing for a message, so a needless one shows and goes at once.
     await self.registration.showNotification(n.naslov, {
       body: n.tekst, tag: n.oznaka, icon: '/icon-192.png', badge: '/badge-96.png', data: { put: n.put },

@@ -4,6 +4,7 @@ import { useNatrag } from '../lib/android';
 import { usePozornica } from '../lib/pozornica';
 import { zvukNovcica } from '../lib/zvuk';
 import { KOV, Medalja, Nalicje } from './Medalja';
+import { prevedi } from '../lib/jezik';
 
 /** When the coin hits, in seconds: the flash, the rings, the sparks, the shake and the sound all start here. Matches the
  *  60 % mark of `novcicBacen` (2.2 s) in the styles. */
@@ -51,7 +52,7 @@ export function OtkrivanjeZnacke({ z, opis, onDalje }: { z: Znacka; opis: string
         {rasprsi(ISKRI[razina], 118, 30).map(({ x, y, i }) => (
           <span key={i} className={`iskra${i % 3 ? '' : ' zvijezda'}`} style={{ '--dx': `${x}px`, '--dy': `${y}px`, '--boja': boje[i % boje.length], '--vel': `${7 + (i % 4) * 3}px`, animationDelay: `${PAD + (i % 5) * 0.03}s` } as CSSProperties} />
         ))}
-        <button type="button" className="novcic-gumb" aria-label="Spin the badge" onClick={() => setOkret((o) => o + 1)}>
+        <button type="button" className="novcic-gumb" aria-label={prevedi('Spin the badge')} onClick={() => setOkret((o) => o + 1)}>
           <span key={okret} className={`novcic${okret ? ' ponovno' : ''}`}>
             <span className="novcic-strana">
               <Medalja z={z} velicina={176} sjaj godina={new Date().getFullYear()} />
@@ -65,12 +66,12 @@ export function OtkrivanjeZnacke({ z, opis, onDalje }: { z: Znacka; opis: string
         ))}
       </div>
       <div className="stup otkrivanje-tekst" style={{ alignItems: 'center', textAlign: 'center', gap: 8 }}>
-        <span className={`oznaka razina-${razina}`}>{NAZIV_RAZINE[razina]} badge</span>
+        <span className={`oznaka razina-${razina}`}>{prevedi('{0} badge', NAZIV_RAZINE[razina])}</span>
         <h1 className="oz-ime">{z.naziv}</h1>
         <span className="sporedno" style={{ maxWidth: 300 }}>{opis}</span>
       </div>
       <div className="dno">
-        <button type="button" className="gumb glavni" onClick={onDalje}>Continue</button>
+        <button type="button" className="gumb glavni" onClick={onDalje}>{prevedi('Continue')}</button>
       </div>
     </main>
   );

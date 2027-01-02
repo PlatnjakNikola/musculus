@@ -25,6 +25,7 @@ import { godinaZaZnacku, idZnackeGodine, trofej } from './lib/trofej';
 import { ZNACKE, ZNACKE_DIZANJA } from './lib/znacke';
 import { izracunajPregled, osvojeneZnacke, praviTreninzi, ucitajPodatke, type Podaci } from './stanje';
 import type { Jedinica, Mjerenje, Oprema, OsvojenaZnacka, Plan, PlanDan, PlanVjezba, Profil, Serija, StariPlan, Test, Trening, Vjezba } from './types';
+import { prevedi } from './lib/jezik';
 
 const sad = () => new Date().toISOString();
 const istiTjedan = (iso: string, d: Date) => kljucTjedna(new Date(iso)) === kljucTjedna(d);
@@ -305,7 +306,7 @@ export async function zapocniOporavak(vjezbaId: string): Promise<number> {
     const kardio = !!v && v.tip === 'vrijeme' && misicVjezbe(v) === 'kardio';
     const [serije, repMin, repMax] = kardio ? [1, 20 * 60, 60 * 60] : v?.tip === 'vrijeme' ? [2, 30, 60] : [3, 8, 12];
     return (await db.treninzi.add({
-      datum: sad(), danNaziv: v?.naziv ?? 'Recovery', izPlana: false, vrsta: 'oporavak', vjezbe: [{ vjezbaId, serije, repMin, repMax }],
+      datum: sad(), danNaziv: v?.naziv ?? prevedi('Recovery'), izPlana: false, vrsta: 'oporavak', vjezbe: [{ vjezbaId, serije, repMin, repMax }],
       zagrijavanje: true, zglobovi: true, istezanje: false
     })) as number;
   });
@@ -338,7 +339,7 @@ export async function zapocniTrening(danIndex: number | 'trup' | Oporavak | null
     const gdje = plan ? mjestoUPlanu(plan, new Date(), profil ? pauze(profil, praviTreninzi({ treninzi: await db.treninzi.toArray(), serije: await db.serije.toArray() })) : []) : null;
     return (await db.treninzi.add({
       datum: sad(),
-      danNaziv: dan?.naziv ?? 'Free workout',
+      danNaziv: dan?.naziv ?? prevedi('Free workout'),
       izPlana: !!dan,
       ...(trup ? { vrsta: 'trup' as const, mjesto: profil?.drugoMjesto } : drugdje ? { mjesto: drugdje } : {}),
       vjezbe: dan ? dan.vjezbe.map((v) => vjezbaUTjednu(v, gdje?.tjedanCiklusa ?? 1, gdje?.faza ?? null)) : [],
@@ -1005,11 +1006,11 @@ export async function obrisiSve(): Promise<void> {
   });
   await obrisiSveSlike();
   sessionStorage.clear();
-  // What is kept next to the database goes too, except the theme. An old push address that couldn't be dropped yet (signed
+  // What is kept next to the database goes too, except the theme and the language. An old push address that couldn't be dropped yet (signed
   // out without a connection) is still dropped on the next start.
   const { novaAdresa } = procitajObavijesti();
   try {
-    for (const k of Object.keys(localStorage)) if (k !== 'tema-tamna') localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (k !== 'tema-tamna' && k !== 'musculus-jezik') localStorage.removeItem(k);
   } catch {
     // Storage blocked: there is nothing in it.
   }

@@ -28,15 +28,16 @@ import { bodoviTesta, granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } fr
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { danasKljuc, dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
+import { malim, prevedi } from '../lib/jezik';
 
 /** The muscles tab: a rank for every muscle, or the sets each one got. */
 function Misici() {
   const [nacin, setNacin] = useState<'rang' | 'serije'>('rang');
   return (
     <>
-      <div className="cipovi" role="group" aria-label="Show" style={{ flexWrap: 'nowrap' }}>
-        <button type="button" className="cip" aria-pressed={nacin === 'rang'} onClick={() => setNacin('rang')}>Rank per muscle</button>
-        <button type="button" className="cip" aria-pressed={nacin === 'serije'} onClick={() => setNacin('serije')}>Sets per muscle</button>
+      <div className="cipovi" role="group" aria-label={prevedi('Show')} style={{ flexWrap: 'nowrap' }}>
+        <button type="button" className="cip" aria-pressed={nacin === 'rang'} onClick={() => setNacin('rang')}>{prevedi('Rank per muscle')}</button>
+        <button type="button" className="cip" aria-pressed={nacin === 'serije'} onClick={() => setNacin('serije')}>{prevedi('Sets per muscle')}</button>
       </div>
       {nacin === 'rang' ? <RangoviMisica /> : <SerijeMisica />}
     </>
@@ -47,17 +48,17 @@ function Misici() {
 function RangoviMisica() {
   const { p, pr } = useStanje();
   const rangovi = useMemo(() => rangoviMisica(serijeGotovih(p), p.vjezbe, p.profil, pr.kilaza), [p, pr.kilaza]);
-  const legenda: [string, string][] = [...RANGOVI.map((r) => [ISPUNA_RANGA[r], RANG_NAZIVI[r]] as [string, string]), ['var(--tijelo)', 'No result']];
+  const legenda: [string, string][] = [...RANGOVI.map((r) => [ISPUNA_RANGA[r], RANG_NAZIVI[r]] as [string, string]), ['var(--tijelo)', prevedi('No result')]];
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
         <TijeloKarta
           boja={(m: Misic) => (rangovi[m] ? ISPUNA_RANGA[rangovi[m]!.info.rang] : 'var(--tijelo)')}
-          opis={(m: Misic) => `${NAZIV_MISICA[m]}: ${rangovi[m]?.info.naziv ?? 'no result yet'}`}
+          opis={(m: Misic) => `${NAZIV_MISICA[m]}: ${rangovi[m]?.info.naziv ?? prevedi('no result yet')}`}
           legenda={legenda}
         />
         <span className="sporedno mali">
-          {pr.kilaza ? 'Best sets of the last 12 weeks, for your bodyweight, sex and age.' : 'Enter your bodyweight on the Body tab: most muscle ranks compare to it.'}
+          {pr.kilaza ? prevedi('Best sets of the last 12 weeks, for your bodyweight, sex and age.') : prevedi('Enter your bodyweight on the Body tab: most muscle ranks compare to it.')}
         </span>
       </section>
       {SKUPINE_MISICA.map((g) => (
@@ -72,10 +73,10 @@ function RangoviMisica() {
                   {r ? <RankIcon rang={r.info.rang} size={30} /> : <span aria-hidden="true" style={{ width: 26, height: 26, margin: 2, borderRadius: '50%', border: '2px dashed var(--muted)' }} />}
                   <span className="stup" style={{ gap: 0, minWidth: 0 }}>
                     <span>{naziv}</span>
-                    <span className="sporedno jedan-red">{v ? `${r ? '' : 'Try '}${imeIOprema(v).filter(Boolean).join(' · ')}` : 'No standard yet'}</span>
+                    <span className="sporedno jedan-red">{v ? `${r ? '' : prevedi('Try ')}${imeIOprema(v).filter(Boolean).join(' · ')}` : prevedi('No standard yet')}</span>
                   </span>
                   <span className="stup" style={{ gap: 0, alignItems: 'flex-end' }}>
-                    <span className="broj" style={{ fontSize: '1rem', color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? 'No rank'}</span>
+                    <span className="broj" style={{ fontSize: '1rem', color: r ? BOJA_RANGA[r.info.rang] : 'var(--text2)' }}>{r?.info.naziv ?? prevedi('No rank')}</span>
                     {/* In its own column, so a long exercise name never cuts off the result. */}
                     {r && v && <span className="sporedno tablicni">{opisSerije(r.serija, v, true)}</span>}
                   </span>
@@ -89,9 +90,9 @@ function RangoviMisica() {
   );
 }
 
-const RAZDOBLJA = { ovaj: 'This week', prosli: 'Last week', mjesec: 'Month' } as const;
+const RAZDOBLJA = { ovaj: prevedi('This week'), prosli: prevedi('Last week'), mjesec: prevedi('Month') } as const;
 type Razdoblje = keyof typeof RAZDOBLJA;
-const U_RAZDOBLJU: Record<Razdoblje, string> = { ovaj: 'this week', prosli: 'last week', mjesec: 'in the last 30 days' };
+const U_RAZDOBLJU: Record<Razdoblje, string> = { ovaj: prevedi('this week'), prosli: prevedi('last week'), mjesec: prevedi('in the last 30 days') };
 
 /** Working sets per muscle this week (from Monday), last week or the last 30 days, on a body map and as bars. */
 function SerijeMisica() {
@@ -114,7 +115,7 @@ function SerijeMisica() {
   return (
     <>
       <section className="kartica" style={{ gap: 12 }}>
-        <div className="segmenti" role="group" aria-label="Period">
+        <div className="segmenti" role="group" aria-label={prevedi('Period')}>
           {(Object.keys(RAZDOBLJA) as Razdoblje[]).map((r) => (
             <button key={r} type="button" aria-pressed={razdoblje === r} onClick={() => setRazdoblje(r)}>{RAZDOBLJA[r]}</button>
           ))}
@@ -125,20 +126,20 @@ function SerijeMisica() {
           <div className="stup" style={{ gap: 8, padding: '12px 16px', borderRadius: 12, background: 'var(--chip)' }}>
             <div className="red razmak">
               <strong>{NAZIV_MISICA[odabran]}</strong>
-              <span className="sporedno mali tablicni">{br(Math.round((vrijednosti[odabran] ?? 0) * 2) / 2)} sets · target {preporukaSerija(odabran).join('–')}/week</span>
+              <span className="sporedno mali tablicni">{prevedi('{0} sets · target {1}/week', br(Math.round((vrijednosti[odabran] ?? 0) * 2) / 2), preporukaSerija(odabran).join('–'))}</span>
             </div>
             {doprinosi.length === 0
-              ? <span className="sporedno mali">Nothing for this muscle {U_RAZDOBLJU[razdoblje]}.</span>
+              ? <span className="sporedno mali">{prevedi('Nothing for this muscle {0}', U_RAZDOBLJU[razdoblje])}.</span>
               : doprinosi.slice(0, 6).map((d) => (
                 <div key={d.vjezba.id} className="red razmak" style={{ fontSize: '.875rem' }}>
                   <span className="jedan-red">{imeIOprema(d.vjezba)[0]}{imeIOprema(d.vjezba)[1] && <span className="sporedno"> · {imeIOprema(d.vjezba)[1]}</span>}</span>
-                  <span className="sporedno tablicni" style={{ flex: 'none' }}>{br(d.serije)} {d.glavni ? '' : '(helping)'}</span>
+                  <span className="sporedno tablicni" style={{ flex: 'none' }}>{br(d.serije)} {d.glavni ? '' : prevedi('(helping)')}</span>
                 </div>
               ))}
           </div>
         ) : (
           <span className="sporedno mali">
-            {ukupno ? `Tap a muscle to see what worked it.${dana === 30 ? ' Colours show the weekly average.' : ''}` : razdoblje === 'ovaj' ? 'No working sets this week yet.' : `No working sets ${U_RAZDOBLJU[razdoblje]}.`}
+            {ukupno ? prevedi('Tap a muscle to see what worked it.{0}', dana === 30 ? prevedi(' Colours show the weekly average.') : '') : razdoblje === 'ovaj' ? prevedi('No working sets this week yet.') : prevedi('No working sets {0}.', U_RAZDOBLJU[razdoblje])}
           </span>
         )}
       </section>
@@ -146,7 +147,7 @@ function SerijeMisica() {
         <section key={g.naziv} className="kartica" style={{ gap: 12 }}>
           <div className="red razmak">
             <h3 aria-level={2}>{g.naziv}</h3>
-            <span className="sporedno">sets{dana === 7 ? '' : ' a week'} · target</span>
+            <span className="sporedno">{prevedi('sets{0} · target', dana === 7 ? '' : prevedi(' a week'))}</span>
           </div>
           {g.misici.map(([m, naziv]) => {
             const n = vrijednosti[m] ?? 0;
@@ -169,7 +170,7 @@ function SerijeMisica() {
   );
 }
 
-const PRIMJER: Record<string, string> = { noge: 'squats or goblet squats', kuk: 'deadlifts or Romanian deadlifts', potisak: 'bench or dumbbell press', iznad: 'overhead press', vuca: 'pull-ups or rows', trup: 'a plank' };
+const PRIMJER: Record<string, string> = { noge: prevedi('squats or goblet squats'), kuk: prevedi('deadlifts or Romanian deadlifts'), potisak: prevedi('bench or dumbbell press'), iznad: prevedi('overhead press'), vuca: prevedi('pull-ups or rows'), trup: prevedi('a plank') };
 
 function Snaga() {
   const { pr } = useStanje();
@@ -187,22 +188,22 @@ function Snaga() {
       {detalji && u && <RangIzbliza u={u} odmah={detalji === 'povratak'} izvor={() => grb.current?.getBoundingClientRect() ?? null} onZatvori={() => setDetalji(false)} />}
       {u ? (
         <button type="button" className="rang-hero" style={{ '--rang': BOJA_RANGA[u.rang], '--liga': ISPUNA_RANGA[u.rang] } as CSSProperties}
-          aria-label={`${u.naziv}: show your overall rank up close`} onClick={() => setDetalji('dodir')}>
+          aria-label={prevedi('{0}: show your overall rank up close', u.naziv)} onClick={() => setDetalji('dodir')}>
           <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><RankIcon rang={u.rang} size={166} stupanj={u.stupanj} /></span>
-          <span className="liga-hero-naziv">Rank {RANGOVI.indexOf(u.rang) + 1} of {RANGOVI.length}</span>
+          <span className="liga-hero-naziv">{prevedi('Rank {0} of {1}', RANGOVI.indexOf(u.rang) + 1, RANGOVI.length)}</span>
           <span className="rang-hero-ime">{u.naziv}<Otvara /></span>
           <span className="rang-traka-okvir">
             <span className="rang-traka"><span style={{ width: `${u.napredak * 100}%` }} /></span>
-            <span className="red razmak rang-traka-tekst"><strong>{Math.floor(u.napredak * 100)}%</strong><span>{sljedeciNaziv(u) ? `Next: ${sljedeciNaziv(u)}` : 'The top'}</span></span>
+            <span className="red razmak rang-traka-tekst"><strong>{Math.floor(u.napredak * 100)}%</strong><span>{sljedeciNaziv(u) ? prevedi('Next: {0}', sljedeciNaziv(u)) : prevedi('The top')}</span></span>
           </span>
         </button>
       ) : (
         <div className="rang-glavni">
           <span style={{ color: 'var(--muted)' }}><Ikona ime="rang" velicina={64} /></span>
           <span className="stup">
-            <span className="sporedno">Strength rank</span>
-            <span className="broj" style={{ color: 'var(--text2)' }}>No rank yet</span>
-            <span className="sporedno">{pr.kilaza ? 'Needs results in three groups.' : 'Enter your bodyweight on the Body tab.'}</span>
+            <span className="sporedno">{prevedi('Strength rank')}</span>
+            <span className="broj" style={{ color: 'var(--text2)' }}>{prevedi('No rank yet')}</span>
+            <span className="sporedno">{pr.kilaza ? prevedi('Needs results in three groups.') : prevedi('Enter your bodyweight on the Body tab.')}</span>
           </span>
         </div>
       )}
@@ -234,7 +235,7 @@ function SkupineRanga({ prijeVjezbe }: { prijeVjezbe?: () => void }) {
                 <span className="traka"><span style={{ width: `${r.info.napredak * 100}%`, background: ISPUNA_RANGA[r.info.rang] }} /></span>
                 <span className="skupina-stanje">
                   <strong style={{ color: BOJA_RANGA[r.info.rang] }}>{r.info.naziv}</strong>
-                  {pad && <strong className="mali" style={{ color: 'var(--danger)' }}>Drops {kratkiDatum(pad.dan)}</strong>}
+                  {pad && <strong className="mali" style={{ color: 'var(--danger)' }}>{prevedi('Drops {0}', kratkiDatum(pad.dan))}</strong>}
                 </span>
                 <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
               </Link>
@@ -242,7 +243,7 @@ function SkupineRanga({ prijeVjezbe }: { prijeVjezbe?: () => void }) {
               <div className="skupina-ranga">
                 <span className="bez-ranga" aria-hidden="true" />
                 <span>{KATEGORIJE_NAZIVI[k]}</span>
-                <span className="sporedno mali">Do {PRIMJER[k]}</span>
+                <span className="sporedno mali">{prevedi('Do {0}', PRIMJER[k])}</span>
               </div>
             )}
           </li>
@@ -264,35 +265,35 @@ function RangIzbliza({ u, izvor, odmah, onZatvori }: { u: RangInfo; izvor: () =>
   const iduci = sljedeciNaziv(u);
   const posto = Math.floor(u.napredak * 100);
   return (
-    <Prizor klasa=" rang-izbliza" oznaka={`Overall strength rank: ${u.naziv}`} boja={SJAJ_RANGA[u.rang]} izvor={izvor} odmah={odmah} onZatvori={onZatvori} velicina={176}
+    <Prizor klasa=" rang-izbliza" oznaka={prevedi('Overall strength rank: {0}', u.naziv)} boja={SJAJ_RANGA[u.rang]} izvor={izvor} odmah={odmah} onZatvori={onZatvori} velicina={176}
       grb={(v, stoji) => <RankIcon rang={u.rang} size={v} stupanj={u.stupanj} ziv klik={stoji ? 'vrti' : undefined} />}
-      naslov={<span className="rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>{u.naziv}</span>} podnaslov={<>Overall strength rank · rank {t + 1} of {RANGOVI.length}</>}>
+      naslov={<span className="rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>{u.naziv}</span>} podnaslov={<>{prevedi('Overall strength rank · rank {0} of {1}', t + 1, RANGOVI.length)}</>}>
       {/* One way through all seven, as the league has through its divisions: how far you are is where the line ends. */}
       <section className="rd-dio">
-        <div className="put-rangova" role="img" aria-label={`Rank ${t + 1} of ${RANGOVI.length}`}>
+        <div className="put-rangova" role="img" aria-label={prevedi('Rank {0} of {1}', t + 1, RANGOVI.length)}>
           <span className="put-crta"><span style={{ width: `${Math.min(100, (u.bodovi / (NAJVISE_BODOVA - 3)) * 100)}%`, background: `linear-gradient(90deg, ${BOJA_RANGA.bronze}, ${BOJA_RANGA[u.rang]})` }} /></span>
           <div className="ljestvica-rangova">
             {RANGOVI.map((r) => <RankIcon key={r} rang={r} size={32} odabran={r === u.rang} />)}
           </div>
         </div>
         <div className="red razmak">
-          <strong>{!iduci ? 'The top of the top.' : posto > 0 ? `${posto}% of the way to ${iduci}` : `Next: ${iduci}`}</strong>
-          {iduci?.startsWith(RANG_NAZIVI[u.rang]) && t < RANGOVI.length - 1 && <span className="sporedno">then {RANG_NAZIVI[RANGOVI[t + 1]]}</span>}
+          <strong>{!iduci ? prevedi('The top of the top.') : posto > 0 ? prevedi('{0}% of the way to {1}', posto, iduci) : prevedi('Next: {0}', iduci)}</strong>
+          {iduci?.startsWith(RANG_NAZIVI[u.rang]) && t < RANGOVI.length - 1 && <span className="sporedno">{prevedi('then {0}', RANG_NAZIVI[RANGOVI[t + 1]])}</span>}
         </div>
       </section>
 
       <section className="rd-dio" style={{ gap: 4 }}>
-        <span className="sporedno mali">Your overall rank is the average of these</span>
+        <span className="sporedno mali">{prevedi('Your overall rank is the average of these')}</span>
         <SkupineRanga prijeVjezbe={zapamti} />
       </section>
 
       {slaba && vSlaba && fali && (
         <section className="rd-dio" style={{ gap: 4 }}>
-          <h3 className="rd-naslov rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>Fastest way up</h3>
+          <h3 className="rd-naslov rang-boja" style={{ '--rang': BOJA_RANGA[u.rang] } as CSSProperties}>{prevedi('Fastest way up')}</h3>
           <Link to={`/vjezba/${slaba.vjezbaId}?dio=rekordi`} className="popis-red" onClick={zapamti}>
             <span className="stup" style={{ gap: 0 }}>
               <span><ImeVjezbe v={vSlaba} /> <strong style={{ whiteSpace: 'nowrap' }}>{fali.serija}</strong></span>
-              <span className="sporedno">{KATEGORIJE_NAZIVI[slaba.kategorija]} to {fali.cilj}</span>
+              <span className="sporedno">{prevedi('{0} to {1}#rank', KATEGORIJE_NAZIVI[slaba.kategorija], fali.cilj)}</span>
             </span>
             <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
           </Link>
@@ -303,7 +304,7 @@ function RangIzbliza({ u, izvor, odmah, onZatvori }: { u: RangInfo; izvor: () =>
 }
 
 const TESTOVI: TipTesta[] = ['milja', '5km', 'sklekovi'];
-const KRATKI: Record<TipTesta, string> = { milja: '1 mile', '5km': '5 km', sklekovi: 'Push-ups' };
+const KRATKI: Record<TipTesta, string> = { milja: prevedi('1 mile'), '5km': '5 km', sklekovi: prevedi('Push-ups') };
 /** The steps shown before the first test: Rookie, Athlete and Elite. */
 const RAZINE_TESTA = [1, 2, 3];
 
@@ -332,37 +333,37 @@ function Kondicija() {
           <span className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
             <RankIcon rang={info.rang} size={30} />
             <strong style={{ fontSize: '1.25rem', color: BOJA_RANGA[info.rang] }}>{info.naziv}</strong>
-            {iduci && <span className="sporedno">{RANG_NAZIVI[iduci]} from {prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) })}</span>}
+            {iduci && <span className="sporedno">{prevedi('{0} from {1}#threshold', RANG_NAZIVI[iduci], prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) }))}</span>}
           </span>
         </>) : (<>
-          <span className="sporedno">5 km · no test yet</span>
+          <span className="sporedno">{prevedi('5 km · no test yet')}</span>
           <span className="heroj-broj cilj" aria-hidden="true">--:--</span>
-          <span style={{ fontSize: '1.25rem' }}>Your first test puts a time and a rank here.</span>
+          <span style={{ fontSize: '1.25rem' }}>{prevedi('Your first test puts a time and a rank here.')}</span>
         </>)}
       </section>
-      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add test</button>
+      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>{prevedi('Add test')}</button>
       {zadnji ? (
         <section className="kartica" style={{ gap: 0 }}>
-          <div className="red razmak"><h2>All tests</h2>{k.ukupno && <span style={{ fontWeight: 600, fontSize: '.875rem', color: BOJA_RANGA[k.ukupno.rang] }}>{k.ukupno.naziv} overall</span>}</div>
+          <div className="red razmak"><h2>{prevedi('All tests')}</h2>{k.ukupno && <span style={{ fontWeight: 600, fontSize: '.875rem', color: BOJA_RANGA[k.ukupno.rang] }}>{prevedi('{0} overall', k.ukupno.naziv)}</span>}</div>
           <ul className="popis">
             {TESTOVI.map((t) => {
               const r = k.testovi[t];
               return (
                 <li key={t} className="kardio-red">
                   <strong>{KRATKI[t]}</strong>
-                  {r ? <span className="tablicni">{prikaz({ tip: t, vrijednost: r.vrijednost })}</span> : <span className="sporedno" aria-label="No test yet">{t === 'sklekovi' ? '--' : '--:--'}</span>}
+                  {r ? <span className="tablicni">{prikaz({ tip: t, vrijednost: r.vrijednost })}</span> : <span className="sporedno" aria-label={prevedi('No test yet')}>{t === 'sklekovi' ? '--' : '--:--'}</span>}
                   {r ? <span className="red" style={{ gap: 8, fontWeight: 600, color: BOJA_RANGA[r.info.rang] }}><RankIcon rang={r.info.rang} size={26} />{r.info.naziv}</span> : <span className="sporedno mali">{RANG_NAZIVI[RANGOVI[1]]}: {prikaz({ tip: t, vrijednost: granica(t, 1) })}</span>}
                 </li>
               );
             })}
           </ul>
-          <span className="sporedno mali" style={{ paddingTop: 8 }}>Best of the last {PROZOR_DANA / 7} weeks. Test every 6 to 8.</span>
+          <span className="sporedno mali" style={{ paddingTop: 8 }}>{prevedi('Best of the last {0} weeks. Test every 6 to 8.', PROZOR_DANA / 7)}</span>
         </section>
       ) : (
         <section className="kartica">
-          <h2>What a rank takes</h2>
+          <h2>{prevedi('What a rank takes')}</h2>
           <table className="trofej granice">
-            <thead><tr><th scope="col"><span className="sr">Test</span></th>{RAZINE_TESTA.map((r) => <th key={r} scope="col" style={{ color: BOJA_RANGA[RANGOVI[r]] }}>{RANG_NAZIVI[RANGOVI[r]]}</th>)}</tr></thead>
+            <thead><tr><th scope="col"><span className="sr">{prevedi('Test')}</span></th>{RAZINE_TESTA.map((r) => <th key={r} scope="col" style={{ color: BOJA_RANGA[RANGOVI[r]] }}>{RANG_NAZIVI[RANGOVI[r]]}</th>)}</tr></thead>
             <tbody>
               {TESTOVI.map((t) => (
                 <tr key={t}>
@@ -376,14 +377,14 @@ function Kondicija() {
       )}
       {zadnjih5.length > 0 && (
         <section className="kartica" style={{ gap: 0 }}>
-          <h2>Recent tests</h2>
+          <h2>{prevedi('Recent tests')}</h2>
           <ul className="popis">
             {zadnjih5.map((t) => (
               <li key={t.id} className="red razmak" style={{ minHeight: 48 }}>
                 <span>{TEST_NAZIVI[t.tip]}</span>
                 <span className="red" style={{ gap: 4 }}>
                   <span className="sporedno">{prikaz(t)} · {formatDatum(new Date(t.datum))}</span>
-                  <button type="button" className="ikona-gumb tihi" aria-label={`Delete test ${TEST_NAZIVI[t.tip]} from ${formatDatum(new Date(t.datum))}`} onClick={async () => { if (await pitaj({ naslov: 'Delete this test?', da: 'Delete', opasno: true })) await obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
+                  <button type="button" className="ikona-gumb tihi" aria-label={prevedi('Delete test {0} from {1}', TEST_NAZIVI[t.tip], formatDatum(new Date(t.datum)))} onClick={async () => { if (await pitaj({ naslov: prevedi('Delete this test?'), da: prevedi('Delete'), opasno: true })) await obrisiTest(t); }}><Ikona ime="kanta" velicina={18} /></button>
                 </span>
               </li>
             ))}
@@ -391,12 +392,12 @@ function Kondicija() {
         </section>
       )}
       {otvoreno && (
-        <Sheet naslov="Add test" onZatvori={() => setOtvoreno(false)}>
+        <Sheet naslov={prevedi('Add test')} onZatvori={() => setOtvoreno(false)}>
           <div className="segmenti" role="tablist">
-            {TESTOVI.map((t) => <button key={t} type="button" role="tab" aria-selected={tip === t} onClick={() => { setTip(t); setVrijednost(''); }}>{t === 'milja' ? 'Mile' : t === '5km' ? '5 km' : 'Push-ups'}</button>)}
+            {TESTOVI.map((t) => <button key={t} type="button" role="tab" aria-selected={tip === t} onClick={() => { setTip(t); setVrijednost(''); }}>{t === 'milja' ? prevedi('Mile') : t === '5km' ? '5 km' : prevedi('Push-ups')}</button>)}
           </div>
-          <p className="sporedno">{tip === 'sklekovi' ? 'Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.' : 'Minutes and seconds (25:40), or just minutes (25).'}</p>
-          <label className="unos"><span>{tip === 'sklekovi' ? 'Reps' : 'Time'}</span>
+          <p className="sporedno">{tip === 'sklekovi' ? prevedi('Full push-ups, chest down to a fist from the floor, no rest. Count how many you do.') : prevedi('Minutes and seconds (25:40), or just minutes (25).')}</p>
+          <label className="unos"><span>{tip === 'sklekovi' ? prevedi('Reps') : prevedi('Time')}</span>
             <input autoComplete="off" inputMode={tip === 'sklekovi' ? 'numeric' : 'text'} value={vrijednost} onChange={(e) => setVrijednost(e.target.value.replace(tip === 'sklekovi' ? /\D/g : /[^0-9:]/g, '').slice(0, 8))} placeholder={tip === 'sklekovi' ? '30' : tip === 'milja' ? '7:30' : '25:40'} />
           </label>
           {vrijednost && greska && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{greska}</p>}
@@ -406,7 +407,7 @@ function Kondicija() {
             setSprema(false);
             setOtvoreno(false);
             setVrijednost('');
-          }}>Save test</button>
+          }}>{prevedi('Save test')}</button>
         </Sheet>
       )}
     </>
@@ -415,10 +416,10 @@ function Kondicija() {
 
 /** Measurement fields with the range a real value falls in (bodyweight in kilos); anything outside is a typo. */
 const POLJA = [
-  ['kg', 'Bodyweight', 30, 250],
-  ['struk', 'Waist (cm)', 40, 200],
-  ['vrat', 'Neck (cm)', 20, 70],
-  ['bokovi', 'Hips (cm)', 50, 200]
+  ['kg', prevedi('Bodyweight'), 30, 250],
+  ['struk', prevedi('Waist (cm)'), 40, 200],
+  ['vrat', prevedi('Neck (cm)'), 20, 70],
+  ['bokovi', prevedi('Hips (cm)'), 50, 200]
 ] as const;
 type Polje = (typeof POLJA)[number][0];
 const PRAZNA_POLJA: Record<Polje, string> = { kg: '', struk: '', vrat: '', bokovi: '' };
@@ -447,84 +448,84 @@ function Tijelo() {
     .map(([k, naziv, min, max]) => (k === 'kg' ? [k, `${naziv} (${jed})`, Math.round(izKg(min, jed)), Math.round(izKg(max, jed))] : [k, naziv, min, max]) as [Polje, string, number, number]);
   const krivo = polja.find(([k, , min, max]) => f[k] && !((parseBroj(f[k]) ?? 0) >= min && (parseBroj(f[k]) ?? 0) <= max));
   const zadnja = [...p.mjerenja].reverse().slice(0, 5);
-  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? `••• ${jed}` : tezina(m.kg, null, 1)), m.struk && `waist ${br(m.struk)}`, m.vrat && `neck ${br(m.vrat)}`, m.bokovi && `hips ${br(m.bokovi)}`].filter(Boolean).join(' · ');
+  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? `••• ${jed}` : tezina(m.kg, null, 1)), m.struk && prevedi('waist {0}', br(m.struk)), m.vrat && prevedi('neck {0}', br(m.vrat)), m.bokovi && prevedi('hips {0}', br(m.bokovi))].filter(Boolean).join(' · ');
 
   return (
     <>
       <section className="kartica">
-        <span className="sporedno mali">Bodyweight{tezine.length > 1 ? ' · 7-day average' : ''}</span>
+        <span className="sporedno mali">{prevedi('Bodyweight{0}', tezine.length > 1 ? prevedi(' · 7-day average') : '')}</span>
         <div className="stup" style={{ gap: 4 }}>
           <span className="heroj-broj">{pr.kilaza && !sakrij ? <SJedinicom tekst={tezina(pr.kilaza, null, 1)} /> : sakrij ? '•••' : '–'}</span>
-          {promjena !== null && Math.abs(promjena) >= 0.05 && !sakrij && <span className="sporedno">{promjena < 0 ? '−' : '+'}{tezina(Math.abs(promjena), null, 1)} since {formatDatum(new Date(prijeMjesec!.datum))}</span>}
+          {promjena !== null && Math.abs(promjena) >= 0.05 && !sakrij && <span className="sporedno">{prevedi('{0}{1} since {2}', promjena < 0 ? '−' : '+', tezina(Math.abs(promjena), null, 1), formatDatum(new Date(prijeMjesec!.datum)))}</span>}
         </div>
-        {tezine.length > 1 && !sakrij && <Graf tocke={tezine.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jed) }))} jedinica={jed} oznaka="Bodyweight over time" />}
+        {tezine.length > 1 && !sakrij && <Graf tocke={tezine.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jed) }))} jedinica={jed} oznaka={prevedi('Bodyweight over time')} />}
         {/* One dot isn't a chart yet: it shows where the line will go from. */}
         {tezine.length === 1 && !sakrij && (<>
           <svg className="prva-tocka" viewBox="0 0 350 84" aria-hidden="true">
             <path d="M8 14 C90 20 150 46 220 52 S320 66 345 68" />
             <circle cx="8" cy="14" r="7" />
           </svg>
-          <span className="sporedno">Weigh in once a week and your line starts here.</span>
+          <span className="sporedno">{prevedi('Weigh in once a week and your line starts here.')}</span>
         </>)}
       </section>
       {/* Nothing measured yet: one thing to do instead of three cards of dashes. */}
       {!struk && !vrat ? (
         <section className="kartica">
           <ul className="popis mjere">
-            <li><strong>Waist</strong><span className="sporedno">Goal: under {br(p.profil.visina / 2, 0)} cm, half your height</span></li>
-            <li><strong>Neck</strong><span className="sporedno">With the waist, gives your body fat</span></li>
+            <li><strong>{prevedi('Waist')}</strong><span className="sporedno">{prevedi('Goal: under {0} cm, half your height', br(p.profil.visina / 2, 0))}</span></li>
+            <li><strong>{prevedi('Neck')}</strong><span className="sporedno">{prevedi('With the waist, gives your body fat')}</span></li>
           </ul>
-          <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
+          <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>{prevedi('Add measurement')}</button>
         </section>
       ) : (<>
       <div className="mreza2">
         <section className="kartica uska">
-          <span className="sporedno mali">Waist</span>
+          <span className="sporedno mali">{prevedi('Waist')}</span>
           <span className="broj" style={{ fontSize: '1.25rem' }}>{struk ? `${br(struk)} cm` : '–'}</span>
-          <span className="sporedno mali">{struk && prviStruk && prviStruk !== struk ? `${prviStruk > struk ? '−' : '+'}${br(Math.abs(prviStruk - struk))} cm since your first measurement` : 'Measure once a week'}</span>
+          <span className="sporedno mali">{struk && prviStruk && prviStruk !== struk ? prevedi('{0}{1} cm since your first measurement', prviStruk > struk ? '−' : '+', br(Math.abs(prviStruk - struk))) : prevedi('Measure once a week')}</span>
         </section>
         <section className="kartica uska">
-          <span className="sporedno mali">Waist / height</span>
+          <span className="sporedno mali">{prevedi('Waist / height')}</span>
           <span className="broj" style={{ fontSize: '1.25rem', color: omjer === null ? undefined : omjer < 0.5 ? 'var(--emerald)' : 'var(--reward)' }}>{omjer ? br(omjer, 2) : '–'}</span>
-          <span className="sporedno mali">{omjer ? opisOmjera(omjer) : 'Goal: under 0.50'}</span>
+          <span className="sporedno mali">{omjer ? opisOmjera(omjer) : prevedi('Goal: under 0.50')}</span>
         </section>
       </div>
       <section className="kartica">
-        <span className="sporedno mali">Body fat estimate from waist, neck and height{p.profil.spol === 'z' ? ' (and hips)' : ''}</span>
+        <span className="sporedno mali">{prevedi('Body fat estimate from waist, neck and height{0}', p.profil.spol === 'z' ? prevedi(' (and hips)') : '')}</span>
         <span className="broj" style={{ fontSize: '1.25rem' }}>{mast ? `${br(mast, 0)}%` : '–'}</span>
-        {!mast && <span className="sporedno mali">Enter waist and neck{p.profil.spol === 'z' ? ' and hips' : ''} for a rough estimate.</span>}
+        {!mast && <span className="sporedno mali">{prevedi('Enter waist and neck{0} for a rough estimate.', p.profil.spol === 'z' ? prevedi(' and hips') : '')}</span>}
       </section>
-      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>Add measurement</button>
+      <button type="button" className="gumb glavni" onClick={() => setOtvoreno(true)}>{prevedi('Add measurement')}</button>
       </>)}
       {zadnja.length > 0 && (
         <section className="kartica" style={{ gap: 4 }}>
-          <h2>Recent measurements</h2>
+          <h2>{prevedi('Recent measurements')}</h2>
           <ul className="popis">
             {zadnja.map((m) => (
               <li key={m.id} className="red razmak" style={{ minHeight: 48 }}>
                 <span className="stup" style={{ gap: 0 }}><span>{opisMjerenja(m)}</span><span className="sporedno mali">{formatDatum(new Date(m.datum))}</span></span>
-                <button type="button" className="ikona-gumb tihi" aria-label={`Delete measurement from ${formatDatum(new Date(m.datum))}`} onClick={async () => { if (await pitaj({ naslov: 'Delete this measurement?', da: 'Delete', opasno: true })) await obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
+                <button type="button" className="ikona-gumb tihi" aria-label={prevedi('Delete measurement from {0}', formatDatum(new Date(m.datum)))} onClick={async () => { if (await pitaj({ naslov: prevedi('Delete this measurement?'), da: prevedi('Delete'), opasno: true })) await obrisiMjerenje(m); }}><Ikona ime="kanta" velicina={18} /></button>
               </li>
             ))}
           </ul>
         </section>
       )}
       {otvoreno && (
-        <Sheet naslov="New measurement" onZatvori={() => setOtvoreno(false)}>
-          <p className="sporedno">Waist: halfway between your lowest rib and the top of your hip bone. Weight: in the morning.</p>
+        <Sheet naslov={prevedi('New measurement')} onZatvori={() => setOtvoreno(false)}>
+          <p className="sporedno">{prevedi('Waist: halfway between your lowest rib and the top of your hip bone. Weight: in the morning.')}</p>
           <div className="mreza2">
             {polja.map(([k, naziv]) => (
               <label key={k} className="unos"><span>{naziv}</span><input autoComplete="off" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>
             ))}
           </div>
-          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>Check: {krivo[1].toLowerCase()} must be between {krivo[2]} and {krivo[3]}.</p>}
+          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{prevedi('Check: {0} must be between {1} and {2}', malim(krivo[1]), krivo[2], krivo[3])}.</p>}
           <button type="button" className="gumb glavni" disabled={!!krivo || sprema || polja.every(([k]) => !f[k])} onClick={async () => {
             setSprema(true);
             await dodajMjerenje({ datum: new Date().toISOString(), kg: procitajTezinu(parseBroj(f.kg), jed), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });
             setSprema(false);
             setF(PRAZNA_POLJA);
             setOtvoreno(false);
-          }}>Save</button>
+          }}>{prevedi('Save')}</button>
         </Sheet>
       )}
     </>
@@ -533,8 +534,8 @@ function Tijelo() {
 
 /** Before the first workout there is no rank to show, only when it comes. */
 const RangCeka = ({ children }: { children?: ReactNode }) => (
-  <Zakljucano grb={<RankIcon rang="bronze" size={166} />} od={1} imam={0} naslov="Your rank comes after your first workout"
-    tekst="Lift, type what you lifted, and the app works out how strong you are.">{children}</Zakljucano>
+  <Zakljucano grb={<RankIcon rang="bronze" size={166} />} od={1} imam={0} naslov={prevedi('Your rank comes after your first workout')}
+    tekst={prevedi('Lift, type what you lifted, and the app works out how strong you are.')}>{children}</Zakljucano>
 );
 
 export function Napredak() {
@@ -545,18 +546,18 @@ export function Napredak() {
   const [trazeno, setTrazeno] = useState(p.mjerenja.length > 1 || p.testovi.length > 0);
   if (!rang && !trazeno) return (
     <main className="ekran">
-      <h1>Progress</h1>
-      <RangCeka><button type="button" className="tekst-gumb" onClick={() => { setTrazeno(true); setKartica('tijelo'); }}>Log your weight</button></RangCeka>
+      <h1>{prevedi('Progress')}</h1>
+      <RangCeka><button type="button" className="tekst-gumb" onClick={() => { setTrazeno(true); setKartica('tijelo'); }}>{prevedi('Log your weight')}</button></RangCeka>
     </main>
   );
   return (
     <main className="ekran">
-      <h1>Progress</h1>
-      <div className="segmenti" role="tablist" aria-label="Progress type">
-        <button type="button" role="tab" aria-selected={kartica === 'snaga'} onClick={() => setKartica('snaga')}>Strength</button>
-        <button type="button" role="tab" aria-selected={kartica === 'misici'} onClick={() => setKartica('misici')}>Muscles</button>
-        <button type="button" role="tab" aria-selected={kartica === 'kondicija'} onClick={() => setKartica('kondicija')}>Cardio</button>
-        <button type="button" role="tab" aria-selected={kartica === 'tijelo'} onClick={() => setKartica('tijelo')}>Body</button>
+      <h1>{prevedi('Progress')}</h1>
+      <div className="segmenti" role="tablist" aria-label={prevedi('Progress type')}>
+        <button type="button" role="tab" aria-selected={kartica === 'snaga'} onClick={() => setKartica('snaga')}>{prevedi('Strength')}</button>
+        <button type="button" role="tab" aria-selected={kartica === 'misici'} onClick={() => setKartica('misici')}>{prevedi('Muscles')}</button>
+        <button type="button" role="tab" aria-selected={kartica === 'kondicija'} onClick={() => setKartica('kondicija')}>{prevedi('Cardio')}</button>
+        <button type="button" role="tab" aria-selected={kartica === 'tijelo'} onClick={() => setKartica('tijelo')}>{prevedi('Body')}</button>
       </div>
       {kartica === 'snaga' && (rang ? <Snaga /> : <RangCeka />)}
       {kartica === 'misici' && <Misici />}

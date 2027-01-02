@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { SIMBOLI_RANGOVA } from '../data/zivotinje';
+import { prevedi } from '../lib/jezik';
 
 const R = (x: number, y: number, w: number, h: number, r = 1.4) => <rect x={x} y={y} width={w} height={h} rx={r} />;
 /** The app's own signs: a loaded bar, plates that grow, the mouse and a flexed arm. */
@@ -11,15 +12,15 @@ const ZNAKOVI = [
 ];
 
 const STAVKE = [
-  { put: '/', naziv: 'Today' },
-  { put: '/napredak', naziv: 'Progress' },
-  { put: '/liga', naziv: 'League' },
-  { put: '/profil', naziv: 'Profile' }
+  { put: '/', naziv: prevedi('Today') },
+  { put: '/napredak', naziv: prevedi('Progress') },
+  { put: '/liga', naziv: prevedi('League') },
+  { put: '/profil', naziv: prevedi('Profile') }
 ];
 
 export function TabBar() {
   return (
-    <nav className="tabbar" aria-label="Main navigation">
+    <nav className="tabbar" aria-label={prevedi('Main navigation')}>
       {STAVKE.map((s, i) => (
         <NavLink key={s.put} to={s.put} end={s.put === '/'}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">{ZNAKOVI[i]}</svg>

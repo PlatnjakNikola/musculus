@@ -2,6 +2,7 @@ import { porukaGreske, racunSlozen } from './oblak';
 import { procitajJavno, procitajLjestvicu, procitajTjedne } from './racun';
 import { supabase } from './supabase';
 import { pripremiIzBaze } from './zaLigu';
+import { prevedi } from './jezik';
 
 /**
  * The league's calls (supabase/migrations/0002_liga.sql). Loaded only for someone signed in. The server works out
@@ -24,7 +25,7 @@ export interface Pozivnica { id: string; ime: string; vlasnik: string | null; cl
 
 function poruka(e: { message: string; code?: string }): string {
   // Before 0002 is run in Supabase, the functions don't exist yet.
-  if (e.code === 'PGRST202') return 'The league isn\'t set up on the server yet.';
+  if (e.code === 'PGRST202') return prevedi('The league isn\'t set up on the server yet.');
   return porukaGreske(e);
 }
 
@@ -94,7 +95,7 @@ export async function podijeliPozivnicu(ime: string, kod: string): Promise<'podi
   const url = linkPozivnice(kod);
   if (navigator.share) {
     try {
-      await navigator.share({ title: ime, text: `Join my league "${ime}" on Musculus`, url });
+      await navigator.share({ title: ime, text: prevedi('Join my league "{0}" on Musculus', ime), url });
       return 'podijeljeno';
     } catch (e) {
       if ((e as Error).name === 'AbortError') return null;

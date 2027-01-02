@@ -8,6 +8,7 @@ import { korak, prijedlogIzProslih, prosliTreninziVjezbe, raspon } from './progr
 import { NAJVISE_BODOVA, procjena1RM, rangIzBodova, type RangInfo } from './rang';
 import { donosi } from './rangCilj';
 import { brojeniSporedni } from './volumen';
+import { prevedi } from './jezik';
 
 /** What Today shows about a workout before it starts: the muscles it works, its weights, and what it can bring. */
 
@@ -47,10 +48,14 @@ const RIJECI: [string, readonly Misic[]][] = [
   ['arms', ['biceps', 'triceps']], ['thighs', ['kvadriceps', 'aduktori']], ['hamstrings', ['loza']], ['glutes', ['gluteus', 'abduktori']],
   ['core', ['trbuh', 'kosi']], ['calves', ['listovi', 'tibijalis']]
 ];
+/** Those groups as they are said. */
+const KAKO_SE_KAZE: Record<string, string> = {
+  chest: prevedi('chest'), back: prevedi('back#muscle'), shoulders: prevedi('shoulders'), arms: prevedi('arms'), thighs: prevedi('thighs'), hamstrings: prevedi('hamstrings'), glutes: prevedi('glutes'), core: prevedi('core'), calves: prevedi('calves')
+};
 const GORE = ['chest', 'back', 'shoulders', 'arms'];
 const NOGE = ['thighs', 'hamstrings', 'glutes'];
 /** When only this much of a group works, it has a truer word of its own. */
-const TOCNIJE: Partial<Record<Misic, string>> = { biceps: 'biceps', triceps: 'triceps', straznje_rame: 'rear delts' };
+const TOCNIJE: Partial<Record<Misic, string>> = { biceps: prevedi('biceps'), triceps: prevedi('triceps'), straznje_rame: prevedi('rear delts') };
 /** More than this and nobody reads it. */
 const NAJVISE_RIJECI = 4;
 
@@ -66,24 +71,24 @@ export function rijecimaDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], 
     if (m !== 'kardio') po.set(m, (po.get(m) ?? 0) + serije);
   }
   // A day for the arms alone names both.
-  if ([...po.keys()].every((m) => ['biceps', 'triceps', 'podlaktice'].includes(m)) && po.has('biceps') && po.has('triceps')) return 'Biceps, triceps';
+  if ([...po.keys()].every((m) => ['biceps', 'triceps', 'podlaktice'].includes(m)) && po.has('biceps') && po.has('triceps')) return prevedi('Biceps, triceps');
   let grupe = RIJECI.map(([ime, misici]) => {
     const rade = misici.filter((m) => po.has(m));
-    return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || ime, serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
+    return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || KAKO_SE_KAZE[ime], serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
   }).filter((g) => g.serija > 0);
   const ima = (ime: string) => grupe.some((g) => g.ime === ime);
-  if (ima('chest') && ima('back') && NOGE.some(ima)) return 'Whole body';
-  if (GORE.every(ima)) grupe = [{ ime: 'gore', rijec: 'whole upper body', serija: 0 }, ...grupe.filter((g) => !GORE.includes(g.ime))];
+  if (ima('chest') && ima('back') && NOGE.some(ima)) return prevedi('Whole body');
+  if (GORE.every(ima)) grupe = [{ ime: 'gore', rijec: prevedi('whole upper body'), serija: 0 }, ...grupe.filter((g) => !GORE.includes(g.ime))];
   else if (GORE.some(ima)) {
     const noge = grupe.filter((g) => NOGE.includes(g.ime));
-    if (noge.length) grupe = grupe.flatMap((g) => (g === noge[0] ? [{ ime: 'legs', rijec: 'legs', serija: noge.reduce((z, x) => z + x.serija, 0) }] : noge.includes(g) ? [] : [g]));
+    if (noge.length) grupe = grupe.flatMap((g) => (g === noge[0] ? [{ ime: 'legs', rijec: prevedi('legs'), serija: noge.reduce((z, x) => z + x.serija, 0) }] : noge.includes(g) ? [] : [g]));
   }
   while (grupe.length > NAJVISE_RIJECI) {
     const najmanje = Math.min(...grupe.map((g) => g.serija));
     grupe.splice(grupe.map((g) => g.serija).lastIndexOf(najmanje), 1);
   }
   const rijeci = grupe.map((g) => g.rijec);
-  const tekst = grupe[0]?.ime === 'gore' && rijeci.length > 1 ? `${rijeci.slice(0, -1).join(', ')} and ${rijeci.at(-1)}` : rijeci.join(', ');
+  const tekst = grupe[0]?.ime === 'gore' && rijeci.length > 1 ? prevedi('{0} and {1}', rijeci.slice(0, -1).join(', '), rijeci.at(-1)) : rijeci.join(', ');
   return tekst && tekst[0].toUpperCase() + tekst.slice(1);
 }
 
@@ -132,9 +137,9 @@ export function stavkeDana(vjezbe: PlanVjezba[], u: {
 /** The plan for an exercise in a few signs: "4 × 6–10", "3 × hold", or a wave's own reps, "5, 3, 1 reps". */
 export function opisPlana(pv: PlanVjezba, v: Vjezba): string {
   if (uMinutama(v)) return ciljKardija(pv, v);
-  if (v.tip === 'vrijeme') return `${pv.serije} × hold`;
+  if (v.tip === 'vrijeme') return prevedi('{0} × hold', pv.serije);
   const setovi = pv.setovi?.map((s) => s.ponavljanja) ?? [];
-  if (new Set(setovi).size > 1) return `${setovi.join(', ')} reps`;
+  if (new Set(setovi).size > 1) return prevedi('{0} reps', setovi.join(', '));
   return `${pv.serije} × ${setovi[0] ?? raspon(pv)}`;
 }
 

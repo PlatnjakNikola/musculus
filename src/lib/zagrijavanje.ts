@@ -2,6 +2,7 @@
 import type { Vjezba } from '../types';
 import { cisto, jedinicaZa, uKg } from './jedinice';
 import { korak } from './progresija';
+import { prevedi } from './jezik';
 
 export interface ZagrijavajucaSerija {
   kg: number;
@@ -35,7 +36,7 @@ export function najlaksaZagrijavanja(v: Vjezba): number {
 export const rampaDo = (kg: number, v: Vjezba): ZagrijavajucaSerija[] => zagrijavajuce(kg, korak(v), najlaksaZagrijavanja(v));
 
 /** What the app suggests for getting warm; each user can write their own in Settings. The joints have lib/razgibavanje. */
-export const PREDLOZENO_ZAGRIJAVANJE = '5 min on a treadmill, bike or incline walk';
+export const PREDLOZENO_ZAGRIJAVANJE = prevedi('5 min on a treadmill, bike or incline walk');
 
 /**
  * Warm-up sets for a working weight, rounded down to a step that exists (bar, plates, dumbbells) and never

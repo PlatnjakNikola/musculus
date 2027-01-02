@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useNatrag } from '../lib/android';
 import { SipkaNapretka } from './SipkaNapretka';
+import { prevedi } from '../lib/jezik';
 
 /** As long as the plates take to land (styles.css). The plan itself is ready at once, so there is nothing longer to wait for. */
 const TRAJE = 2500;
@@ -18,21 +19,21 @@ export function SlazePlan({ uvezen, onDalje }: { uvezen: boolean; onDalje: () =>
     const sat = setTimeout(() => setGotovo(true), TRAJE);
     return () => clearTimeout(sat);
   }, [gotovo]);
-  const redci = uvezen ? ['Reading your plan', 'Matching the exercises', 'Setting up your week'] : ['Reading your answers', 'Picking the exercises', 'Setting the sets and reps'];
+  const redci = uvezen ? [prevedi('Reading your plan'), prevedi('Matching the exercises'), prevedi('Setting up your week')] : [prevedi('Reading your answers'), prevedi('Picking the exercises'), prevedi('Setting the sets and reps')];
   return (
-    <div className={`sve-spremno slaze${gotovo ? ' da' : ''}`} role="dialog" aria-modal="true" aria-label="Putting your plan together" onClick={() => setGotovo(true)}>
+    <div className={`sve-spremno slaze${gotovo ? ' da' : ''}`} role="dialog" aria-modal="true" aria-label={prevedi('Putting your plan together')} onClick={() => setGotovo(true)}>
       <div className="sve-spremno-sredina">
         <SipkaNapretka puna />
         <div className="slaze-tekst">
           {gotovo ? (
             <>
-              <h1 ref={naslov} tabIndex={-1}>The bar is loaded.</h1>
-              <p className="sporedno">The weights won&apos;t lift themselves.</p>
+              <h1 ref={naslov} tabIndex={-1}>{prevedi('The bar is loaded.')}</h1>
+              <p className="sporedno">{prevedi('The weights won\'t lift themselves.')}</p>
             </>
           ) : redci.map((r, i) => <p key={r} className="sporedno" style={{ '--i': i } as CSSProperties}>{r}</p>)}
         </div>
       </div>
-      <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch', visibility: gotovo ? undefined : 'hidden' }} onClick={onDalje}>See my plan</button>
+      <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch', visibility: gotovo ? undefined : 'hidden' }} onClick={onDalje}>{prevedi('See my plan')}</button>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { NAJVISE_KG, NAJVISE_POMOCI, type Vrijednosti } from './sumnja';
 import { brojDropova, kilazaDropa } from './tok';
 import type { Polje } from './tipkovnica';
 import { jeSlozena, najlaksaZagrijavanja, preostalaRampa, rampaDo } from './zagrijavanje';
+import { prevedi, rijec } from './jezik';
 
 /** The boxes of a set. */
 export type Kutija = 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc';
@@ -197,24 +198,24 @@ export function procitajRed(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): { serija:
     if (!n && metara) return { serija: { sekunde: undefined, metara } };
     if (n === undefined) return { kutija: 'sek' };
     const sekunde = Math.round(minute ? n * 60 : n);
-    if (sekunde < 1) return { kutija: 'sek', greska: minute ? 'At least a minute.' : 'At least 1 second.' };
-    if (sekunde > (minute ? 6 * 3600 : 3600)) return { kutija: 'sek', greska: `Up to ${minute ? '6 hours' : '3600 seconds'} at a time.` };
+    if (sekunde < 1) return { kutija: 'sek', greska: minute ? prevedi('At least a minute.') : prevedi('At least 1 second.') };
+    if (sekunde > (minute ? 6 * 3600 : 3600)) return { kutija: 'sek', greska: prevedi('Up to {0} at a time.', minute ? prevedi('6 hours') : prevedi('3600 seconds')) };
     const serija = { sekunde, metara }, krivo = metara ? krivaDaljina(serija, v) : null;
     return krivo ? { kutija: 'dalj', greska: krivo } : { serija };
   }
   const kg = v.tip === 'kg' ? kgIzKutije(t('kg'), x, r.s?.kg) : undefined;
   if (v.tip === 'kg') {
     if (kg === undefined) return { kutija: 'kg' };
-    if (kg <= 0) return { kutija: 'kg', greska: 'The weight can\'t be 0.' };
-    if (kg > NAJVISE_KG) return { kutija: 'kg', greska: `Over ${Math.round(izKg(NAJVISE_KG, jed))} ${jed} can't be right: check the number.` };
+    if (kg <= 0) return { kutija: 'kg', greska: prevedi('The weight can\'t be 0.') };
+    if (kg > NAJVISE_KG) return { kutija: 'kg', greska: prevedi('Over {0} {1} can\'t be right: check the number.', Math.round(izKg(NAJVISE_KG, jed)), jed) };
   }
   // Help is optional: empty or 0 is a strict set. Saving undefined also clears help from an edited set.
   const pomoc = v.pomoc && v.tip !== 'kg' ? procitajTezinu(parseBroj(t('pomoc')), jed, r.s?.pomoc, x.ranije.map((s) => s.pomoc)) || undefined : undefined;
-  if (pomoc && pomoc > NAJVISE_POMOCI) return { kutija: 'pomoc', greska: `Up to ${Math.round(izKg(NAJVISE_POMOCI, jed))} ${jed} of assistance.` };
+  if (pomoc && pomoc > NAJVISE_POMOCI) return { kutija: 'pomoc', greska: prevedi('Up to {0} {1} of assistance.', Math.round(izKg(NAJVISE_POMOCI, jed)), jed) };
   const ponavljanja = parseBroj(t('rep'));
   if (ponavljanja === undefined) return { kutija: 'rep' };
-  if (ponavljanja < 1) return { kutija: 'rep', greska: 'At least 1 rep.' };
-  if (ponavljanja > NAJVISE_PON) return { kutija: 'rep', greska: `Up to ${NAJVISE_PON} reps in one set.` };
+  if (ponavljanja < 1) return { kutija: 'rep', greska: prevedi('At least 1 rep.') };
+  if (ponavljanja > NAJVISE_PON) return { kutija: 'rep', greska: prevedi('Up to {0} reps in one set.', NAJVISE_PON) };
   return { serija: v.tip === 'kg' ? { kg, ponavljanja } : { ponavljanja, pomoc } };
 }
 
@@ -223,8 +224,8 @@ export function opisReda(x: VjezbaTreninga, r: Red, nacrt?: Nacrt): string {
   const t = (k: Kutija) => tekstKutije(x, r, k, nacrt);
   if (x.v.tip === 'vrijeme') return [t('sek') && `${t('sek')} ${x.minute ? 'min' : 's'}`, t('dalj') && `${t('dalj')} ${jedinicaDaljine(x.v)}`].filter(Boolean).join(', ');
   const rep = t('rep');
-  if (x.v.tip !== 'kg') return rep ? `${rep} rep${rep === '1' ? '' : 's'}` : '';
-  return t('kg') ? `${t('kg')} ${x.jed}${rep ? ` × ${rep}` : ''}` : rep ? `${rep} reps` : '';
+  if (x.v.tip !== 'kg') return rep ? `${rep} ${rijec(+rep, 'rep')}` : '';
+  return t('kg') ? `${t('kg')} ${x.jed}${rep ? ` × ${rep}` : ''}` : rep ? `${rep} ${rijec(+rep, 'rep')}` : '';
 }
 
 /** The workout as the database has it, less what was just deleted and with what was just saved: the screen doesn't wait for the live data to come round. */

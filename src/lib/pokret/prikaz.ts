@@ -9,6 +9,7 @@ import { sloziPrednji, type PokretPrednji, type PozaPrednja } from './pozaPrednj
 import { crtajPrednji, sprijeda, type Strana, type TijeloPrednje } from './prednji';
 import type { Pokret, Tocka } from './tipovi';
 import { okreni, slozi, type Tijelo } from './zglobovi';
+import { prevedi } from '../jezik';
 
 export type { Boje, BojaMisica, Platno };
 export type Pogled = 'bok' | Strana;
@@ -30,7 +31,7 @@ export interface Prikaz {
 }
 const oznake = (id: string, n: number) => {
   if (n === 1) return [''];
-  const [a, b, c] = NAIZMJENCE.has(id) ? ['One way', 'Middle', 'Other way'] : ['Start', 'Halfway', 'End'];
+  const [a, b, c] = NAIZMJENCE.has(id) ? [prevedi('One way'), prevedi('Middle'), prevedi('Other way')] : [prevedi('Start#pose'), prevedi('Halfway'), prevedi('End')];
   return n === 3 ? [a, b, c] : [a, c];
 };
 

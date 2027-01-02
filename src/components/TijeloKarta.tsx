@@ -5,6 +5,8 @@ import { useStanje } from '../kontekst';
 import { misicDijela, type PogledCrteza, type SpolCrteza } from '../lib/kartaMisica';
 import { preporukaSerija, stanjeVolumena, type StanjeVolumena } from '../lib/volumen';
 import type { Misic } from '../types';
+import { mn } from '../lib/format';
+import { prevedi } from '../lib/jezik';
 
 type Spol = SpolCrteza;
 type Pogled = PogledCrteza;
@@ -49,7 +51,7 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
             {stiglo
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 12, background: 'var(--chip)' }} />}
-            <figcaption className="sporedno">{pogled === 'prednji' ? 'Front' : 'Back'}</figcaption>
+            <figcaption className="sporedno">{pogled === 'prednji' ? prevedi('Front#view') : prevedi('Back#view')}</figcaption>
           </figure>
         ))}
       </div>
@@ -126,7 +128,7 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
   const os = tijela!.OSI[spol][pogled];
 
   return (
-    <svg viewBox={okvir} width="100%" role="img" aria-label={`${pogled === 'prednji' ? 'Front' : 'Back'} of the body: ${[...prikazani].map(opis).join(', ')}`} style={{ display: 'block', overflow: 'visible' }}>
+    <svg viewBox={okvir} width="100%" role="img" aria-label={prevedi('{0} of the body: {1}', pogled === 'prednji' ? prevedi('Front#view') : prevedi('Back#view'), [...prikazani].map(opis).join(', '))} style={{ display: 'block', overflow: 'visible' }}>
       <defs>{rezovi}</defs>
       {sredisnja}
       <g>{lijeva}</g>
@@ -153,6 +155,6 @@ export const kartaVolumena = (tjedno: Partial<Record<Misic, number>>) => ({
     const udio = od > 0 ? Math.min(1, n / od) : 1;
     return `color-mix(in srgb, var(--misic) ${Math.round(35 + 65 * udio)}%, var(--tijelo))`;
   },
-  opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${n} ${n === 1 ? 'set' : 'sets'}`; },
-  legenda: [['var(--tijelo)', 'None'], ['color-mix(in srgb, var(--misic) 55%, var(--tijelo))', 'Under'], ['var(--misic)', 'On target'], ['var(--danger)', 'Above']] as [string, string][]
+  opis: (m: Misic) => { const n = Math.round((tjedno[m] ?? 0) * 2) / 2; return `${NAZIV_MISICA[m]}: ${mn(n, 'set')}`; },
+  legenda: [['var(--tijelo)', prevedi('None')], ['color-mix(in srgb, var(--misic) 55%, var(--tijelo))', prevedi('Under')], ['var(--misic)', prevedi('On target')], ['var(--danger)', prevedi('Above')]] as [string, string][]
 });

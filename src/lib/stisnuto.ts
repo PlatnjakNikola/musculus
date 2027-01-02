@@ -1,4 +1,5 @@
 import type { Kopija } from './kopija';
+import { prevedi } from './jezik';
 
 /**
  * The sets are four fifths of a backup, and almost all of it repeats: after three years 2 MB, sent whole with every save.
@@ -24,13 +25,13 @@ export async function stisni(k: Kopija): Promise<Kopija | StisnutaKopija> {
 /** A copy from the cloud as the app knows it, packed or not. */
 export async function raspakiraj(k: Kopija | StisnutaKopija | null): Promise<Partial<Kopija> | null> {
   if (k?.verzija !== VERZIJA_STISNUTE || typeof k.podaci?.serije !== 'string') return k as Kopija | null;
-  if (!('DecompressionStream' in globalThis)) throw new Error('This phone\'s browser is too old to read the cloud copy. Update it and open Musculus again.');
+  if (!('DecompressionStream' in globalThis)) throw new Error(prevedi('This phone\'s browser is too old to read the cloud copy. Update it and open Musculus again.'));
   let serije: unknown[];
   try {
     const b = await kroz(Uint8Array.from(atob(k.podaci.serije), (c) => c.charCodeAt(0)), new DecompressionStream('gzip'));
     serije = JSON.parse(new TextDecoder().decode(b)) as unknown[];
   } catch {
-    throw new Error('The backup is damaged or incomplete.');
+    throw new Error(prevedi('The backup is damaged or incomplete.'));
   }
   return { ...k, verzija: 1, podaci: { ...k.podaci, serije } };
 }

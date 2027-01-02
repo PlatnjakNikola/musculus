@@ -1,6 +1,7 @@
 import type { Kategorija, Misic, Oprema, OpremaVjezbe, Problem, Vjezba, Zglob } from '../types';
 import { RANG_KAO } from './rangVarijanti';
 import { DODATNE } from './vjezbe-dodatne';
+import { prevedi } from '../lib/jezik';
 
 /**
  * Built-in exercises.
@@ -438,33 +439,33 @@ export function dostupna(v: Vjezba, oprema: Oprema): boolean {
 }
 
 export const KATEGORIJE_NAZIVI: Record<string, string> = {
-  noge: 'Legs',
-  kuk: 'Hips',
-  potisak: 'Push',
-  iznad: 'Overhead',
-  vuca: 'Pull',
-  trup: 'Core',
-  ostalo: 'Other'
+  noge: prevedi('Legs#group'),
+  kuk: prevedi('Hips#group'),
+  potisak: prevedi('Push#group'),
+  iznad: prevedi('Overhead#group'),
+  vuca: prevedi('Pull#group'),
+  trup: prevedi('Core'),
+  ostalo: prevedi('Other')
 };
 
 export const OPREMA_NAZIVI: Record<OpremaVjezbe, string> = {
-  sipka: 'Barbell',
-  bucice: 'Dumbbells and small gear',
-  sprava: 'Machine',
-  kabel: 'Cable',
-  bez: 'No equipment',
-  sipka_zgibovi: 'Pull-up or dip bar',
-  kettlebell: 'Kettlebell'
+  sipka: prevedi('Barbell'),
+  bucice: prevedi('Dumbbells and small gear'),
+  sprava: prevedi('Machine'),
+  kabel: prevedi('Cable'),
+  bez: prevedi('No equipment'),
+  sipka_zgibovi: prevedi('Pull-up or dip bar'),
+  kettlebell: prevedi('Kettlebell')
 };
 
 /** Joints, as the "something hurts" sheet asks about them. */
 export const ZGLOBOVI: [Zglob, string][] = [
-  ['koljeno', 'Knees'], ['ledja', 'Lower back'], ['kuk', 'Hips'], ['gleznjac', 'Ankles'], ['rame', 'Shoulders'], ['lakat', 'Elbows'], ['zapesce', 'Wrists']
+  ['koljeno', prevedi('Knees')], ['ledja', prevedi('Lower back')], ['kuk', prevedi('Hips')], ['gleznjac', prevedi('Ankles')], ['rame', prevedi('Shoulders')], ['lakat', prevedi('Elbows')], ['zapesce', prevedi('Wrists')]
 ];
 
 /** What the profile can mark as sore: the same joints, with each knee on its own. */
 export const PROBLEMI: [Problem, string][] = [
-  ['koljeno_l', 'Left knee'], ['koljeno_d', 'Right knee'], ...ZGLOBOVI.filter(([z]) => z !== 'koljeno')
+  ['koljeno_l', prevedi('Left knee')], ['koljeno_d', prevedi('Right knee')], ...ZGLOBOVI.filter(([z]) => z !== 'koljeno')
 ];
 
 /** The joint behind a marked problem. */
@@ -475,12 +476,12 @@ export const razvijeniProblemi = (problemi: Problem[]): Problem[] =>
   [...new Set(problemi.flatMap((p): Problem[] => (p === 'koljeno' ? ['koljeno_l', 'koljeno_d'] : [p])))];
 
 /** Where the user trains, from most to least equipment. */
-export const MJESTA: [Oprema, string][] = [['teretana', 'Gym'], ['doma', 'Home with dumbbells'], ['bez', 'No equipment']];
+export const MJESTA: [Oprema, string][] = [['teretana', prevedi('Gym')], ['doma', prevedi('Home with dumbbells')], ['bez', prevedi('No equipment')]];
 
 /** Exercises that left the library: no neck work since December 2026. They count for no muscle and can't be picked. */
 export const UKINUTE: Vjezba[] = Object.entries({
-  neck_flexion_plate: 'Neck Flexion (Plate)', neck_extension_plate: 'Neck Extension (Plate)', lateral_neck_flexion_plate: 'Lateral Neck Flexion (Plate)',
-  neck_extension_harness: 'Neck Extension (Harness)', neck_flexion_machine: 'Neck Flexion (Machine)', neck_extension_machine: 'Neck Extension (Machine)'
+  neck_flexion_plate: prevedi('Neck Flexion (Plate)'), neck_extension_plate: prevedi('Neck Extension (Plate)'), lateral_neck_flexion_plate: prevedi('Lateral Neck Flexion (Plate)'),
+  neck_extension_harness: prevedi('Neck Extension (Harness)'), neck_flexion_machine: prevedi('Neck Flexion (Machine)'), neck_extension_machine: prevedi('Neck Extension (Machine)')
 }).map(([id, naziv]) => ({
   id, naziv, kategorija: 'ostalo', misic: 'trapez', tip: 'kg', oprema: id.endsWith('machine') ? 'sprava' : 'bucice', opterecuje: [], raspon: [15, 20], standard: null, faktor: 1,
   ...(id.startsWith('lateral') ? { jednostrano: true } : {}), vlastita: true, ukinuta: true
@@ -494,15 +495,15 @@ export function glavnoIDrugo(mjesta: Oprema[]): { oprema: Oprema; drugoMjesto?: 
 
 /** Muscles in the groups people look for them in, each group with its parts. */
 export const SKUPINE_MISICA: { naziv: string; misici: [Misic, string][] }[] = [
-  { naziv: 'Chest', misici: [['prsa', 'Chest']] },
-  { naziv: 'Back', misici: [['lats', 'Lats'], ['gornja_ledja', 'Upper back'], ['trapez', 'Traps'], ['donja_ledja', 'Lower back']] },
-  { naziv: 'Shoulders', misici: [['prednje_rame', 'Front delts'], ['bocno_rame', 'Side delts'], ['straznje_rame', 'Rear delts']] },
-  { naziv: 'Arms', misici: [['biceps', 'Biceps'], ['triceps', 'Triceps'], ['podlaktice', 'Forearms and grip']] },
-  { naziv: 'Legs', misici: [['kvadriceps', 'Quads'], ['loza', 'Hamstrings'], ['gluteus', 'Glutes'], ['listovi', 'Calves'], ['tibijalis', 'Shins'], ['aduktori', 'Adductors'], ['abduktori', 'Abductors']] },
-  { naziv: 'Core', misici: [['trbuh', 'Abs'], ['kosi', 'Obliques']] }
+  { naziv: prevedi('Chest'), misici: [['prsa', prevedi('Chest')]] },
+  { naziv: prevedi('Back#muscle'), misici: [['lats', prevedi('Lats')], ['gornja_ledja', prevedi('Upper back')], ['trapez', prevedi('Traps')], ['donja_ledja', prevedi('Lower back')]] },
+  { naziv: prevedi('Shoulders'), misici: [['prednje_rame', prevedi('Front delts')], ['bocno_rame', prevedi('Side delts')], ['straznje_rame', prevedi('Rear delts')]] },
+  { naziv: prevedi('Arms'), misici: [['biceps', prevedi('Biceps')], ['triceps', prevedi('Triceps')], ['podlaktice', prevedi('Forearms and grip')]] },
+  { naziv: prevedi('Legs'), misici: [['kvadriceps', prevedi('Quads')], ['loza', prevedi('Hamstrings')], ['gluteus', prevedi('Glutes')], ['listovi', prevedi('Calves')], ['tibijalis', prevedi('Shins')], ['aduktori', prevedi('Adductors')], ['abduktori', prevedi('Abductors')]] },
+  { naziv: prevedi('Core'), misici: [['trbuh', prevedi('Abs')], ['kosi', prevedi('Obliques')]] }
 ];
 
-export const NAZIV_MISICA = { ...Object.fromEntries(SKUPINE_MISICA.flatMap((g) => g.misici)), kardio: 'Cardio' } as Record<Misic, string>;
+export const NAZIV_MISICA = { ...Object.fromEntries(SKUPINE_MISICA.flatMap((g) => g.misici)), kardio: prevedi('Cardio') } as Record<Misic, string>;
 
 /** Custom exercises from before muscles existed: the closest muscle for their old category. */
 const MISIC_KATEGORIJE: Record<Kategorija, Misic> = {

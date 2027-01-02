@@ -19,6 +19,7 @@ import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { DANA_ZA_NAKNADNO } from '../lib/xp';
 import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
+import { lokala, prevedi } from '../lib/jezik';
 
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
 interface Red {
@@ -76,7 +77,7 @@ const naporPolja = (t: string): Pick<Serija, 'ocjena' | 'rir' | 'rpe'> =>
   (!t ? { ocjena: undefined, rir: undefined, rpe: undefined } : t.startsWith('rir') ? poljaNapora({ rir: Number(t.slice(3)) }) : t.startsWith('rpe') ? poljaNapora({ rpe: Number(t.slice(3)) }) : poljaNapora({ ocjena: t as Ocjena }));
 
 const NAPOR = {
-  osjecaj: [['lako', 'Easy'], ['taman', 'Just right'], ['tesko', 'Hard']],
+  osjecaj: [['lako', prevedi('Easy')], ['taman', prevedi('Just right')], ['tesko', prevedi('Hard')]],
   rir: [0, 1, 2, 3, 4].map((n) => [`rir${n}`, `${n === 4 ? '4+' : n} RIR`]),
   rpe: [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((n) => [`rpe${n}`, `RPE ${n}`])
 } as const;
@@ -113,7 +114,7 @@ export function UrediTrening() {
   const [planDan, setPlanDan] = useState<number | null>(null);
   const [zagrijan, setZagrijan] = useState(false);
 
-  const odlazi = async () => { if (await pitaj({ naslov: 'Leave without saving?', tekst: novi ? 'This workout is lost.' : 'The workout stays as it was.', da: 'Leave', ne: 'Keep editing', opasno: true })) natrag(navigate); };
+  const odlazi = async () => { if (await pitaj({ naslov: prevedi('Leave without saving?'), tekst: novi ? prevedi('This workout is lost.') : prevedi('The workout stays as it was.'), da: prevedi('Leave'), ne: prevedi('Keep editing'), opasno: true })) natrag(navigate); };
   useNatrag(dirano && !bira && !provjera, () => void odlazi());
 
   /** The last time an exercise was done before this workout, for grey hints and "Same as last time". */
@@ -150,7 +151,7 @@ export function UrediTrening() {
   /** Picking a plan day fills in its exercises with empty rows; the numbers are typed or taken from last time. */
   async function odaberiDan(i: number | null) {
     const upisano = nacrt.some((n) => n.redovi.some((r) => r.kg || r.rep || r.sek || r.dalj));
-    if (upisano && !(await pitaj({ naslov: 'Switch the day?', tekst: 'The sets you typed are lost.', da: 'Switch', opasno: true }))) return;
+    if (upisano && !(await pitaj({ naslov: prevedi('Switch the day?'), tekst: prevedi('The sets you typed are lost.'), da: prevedi('Switch'), opasno: true }))) return;
     setPlanDan(i);
     const d = i === null ? undefined : p.plan?.dani[i];
     promijeni(d ? d.vjezbe.map((x) => ({ vjezbaId: x.vjezbaId, redovi: Array.from({ length: x.serije }, prazan) })) : []);
@@ -172,8 +173,8 @@ export function UrediTrening() {
   const minuta = Math.max(recenoMinuta ?? (kardio.length && kardio.length === puni.length ? 0 : uobicajeno), kardioMin);
   // Just after midnight an hour-long workout can't have been today: it would land on yesterday, maybe in last week.
   const prerano = dan === danas && Date.now() - new Date(`${dan}T00:00:00`).getTime() < minuta * 60_000;
-  const krivDan = !novi ? null : !dan ? 'Pick the day it was on.' : dan > danas ? 'That day hasn\'t come yet.'
-    : prerano ? `Today is less than ${minuta} minutes old: pick yesterday.` : null;
+  const krivDan = !novi ? null : !dan ? prevedi('Pick the day it was on.') : dan > danas ? prevedi('That day hasn\'t come yet.')
+    : prerano ? prevedi('Today is less than {0} minutes old: pick yesterday.', minuta) : null;
   const spremno = radnih > 0 && krivi.length === 0 && prazniStari.length === 0 && !krivDan;
 
   async function spremi(provjereno = false) {
@@ -206,7 +207,7 @@ export function UrediTrening() {
     if (pocetak.getTime() + minuta * 60_000 > Date.now()) pocetak = new Date(Date.now() - minuta * 60_000);
     const d = planDan === null ? undefined : p.plan?.dani[planDan];
     const vjezbe: PlanVjezba[] = d?.vjezbe ?? [];
-    const noviId = await upisiProsliTrening({ pocetak, minuta, danNaziv: d?.naziv ?? 'Free workout', vjezbe, izPlana: !!d, zagrijan, serije });
+    const noviId = await upisiProsliTrening({ pocetak, minuta, danNaziv: d?.naziv ?? prevedi('Free workout'), vjezbe, izPlana: !!d, zagrijan, serije });
     navigate(noviId ? `/povijest/${noviId}` : '/povijest', { replace: true });
   }
 
@@ -218,32 +219,32 @@ export function UrediTrening() {
     <main className="ekran bez-nav" data-bez-osvjezavanja="">
       <div className="red" style={{ gap: 8 }}>
         <Natrag onKlik={dirano ? odlazi : undefined} />
-        <h1>{novi ? 'Add a past workout' : 'Edit workout'}</h1>
+        <h1>{novi ? prevedi('Add a past workout') : prevedi('Edit workout')}</h1>
       </div>
-      {t ? <p className="sporedno">{t.danNaziv}, {formatDatum(new Date(t.datum), true)}. Points, ranks and PRs are worked out again.</p> : (
+      {t ? <p className="sporedno">{prevedi('{0}, {1}. Points, ranks and PRs are worked out again.', t.danNaziv, formatDatum(new Date(t.datum), true))}</p> : (
         <section className="kartica" style={{ gap: 16 }}>
-          <label className="polje"><span>When</span>
+          <label className="polje"><span>{prevedi('When')}</span>
             <span className="datum-polje">
-              <span aria-hidden="true">{dan ? new Date(`${dan}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', ...(dan.slice(0, 4) === danas.slice(0, 4) ? {} : { year: 'numeric' }) }) : 'Pick a day'}</span>
+              <span aria-hidden="true">{dan ? new Date(`${dan}T12:00:00`).toLocaleDateString(lokala, { weekday: 'long', day: 'numeric', month: 'long', ...(dan.slice(0, 4) === danas.slice(0, 4) ? {} : { year: 'numeric' }) }) : prevedi('Pick a day')}</span>
               <Ikona ime="kalendar" velicina={20} />
               <input type="date" value={dan} max={danas} onChange={(e) => { setDan(e.target.value); setDirano(true); }} aria-invalid={!!krivDan} />
             </span>
           </label>
           <div className="stup" style={{ gap: 8 }}>
-            <span className="sporedno mali">{TRAJANJA.includes(minuta) ? 'How long (min)' : `How long: ${trajanje(minuta)}, from the cardio below`}</span>
-            <Cipovi oznaka="How long" jedinica="min" opcije={TRAJANJA.map((m) => [m, String(m)] as [number, string])} vrijednost={minuta} onChange={setMinuta} />
+            <span className="sporedno mali">{TRAJANJA.includes(minuta) ? prevedi('How long (min)') : prevedi('How long: {0}, from the cardio below', trajanje(minuta))}</span>
+            <Cipovi oznaka={prevedi('How long')} jedinica="min" opcije={TRAJANJA.map((m) => [m, String(m)] as [number, string])} vrijednost={minuta} onChange={setMinuta} />
           </div>
           <div className="stup" style={{ gap: 8 }}>
-            <span className="sporedno mali">Which workout</span>
+            <span className="sporedno mali">{prevedi('Which workout')}</span>
             <div className="cipovi">
               {p.plan?.dani.map((d, i) => <button key={i} type="button" className="cip" aria-pressed={planDan === i} onClick={() => odaberiDan(i)}>{d.naziv}</button>)}
-              <button type="button" className="cip" aria-pressed={planDan === null} onClick={() => odaberiDan(null)}>Free workout</button>
+              <button type="button" className="cip" aria-pressed={planDan === null} onClick={() => odaberiDan(null)}>{prevedi('Free workout')}</button>
             </div>
           </div>
-          <label className="red" style={{ gap: 12, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} />I warmed up, joints too</label>
+          <label className="red" style={{ gap: 12, minHeight: 44 }}><input type="checkbox" checked={zagrijan} onChange={(e) => setZagrijan(e.target.checked)} />{prevedi('I warmed up, joints too')}</label>
           {!krivDan && <span className="sporedno mali">{starije
-            ? `Older than ${DANA_ZA_NAKNADNO} days: it goes into your history, ranks and PRs, but earns no XP.`
-            : 'Counts for that day like any other.'}</span>}
+            ? prevedi('Older than {0} days: it goes into your history, ranks and PRs, but earns no XP.', DANA_ZA_NAKNADNO)
+            : prevedi('Counts for that day like any other.')}</span>}
         </section>
       )}
 
@@ -257,68 +258,68 @@ export function UrediTrening() {
           <section key={v.id} className="kartica" style={{ gap: 12 }} aria-label={v.naziv}>
             <div className="stup" style={{ gap: 0 }}>
               <h3 aria-level={2}><ImeVjezbe v={v} /></h3>
-              {(prosli || imeIOprema(v)[1]) && <span className="sporedno mali">{[imeIOprema(v)[1], prosli && `Last time: ${prosli.map((s) => opisSerije(s, v, true)).join(' · ')}`].filter(Boolean).join(' · ')}</span>}
+              {(prosli || imeIOprema(v)[1]) && <span className="sporedno mali">{[imeIOprema(v)[1], prosli && prevedi('Last time: {0}', prosli.map((s) => opisSerije(s, v, true)).join(' · '))].filter(Boolean).join(' · ')}</span>}
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">
-              <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? 'Minutes' : 'Seconds') : 'Reps'}</span>{imaDaljinu(v) && <span>{{ m: 'Metres', km: 'Kilometres', mi: 'Miles' }[jedinicaDaljine(v)]}</span>}
-              {v.tip === 'ponavljanja' && v.pomoc && <span>Help, {jedinicaZa(v)}</span>}{v.tip !== 'vrijeme' && (nacin || n.redovi.some((r) => r.napor)) && <span>Effort</span>}<i />
+              <span />{v.tip === 'kg' && <span>{jedinicaZa(v)}</span>}<span>{v.tip === 'vrijeme' ? (uMinutama(v) ? prevedi('Minutes') : prevedi('Seconds')) : prevedi('Reps')}</span>{imaDaljinu(v) && <span>{{ m: prevedi('Metres'), km: prevedi('Kilometres'), mi: prevedi('Miles') }[jedinicaDaljine(v)]}</span>}
+              {v.tip === 'ponavljanja' && v.pomoc && <span>{prevedi('Help, {0}', jedinicaZa(v))}</span>}{v.tip !== 'vrijeme' && (nacin || n.redovi.some((r) => r.napor)) && <span>{prevedi('Effort')}</span>}<i />
             </div>
             <ol className="uredi-serije">
               {n.redovi.map((r) => {
                 const s = procitaj(r, v);
                 const lose = s === null || (s === 'prazan' && !!r.id);
                 const oznaka = r.zagrijavanje ? 'W' : r.drop ? 'D' : String(++radna);
-                const opis = `${v.naziv}, set ${oznaka}`;
+                const opis = prevedi('{0}, set {1}', v.naziv, oznaka);
                 const siva = prosli?.[Math.min(prosli.length - 1, Math.max(0, radna - 1))];
                 return (
                   <li key={r.kljuc} className={lose ? 'lose' : undefined}>
                     <span className="uredi-broj">{oznaka}</span>
-                    {v.tip === 'kg' && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.kg} placeholder={broj(siva?.kg, jedinicaZa(v)) || '0'} aria-label={`${opis}: weight in ${jedinicaZa(v)}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { kg: e.target.value })} /></label>}
+                    {v.tip === 'kg' && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.kg} placeholder={broj(siva?.kg, jedinicaZa(v)) || '0'} aria-label={prevedi('{0}: weight in {1}', opis, jedinicaZa(v))} onChange={(e) => mijenjajRed(v.id, r.kljuc, { kg: e.target.value })} /></label>}
                     {v.tip === 'vrijeme'
-                      ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? 'minutes' : 'seconds'}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
-                      : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={`${opis}: reps`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
-                    {imaDaljinu(v) && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.dalj} placeholder="–" aria-label={`${opis}: distance in ${jedinicaDaljine(v)}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { dalj: e.target.value })} /></label>}
-                    {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={`${opis}: ${jedinicaZa(v)} of help`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
+                      ? <label><input type="text" inputMode="decimal" autoComplete="off" value={r.sek} placeholder="0" aria-label={`${opis}: ${uMinutama(v) ? prevedi('minutes') : prevedi('seconds')}`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { sek: e.target.value })} /></label>
+                      : <label><input type="text" inputMode="numeric" autoComplete="off" value={r.rep} placeholder={siva?.ponavljanja ? String(siva.ponavljanja) : '0'} aria-label={prevedi('{0}: reps', opis)} onChange={(e) => mijenjajRed(v.id, r.kljuc, { rep: e.target.value })} /></label>}
+                    {imaDaljinu(v) && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.dalj} placeholder="–" aria-label={prevedi('{0}: distance in {1}', opis, jedinicaDaljine(v))} onChange={(e) => mijenjajRed(v.id, r.kljuc, { dalj: e.target.value })} /></label>}
+                    {v.tip === 'ponavljanja' && v.pomoc && <label><input type="text" inputMode="decimal" autoComplete="off" value={r.pomoc} placeholder="0" aria-label={prevedi('{0}: {1} of help', opis, jedinicaZa(v))} onChange={(e) => mijenjajRed(v.id, r.kljuc, { pomoc: e.target.value })} /></label>}
                     {v.tip !== 'vrijeme' && (nacin || n.redovi.some((q) => q.napor)) && (r.zagrijavanje ? <span className="uredi-prazno" /> : (
-                      <select value={r.napor} aria-label={`${opis}: how hard`} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>
+                      <select value={r.napor} aria-label={prevedi('{0}: how hard', opis)} onChange={(e) => mijenjajRed(v.id, r.kljuc, { napor: e.target.value })}>
                         <option value="">–</option>
                         {NAPOR[nacin ?? 'osjecaj'].map(([k, ime]) => <option key={k} value={k}>{ime}</option>)}
                         {r.napor && !NAPOR[nacin ?? 'osjecaj'].some(([k]) => k === r.napor) && <option value={r.napor}>{r.napor.startsWith('rir') ? `${r.napor.slice(3)} RIR` : r.napor.startsWith('rpe') ? `RPE ${r.napor.slice(3)}` : r.napor}</option>}
                       </select>
                     ))}
-                    <button type="button" className="uredi-brisi" aria-label={`Delete ${opis}`} onClick={() => brisiRed(v.id, r.kljuc)}><Ikona ime="kanta" velicina={18} /></button>
+                    <button type="button" className="uredi-brisi" aria-label={prevedi('Delete {0}', opis)} onClick={() => brisiRed(v.id, r.kljuc)}><Ikona ime="kanta" velicina={18} /></button>
                   </li>
                 );
               })}
             </ol>
             <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="tekst-gumb mali red" style={{ gap: 4 }} onClick={() => dodajRed(v.id)}><Ikona ime="plus" velicina={16} />Add set</button>
-              {prosli && praznina && <button type="button" className="tekst-gumb mali" onClick={() => istoKaoZadnji(v.id)}>Same as last time</button>}
+              <button type="button" className="tekst-gumb mali red" style={{ gap: 4 }} onClick={() => dodajRed(v.id)}><Ikona ime="plus" velicina={16} />{prevedi('Add set')}</button>
+              {prosli && praznina && <button type="button" className="tekst-gumb mali" onClick={() => istoKaoZadnji(v.id)}>{prevedi('Same as last time')}</button>}
             </div>
           </section>
         );
       })}
 
-      <button type="button" className="gumb" onClick={() => setBira(true)}><Ikona ime="plus" velicina={18} />Add exercise</button>
+      <button type="button" className="gumb" onClick={() => setBira(true)}><Ikona ime="plus" velicina={18} />{prevedi('Add exercise')}</button>
 
       <div className="dno">
         {krivDan && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{krivDan}</p>}
-        {(krivi.length > 0 || prazniStari.length > 0) && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{mn(krivi.length + prazniStari.length, 'set')} with something missing or impossible: fix or delete {krivi.length + prazniStari.length === 1 ? 'it' : 'them'}.</p>}
-        {!novi && radnih === 0 && krivi.length === 0 && <p className="sporedno mali">No working sets left. To remove the whole workout, use Delete on its page.</p>}
-        <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{!novi ? 'Save changes' : !nacrt.length ? 'Add an exercise first' : !radnih && !krivi.length ? 'Type a set first' : `Save workout${radnih ? ` · ${mn(radnih, 'set')}` : ''}`}</button>
+        {(krivi.length > 0 || prazniStari.length > 0) && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{prevedi('{0} with something missing or impossible: fix or delete.', mn(krivi.length + prazniStari.length, 'set'))}</p>}
+        {!novi && radnih === 0 && krivi.length === 0 && <p className="sporedno mali">{prevedi('No working sets left. To remove the whole workout, use Delete on its page.')}</p>}
+        <button type="button" className="gumb glavni" disabled={!spremno || sprema || (!novi && !dirano)} onClick={() => void spremi()}>{!novi ? prevedi('Save changes') : !nacrt.length ? prevedi('Add an exercise first') : !radnih && !krivi.length ? prevedi('Type a set first') : prevedi('Save workout{0}', radnih ? ` · ${mn(radnih, 'set')}` : '')}</button>
       </div>
 
       {bira && (
-        <BiracVjezbe naslov="Add exercise" oprema={p.profil.oprema} iskoristene={nacrt.map((n) => n.vjezbaId)} onZatvori={() => setBira(false)}
+        <BiracVjezbe naslov={prevedi('Add exercise')} oprema={p.profil.oprema} iskoristene={nacrt.map((n) => n.vjezbaId)} onZatvori={() => setBira(false)}
           onOdaberi={(v) => { setBira(false); promijeni([...nacrt, { vjezbaId: v.id, redovi: [prazan()] }]); }} />
       )}
       {provjera && (
-        <Sheet naslov={provjera.length === 1 ? `${provjera[0].s.broj}?` : 'Are these right?'} onZatvori={() => setProvjera(null)}>
+        <Sheet naslov={provjera.length === 1 ? `${provjera[0].s.broj}?` : prevedi('Are these right?')} onZatvori={() => setProvjera(null)}>
           <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, gap: 12 }}>
             {provjera.map((x, i) => <li key={i}><strong>{x.v.naziv}: {x.s.broj}</strong><br /><span className="sporedno">{x.s.razlog}</span></li>)}
           </ul>
-          <button type="button" className="gumb glavni" onClick={() => setProvjera(null)}>Fix it</button>
-          <button type="button" className="tekst-gumb" style={{ alignSelf: 'center' }} onClick={() => void spremi(true)}>It's right, save it</button>
+          <button type="button" className="gumb glavni" onClick={() => setProvjera(null)}>{prevedi('Fix it')}</button>
+          <button type="button" className="tekst-gumb" style={{ alignSelf: 'center' }} onClick={() => void spremi(true)}>{prevedi('It\'s right, save it')}</button>
         </Sheet>
       )}
     </main>

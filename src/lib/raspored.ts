@@ -1,5 +1,6 @@
 import type { PlanDan, Problem, Profil } from '../types';
 import { dodajDane } from './vrijeme';
+import { lokala, prevedi } from './jezik';
 
 /** Monday is 0, Sunday 6. */
 export const danUTjednu = (d: Date): number => (d.getDay() + 6) % 7;
@@ -36,10 +37,11 @@ export function danPlanaZa(profil: Pick<Profil, 'daniTreninga'>, brojDana: numbe
 /** "tomorrow", "on Thursday" or "next Monday", for the next workout. */
 export function kadaJe(d: Date, sada = new Date()): string {
   const razlika = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(sada).setHours(12, 0, 0, 0)) / 864e5);
-  if (razlika <= 0) return 'today';
-  if (razlika === 1) return 'tomorrow';
-  const ime = d.toLocaleDateString('en-GB', { weekday: 'long' });
-  return razlika >= 7 ? `next ${ime}` : `on ${ime}`;
+  if (razlika <= 0) return prevedi('today');
+  if (razlika === 1) return prevedi('tomorrow');
+  // "u srijedu", not "u srijeda".
+  const ime = d.toLocaleDateString(lokala, { weekday: 'long' }).replace(/a$/, 'u');
+  return razlika >= 7 ? prevedi('next {0}', ime) : prevedi('on {0}', ime);
 }
 
 /** Days spread through the week with rest between them where there's room: 3 days is Mon, Wed, Fri. */
@@ -65,7 +67,7 @@ export function manjeDana(dani: number[], n: number, treninzi: Date[]): number[]
  * stiffen from sitting and lifting. Ankle and hip mobility take load off the knees; nothing here loads them.
  */
 export const MOBILNOST: PlanDan = {
-  naziv: 'Mobility',
+  naziv: prevedi('Mobility'),
   vjezbe: [
     { vjezbaId: 'cat_cow', serije: 1, repMin: 45, repMax: 60 },
     { vjezbaId: 'quadruped_thoracic_rotation', serije: 2, repMin: 30, repMax: 30 },
@@ -79,7 +81,7 @@ export const MOBILNOST: PlanDan = {
 
 /** An easy walk: blood flow and a little fat burning without tiring the legs for tomorrow. */
 export const SETNJA: PlanDan = {
-  naziv: 'Easy walk',
+  naziv: prevedi('Easy walk'),
   vjezbe: [{ vjezbaId: 'walking', serije: 1, repMin: 20 * 60, repMax: 40 * 60 }]
 };
 

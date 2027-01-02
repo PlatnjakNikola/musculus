@@ -2,6 +2,8 @@ import type { Ocjena, PlanVjezba, Serija, Trening, Vjezba } from '../types';
 import { opisKardija } from './daljina';
 import { cisto, jedinicaZa, LB, tezina } from './jedinice';
 import { rezervaSerije } from './rad';
+import { mn } from './format';
+import { prevedi } from './jezik';
 
 export interface ZadnjaSerija {
   kg?: number;
@@ -107,16 +109,16 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
       // A plan that says only how far leaves the time to be written down after.
       const cilj = { ...(pv.metara ? { metara: pv.metara } : {}), ...(pv.repMin >= 60 ? { sekunde: pv.repMin } : {}) };
       const prije = zadnje.at(-1);
-      if (!prije || !(prije.sekunde || prije.metara)) return { ...(pv.metara || pv.repMin >= 60 ? cilj : { sekunde: 20 * 60 }), poruka: 'First time: go at a pace you could keep talking at, and log how long you went.' };
-      if (pv.metara) return { ...cilj, poruka: `Last time ${opisKardija(prije, v)}.` };
+      if (!prije || !(prije.sekunde || prije.metara)) return { ...(pv.metara || pv.repMin >= 60 ? cilj : { sekunde: 20 * 60 }), poruka: prevedi('First time: go at a pace you could keep talking at, and log how long you went.') };
+      if (pv.metara) return { ...cilj, poruka: prevedi('Last time {0}.', opisKardija(prije, v)) };
       const metara = zadnje.find((s) => s.sekunde === najbolje)?.metara;
-      return { ...(najbolje ? { sekunde: najbolje } : {}), ...(metara || !najbolje ? { metara: metara ?? prije.metara } : {}), poruka: `Last time ${opisKardija(najbolje ? { sekunde: najbolje, metara } : prije, v)}.` };
+      return { ...(najbolje ? { sekunde: najbolje } : {}), ...(metara || !najbolje ? { metara: metara ?? prije.metara } : {}), poruka: prevedi('Last time {0}.', opisKardija(najbolje ? { sekunde: najbolje, metara } : prije, v)) };
     }
-    if (v.istezanje) return { sekunde: najbolje || 30, poruka: 'Ease into it and breathe out slowly. No bouncing, and stop before it hurts.' };
-    if (!najbolje) return { sekunde: 30, poruka: 'First time: hold as long as you can with clean form.' };
-    if (pauza >= 21) return { sekunde: Math.max(15, najbolje - 10), poruka: `Back after ${tjedana} weeks: ease in at ${Math.max(15, najbolje - 10)} s.` };
-    if (najbolje >= 90) return { sekunde: najbolje, poruka: `${najbolje} s is a long hold. Make it harder instead: a tougher version, or add weight.` };
-    return { sekunde: najbolje + 5, poruka: `Last time ${najbolje} s. Goal: 5 s more.` };
+    if (v.istezanje) return { sekunde: najbolje || 30, poruka: prevedi('Ease into it and breathe out slowly. No bouncing, and stop before it hurts.') };
+    if (!najbolje) return { sekunde: 30, poruka: prevedi('First time: hold as long as you can with clean form.') };
+    if (pauza >= 21) return { sekunde: Math.max(15, najbolje - 10), poruka: prevedi('Back after {0}: ease in at {1} s.', mn(tjedana, 'week'), Math.max(15, najbolje - 10)) };
+    if (najbolje >= 90) return { sekunde: najbolje, poruka: prevedi('{0} s is a long hold. Make it harder instead: a tougher version, or add weight.', najbolje) };
+    return { sekunde: najbolje + 5, poruka: prevedi('Last time {0} s. Goal: 5 s more.', najbolje) };
   }
 
   // With help: same reps scheme as weights, but the help goes down. At 2.5 kg or less the next step is a strict rep.
@@ -126,31 +128,31 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     const naPomoci = sPomoci.filter((s) => s.pomoc === pomoc);
     const prva = naPomoci[0].ponavljanja!;
     if (naPomoci.some((s) => s.ocjena === 'tesko')) {
-      return { pomoc, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prva)), poruka: 'Last time felt hard. Same assistance, focus on form.' };
+      return { pomoc, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prva)), poruka: prevedi('Last time felt hard. Same assistance, focus on form.') };
     }
     if (naPomoci.length >= pv.serije && naPomoci.every((s) => s.ponavljanja! >= pv.repMax)) {
       const manje = jedinicaZa(v) === 'lbs' ? 5 * LB : 2.5;
-      if (pomoc <= manje + 1e-3) return { ponavljanja: 1, poruka: `Last time every set hit ${pv.repMax} with ${tezina(pomoc, v)} of assistance. Try it without assistance.` };
-      return { pomoc: cisto(pomoc - manje), ponavljanja: pv.repMin, poruka: `Last time every set hit ${pv.repMax}: assistance −${tezina(manje, v)}.` };
+      if (pomoc <= manje + 1e-3) return { ponavljanja: 1, poruka: prevedi('Last time every set hit {0} with {1} of assistance. Try it without assistance.', pv.repMax, tezina(pomoc, v)) };
+      return { pomoc: cisto(pomoc - manje), ponavljanja: pv.repMin, poruka: prevedi('Last time every set hit {0}: assistance −{1}.', pv.repMax, tezina(manje, v)) };
     }
-    return { pomoc, ponavljanja: Math.min(pv.repMax, prva + 1), poruka: 'Same assistance, aim for one more rep.' };
+    return { pomoc, ponavljanja: Math.min(pv.repMax, prva + 1), poruka: prevedi('Same assistance, aim for one more rep.') };
   }
 
   if (v.tip === 'ponavljanja') {
     const najbolje = Math.max(0, ...zadnje.map((s) => s.ponavljanja ?? 0));
     if (!najbolje) {
-      return { ponavljanja: pv.repMin, poruka: v.pomoc ? `First time: if ${pv.repMin} clean reps don't happen without help, enter how much the band or machine takes off.` : 'First time: do as many clean reps as you can.' };
+      return { ponavljanja: pv.repMin, poruka: v.pomoc ? prevedi('First time: if {0} clean reps don\'t happen without help, enter how much the band or machine takes off.', pv.repMin) : prevedi('First time: do as many clean reps as you can.') };
     }
-    if (pauza >= 21) return { ponavljanja: Math.max(1, najbolje - 2), poruka: `Back after ${tjedana} weeks: start at ${Math.max(1, najbolje - 2)} and build up again.` };
+    if (pauza >= 21) return { ponavljanja: Math.max(1, najbolje - 2), poruka: prevedi('Back after {0}: start at {1} and build up again.', mn(tjedana, 'week'), Math.max(1, najbolje - 2)) };
     if (najbolje >= Math.max(pv.repMax + 3, 15)) {
-      return { ponavljanja: najbolje, poruka: `${najbolje} reps is well past ${raspon(pv)}. Add weight (a vest, belt or dumbbell) or a harder version to keep growing.` };
+      return { ponavljanja: najbolje, poruka: prevedi('{0} reps is well past {1}. Add weight (a vest, belt or dumbbell) or a harder version to keep growing.', najbolje, raspon(pv)) };
     }
-    return { ponavljanja: najbolje + 1, poruka: `Best last time: ${najbolje}. Goal: one more.` };
+    return { ponavljanja: najbolje + 1, poruka: prevedi('Best last time: {0}. Goal: one more.', najbolje) };
   }
 
   const radne = zadnje.filter((s) => (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0);
   if (radne.length === 0) {
-    return { ponavljanja: pv.repMin, poruka: `First time: pick a weight you can lift for ${raspon(pv)} clean reps, with 2 or 3 reps left in the tank.` };
+    return { ponavljanja: pv.repMin, poruka: prevedi('First time: pick a weight you can lift for {0} clean reps, with 2 or 3 reps left in the tank.', raspon(pv)) };
   }
 
   // Only the sets at the top weight decide; lighter back-off sets say nothing about it.
@@ -163,26 +165,26 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
 
   // A break: strength holds for about three weeks, then it's safer to come back a bit lighter.
   if (pauza >= 21) {
-    if (najlaksa) return { kg, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: same weight, and stop well before it gets hard.` };
+    if (najlaksa) return { kg, ponavljanja: pv.repMin, poruka: prevedi('Back after {0}: same weight, and stop well before it gets hard.', mn(tjedana, 'week')) };
     const udio = pauza >= 42 ? 0.8 : 0.9;
     const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize'))));
     return {
-      kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${tezina(novo, v)} to ease in. You'll be back to ${tezina(kg, v)} quickly.`,
-      manje: { kg: novo, razlog: `Back after ${tjedana} weeks.`, cemu: 'ease in', ostani: { kg, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks, at the same weight: stop well before it gets hard.` } }
+      kg: novo, ponavljanja: pv.repMin, poruka: prevedi('Back after {0}: {1} to ease in. You\'ll be back to {2} quickly.', mn(tjedana, 'week'), tezina(novo, v), tezina(kg, v)),
+      manje: { kg: novo, razlog: prevedi('Back after {0}.', mn(tjedana, 'week')), cemu: prevedi('ease in'), ostani: { kg, ponavljanja: pv.repMin, poruka: prevedi('Back after {0}, at the same weight: stop well before it gets hard.', mn(tjedana, 'week')) } }
     };
   }
 
   // Well below the range: about 4 % off per missing rep lands the next session inside it.
   if (prvaSerija <= pv.repMin - 2) {
-    if (najlaksa) return { kg, ponavljanja: prvaSerija + 1, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: same weight, aim for one more rep.` };
+    if (najlaksa) return { kg, ponavljanja: prvaSerija + 1, poruka: prevedi('Last time {0}, below {1}: same weight, aim for one more rep.', mn(prvaSerija, 'rep'), raspon(pv)) };
     const fali = pv.repMin - prvaSerija;
     const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * (1 - 0.04 * fali), k, 'najblize'))));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${prvaSerija} ${prvaSerija === 1 ? 'rep' : 'reps'}, below ${raspon(pv)}: ${tezina(novo, v)} to land in the range.` };
+    return { kg: novo, ponavljanja: pv.repMin, poruka: prevedi('Last time {0}, below {1}: {2} to land in the range.', mn(prvaSerija, 'rep'), raspon(pv), tezina(novo, v)) };
   }
 
   const rezerve = naKg.map(rezervaSerije);
   if (naKg.some((s, i) => s.ocjena === 'tesko' || rezerve[i] === 0) && prvaSerija < pv.repMax) {
-    return { kg, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prvaSerija)), poruka: 'Last time felt hard. Same weight, focus on form.' };
+    return { kg, ponavljanja: Math.max(pv.repMin, Math.min(pv.repMax, prvaSerija)), poruka: prevedi('Last time felt hard. Same weight, focus on form.') };
   }
 
   // A plateau: three workouts at this weight and the first set never got a rep further.
@@ -192,8 +194,8 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
       const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize'))));
       return {
-        kg: novo, ponavljanja: pv.repMax, poruka: `Stuck at ${tezina(kg, v)}. Do ${tezina(novo, v)} for a few weeks, then build back up.`,
-        manje: { kg: novo, razlog: `${tezina(kg, v)} three times in a row, no extra rep.`, cemu: 'build up', ostani: { kg, ponavljanja: Math.max(pv.repMin, prvaSerija + 1), poruka: 'Same weight, aim for one more rep.' } }
+        kg: novo, ponavljanja: pv.repMax, poruka: prevedi('Stuck at {0}. Do {1} for a few weeks, then build back up.', tezina(kg, v), tezina(novo, v)),
+        manje: { kg: novo, razlog: prevedi('{0} three times in a row, no extra rep.', tezina(kg, v)), cemu: prevedi('build up'), ostani: { kg, ponavljanja: Math.max(pv.repMin, prvaSerija + 1), poruka: prevedi('Same weight, aim for one more rep.') } }
       };
     }
   }
@@ -205,8 +207,8 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     const dalekoPreko = prvaSerija >= pv.repMax + 2 && (rezerve[0] === null || rezerve[0] >= 2);
     const posto = (v.donjiDio ? 0.05 : 0.025) * (dalekoPreko ? 2 : 1);
     const novo = cisto(Math.max(kg + k, naKorak(kg * (1 + posto), k, 'najblize')));
-    const razlog = sveDoVrha ? `every set hit ${pv.repMax}` : 'the sets felt easy';
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Last time ${razlog}: +${tezina(novo - kg, v)}.` };
+    const razlog = sveDoVrha ? prevedi('every set hit {0}', pv.repMax) : prevedi('the sets felt easy');
+    return { kg: novo, ponavljanja: pv.repMin, poruka: prevedi('Last time {0}: +{1}.', razlog, tezina(novo - kg, v)) };
   }
-  return { kg, ponavljanja: Math.min(pv.repMax, prvaSerija + 1), poruka: 'Same weight, aim for one more rep.' };
+  return { kg, ponavljanja: Math.min(pv.repMax, prvaSerija + 1), poruka: prevedi('Same weight, aim for one more rep.') };
 }

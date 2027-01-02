@@ -1,6 +1,7 @@
 import type { Faza, Plan, PlanVjezba } from '../types';
 import { cisto } from './jedinice';
 import { dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
+import { prevedi } from './jezik';
 
 export interface MjestoUPlanu {
   /** Week of the plan, from 1, counting on through repeats. */
@@ -78,20 +79,20 @@ export function vjezbaUTjednu(pv: PlanVjezba, tjedan: number, faza: Faza | null)
 
 /** Ready-made phase layouts for the plan editor. */
 export const PREDLOSCI_FAZA: { id: string; naziv: string; opis: string; faze: Faza[] }[] = [
-  { id: 'bez', naziv: 'No phases', opis: 'Every week the same; the weights climb with progression.', faze: [] },
+  { id: 'bez', naziv: prevedi('No phases'), opis: prevedi('Every week the same; the weights climb with progression.'), faze: [] },
   {
-    id: '3plus1', naziv: '3 weeks + deload', opis: 'Three building weeks, then a lighter week with half the sets.',
-    faze: [{ naziv: 'Build', tjedana: 3, napor: '1 to 2 reps in reserve' }, { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' }]
+    id: '3plus1', naziv: prevedi('3 weeks + deload'), opis: prevedi('Three building weeks, then a lighter week with half the sets.'),
+    faze: [{ naziv: prevedi('Build'), tjedana: 3, napor: prevedi('1 to 2 reps in reserve') }, { naziv: prevedi('Deload'), tjedana: 1, serije: 0.5, napor: prevedi('Easy, 3 or more reps in reserve') }]
   },
   {
-    id: 'blokovi', naziv: 'Foundation, build, strength, cut', opis: 'Four blocks of 4 to 6 weeks with a deload between them.',
+    id: 'blokovi', naziv: prevedi('Foundation, build, strength, cut'), opis: prevedi('Four blocks of 4 to 6 weeks with a deload between them.'),
     faze: [
-      { naziv: 'Foundation', tjedana: 4, napor: '2 to 3 reps in reserve' },
-      { naziv: 'Build', tjedana: 6, napor: '2 reps in reserve' },
-      { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' },
-      { naziv: 'Strength and size', tjedana: 6, napor: '1 to 2 reps in reserve' },
-      { naziv: 'Deload', tjedana: 1, serije: 0.5, napor: 'Easy, 3 or more reps in reserve' },
-      { naziv: 'Cut', tjedana: 6, napor: '1 to 2 reps in reserve' }
+      { naziv: prevedi('Foundation'), tjedana: 4, napor: prevedi('2 to 3 reps in reserve') },
+      { naziv: prevedi('Build'), tjedana: 6, napor: prevedi('2 reps in reserve') },
+      { naziv: prevedi('Deload'), tjedana: 1, serije: 0.5, napor: prevedi('Easy, 3 or more reps in reserve') },
+      { naziv: prevedi('Strength and size'), tjedana: 6, napor: prevedi('1 to 2 reps in reserve') },
+      { naziv: prevedi('Deload'), tjedana: 1, serije: 0.5, napor: prevedi('Easy, 3 or more reps in reserve') },
+      { naziv: prevedi('Cut'), tjedana: 6, napor: prevedi('1 to 2 reps in reserve') }
     ]
   }
 ];
