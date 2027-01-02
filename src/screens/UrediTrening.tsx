@@ -256,7 +256,7 @@ export function UrediTrening() {
         return (
           <section key={v.id} className="kartica" style={{ gap: 12 }} aria-label={v.naziv}>
             <div className="stup" style={{ gap: 0 }}>
-              <h3><ImeVjezbe v={v} /></h3>
+              <h3 aria-level={2}><ImeVjezbe v={v} /></h3>
               {(prosli || imeIOprema(v)[1]) && <span className="sporedno mali">{[imeIOprema(v)[1], prosli && `Last time: ${prosli.map((s) => opisSerije(s, v, true)).join(' · ')}`].filter(Boolean).join(' · ')}</span>}
             </div>
             <div className="uredi-zaglavlje" aria-hidden="true">

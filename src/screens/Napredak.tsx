@@ -62,7 +62,7 @@ function RangoviMisica() {
       </section>
       {SKUPINE_MISICA.map((g) => (
         <section key={g.naziv} className="kartica" style={{ gap: 4 }}>
-          <h3>{g.naziv}</h3>
+          <h3 aria-level={2}>{g.naziv}</h3>
           <ul className="popis">
             {g.misici.map(([m, naziv]) => {
               const r = rangovi[m];
@@ -145,7 +145,7 @@ function SerijeMisica() {
       {SKUPINE_MISICA.map((g) => (
         <section key={g.naziv} className="kartica" style={{ gap: 12 }}>
           <div className="red razmak">
-            <h3>{g.naziv}</h3>
+            <h3 aria-level={2}>{g.naziv}</h3>
             <span className="sporedno">sets{dana === 7 ? '' : ' a week'} · target</span>
           </div>
           {g.misici.map(([m, naziv]) => {

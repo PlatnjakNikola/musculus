@@ -11,7 +11,7 @@ export function AplikacijaPostavke() {
   return (
     <section className="kartica" style={{ gap: 16 }}>
       <div className="stup" style={{ gap: 4 }}>
-        <h3>{!ima ? 'You\'re in the browser' : verzija ? `You have version ${verzija}` : mozda ? 'This may be an older app' : 'You have an older version'}</h3>
+        <h3 aria-level={2}>{!ima ? 'You\'re in the browser' : verzija ? `You have version ${verzija}` : mozda ? 'This may be an older app' : 'You have an older version'}</h3>
         <span className="sporedno">{!ima
           ? 'It works the same and is always up to date.'
           : mozda

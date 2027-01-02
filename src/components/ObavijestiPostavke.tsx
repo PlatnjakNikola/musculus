@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
 import { useApk } from '../lib/apk';
 import { dopusti, podrska, posaljiProbnu, useObavijesti, zapisiObavijesti } from '../lib/obavijesti';
+import { dodavanje } from '../lib/pocetniZaslon';
 import { podsjetnici } from '../lib/podsjetnici';
 import { useRacun } from '../lib/racun';
 import { praviTreninzi } from '../stanje';
@@ -72,7 +73,7 @@ export function ObavijestiPostavke() {
   return (
     <div className="stup" id="obavijesti" style={{ gap: 12 }}>
       {moze === 'dodaj' ? (
-        <p className="sporedno" style={{ fontSize: '.875rem' }}>On an iPhone they work once Musculus is on your Home Screen: tap Share in Safari, then Add to Home Screen, and open it from there.</p>
+        <p className="sporedno" style={{ fontSize: '.875rem' }}>On an iPhone they work once Musculus is on your Home Screen: {dodavanje(navigator.userAgent, navigator.maxTouchPoints) === 'novi' ? 'tap ••• next to the address, then Share' : 'tap Share in Safari'}, then Add to Home Screen, and open it from there.</p>
       ) : moze === 'ne' ? (
         <p className="sporedno" style={{ fontSize: '.875rem' }}>This browser doesn't support notifications.</p>
       ) : (

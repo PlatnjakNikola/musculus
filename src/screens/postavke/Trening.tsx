@@ -37,7 +37,7 @@ export function PostavkePlana() {
     <>
       <p className="sporedno">Changes here rebuild your plan. History and ranks stay.</p>
       <section className="kartica">
-        <h3>Goal</h3>
+        <h3 aria-level={2}>Goal</h3>
         <Cipovi oznaka="Goal" opcije={CILJEVI} vrijednost={prof.ciljevi ?? [prof.cilj]} onChange={(c) => {
           // One or more goals; the last one picked can't be taken away.
           const sada = prof.ciljevi ?? [prof.cilj];
@@ -46,15 +46,15 @@ export function PostavkePlana() {
         }} />
       </section>
       <section className="kartica">
-        <h3>Workout length (min)</h3>
+        <h3 aria-level={2}>Workout length (min)</h3>
         <Cipovi oznaka="Workout length" jedinica="min" opcije={TRAJANJA.map((m) => [m, m === 75 ? '75+' : String(m)] as [number, string])} vrijednost={prof.trajanje} onChange={(trajanje) => plan({ trajanje })} />
       </section>
       <section className="kartica">
-        <h3>Training days</h3>
+        <h3 aria-level={2}>Training days</h3>
         <PostavkeDana />
       </section>
       <section className="kartica">
-        <h3>Where you train</h3>
+        <h3 aria-level={2}>Where you train</h3>
         <Cipovi oznaka="Places" opcije={MJESTA} vrijednost={mjesta} onChange={(m) => {
           const nova = mjesta.includes(m) ? mjesta.filter((x) => x !== m) : [...mjesta, m];
           if (nova.length) plan(glavnoIDrugo(nova));
@@ -65,7 +65,7 @@ export function PostavkePlana() {
         )}
       </section>
       <section className="kartica">
-        <h3>What bothers you?</h3>
+        <h3 aria-level={2}>What bothers you?</h3>
         <Cipovi oznaka="What bothers you" opcije={PROBLEMI} vrijednost={problemi} onChange={(z) => plan({ problemi: problemi.includes(z) ? problemi.filter((x) => x !== z) : [...problemi, z] })} />
         <span className="sporedno mali">The plan goes around it.</span>
         {skriveni.length > 0 && (
@@ -89,7 +89,7 @@ export function PostavkeVjezbi() {
   return (
     <>
       <section className="kartica">
-        <h3>Your own{p.vlastite.length > 0 && ` (${p.vlastite.length})`}</h3>
+        <h3 aria-level={2}>Your own{p.vlastite.length > 0 && ` (${p.vlastite.length})`}</h3>
         {p.vlastite.length > 0 && (
           <ul className="popis">
             {p.vlastite.map((v) => (
@@ -112,7 +112,7 @@ export function PostavkeVjezbi() {
         )}
       </section>
       <section className="kartica">
-        <h3>Excluded{prof.iskljuceneVjezbe.length > 0 && ` (${prof.iskljuceneVjezbe.length})`}</h3>
+        <h3 aria-level={2}>Excluded{prof.iskljuceneVjezbe.length > 0 && ` (${prof.iskljuceneVjezbe.length})`}</h3>
         {prof.iskljuceneVjezbe.length === 0 ? <span className="sporedno">None. You can exclude an exercise from its page in All exercises.</span> : (
           <ul className="popis">
             {prof.iskljuceneVjezbe.map((id) => (
@@ -126,7 +126,7 @@ export function PostavkeVjezbi() {
       </section>
       {zamijenjene.length > 0 && (
         <section className="kartica">
-          <h3>Swapped in the plan ({zamijenjene.length})</h3>
+          <h3 aria-level={2}>Swapped in the plan ({zamijenjene.length})</h3>
           <ul className="popis">
             {zamijenjene.map(([izvorna, nova]) => (
               <li key={izvorna} className="popis-red">
@@ -150,7 +150,7 @@ export function PostavkeUpisa() {
   return (
     <>
       <section className="kartica">
-        <h3>Weights in</h3>
+        <h3 aria-level={2}>Weights in</h3>
         <Cipovi oznaka="Weights in" opcije={[['kg', 'Kilos (kg)'], ['lbs', 'Pounds (lbs)']] as [Jedinica, string][]} vrijednost={jed}
           onChange={(j) => azurirajProfil({ jedinica: j === 'kg' ? undefined : j, jedinicaVjezbi: Object.fromEntries(Object.entries(prof.jedinicaVjezbi ?? {}).filter(([, x]) => x !== j)) })} />
         <span className="sporedno mali">Only one machine in {jed === 'kg' ? 'lbs' : 'kg'}? Set it in that exercise's menu.</span>
@@ -166,7 +166,7 @@ export function PostavkeUpisa() {
         )}
       </section>
       <section className="kartica">
-        <h3>Rate each set by</h3>
+        <h3 aria-level={2}>Rate each set by</h3>
         <Cipovi oznaka="Rate sets by" opcije={[['osjecaj', 'Feel'], ['rir', 'Reps in reserve'], ['rpe', 'RPE'], ['bez', 'Off']]} vrijednost={prof.ocjenjivanje ?? 'osjecaj'} onChange={(ocjenjivanje) => azurirajProfil({ ocjenjivanje })} />
         <span className="sporedno mali">{prof.ocjenjivanje === 'rir' ? 'How many more reps you could have done.' : prof.ocjenjivanje === 'rpe' ? '10 is all-out, 9 is one rep left, 8 is two.' : prof.ocjenjivanje === 'bez' ? 'Only the weight and the reps. The weight goes up once every set reaches its top reps.' : 'Two easy sets in a row and the weight goes up next time.'}</span>
       </section>
@@ -187,11 +187,11 @@ export function PostavkeZagrijavanja() {
         <Prekidac naziv="Warm-up sets before compound lifts" opis="3 lighter sets: 40%, 60% and 80%" vrijednost={prof.zagSerije !== false} onChange={(da) => azurirajProfil({ zagSerije: da ? undefined : false })} />
       </section>
       <section className="kartica">
-        <h3>One more, when you need it</h3>
+        <h3 aria-level={2}>One more, when you need it</h3>
         <span className="sporedno">Tap a set's number and a light warm-up set, marked W, is added over it. Tap the W to take it away. It won't count for rank.</span>
       </section>
       <section className="kartica">
-        <h3>Before the first set</h3>
+        <h3 aria-level={2}>Before the first set</h3>
         <label className="polje">
           <span>General warm-up</span>
           <PoljeKojePamti key={`z-${prof.zagrijavanje ?? ''}`} pocetno={prof.zagrijavanje ?? PREDLOZENO_ZAGRIJAVANJE} maxLength={120}
