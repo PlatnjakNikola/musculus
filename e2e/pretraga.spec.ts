@@ -82,3 +82,19 @@ test('the whole library: from far down the list a tap on the search brings its r
   await page.getByRole('button', { name: 'Save exercise' }).click();
   await expect(page.getByRole('heading', { name: 'keg toss' })).toBeVisible();
 });
+
+test('a box tapped the moment its window shows keeps what is typed', async ({ page }) => {
+  // Quicker than any finger: the moment the box is on the page.
+  await page.evaluate(() => {
+    const cim = () => { const e = document.querySelector<HTMLInputElement>('[role="dialog"] input[aria-label="Search"]'); if (e) { promatrac.disconnect(); e.focus(); } };
+    const promatrac = new MutationObserver(cim);
+    promatrac.observe(document.body, { childList: true, subtree: true });
+  });
+  await slobodan(page);
+  const trazi = page.getByRole('dialog').getByLabel('Search', { exact: true });
+  await expect(trazi).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(trazi).toBeFocused();
+  await page.keyboard.type('running');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Running/ }).first()).toBeVisible();
+});

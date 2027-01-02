@@ -23,9 +23,11 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false, cijeli = 
   useNatrag(!obavezno, onZatvori);
   useZamah(ref, !obavezno && !cijeli, onZatvori);
   useEffect(() => {
-    const prije = document.activeElement as HTMLElement | null;
     const ja = ref.current!;
-    ja.focus();
+    // This runs just after the window is drawn: a box in it that was tapped at once keeps its keyboard.
+    const unutra = ja.contains(document.activeElement);
+    const prije = unutra ? null : document.activeElement as HTMLElement | null;
+    if (!unutra) ja.focus();
     otvoreni.push(ja);
     // On Android with CloseWatcher (useNatrag) Escape already comes as back.
     const tipka = (e: KeyboardEvent) => { if (e.key === 'Escape' && !obavezno && otvoreni.at(-1) === ja && !(ANDROID && 'CloseWatcher' in window)) zatvori.current(); };
