@@ -56,7 +56,7 @@ export function PostavkeIzgleda() {
   return (
     <>
       <section className="kartica">
-        <h3>Theme</h3>
+        <h3 aria-level={2}>Theme</h3>
         <Cipovi oznaka="Theme" opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
       </section>
       <section className="kartica">
@@ -147,7 +147,7 @@ export function PostavkeUvoza() {
   return (
     <>
       <section className="kartica">
-        <h3>Bring in Hevy or Strong</h3>
+        <h3 aria-level={2}>Bring in Hevy or Strong</h3>
         <span className="sporedno">Your whole history from a CSV file: in that app, Settings → Export data.</span>
         <Cipovi oznaka="Unit in the file" opcije={[['kg', 'File in kg'], ['lbs', 'File in lbs']]} vrijednost={jedinica} onChange={setJedinica} />
         <Poruka tekst={poruka} />
@@ -171,7 +171,7 @@ export function PostavkeUvoza() {
         )}
       </section>
       <section className="kartica">
-        <h3>Table for Excel</h3>
+        <h3 aria-level={2}>Table for Excel</h3>
         <span className="sporedno">All your sets, one per row, in kg.</span>
         <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>Export CSV</button>
       </section>
@@ -186,13 +186,13 @@ export function PostavkePrivatnosti() {
   return (
     <>
       <section className="kartica">
-        <h3>Your data</h3>
+        <h3 aria-level={2}>Your data</h3>
         <span className="sporedno">What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and nothing that follows you. A backup file can be read by whoever has it.</span>
         <Prekidac naziv="Count opened screens" opis="Which kinds of screens get opened, without your name or anything from your workouts." vrijednost={statistika === 'da'} onChange={odgovori} />
         <Prekidac naziv="Count errors" opis="When something breaks: what the error says and on which screen. Not who you are or what you entered." vrijednost={greske} onChange={(da) => { postaviSlanjeGresaka(da); setGreske(da); }} />
       </section>
       <section className="kartica">
-        <h3>Your health</h3>
+        <h3 aria-level={2}>Your health</h3>
         <span className="sporedno">Plans, weights and ranks are general advice worked out from what you enter, not medical advice. Stop if something hurts, and see a doctor about pain, an injury or an illness.</span>
       </section>
       <ul className="popis kartica postavke-popis">
