@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { bezCitata, prvaPitanja, test } from './pomoc';
+import { bezCitata, drzi, prvaPitanja, test } from './pomoc';
 
 const hr = JSON.parse(readFileSync('src/jezici/hr.json', 'utf8')) as Record<string, string>, de = JSON.parse(readFileSync('src/jezici/de.json', 'utf8')) as Record<string, string>;
 const opisi = JSON.parse(readFileSync('src/jezici/opisi-hr.json', 'utf8')) as Record<string, string[]>;
@@ -35,13 +35,11 @@ test('the whole app in Croatian from Settings, kept without a connection, then G
     o.onsuccess = () => { const s = o.result.transaction('serije').objectStore('serije').getAll(); s.onsuccess = () => { o.result.close(); r((s.result as { kg: number }[]).map((x) => x.kg)); }; };
   }))).toEqual([22.5]);
 
-  // How to do an exercise comes in Croatian too, and both lists are on the phone for a gym without a signal.
-  await page.goto('/vjezba/bench');
-  await expect(page.getByText(opisi.bench[0])).toBeVisible();
+  // Both lists are on the phone for a gym without a signal, also how to do an exercise nobody has looked at yet.
   await expect.poll(() => page.evaluate(async () => (await (await caches.open('musculus-jezici')).keys()).map((k) => new URL(k.url).pathname.replace(/-[^-]*$/, '')).sort()))
     .toEqual(['/__obavijesti', '/assets/hr', '/assets/opisi-hr']);
   await page.route(/\/assets\/(opisi-)?hr-.*\.json/, (r) => r.abort());
-  await page.reload();
+  await page.goto('/vjezba/bench');
   await expect(page.getByText(opisi.bench[0])).toBeVisible();
 
   await page.goto('/postavke');
@@ -53,4 +51,12 @@ test('the whole app in Croatian from Settings, kept without a connection, then G
   await page.getByRole('dialog').getByRole('button', { name: 'English' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+
+  // Deleting everything keeps the language, like the theme.
+  await page.unroute(/\/assets\/(opisi-)?hr-.*\.json/);
+  await page.getByRole('button', { name: /^Language/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hrvatski' }).click();
+  await page.getByRole('button', { name: new RegExp(`^${hr['Delete all data']}`) }).click();
+  await drzi(page.getByRole('button', { name: hr['Hold to delete all data'] }));
+  await expect(page.getByRole('button', { name: hr.Start, exact: true })).toBeVisible();
 });

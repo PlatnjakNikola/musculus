@@ -1006,11 +1006,11 @@ export async function obrisiSve(): Promise<void> {
   });
   await obrisiSveSlike();
   sessionStorage.clear();
-  // What is kept next to the database goes too, except the theme. An old push address that couldn't be dropped yet (signed
+  // What is kept next to the database goes too, except the theme and the language. An old push address that couldn't be dropped yet (signed
   // out without a connection) is still dropped on the next start.
   const { novaAdresa } = procitajObavijesti();
   try {
-    for (const k of Object.keys(localStorage)) if (k !== 'tema-tamna') localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (k !== 'tema-tamna' && k !== 'musculus-jezik') localStorage.removeItem(k);
   } catch {
     // Storage blocked: there is nothing in it.
   }

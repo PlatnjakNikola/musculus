@@ -18,6 +18,14 @@ function odabrani(): Jezik {
 const LISTE = { hr: { rijeci: hrRijeci, opisi: hrOpisi }, de: { rijeci: deRijeci, opisi: deOpisi } };
 const SPREMNIK = 'musculus-jezici';
 
+/** After the page has settled, so that the start never waits for the phone to write something down. */
+const kasnije = (radi: () => Promise<unknown>) => {
+  const pokreni = () => setTimeout(() => void radi().catch(() => undefined), 800);
+  if (document.readyState === 'complete') pokreni(); else window.addEventListener('load', pokreni, { once: true });
+};
+/** "/assets/hr" of "/assets/hr-BX2k1.json": the same list in every version. */
+const bezOtiska = (adresa: string) => new URL(adresa, location.href).pathname.replace(/-[^-]*$/, '');
+
 /**
  * A list, kept on the phone so that the language is there without a connection too. Only the languages somebody uses are
  * downloaded, so the service worker doesn't carry them for everybody. Right after an update with no connection the list
@@ -27,16 +35,21 @@ async function lista<T>(adresa: string): Promise<T> {
   const spremnik = await window.caches?.open(SPREMNIK).catch(() => undefined);
   const spremljena = await spremnik?.match(adresa);
   if (spremljena) return spremljena.json() as Promise<T>;
-  const ista = adresa.replace(/-[^-]*$/, ''), stare = (await spremnik?.keys())?.filter((k) => new URL(k.url).pathname.replace(/-[^-]*$/, '') === ista) ?? [];
   try {
     const r = await fetch(adresa);
     if (!r.ok) throw new Error(`${r.status}`);
-    await spremnik?.put(adresa, r.clone()).catch(() => undefined);
-    for (const k of stare) void spremnik?.delete(k);
-    return await r.json() as T;
+    const tekst = await r.text();
+    kasnije(async () => {
+      const c = await window.caches?.open(SPREMNIK);
+      if (!c) return;
+      await c.put(adresa, new Response(tekst, { headers: { 'Content-Type': 'application/json' } }));
+      const nova = new URL(adresa, location.href).href;
+      for (const k of await c.keys()) if (k.url !== nova && bezOtiska(k.url) === bezOtiska(adresa)) await c.delete(k);
+    });
+    return JSON.parse(tekst) as T;
   } catch (e) {
-    const stara = stare[0] && await spremnik?.match(stare[0]);
-    if (stara) return stara.json() as Promise<T>;
+    const stara = (await spremnik?.keys())?.find((k) => bezOtiska(k.url) === bezOtiska(adresa)), odgovor = stara && await spremnik?.match(stara);
+    if (odgovor) return odgovor.json() as Promise<T>;
     throw e;
   }
 }
@@ -47,7 +60,11 @@ export async function ucitajJezik(): Promise<void> {
   try {
     postaviRijeci(j, await lista(LISTE[j].rijeci));
     document.documentElement.lang = j;
-    void zaObavijesti();
+    kasnije(async () => {
+      await zaObavijesti();
+      // How to do the exercises too, before somebody needs it in a gym without a signal.
+      if (!(await window.caches?.match(LISTE[j].opisi, { cacheName: SPREMNIK }))) await prevedeniOpisi();
+    });
   } catch { /* the list couldn't be loaded: English rather than nothing */ }
 }
 
@@ -71,5 +88,5 @@ async function zaObavijesti(): Promise<void> {
     odmor: [prevedi('Rest is over'), prevedi('Time for your next set.')],
     proba: [prevedi('Notifications work'), prevedi('This is how the end of a rest will look.')]
   };
-  await (await window.caches?.open(SPREMNIK))?.put('/__obavijesti', Response.json(tekstovi)).catch(() => undefined);
+  await (await window.caches?.open(SPREMNIK))?.put('/__obavijesti', new Response(JSON.stringify(tekstovi)));
 }
