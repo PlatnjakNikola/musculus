@@ -25,6 +25,7 @@ export function opisVjezbe(x: VjezbaTreninga): ReactNode {
   else if (plan) dijelovi.push(<span className="ne-lomi">{plan.ponavljanja} reps{x.pv.rpe ? ` @ RPE ${br(x.pv.rpe)}` : ''}</span>);
   if (x.pv.posto && !x.pv.setovi) dijelovi.push(<span className="ne-lomi">{br(x.pv.posto)}% of 1RM</span>);
   if (x.pv.amrap) dijelovi.push(<span className="ne-lomi">last set all-out</span>);
+  if (x.pv.drugaSprava) dijelovi.push(<span className="ne-lomi">another machine</span>);
   return dijelovi.map((d, i) => <Fragment key={i}>{i > 0 && ', '}{d}</Fragment>);
 }
 
@@ -88,6 +89,7 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
         <Sklopivo otvoreno={otvorena}>
           <p className="vk-opis">{opisVjezbe(x)}</p>
           {tjedan && prva && <p className="vk-opis">{tjedan}</p>}
+          {x.pv.drugaSprava && <p className="vk-opis">Today won't change your next weight or your records.</p>}
           {biljeske?.[v.id] && <p className="vk-biljeska"><Ikona ime="olovka" velicina={15} /><span>{biljeske[v.id]}</span></p>}
           {napomena && (
             <div className="vk-napomena" role="note">

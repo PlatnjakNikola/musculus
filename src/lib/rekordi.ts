@@ -10,10 +10,10 @@ export interface RepRekord {
 
 /**
  * Best weight for 1 to 12 reps: a set of 8 at 80 kg also proves 80 kg for 1 to 7 reps.
- * Warm-ups and drop sets don't count; rep counts with nothing at or above them stay out.
+ * Warm-ups, drop sets and another machine don't count; rep counts with nothing at or above them stay out.
  */
 export function rekordiPoPonavljanjima(serije: Serija[], doPonavljanja = 12): RepRekord[] {
-  const radne = serije.filter((s) => !s.zagrijavanje && !s.drop && (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0);
+  const radne = serije.filter((s) => !s.zagrijavanje && !s.drop && !s.drugaSprava && (s.kg ?? 0) > 0 && (s.ponavljanja ?? 0) > 0);
   const r: RepRekord[] = [];
   for (let n = 1; n <= doPonavljanja; n++) {
     let najbolja: Serija | undefined;

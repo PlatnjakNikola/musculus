@@ -22,7 +22,7 @@ import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
 
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
 interface Red {
-  kljuc: number; id?: number; kg: string; rep: string; sek: string; dalj: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean;
+  kljuc: number; id?: number; kg: string; rep: string; sek: string; dalj: string; pomoc: string; napor: string; zagrijavanje: boolean; drop?: boolean; drugaSprava?: boolean;
   /** The saved numbers behind the text, so an untouched one stays exactly as it was. */
   bilo?: Vrijednosti;
 }
@@ -37,7 +37,7 @@ const uPolja = (s: Vrijednosti, v: Vjezba | undefined): Pick<Red, 'kg' | 'rep' |
 });
 const naporTekst = (s: Serija) => (s.rir !== undefined ? `rir${s.rir}` : s.rpe !== undefined ? `rpe${s.rpe}` : s.ocjena ?? '');
 const redIz = (s: Serija, v: Vjezba | undefined, novi = false): Red => ({
-  kljuc: ++brojac, id: novi ? undefined : s.id, ...uPolja(s, v), bilo: { kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, metara: s.metara, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop
+  kljuc: ++brojac, id: novi ? undefined : s.id, ...uPolja(s, v), bilo: { kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, metara: s.metara, pomoc: s.pomoc }, napor: novi ? '' : naporTekst(s), zagrijavanje: s.zagrijavanje, drop: s.drop, drugaSprava: novi ? undefined : s.drugaSprava
 });
 
 /**
@@ -123,7 +123,7 @@ export function UrediTrening() {
     for (const x of p.treninzi) {
       if (x.id === t?.id || new Date(x.datum) >= new Date(doKad)) continue;
       const po = new Map<string, Serija[]>();
-      for (const s of p.serije) if (s.treningId === x.id && !s.zagrijavanje) po.set(s.vjezbaId, [...(po.get(s.vjezbaId) ?? []), s]);
+      for (const s of p.serije) if (s.treningId === x.id && !s.zagrijavanje && !s.drugaSprava) po.set(s.vjezbaId, [...(po.get(s.vjezbaId) ?? []), s]);
       for (const [k, v] of po) m.set(k, v.sort((a, b) => a.id! - b.id!));
     }
     return m;
@@ -185,7 +185,7 @@ export function UrediTrening() {
       const cudne = puni.flatMap(({ v, r, s }) => {
         const prije = r.id ? stare.get(r.id) : undefined;
         if (r.zagrijavanje || (prije && prije.kg === s.kg && prije.ponavljanja === s.ponavljanja && prije.sekunde === s.sekunde && prije.metara === s.metara)) return [];
-        const x = sumnjivaSerija(v, s, druge, p.profil, pr.kilaza);
+        const x = sumnjivaSerija(v, s, druge, p.profil, pr.kilaza, r.drugaSprava);
         return x ? [{ v, s: x }] : [];
       });
       if (cudne.length) { setProvjera(cudne); return; }
@@ -194,7 +194,7 @@ export function UrediTrening() {
     setSprema(true);
     const serije: SerijaUnos[] = puni.map(({ v, r, s }) => ({
       ...(r.id ? { id: r.id } : {}), vjezbaId: v.id, kg: s.kg, ponavljanja: s.ponavljanja, sekunde: s.sekunde, metara: s.metara, pomoc: s.pomoc,
-      ...naporPolja(r.napor), zagrijavanje: r.zagrijavanje, ...(r.drop ? { drop: true } : {})
+      ...naporPolja(r.napor), zagrijavanje: r.zagrijavanje, ...(r.drop ? { drop: true } : {}), ...(r.drugaSprava ? { drugaSprava: true } : {})
     }));
     if (t) {
       await ispraviTrening(t.id!, serije);

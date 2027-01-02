@@ -12,7 +12,7 @@ import { KATEGORIJE_NAZIVI, misicVjezbe, NAZIV_MISICA, OPREMA_NAZIVI } from '../
 import { useStanje } from '../kontekst';
 import { kolikoFali, najtezaSerija, rekordneSerije, vrijednostSerije } from '../lib/analiza';
 import { opisDaljine, tempo } from '../lib/daljina';
-import { br, imeIOprema, iznimkaNapora, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
+import { br, DRUGA_SPRAVA, imeIOprema, iznimkaNapora, najboljeTekst, opisSerije, uMinutama } from '../lib/format';
 import { izKg, jedinicaZa, tezina } from '../lib/jedinice';
 import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
@@ -40,6 +40,7 @@ export function VjezbaDetalj() {
     // With help in the history, progress is the share of bodyweight lifted: 100 % is one strict rep.
     const sPomoci = radne.some((s) => s.pomoc);
     const vrijednost = (s: Serija) => {
+      if (s.drugaSprava) return 0;
       if (sPomoci) {
         const e = vrijednostSerije(v, s, pr.kilaza);
         return e === null ? 0 : 100 + (e * 100) / 30;
@@ -51,7 +52,8 @@ export function VjezbaDetalj() {
     const treninzi = [...poTreningu]
       .map(([tid, ss]) => ({ tid, ss, datum: new Date(p.treninzi.find((t) => t.id === tid)?.datum ?? ss[0].datum), vrijednost: Math.max(...ss.map(vrijednost)) }))
       .sort((x, y) => x.datum.getTime() - y.datum.getTime());
-    const najbolja = !radne.length ? null : sPomoci ? radne.reduce((a, s) => (vrijednost(s) > vrijednost(a) ? s : a)) : najtezaSerija(radne);
+    const usporedive = radne.filter((s) => !s.drugaSprava);
+    const najbolja = !usporedive.length ? null : sPomoci ? usporedive.reduce((a, s) => (vrijednost(s) > vrijednost(a) ? s : a)) : najtezaSerija(usporedive);
     return { treninzi, radne, po1RM, sPomoci, najbolja };
   }, [v, p, pr.kilaza]);
 
@@ -70,7 +72,7 @@ export function VjezbaDetalj() {
   const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
 
   // Before the first set there is only the guide.
-  const dio = (najbolja && DIJELOVI.find(([d]) => d === upit.get('dio'))?.[0]) || 'kako';
+  const dio = (radne.length > 0 && DIJELOVI.find(([d]) => d === upit.get('dio'))?.[0]) || 'kako';
 
   const kako = (
     <>
@@ -87,7 +89,7 @@ export function VjezbaDetalj() {
         <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
       </div>
 
-      {najbolja && (
+      {radne.length > 0 && (
         <div className="segmenti" role="tablist" aria-label="Exercise">
           {DIJELOVI.map(([d, naziv]) => (
             <button key={d} type="button" role="tab" aria-selected={dio === d} onClick={() => setUpit(d === 'kako' ? {} : { dio: d }, { replace: true })}>{naziv}</button>
@@ -116,6 +118,7 @@ export function VjezbaDetalj() {
                     </li>
                   ))}
                 </ol>
+                {t.ss.some((s) => s.drugaSprava) && <span className="sporedno mali">{DRUGA_SPRAVA}</span>}
               </section>
             );
           })}
@@ -123,7 +126,7 @@ export function VjezbaDetalj() {
         </>
       )}
 
-      {dio === 'rekordi' && najbolja && (
+      {dio === 'rekordi' && (
         <>
           <dl className="mreza2 vjezba-brojke">
             {najdalja ? (
@@ -132,7 +135,7 @@ export function VjezbaDetalj() {
                 {najbrza && <div><dt className="sporedno mali">{/km\/h|mph/.test(tempo(najbrza, v)!) ? 'Best speed' : 'Best pace'}</dt><dd>{tempo(najbrza, v)}</dd></div>}
                 {vrh !== null && <div><dt className="sporedno mali">Longest</dt><dd>{br(vrh)} min</dd></div>}
               </>
-            ) : <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>}
+            ) : najbolja && <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>}
             <div><dt className="sporedno mali">Total working sets</dt><dd>{radne.length}</dd></div>
           </dl>
 
@@ -166,7 +169,7 @@ export function VjezbaDetalj() {
         </>
       )}
 
-      {(dio === 'rekordi' || !najbolja) && kat && (
+      {(dio === 'rekordi' || !radne.length) && kat && (
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 4 }}>

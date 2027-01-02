@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ispraviTrening, iskljuciVjezbu, sadrzajKopije, azurirajTrening, promijeniSerije, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
+import { ispraviTrening, iskljuciVjezbu, sadrzajKopije, azurirajTrening, promijeniSerije, promijeniSpravu, upisiProsliTrening, vratiVjezbu, zamijeniVjezbu } from './akcije';
 import {
   azurirajProfil, dodajMjerenje, dodajTest, napraviKopiju, obrisiMjerenje, obrisiTest, obrisiTrening, obrisiVlastituVjezbu, odbijManjiSplit, popraviSpojeneVjezbe, postaviMaks, sakrijSavjet, spremiBiljesku, spremiPlan, spremiProfilIPlan, spremiSeriju, spremiVlastituVjezbu, uvezi, ponistiPlan, postaviPlan, uveziPlan, vratiKopiju, zamijeniDanPlana, zamijeniUPlanu, zapocniGotovTrening, zapocniOporavak, zapocniTrening, zavrsiTrening
 } from './akcije';
@@ -462,6 +462,25 @@ describe('swapping an exercise in the middle of it', () => {
     // What was planned is remembered, so next time two sets of four don't read as everything done.
     await promijeniSerije(id, 0, 1, 2);
     expect((await db.treninzi.get(id))!.vjezbe.map((x) => x.planirano)).toEqual([4, 4, undefined]);
+  });
+});
+
+describe('another machine today', () => {
+  it('marks the exercise and its sets so far, and back again; the other exercises and a swap stay out of it', async () => {
+    const id = await zapocniTrening(null);
+    await db.treninzi.update(id, { vjezbe: ['lat_pull', 'bench'].map((vjezbaId) => ({ vjezbaId, serije: 3, repMin: 8, repMax: 12 })) });
+    for (const vjezbaId of ['lat_pull', 'bench']) await spremiSeriju({ treningId: id, vjezbaId, redni: 1, kg: 60, ponavljanja: 8, zagrijavanje: false });
+    const sto = async () => [(await db.treninzi.get(id))!.vjezbe.map((x) => [x.vjezbaId, !!x.drugaSprava]), (await db.serije.toArray()).map((s) => [s.vjezbaId, !!s.drugaSprava])];
+    await promijeniSpravu(id, 0, 'lat_pull', true);
+    expect(await sto()).toEqual([[['lat_pull', true], ['bench', false]], [['lat_pull', true], ['bench', false]]]);
+    // Swapped for another exercise: the new one is on its usual machine, the set done stays as it was.
+    await zamijeniVjezbu(id, 0, 'lat_pull', 'veslanje_kabel');
+    expect((await sto())[0]).toEqual([['lat_pull', true], ['veslanje_kabel', false], ['bench', false]]);
+    // The list has moved meanwhile: nothing else is marked by mistake.
+    await promijeniSpravu(id, 2, 'lat_pull', false);
+    expect((await sto())[1]).toEqual([['lat_pull', true], ['bench', false]]);
+    await promijeniSpravu(id, 0, 'lat_pull', false);
+    expect((await sto())[1]).toEqual([['lat_pull', false], ['bench', false]]);
   });
 });
 

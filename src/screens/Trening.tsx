@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from 'react-dom';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
-  azurirajProfil, azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniDropove, promijeniSerije,
+  azurirajProfil, azurirajTrening, dodajVjezbuUTrening, obrisiSeriju, obrisiTrening, postaviJedinicuVjezbe, postaviMaks, promijeniDropove, promijeniSerije, promijeniSpravu,
   sakrijSavjet, spremiBiljesku, spremiSeriju, vratiSerije, zamijeniUPlanu, zamijeniVjezbu, zavrsiTrening
 } from '../akcije';
 import { BiracVjezbe } from '../components/BiracVjezbe';
@@ -137,7 +137,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const rekordi = useMemo(() => rekordneSerije(t.id, serije, p.vjezbe, pr.kilaza), [t.id, serije, p.vjezbe, pr.kilaza]);
 
   // ------------------------------------------------------------------ the exercises
-  const povijest = useMemo(() => new Map(t.vjezbe.map(({ vjezbaId: id }) => [id, { prosli: prosliTreninziVjezbe(p.treninzi, p.serije, id, t.id), ranije: p.serije.filter((s) => s.vjezbaId === id) }])), [p.treninzi, p.serije, t.vjezbe, t.id]);
+  const povijest = useMemo(() => new Map(t.vjezbe.map(({ vjezbaId: id, drugaSprava }) => [id, { prosli: prosliTreninziVjezbe(p.treninzi, p.serije, id, t.id, drugaSprava), ranije: p.serije.filter((s) => s.vjezbaId === id) }])), [p.treninzi, p.serije, t.vjezbe, t.id]);
   const vjezbe = useMemo(() => planVjezbi.map((pv, j): VjezbaTreninga | null => {
     const v = p.vjezbe.get(pv.vjezbaId);
     return v ? sloziVjezbu({ j, pv, v, profil, ove: ove.filter((s) => s.vjezbaId === v.id), ...povijest.get(v.id)!, zag: zag[v.id], preskocena: preskocene.has(v.id) }) : null;
@@ -339,7 +339,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (!('serija' in c)) { if (c.greska) javi(c.greska, { greska: true }); return; }
     const mjereno = stoperica?.vjezbaId === v.id && stoperica.kljuc === r.kljuc;
     if (!provjereno && r.vrsta !== 'zag' && !mjereno && (!r.s || nacrt?.kg !== undefined || nacrt?.rep !== undefined || nacrt?.sek !== undefined)) {
-      const sumnja = sumnjivaSerija(v, c.serija, serije.filter((s) => s.id !== r.s?.id), profil, pr.kilaza);
+      const sumnja = sumnjivaSerija(v, c.serija, serije.filter((s) => s.id !== r.s?.id), profil, pr.kilaza, x.pv.drugaSprava);
       if (sumnja) { setGdje(null); return setUpitno({ sumnja, x, r, nacrt }); }
     }
     const napor = r.vrsta !== 'zag' && x.ocjenjuje ? naporReda(r, nacrt) : null;
@@ -352,7 +352,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     zauzeto.current = true;
     const { datum: _datum, id: _id, ...podaci }: Serija = {
       treningId: t.id, vjezbaId: v.id, redni: Math.max(0, ...ove.filter((s) => s.vjezbaId === v.id).map((s) => s.redni)) + 1, ...c.serija,
-      ...(napor ? poljaNapora(napor) : {}), zagrijavanje: r.vrsta === 'zag', ...(r.vrsta === 'drop' ? { drop: true } : {}), datum: ''
+      ...(napor ? poljaNapora(napor) : {}), zagrijavanje: r.vrsta === 'zag', ...(r.vrsta === 'drop' ? { drop: true } : {}), ...(x.pv.drugaSprava ? { drugaSprava: true } : {}), datum: ''
     };
     // On the screen at once; the database says its real number a moment later.
     const privremena: Serija = { ...podaci, id: -Date.now(), datum: new Date().toISOString() };
@@ -405,7 +405,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   }
   /** What the next rank step takes on this exercise today. */
   const ciljRanga = (x: VjezbaTreninga) => {
-    const kat = x.v.kategorija !== 'ostalo' ? pr.kategorije[x.v.kategorija as RangKategorija] : undefined;
+    const kat = x.v.kategorija !== 'ostalo' && !x.pv.drugaSprava ? pr.kategorije[x.v.kategorija as RangKategorija] : undefined;
     const c = kat && ciljUTreningu({ v: x.v, kategorije: pr.kategorije, serije: p.serije, treningId: t.id, vjezbe: p.vjezbe, profil, kilaza: pr.kilaza, kg: x.ciljnaKg, ponavljanja: x.pv.repMin, korak: korak(x.v) }).sljedeci;
     return kat && c ? { ...c, skupina: KATEGORIJE_NAZIVI[kat.kategorija] } : null;
   };
@@ -559,6 +559,11 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (uPlanu) setProzor({ t: 'dokad', j, nova });
     else void zamijeni(j, nova, false);
   }
+  /** The suggested numbers are then the other machine's own; what was typed stays. */
+  function naDruguSpravu(x: VjezbaTreninga) {
+    setZag((z) => { const { [x.v.id]: _stari, ...ostali } = z; return ostali; });
+    void promijeniSpravu(t.id, x.j, x.v.id, !x.pv.drugaSprava);
+  }
   const izborVjezbe = (x: VjezbaTreninga): [string, () => void][] => {
     const { v, j } = x, zatvoriPa = (f: () => void) => () => { setProzor(null); f(); };
     // Up to the weight typed for the first set, else the one it suggests.
@@ -574,6 +579,8 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       v.tip === 'kg' && [dropovaOd(x) ? 'Remove the drop set' : 'Add a drop set', zatvoriPa(() => { const n = dropovaOd(x) ? 0 : 1; postaviBroj(x, x.pv.serije, n); void promijeniDropove(t.id, j, n); })],
       x.naPostotku && ['Change your 1RM', () => setProzor({ t: 'maks', j })],
       (v.tip === 'kg' || !!v.pomoc) && [x.jed === 'kg' ? 'This one is in lbs' : 'This one is in kg', zatvoriPa(() => { setNacrti((n) => ({ ...n, [v.id]: bezNacrta() })); void postaviJedinicuVjezbe(v.id, x.jed === 'kg' ? 'lbs' : 'kg'); })],
+      // The same number weighs differently from one machine to the next.
+      v.tip !== 'vrijeme' && (v.oprema === 'sprava' || v.oprema === 'kabel' || !!v.pomoc) && [x.pv.drugaSprava ? 'Back to the usual machine' : 'Another machine today', zatvoriPa(() => naDruguSpravu(x))],
       !preskocene.has(v.id) && !x.gotova && ['Skip this exercise today', () => preskoci(j)]
     ];
     return izbor.filter((q): q is [string, () => void] => !!q);

@@ -385,7 +385,7 @@ export async function zamijeniVjezbu(treningId: number, i: number, staraId: stri
     if (vec >= 0) return vec;
     if (stara?.vjezbaId !== staraId) return i;
     const { radne, drop } = napravljeno(await db.serije.where('treningId').equals(treningId).toArray(), stara.vjezbaId);
-    const nova = { ...stara, vjezbaId: novaId };
+    const { drugaSprava: _drugaSprava, ...isto } = stara, nova = { ...isto, vjezbaId: novaId };
     if (radne === 0 && drop === 0) {
       await db.treninzi.update(treningId, { vjezbe: vjezbe.map((v, j) => (j === i ? nova : v)) });
       return i;
@@ -425,6 +425,16 @@ export async function promijeniDropove(treningId: number, i: number, dropova: nu
     if (!vjezbe?.[i]) return;
     const n = Math.min(4, Math.max(0, dropova));
     await db.treninzi.update(treningId, { vjezbe: vjezbe.map((x, j) => (j === i ? { ...x, dropset: n > 0, dropova: n > 1 ? n : undefined } : x)) });
+  });
+}
+
+/** One exercise of the running workout on another machine than usual, or back on the usual one; its sets so far go with it. */
+export async function promijeniSpravu(treningId: number, i: number, vjezbaId: string, drugaSprava: boolean): Promise<void> {
+  await db.transaction('rw', db.treninzi, db.serije, async () => {
+    const vjezbe = (await db.treninzi.get(treningId))?.vjezbe;
+    if (vjezbe?.[i]?.vjezbaId !== vjezbaId) return;
+    await db.treninzi.update(treningId, { vjezbe: vjezbe.map((x, j) => (j === i ? { ...x, drugaSprava: drugaSprava || undefined } : x)) });
+    await db.serije.where('treningId').equals(treningId).filter((s) => s.vjezbaId === vjezbaId).modify({ drugaSprava: drugaSprava || undefined });
   });
 }
 
@@ -512,7 +522,7 @@ function stavkeXp(p: Podaci, t: Trening, kraj: Date): StavkaXp[] {
 }
 
 /** One set as the editor of a finished workout hands it over; with an id it's a set that was already there. */
-export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop'>;
+export type SerijaUnos = Pick<Serija, 'id' | 'vjezbaId' | 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc' | 'ocjena' | 'rir' | 'rpe' | 'zagrijavanje' | 'drop' | 'drugaSprava'>;
 
 /** A workout done here, not brought from another app: only here is the warm-up done or skipped before the first set. */
 const odradjenOvdje = (t: Trening) => !t.naknadno && (t.zagrijavanje || t.zglobovi || !!t.bezPripreme);

@@ -114,8 +114,8 @@ export function sloziVjezbu(u: {
   const savjet = prijedlogIzProslih(v, pv, u.prosli, u.sada);
   const prosle = (u.prosli[0] ?? []).filter((s) => !s.drop), prosliDrop = (u.prosli[0] ?? []).filter((s) => s.drop);
 
-  const najbolji = u.ranije.reduce((a, s) => (s.zagrijavanje || s.drop || !s.kg || !s.ponavljanja ? a : Math.max(a, procjena1RM(s.kg, s.ponavljanja) ?? 0)), 0);
-  const jedanRM = u.profil.maksimumi?.[v.id] ?? (najbolji || null);
+  const najbolji = u.ranije.reduce((a, s) => (s.zagrijavanje || s.drop || !!s.drugaSprava !== !!pv.drugaSprava || !s.kg || !s.ponavljanja ? a : Math.max(a, procjena1RM(s.kg, s.ponavljanja) ?? 0)), 0);
+  const jedanRM = (pv.drugaSprava ? undefined : u.profil.maksimumi?.[v.id]) ?? (najbolji || null);
   const cilj = (i: number): { kg?: number; ponavljanja: number; amrap: boolean } | null => {
     const set = pv.setovi?.[i], posto = set?.posto ?? pv.posto, zadnja = i === pv.serije - 1;
     if (v.tip !== 'kg' || (!posto && !(pv.amrap && zadnja))) return null;

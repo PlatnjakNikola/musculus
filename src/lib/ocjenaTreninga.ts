@@ -25,10 +25,10 @@ const NAZIVI: [number, string][] = [[90, 'Outstanding'], [78, 'Strong'], [62, 'S
 
 /**
  * A score for one workout out of 100: how much of the plan got done (55), how the exercises compare with the last
- * time each was done (35), and new records (up to 10). An exercise done for the first time counts as a good start.
+ * time each was done (35), and new records (up to 10). An exercise done for the first time, or on another machine, counts as a good start.
  */
 export function ocijeniTrening(t: Trening, sveSerije: Serija[], vjezbe: Map<string, Vjezba>, kilaza?: number | null): OcjenaTreninga {
-  const radne = (s: Serija) => !s.zagrijavanje && !s.drop;
+  const radne = (s: Serija) => !s.zagrijavanje && !s.drop, usporedive = (s: Serija) => radne(s) && !s.drugaSprava;
   const ove = sveSerije.filter((s) => s.treningId === t.id && radne(s));
   const plan = t.vjezbe.reduce((n, v) => n + v.serije, 0);
   const dovrseno = plan ? Math.min(1, ove.length / plan) : ove.length ? 1 : 0;
@@ -41,9 +41,9 @@ export function ocijeniTrening(t: Trening, sveSerije: Serija[], vjezbe: Map<stri
   for (const id of ids) {
     const v = vjezbe.get(id);
     if (!v) continue;
-    const sad = najbolja(ove.filter((s) => s.vjezbaId === id), v);
+    const sad = najbolja(ove.filter((s) => s.vjezbaId === id && usporedive(s)), v);
     // The last earlier workout with this exercise.
-    const ranije = sveSerije.filter((s) => s.vjezbaId === id && s.treningId !== t.id && radne(s) && new Date(s.datum).getTime() < pocetak);
+    const ranije = sveSerije.filter((s) => s.vjezbaId === id && s.treningId !== t.id && usporedive(s) && new Date(s.datum).getTime() < pocetak);
     const zadnjiId = ranije.reduce<Serija | null>((z, s) => (!z || s.datum > z.datum ? s : z), null)?.treningId;
     const prije = zadnjiId === undefined ? null : najbolja(ranije.filter((s) => s.treningId === zadnjiId), v);
     if (prije === null || sad === null) { zbroj += 0.8; continue; }

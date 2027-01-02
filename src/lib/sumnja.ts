@@ -30,8 +30,8 @@ const pomakniZarez = (n: number, uobicajeno: number) => [n / 10, n * 10, n / 100
  * from what this person has done asks once; saying it's right saves it. Honest progress never gets near these limits:
  * half as much again as the heaviest set ever, or with no history yet, a first set worth the highest rank.
  */
-export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], profil: Pick<Profil, 'spol' | 'godinaRodjenja'>, kilaza: number | null): Sumnja | null {
-  const radne = prije.filter((s) => s.vjezbaId === v.id && !s.zagrijavanje);
+export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], profil: Pick<Profil, 'spol' | 'godinaRodjenja'>, kilaza: number | null, drugaSprava = false): Sumnja | null {
+  const radne = prije.filter((s) => s.vjezbaId === v.id && !s.zagrijavanje && !!s.drugaSprava === drugaSprava);
   const rep = nova.ponavljanja ?? 0;
 
   if (v.tip === 'vrijeme') {
@@ -66,7 +66,8 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
       };
     }
   }
-  if (radne.length) return null;
+  // Another machine can't hand out a rank, so its first weight is anyone's guess.
+  if (radne.length || drugaSprava) return null;
 
   // The first time: only a set that would already be worth the highest rank.
   const mapa = new Map([[v.id, v]]);

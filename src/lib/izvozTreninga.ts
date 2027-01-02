@@ -26,12 +26,12 @@ const datum = (d: Date) => `${d.toLocaleDateString('en-GB', { weekday: 'short' }
 const sat = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 function najbolji1RM(serije: Serija[]): number | null {
-  const procjene = serije.filter((s) => !s.zagrijavanje).map((s) => procjena1RM(s.kg ?? 0, s.ponavljanja ?? 0)).filter((x): x is number => x !== null);
+  const procjene = serije.filter((s) => !s.zagrijavanje && !s.drugaSprava).map((s) => procjena1RM(s.kg ?? 0, s.ponavljanja ?? 0)).filter((x): x is number => x !== null);
   return procjene.length ? Math.max(...procjene) : null;
 }
 
 function serijaUTekst(s: Serija, v: Vjezba, redni: string): string {
-  const dodaci = [oznakaNapora(s), s.drop && 'drop set'].filter(Boolean);
+  const dodaci = [oznakaNapora(s), s.drop && 'drop set', s.drugaSprava && 'another machine than usual'].filter(Boolean);
   return `- ${redni}: ${opisSerije(s, v)}${dodaci.length ? ` (${dodaci.join(', ')})` : ''}`;
 }
 

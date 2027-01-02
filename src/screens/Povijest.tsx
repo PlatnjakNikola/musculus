@@ -11,7 +11,7 @@ import { Ucitavanje } from '../components/Ucitavanje';
 import { ocijeniTrening } from '../lib/ocjenaTreninga';
 import { useJosUcitava, useStanje } from '../kontekst';
 import { najtezaSerija, rekordneSerije } from '../lib/analiza';
-import { imeIOprema, iznimkaNapora, mn, opisSerije, trajanje } from '../lib/format';
+import { DRUGA_SPRAVA, imeIOprema, iznimkaNapora, mn, opisSerije, trajanje } from '../lib/format';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeIzvoza, treningUTekst } from '../lib/izvozTreninga';
 import { imaRaspored, jeDanTreninga } from '../lib/raspored';
@@ -259,6 +259,7 @@ export function TreningDetalj() {
                 </li>
               ))}
             </ol>
+            {ove.some((s) => s.drugaSprava) && <span className="sporedno mali">{DRUGA_SPRAVA}</span>}
           </section>
         );
       })}
