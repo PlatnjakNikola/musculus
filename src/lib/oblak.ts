@@ -10,6 +10,7 @@ import { javiPonovno, javiPrijatelje, objaviPodsjetnike, serverZna, zaboraviJavl
 import { zaboraviPozivnicu } from './pozivnica';
 import { povuciZdravlje } from './pristanak';
 import { cijiPodaci, procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
+import { raspakiraj, type StisnutaKopija } from './stisnuto';
 import { supabase } from './supabase';
 
 /**
@@ -388,9 +389,9 @@ export async function prijaviPreusmjeravanjem(): Promise<void> {
 async function dohvatiKopiju(): Promise<{ kopija: Kopija; revizija: number }> {
   const { data, error } = await supabase.from('kopije').select('podaci, revizija').limit(1);
   if (error) throw error;
-  const red = data?.[0] as { podaci: Kopija; revizija: number } | undefined;
+  const red = data?.[0] as { podaci: Kopija | StisnutaKopija; revizija: number } | undefined;
   if (!red) throw new Error('There is no copy in the cloud yet.');
-  return { kopija: provjeriKopiju(red.podaci), revizija: Number(red.revizija) };
+  return { kopija: provjeriKopiju(await raspakiraj(red.podaci)), revizija: Number(red.revizija) };
 }
 
 /** Replaces what is on this phone with the cloud copy. */
