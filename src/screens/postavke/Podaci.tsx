@@ -182,7 +182,7 @@ export function PostavkeUvoza() {
 export function PostavkePrivatnosti() {
   const statistika = useOdgovor();
   const [greske, setGreske] = useState(saljeGreske);
-  const stranice = [[dokument('terms'), 'Terms of use'], [dokument('privacy'), 'Privacy policy'], [dokument('cookies'), 'Cookies and storage'], ['/licences.html', 'Licences'], ['/delete-account.html', 'Deleting your account']];
+  const stranice = [['/about', 'About Musculus'], [dokument('terms'), 'Terms of use'], [dokument('privacy'), 'Privacy policy'], [dokument('cookies'), 'Cookies and storage'], ['/licences.html', 'Licences'], ['/delete-account.html', 'Deleting your account']];
   return (
     <>
       <section className="kartica">

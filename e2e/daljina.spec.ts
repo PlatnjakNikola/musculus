@@ -102,6 +102,8 @@ test('nothing could be read: the line it stumbled over is named', async ({ page 
 });
 
 test('a run timed on a watch: opened afterwards, typed in, and it counts like one timed here', async ({ page }) => {
+  // Its 45 minutes lie behind it, so just after midnight it would be yesterday's.
+  await page.clock.setSystemTime(new Date().setHours(10, 0, 0, 0));
   await bezCitata(page);
   await prvaPitanja(page);
   // A free workout opens on the list of exercises.

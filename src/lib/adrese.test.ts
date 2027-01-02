@@ -17,8 +17,9 @@ describe('addresses', () => {
 
   it('the server opens the app at each of them and at nothing else', () => {
     const { rewrites } = JSON.parse(procitaj('vercel.json')) as { rewrites: { source: string; destination: string }[] };
-    expect(rewrites.map((r) => r.destination)).toEqual(['/index.html']);
-    const app = new RegExp(`^${rewrites[0].source}$`);
+    expect(rewrites.map((r) => r.destination)).toEqual(['/index.html', '/about.html']);
+    const [app, oAppu] = rewrites.map((r) => new RegExp(`^${r.source}$`));
+    expect([oAppu.test('/about'), oAppu.test('/about/'), oAppu.test('/about-files/about.js'), app.test('/about')]).toEqual([true, true, false, false]);
     // With a slash at the end too, as some chats write a link.
     for (const o of Object.keys(ADRESE)) if (o !== '/') for (const kraj of ['', '/']) expect(app.test(o.replace(/:\w+/g, 'x1') + kraj), o + kraj).toBe(true);
     for (const x of ['/wp-admin', '/login', '/vjezba', '/vjezbe/x', '/treninga', '/kraj/1/2', '/api/odmor', '/assets/x.js', '/robots.txt']) expect(app.test(x), x).toBe(false);
@@ -60,7 +61,7 @@ describe('addresses', () => {
 
   it('every page of its own has a title and a line about it, none twice', () => {
     const vidjeno = new Set<string>();
-    for (const f of ['index', 'privacy', 'privatnost', 'terms', 'uvjeti', 'cookies', 'kolacici', 'licences', 'delete-account']) {
+    for (const f of ['index', 'about', 'privacy', 'privatnost', 'terms', 'uvjeti', 'cookies', 'kolacici', 'licences', 'delete-account']) {
       const h = procitaj(f === 'index' ? 'index.html' : `public/${f}.html`);
       const naslov = /<title>([^<]+)<\/title>/.exec(h)?.[1] ?? '', opis = /<meta name="description" content="([^"]+)"/.exec(h)?.[1] ?? '';
       expect(naslov.length, f).toBeGreaterThan(5);
@@ -83,6 +84,6 @@ describe('addresses', () => {
     expect(procitaj('public/robots.txt')).toContain(`Sitemap: ${STRANICA}/sitemap.xml`);
     const adrese = [...procitaj('public/sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     expect(adrese[0]).toBe(`${STRANICA}/`);
-    for (const a of adrese.slice(1)) expect(existsSync(`public${a.replace(STRANICA, '')}`), a).toBe(true);
+    for (const a of adrese.slice(1)) expect(existsSync(`public${a.replace(STRANICA, '').replace(/^\/about$/, '/about.html')}`), a).toBe(true);
   });
 });

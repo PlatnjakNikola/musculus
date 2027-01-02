@@ -61,6 +61,7 @@ A backup names the revision it builds on. When another phone was faster, the ser
 | `src/data` | exercises, programs, figures |
 | `supabase/migrations` | the database, in order |
 | `api` | the two server functions |
+| `public` | the page about the app at `/about` (its steps for an iPhone are in `about-files/about.js`), the rules of use and privacy, icons, the Android file |
 | `e2e` | the whole app in Chrome, as an Android app and in Safari's engine |
 | `docs` | [publishing and going back](release.md), [backup of the database](backup.md) |
 

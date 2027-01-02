@@ -2,7 +2,7 @@
 
 Gym log with ranks. *Musculus* is Latin for muscle, literally "little mouse".
 
-**[musculus-psi.vercel.app](https://musculus-psi.vercel.app)** · web app for iPhone and Android, with an APK for Android
+**[See what it does](https://musculus-psi.vercel.app/about)** or **[open it](https://musculus-psi.vercel.app)** · web app for iPhone and Android, with an APK for Android
 
 ![Today, a workout and strength ranks](docs/screens.png)
 
