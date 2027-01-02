@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ikona } from '../components/Ikona';
-import { DotsObjasnjenje, MojDots } from '../components/LigaDijelovi';
+import { DotsObjasnjenje, LIGE, MojDots } from '../components/LigaDijelovi';
 import { Avatar, GrbLige, Mjesto, Podij, RedLige, redni, stanjeUMaloj, type Natjecatelj } from '../components/LigaPrikaz';
 import { PrijateljiKartice, PrijateljiPostavke } from '../components/PrijateljiKartice';
-import { Poredak, PutIPravila, RangHero } from '../components/RangLige';
+import { PrijavaImena } from '../components/PrijavaImena';
+import { naLjestvici, Poredak, PutIPravila, RangHero } from '../components/RangLige';
 import { Sheet } from '../components/Sheet';
 import { useStanje } from '../kontekst';
 import {
@@ -120,6 +121,7 @@ function Globalno({ s, greska, onPonovo, onPrikazi }: { s: RangServer | null; gr
       )}
       {s ? <Poredak s={s} /> : greska ? <Greska tekst={greska} onPonovo={onPonovo} /> : <KosturLige />}
       <PutIPravila liga={r.liga} legende={s?.legende} />
+      {s && <PrijavaImena ljestvica="Global" ljudi={naLjestvici([s.vrh, s.oko, s.legende]).filter((c) => !c.ja).map((c) => ({ ime: c.ime, mjesto: c.mjesto, rezultat: `${LIGE[c.liga][0]}, ${c.xp} XP` }))} />}
     </>
   );
 }
@@ -383,6 +385,7 @@ function Snaga() {
         </section>
       )}
       <DotsObjasnjenje />
+      {l && <PrijavaImena ljestvica="Strength" ljudi={l.lista.filter((r) => !r.ja).map((r) => ({ ime: r.ime, mjesto: r.mjesto, rezultat: `${Math.round(Number(r.dots))} DOTS` }))} />}
     </>
   );
 }

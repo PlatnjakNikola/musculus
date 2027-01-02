@@ -722,6 +722,21 @@ test('the league: your group, your name, friend leagues by link, the DOTS ladder
     await expect(legende).toContainText('4,200 XP');
     await legende.getByRole('button', { name: 'Close' }).click();
     await expect(legende).toHaveCount(0);
+    // A bad name or a made-up score: who and what, then an email with all of it in. You aren't among them.
+    await page.getByRole('button', { name: 'Report a name or a score' }).click();
+    const prijava = page.getByRole('dialog', { name: 'Report' });
+    await expect(prijava.getByRole('group', { name: 'Who is it about?' }).getByRole('button')).toHaveText(['Dora V.', 'Ana K.', 'Ivan H.', 'Marko M.']);
+    await expect(prijava.getByRole('button', { name: 'Pick who it is' })).toBeDisabled();
+    await prijava.getByRole('button', { name: 'Dora V.' }).click();
+    await expect(prijava.getByRole('button', { name: 'Pick what\'s wrong' })).toBeDisabled();
+    await prijava.getByRole('button', { name: 'Impossible score' }).click();
+    if (process.env.SNIMKE) for (const colorScheme of ['dark', 'light'] as const) { await page.emulateMedia({ colorScheme }); await page.screenshot({ path: `${process.env.SNIMKE}/prijava-${colorScheme}.png` }); }
+    const mail = new URL((await prijava.getByRole('link', { name: 'Write the email' }).getAttribute('href'))!);
+    expect(mail.protocol).toBe('mailto:');
+    expect(mail.searchParams.get('body')).toContain('Who: Dora V., place 1, Dragon, 4200 XP');
+    expect(mail.searchParams.get('body')).toContain('What\'s wrong: Impossible score');
+    await prijava.getByRole('button', { name: 'Close' }).click();
+    await expect(prijava).toHaveCount(0);
     // Tapping the crest opens your league's details: the way through it, the season so far, misses and the reset.
     if (process.env.SNIMKE) {
       await page.emulateMedia({ colorScheme: 'dark' });

@@ -11,7 +11,6 @@ import { serijeGotovih } from '../stanje';
 import { KARDIO_UMJESTO_TRENINGA, posteniBodovi } from '../lib/rad';
 import { LIGA_VIDJENA } from '../lib/otvoreno';
 import { RAD, XP } from '../lib/xp';
-import { KONTAKT } from '../lib/pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { ImeVjezbe } from './ImeVjezbe';
 import { Ikona } from './Ikona';
@@ -316,7 +315,6 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
               </>
             ) : <li>XP comes from hard sets, close to failure. Past about 6 sets one muscle earns less and less.</li>}
           </ul>
-          <a className="sporedno mali red" style={{ minHeight: 44 }} href={`mailto:${KONTAKT}?subject=${encodeURIComponent('Musculus league report')}`}>Report a name or a result</a>
           <button type="button" className="gumb" onClick={() => setOtvoreno(null)}>Got it</button>
         </Sheet>
       )}
@@ -364,13 +362,16 @@ function RedOdvojen({ razmak, children }: { razmak: boolean; children: ReactNode
   return <>{razmak && <li className="poredak-razmak" aria-hidden="true"><span /><span /><span /></li>}{children}</>;
 }
 
+/** Everyone in these parts of the ladder once, in order. */
+export function naLjestvici(dijelovi: (RedRanga[] | null)[]): RedRanga[] {
+  const svi = new Map<number, RedRanga>();
+  for (const c of dijelovi.flatMap((x) => x ?? [])) svi.set(c.mjesto, c);
+  return [...svi.values()].sort((a, b) => a.mjesto - b.mjesto);
+}
+
 /** The season's standings: the top three on the podium, then everyone the server sent in order. */
 export function Poredak({ s }: { s: RangServer }) {
-  const redovi = useMemo(() => {
-    const svi = new Map<number, RedRanga>();
-    for (const c of [...(s.vrh ?? []), ...(s.oko ?? [])]) svi.set(c.mjesto, c);
-    return [...svi.values()].sort((a, b) => a.mjesto - b.mjesto);
-  }, [s]);
+  const redovi = useMemo(() => naLjestvici([s.vrh, s.oko]), [s]);
   const vrh3 = redovi.filter((c) => c.mjesto <= 3);
   const podij = vrh3.length >= 2 && vrh3[0].mjesto === 1;
   const ostali = podij ? redovi.filter((c) => c.mjesto > 3) : redovi;
