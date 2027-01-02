@@ -5,6 +5,9 @@
  */
 export type Jezik = 'en' | 'hr' | 'de';
 export const JEZICI: [Jezik, string][] = [['en', 'English'], ['hr', 'Hrvatski'], ['de', 'Deutsch']];
+export const jeJezik = (x: string | null | undefined): x is Jezik => JEZICI.some(([j]) => j === x);
+/** The first of the phone's languages that the app speaks: "hr-HR" is Croatian. */
+export const jezikMobitela = (popis: readonly string[]): Jezik => popis.map((x) => x.toLowerCase().split('-')[0]).find(jeJezik) ?? 'en';
 
 let rijeci: Record<string, string> = {};
 /** The language on the screen now. */

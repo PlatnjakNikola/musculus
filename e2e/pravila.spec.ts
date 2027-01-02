@@ -12,9 +12,8 @@ test.beforeEach(({ page }) => bezCitata(page));
 
 test('the terms: linked before the start, only from 16, and written down when accepted', async ({ page }) => {
   await page.goto('/');
-  // A phone in Croatian gets the Croatian text.
-  await expect(page.getByRole('link', { name: 'terms' })).toHaveAttribute('href', '/uvjeti.html');
-  await expect(page.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/privatnost.html');
+  await expect(page.getByRole('link', { name: 'terms' })).toHaveAttribute('href', '/terms.html');
+  await expect(page.getByRole('link', { name: 'privacy' })).toHaveAttribute('href', '/privacy.html');
   await page.getByRole('button', { name: 'Start' }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.getByLabel('Height (cm)').fill('180');
@@ -83,7 +82,7 @@ test('Google is contacted only after agreeing to the backup', async ({ page }) =
 test('every page of rules opens, links to the others, and fits a phone', async ({ page }) => {
   await prvaPitanja(page);
   await page.goto('/postavke/privatnost');
-  await expect(page.getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/uvjeti.html');
+  await expect(page.getByRole('link', { name: 'Terms of use' })).toHaveAttribute('href', '/terms.html');
   await page.setViewportSize({ width: 320, height: 640 });
   for (const put of ['terms', 'uvjeti', 'privacy', 'privatnost', 'cookies', 'kolacici', 'licences', 'delete-account']) {
     await page.goto(`/${put}.html`);

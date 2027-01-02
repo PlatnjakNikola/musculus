@@ -2,16 +2,19 @@ import deRijeci from '../jezici/de.json?url&no-inline';
 import deOpisi from '../jezici/opisi-de.json?url&no-inline';
 import hrRijeci from '../jezici/hr.json?url&no-inline';
 import hrOpisi from '../jezici/opisi-hr.json?url&no-inline';
-import { jezik, JEZICI, postaviRijeci, prevedi, type Jezik } from './jezik';
+import { jeJezik, jezik, jezikMobitela, postaviRijeci, prevedi, type Jezik } from './jezik';
 
 /** Which language was picked, and getting its lists. Apart from jezik.ts because only a browser can load them: the tests read the app's code without one. */
 const KLJUC = 'musculus-jezik';
-const jeJezik = (x: string | null): x is Jezik => JEZICI.some(([j]) => j === x);
 
+/** Somebody new starts in the phone's language. The theme is written down on every start, so with it there but no language this is a phone from before languages, which stays in English. */
 function odabrani(): Jezik {
   try {
     const j = localStorage.getItem(KLJUC);
-    return jeJezik(j) ? j : 'en';
+    if (jeJezik(j)) return j;
+    const novi = localStorage.getItem('tema-tamna') === null ? jezikMobitela(navigator.languages) : 'en';
+    if (novi !== 'en') localStorage.setItem(KLJUC, novi);
+    return novi;
   } catch { return 'en'; }
 }
 

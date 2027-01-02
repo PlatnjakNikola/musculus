@@ -58,7 +58,7 @@ The sets are most of a backup, and almost all of it repeats: 2 MB after three ye
 
 Every text in the code is in English and is its own key: `prevedi('Start workout')`, with `{0}` for what is filled in, `prevediRedak` for a sentence with a link or bold words in it, and `mn(3, 'set')` for a counted noun. The other languages are lists from those keys to their words in `src/jezici`, and how to do each exercise is in a list of its own.
 
-`main.tsx` loads the list before the app's own code, so a text may stand in a constant, and picking another language in Settings loads the app again. The lists in use are kept on the phone, so they are there without a connection.
+`main.tsx` loads the list before the app's own code, so a text may stand in a constant, and picking another language in Settings loads the app again. Somebody new gets the phone's language; a phone that had the app before it had languages stays in English until they pick another. The lists in use are kept on the phone, so they are there without a connection.
 
 `node scripts/jezici.mjs hr` prints what a list still lacks. `src/lib/jezici.test.ts` fails when a text is missing from a list, when a list has one that is no longer used, or when a translation loses something that is filled in.
 
