@@ -4,12 +4,15 @@ import { dodajMjerenje, spremiProfilIPlan, uvezi, uveziPlan, vratiKopiju } from 
 import { Ikona } from '../components/Ikona';
 import { SipkaNapretka } from '../components/SipkaNapretka';
 import { Dobrodoslica } from '../components/Dobrodoslica';
+import { PocetniZaslon } from '../components/PocetniZaslon';
 import { glavnoIDrugo, PROBLEMI } from '../data/vjezbe';
 import { db } from '../db';
 import { procitajKopiju } from '../lib/kopija';
 import { glavniCilj, SPLITOVI, trajanjePlana, UVEZENO } from '../lib/plan';
 import { useNatrag, vrsteDatoteka } from '../lib/android';
 import { naVrh } from '../lib/naVrh';
+import { ponudiPocetniZaslon, type Dodavanje } from '../lib/pocetniZaslon';
+import { usePozivnica } from '../lib/pozivnica';
 import { NAJMANJE_GODINA, prihvaceniUvjeti } from '../lib/pristanak';
 import { mapaVjezbi } from '../stanje';
 import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
@@ -128,11 +131,14 @@ export function PrvoPokretanje() {
 
   const datotekaKopije = useRef<HTMLInputElement>(null);
   const [greskaKopije, setGreskaKopije] = useState<string | null>(null);
+  const [zaslon, setZaslon] = useState<Dodavanje | null>(null);
+  const pozvan = !!usePozivnica();
 
   if (korak === -1) {
     return (
       <>
-        <Dobrodoslica onStart={() => setKorak(0)} onKopija={() => datotekaKopije.current?.click()} greska={greskaKopije} />
+        <Dobrodoslica onStart={() => { const nacin = ponudiPocetniZaslon(); if (nacin) setZaslon(nacin); else setKorak(0); }} onKopija={() => datotekaKopije.current?.click()} greska={greskaKopije} />
+        {zaslon && <PocetniZaslon nacin={zaslon} pozvan={pozvan} onZatvori={() => setZaslon(null)} onPreglednik={() => { setZaslon(null); setKorak(0); }} />}
         <input ref={datotekaKopije} type="file" accept={vrsteDatoteka('.json,application/json')} hidden onChange={async (e) => {
           const f = e.target.files?.[0];
           e.target.value = '';

@@ -1,4 +1,4 @@
-import { devices, expect } from '@playwright/test';
+import { devices, expect, type Page } from '@playwright/test';
 import { prvaPitanja, test } from './pomoc';
 
 const IPHONE = (verzija: string, ostatak = '') => `Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${verzija}${ostatak}`;
@@ -67,6 +67,43 @@ test.describe('a phone without an install button', () => {
       await c.close();
     });
   }
+});
+
+test('started in a browser on an iPhone, the Home Screen comes first, once', async ({ browser }) => {
+  const otvori = async (ua: string, put = '/') => {
+    const c = await browser.newContext({ viewport: devices['iPhone 14'].viewport, userAgent: ua, serviceWorkers: 'block' });
+    const page = await c.newPage();
+    await page.goto(put);
+    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    return page;
+  };
+  const SAFARI = IPHONE('Version/26.1 Mobile/15E148 Safari/604.1');
+  const prvo = (page: Page) => page.getByRole('heading', { name: "Who's lifting?" });
+
+  const page = await otvori(SAFARI), prozor = page.getByRole('dialog', { name: 'First, your Home Screen' });
+  await expect(prozor.getByRole('listitem')).toHaveCount(3);
+  await expect(prozor).toContainText('next to the address, then Share');
+  await prozor.getByRole('button', { name: 'Got it' }).click();
+  await expect(prozor).toHaveCount(0);
+  // Said once: the second tap goes on.
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(prvo(page)).toBeVisible();
+  await page.context().close();
+
+  // Straight on in the browser; someone invited hears how the invitation gets to the new place.
+  const pozvan = await otvori(SAFARI, '/pridruzi/FRND2345'), njegov = pozvan.getByRole('dialog', { name: 'First, your Home Screen' });
+  await expect(njegov.getByRole('listitem').last()).toContainText('paste their link');
+  await njegov.getByRole('button', { name: 'Start in the browser' }).click();
+  await expect(prvo(pozvan)).toBeVisible();
+  await pozvan.context().close();
+
+  const instagram = await otvori(IPHONE('Mobile/15E148', ' Instagram 390.0.0.0'));
+  await expect(instagram.getByRole('dialog')).toContainText('Open it in Safari');
+  await instagram.context().close();
+
+  const android = await otvori(devices['Pixel 7'].userAgent);
+  await expect(prvo(android)).toBeVisible();
+  await android.context().close();
 });
 
 test('where the browser can install it, the button does', async ({ page }) => {
