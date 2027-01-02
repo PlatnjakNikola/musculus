@@ -6,6 +6,10 @@ name: Provjera baze
 on:
   workflow_dispatch:
 
+# It only reads: what runs here can't change the repository.
+permissions:
+  contents: read
+
 jobs:
   baza:
     runs-on: ubuntu-latest

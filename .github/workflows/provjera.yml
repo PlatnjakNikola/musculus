@@ -8,6 +8,10 @@ on:
     branches: [main, proba-android]
   pull_request:
 
+# They only read: what runs here can't change the repository.
+permissions:
+  contents: read
+
 jobs:
   provjera:
     runs-on: ubuntu-latest
