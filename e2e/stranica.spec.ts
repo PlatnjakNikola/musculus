@@ -93,3 +93,17 @@ test('opened screens are counted only after a yes, asked once, never over Today 
   await prekidac.click();
   expect(await saljeSe()).toBeNull();
 });
+
+test('an invitation says what it is in a chat, and opens the same app', async ({ page }) => {
+  const html = await (await page.request.get('/pozivnica.html')).text();
+  expect(html).toContain('<title>Join my league on Musculus</title>');
+  expect(html).toContain('<meta property="og:title" content="Join my league on Musculus"');
+  expect(html.match(/Nobody sees your weights/g)).toHaveLength(2);
+  // It is no page of its own for a search engine, and doesn't claim to be the first page.
+  expect(html).toContain('content="noindex"');
+  expect(html).not.toMatch(/rel="canonical"|og:url/);
+  // The live server answers the link itself with this file (vercel.json).
+  await page.route('**/pridruzi/ABCD2345', (r) => r.fulfill({ contentType: 'text/html', body: html }));
+  await page.goto('/pridruzi/ABCD2345');
+  await expect(page.getByText("You're invited to a league.", { exact: false })).toBeVisible();
+});

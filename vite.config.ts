@@ -23,13 +23,22 @@ const verzija = (): string => {
   try { return execSync('git rev-parse --short=7 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { return 'dev'; }
 };
 
-/** The server answers an address that isn't there with 404.html. It is the app itself, so there is one such page, with its own title. */
-const nemaStranice = (): Plugin => ({
-  name: 'nema-stranice',
+/**
+ * The app itself under two more names, each with its own words in the head. The server answers an address that isn't there
+ * with 404.html, and an invitation to a league with pozivnica.html, so in a chat the link says what it is.
+ */
+const drugaImena = (): Plugin => ({
+  name: 'druga-imena',
   apply: 'build',
   writeBundle({ dir }) {
-    const html = readFileSync(`${dir}/index.html`, 'utf8');
-    writeFileSync(`${dir}/404.html`, html.replace(/<title>[^<]*<\/title>/, '<title>Page not found · Musculus</title>\n    <meta name="robots" content="noindex" />'));
+    const html = readFileSync(`${dir}/index.html`, 'utf8'), bezTrazilica = '\n    <meta name="robots" content="noindex" />';
+    writeFileSync(`${dir}/404.html`, html.replace(/<title>[^<]*<\/title>/, `<title>Page not found · Musculus</title>${bezTrazilica}`));
+    const naslov = 'Join my league on Musculus', opis = 'Everyone trains on their own plan and climbs together, with a duel every week. Nobody sees your weights. Free.';
+    writeFileSync(`${dir}/pozivnica.html`, html
+      .replace(/<title>[^<]*<\/title>/, `<title>${naslov}</title>${bezTrazilica}`)
+      .replace(/(<meta property="og:title" content=")[^"]*/, `$1${naslov}`)
+      .replace(/(<meta (?:property="og:description"|name="description") content=")[^"]*/g, `$1${opis}`)
+      .replace(/\s*<(?:link rel="canonical"|meta property="og:url")[^>]*>/g, ''));
   }
 });
 
@@ -39,7 +48,7 @@ export default defineConfig({
   plugins: [
     react(),
     pismo(),
-    nemaStranice(),
+    drugaImena(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.
       registerType: 'prompt',
@@ -71,7 +80,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Push messages; it runs inside the service worker, so it isn't a file to keep for the pages.
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js', '404.html', 'about.html', 'about-files/**'],
+        globIgnores: ['push-sw.js', '404.html', 'pozivnica.html', 'about.html', 'about-files/**'],
         // Never answered with the app: the Android app's file, which is a download, and the page for people who don't have the app yet.
         navigateFallbackDenylist: [/\.(apk|zip)(\?|$)/, /^\/api\//, /^\/about\b/]
       }
