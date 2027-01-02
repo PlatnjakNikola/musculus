@@ -19,7 +19,8 @@ import { odgovori, useOdgovor } from '../../lib/statistika';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
 import { odrezi } from '../../lib/tekst';
 import type { Jedinica, Tema, Trening } from '../../types';
-import { jezik, JEZICI, odaberiJezik, prevedi } from '../../lib/jezik';
+import { jezik, JEZICI, prevedi } from '../../lib/jezik';
+import { odaberiJezik } from '../../lib/ucitajJezik';
 import { prevediRedak } from '../../lib/jezikJsx';
 
 export const TEME: [Tema, string][] = [['auto', prevedi('Same as phone')], ['svijetla', prevedi('Light#theme')], ['tamna', prevedi('Dark')]];

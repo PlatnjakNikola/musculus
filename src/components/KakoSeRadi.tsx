@@ -3,7 +3,8 @@ import type { OpisVjezbe } from '../data/opisi/tip';
 import { naYouTubeu } from '../lib/youtube';
 import type { Vjezba } from '../types';
 import { Ikona } from './Ikona';
-import { prevedeniOpisi, prevedi } from '../lib/jezik';
+import { prevedi } from '../lib/jezik';
+import { prevedeniOpisi } from '../lib/ucitajJezik';
 
 /** People showing the exercise on YouTube, then its steps and key point. Own exercises have only the first. */
 export function KakoSeRadi({ v }: { v: Vjezba }) {
