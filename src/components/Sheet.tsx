@@ -1,11 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { ANDROID, useNatrag } from '../lib/android';
+import { useZamah } from '../lib/zamah';
 import { Ikona } from './Ikona';
 
 /** The open sheets, the newest last: signing in opens over the account's own window, and Escape closes one at a time. */
 const otvoreni: HTMLDivElement[] = [];
 
-/** Bottom sheet dialog. Closes on Escape and on a tap outside; an `obavezno` one only through its own buttons. */
+/** Bottom sheet dialog. Closes on Escape, on a tap outside and pulled down; an `obavezno` one only through its own buttons. */
 export function Sheet({ naslov, onZatvori, children, obavezno = false, cijeli = false, bezNaslova = false, glava, dno = 0 }: {
   naslov: string; onZatvori: () => void; children: ReactNode; obavezno?: boolean;
   /** From the top of the screen to its bottom; only what is under its head scrolls. */
@@ -20,6 +21,7 @@ export function Sheet({ naslov, onZatvori, children, obavezno = false, cijeli = 
   const zatvori = useRef(onZatvori);
   zatvori.current = onZatvori;
   useNatrag(!obavezno, onZatvori);
+  useZamah(ref, !obavezno && !cijeli, onZatvori);
   useEffect(() => {
     const prije = document.activeElement as HTMLElement | null;
     const ja = ref.current!;
