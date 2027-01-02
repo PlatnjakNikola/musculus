@@ -34,7 +34,8 @@ export function useZamah(ref: RefObject<HTMLElement | null>, moze: boolean, zatv
       // A second finger is a pinch, not a pull.
       if (prst || d.pointerType === 'mouse' || na.closest(SVOJE) || !(e.classList.contains('stane') || e.firstElementChild?.contains(na))) { if (!vuce) prst = null; return; }
       prst = { id: d.pointerId, x: d.clientX, y: d.clientY };
-      trag = [];
+      // Where it started counts too: on a busy phone a quick flick may arrive as a single move.
+      trag = [{ t: d.timeStamp, y: d.clientY }];
     };
     const mice = (d: PointerEvent) => {
       if (prst?.id !== d.pointerId) return;
