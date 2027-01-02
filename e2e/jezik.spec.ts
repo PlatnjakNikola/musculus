@@ -63,3 +63,21 @@ test('the whole app in Croatian from Settings, kept without a connection, then G
   await drzi(page.getByRole('button', { name: hr['Hold to delete all data'] }));
   await expect(page.getByRole('button', { name: hr.Start, exact: true })).toBeVisible();
 });
+
+test('somebody new starts in the phone\'s language, and a phone that had the app before stays in English', async ({ browser, baseURL }) => {
+  const novi = await browser.newContext({ baseURL, locale: 'hr-HR' }), page = await novi.newPage();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: hr.Start, exact: true })).toBeVisible();
+  // The rules in Croatian too.
+  await expect(page.locator('a[href="/uvjeti.html"]')).toBeVisible();
+  await expect(page.locator('a[href="/privatnost.html"]')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: hr.Start, exact: true })).toBeVisible();
+  await novi.close();
+
+  const stari = await browser.newContext({ baseURL, locale: 'hr-HR' }), prije = await stari.newPage();
+  await prije.addInitScript(() => localStorage.setItem('tema-tamna', '0'));
+  await prije.goto('/');
+  await expect(prije.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  await stari.close();
+});

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 // @ts-expect-error a plain script, without types
 import { kljucevi } from '../../scripts/jezici.mjs';
 import { OPISI } from '../data/opisi';
-import { malim, postaviRijeci, prevedi, rijec, type Jezik } from './jezik';
+import { jezikMobitela, malim, postaviRijeci, prevedi, rijec, type Jezik } from './jezik';
 
 const lista = <T>(ime: string) => JSON.parse(readFileSync(new URL(`../jezici/${ime}.json`, import.meta.url), 'utf8')) as T;
 const { svi, neodredeni } = kljucevi() as { svi: Map<string, string[]>; neodredeni: string[] };
@@ -62,5 +62,11 @@ describe('a text', () => {
     expect(prevedi('{0} instead of {1}', 'Pull', 'Push')).toBe('Umjesto: Push, Pull');
     expect(prevedi('Light#theme')).toBe('Light');
     expect(prevedi('All {0}#people', 5)).toBe('All 5');
+  });
+});
+
+describe('the language of a phone', () => {
+  it('is the first one in its list that the app speaks, or English', () => {
+    expect([['hr-HR', 'en-US'], ['de-AT'], ['en-GB', 'hr'], ['fr-FR', 'de-DE'], ['it-IT'], [], ['HR']].map(jezikMobitela)).toEqual(['hr', 'de', 'en', 'de', 'en', 'en', 'hr']);
   });
 });

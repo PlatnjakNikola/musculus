@@ -20,7 +20,7 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}`,
     viewport: { width: 360, height: 780 },
     deviceScaleFactor: 2,
-    locale: 'hr-HR',
+    locale: 'en-GB',
     serviceWorkers: 'block',
     trace: 'retain-on-failure',
   },
