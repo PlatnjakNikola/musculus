@@ -12,8 +12,19 @@ test('the page about the app fits a small phone, shows its pictures and opens th
     await slika.scrollIntoViewIfNeeded();
     await expect.poll(() => slika.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(600);
   }
-  // Only two places to open it: at the top and at the end.
-  await expect(page.locator('[data-otvori]')).toHaveCount(2);
+  // Wherever someone is on the page there is one way into the app on the screen, and never two.
+  const naEkranu = () => page.evaluate(() => [...document.querySelectorAll('[data-otvori]')].filter((g) => {
+    const r = g.getBoundingClientRect();
+    return getComputedStyle(g).visibility === 'visible' && r.top + r.height * 0.6 <= innerHeight && r.bottom - r.height * 0.6 >= 0;
+  }).length);
+  for (const velicina of [{ width: 320, height: 640 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(velicina);
+    const visina = await page.evaluate(() => document.documentElement.scrollHeight);
+    for (let y = 0; y < visina; y += velicina.height * 0.7) {
+      await page.evaluate((v) => window.scrollTo(0, v), y);
+      await expect.poll(naEkranu, `${velicina.width} px, at ${Math.round(y)}`).toBe(1);
+    }
+  }
 });
 
 test.describe('with the app kept on the phone', () => {
@@ -41,7 +52,7 @@ test.describe('a phone without an install button', () => {
       const page = await c.newPage();
       await page.goto('/about');
       const prozor = page.getByRole('dialog', { name: 'Put it on your Home Screen' });
-      for (const gumb of await page.getByRole('link', { name: 'Put it on your iPhone' }).all()) {
+      for (const gumb of await page.locator('main').getByRole('link', { name: 'Put it on your iPhone' }).all()) {
         await gumb.click();
         await expect(prozor).toBeVisible();
         await prozor.getByRole('button', { name: 'Got it' }).click();
@@ -69,5 +80,5 @@ test('where the browser can install it, the button does', async ({ page }) => {
   });
   await page.getByRole('link', { name: 'Install Musculus' }).first().click();
   await expect(page).toHaveTitle('asked');
-  await expect(page.getByRole('link', { name: 'Open Musculus' })).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Open Musculus' }).first()).toBeVisible();
 });

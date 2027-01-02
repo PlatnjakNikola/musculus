@@ -4,7 +4,7 @@
 body { font-size: 1.0625rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 p, h1, h2 { margin: 0; }
 img, picture { display: block; max-width: 100%; height: auto; }
-main { max-width: 1040px; padding: 0 20px 56px; overflow: clip; }
+main { max-width: 1040px; padding: 0 20px calc(104px + env(safe-area-inset-bottom)); overflow: clip; }
 header { gap: 10px; margin: 0; padding: 18px 0; font-weight: 800; letter-spacing: .08em; }
 header img { width: 34px; height: 34px; border-radius: 9px; }
 
@@ -16,6 +16,9 @@ h2 { font-weight: 800; font-size: clamp(1.9rem, 7.6vw, 2.9rem); line-height: 1.0
 .gumb { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 22px; padding: 12px 28px; border: 0; border-radius: 16px; background: var(--primary); color: var(--on-primary); font: 700 1.1875rem/1.2 'Gabarito Variable', system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; transition: transform .12s; }
 .gumb:active { transform: scale(.97); }
 :is(a, button):focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+
+.stalni { position: fixed; z-index: 5; inset: auto 20px calc(14px + env(safe-area-inset-bottom)); margin: 0; box-shadow: 0 0 0 6px var(--bg), 0 10px 30px rgb(0 0 0 / .25); transition: transform .22s cubic-bezier(.22, 1, .36, 1), opacity .22s, visibility 0s; }
+.stalni.skriven { transform: translateY(24px); opacity: 0; visibility: hidden; transition-delay: 0s, 0s, .22s; }
 
 .mobitel { width: min(78%, 330px); height: 430px; margin: 34px auto 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 38px 38px 0 0; overflow: hidden; }
 .mobitel img, .dio img { width: 100%; }
@@ -50,6 +53,9 @@ dialog .gumb { width: 100%; margin-top: 18px; }
 @media (min-width: 600px) { dialog { margin: auto; border-radius: 26px; } }
 
 @media (min-width: 820px) {
+  main { padding-bottom: 56px; }
+  .stalni { inset: 14px max(20px, 50% - 500px) auto auto; min-height: 48px; padding: 8px 20px; border-radius: 14px; font-size: 1.0625rem; }
+  .stalni.skriven { transform: translateY(-16px); }
   .prvi { display: grid; grid-template-columns: 1.25fr .75fr; gap: 48px; align-items: center; }
   .mobitel { width: 330px; height: 600px; margin-top: 0; }
   .dio { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding-top: 88px; }
@@ -57,4 +63,4 @@ dialog .gumb { width: 100%; margin-top: 18px; }
   dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; }
   dl > div + div { border-top: 0; }
 }
-@media (prefers-reduced-motion: reduce) { .gumb { transition: none; } .gumb:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gumb, .stalni { transition: none; } .gumb:active { transform: none; } }
