@@ -8,8 +8,8 @@ const v = (id: string) => VJEZBE.find((x) => x.id === id)!;
 let id = 0;
 const s = (vjezbaId: string, kg: number | undefined, ponavljanja: number, x: Partial<Serija> = {}): Serija =>
   ({ id: ++id, treningId: 9, vjezbaId, redni: id, kg, ponavljanja, ocjena: 'taman', zagrijavanje: false, datum: new Date(Date.UTC(2026, 11, 28, 18, 0, id)).toISOString(), ...x });
-const slozi = (vjezbaId: string, u: { pv?: Partial<PlanVjezba>; ove?: Serija[]; prosle?: Serija[]; profil?: object; zag?: { kg?: number; ponavljanja: number }[]; preskocena?: boolean } = {}): VjezbaTreninga =>
-  sloziVjezbu({ j: 0, pv: { vjezbaId, serije: 3, repMin: 8, repMax: 12, ...u.pv }, v: v(vjezbaId), profil: u.profil ?? {}, ove: u.ove ?? [], prosli: u.prosle ? [u.prosle] : [], ranije: u.prosle ?? [], zag: u.zag, preskocena: u.preskocena ?? false });
+const slozi = (vjezbaId: string, u: { pv?: Partial<PlanVjezba>; ove?: Serija[]; prosle?: Serija[]; prosli?: Serija[][]; ostaje?: boolean; profil?: object; zag?: { kg?: number; ponavljanja: number }[]; preskocena?: boolean } = {}): VjezbaTreninga =>
+  sloziVjezbu({ j: 0, pv: { vjezbaId, serije: 3, repMin: 8, repMax: 12, ...u.pv }, v: v(vjezbaId), profil: u.profil ?? {}, ove: u.ove ?? [], prosli: u.prosli ?? (u.prosle ? [u.prosle] : []), ostaje: u.ostaje, ranije: u.prosle ?? [], zag: u.zag, preskocena: u.preskocena ?? false });
 const pise = (x: VjezbaTreninga) => x.redovi.map((r) => `${r.oznaka}${r.s ? '*' : ''} ${x.kutije.map((k) => tekstKutije(x, r, k) || '-').join('x')}`);
 afterEach(() => postaviJedinice({}));
 
@@ -23,6 +23,15 @@ describe('the rows of an exercise', () => {
     const x = slozi('bench', { prosle: [s('bench', 100, 8)], ove: [s('bench', 105, 6)] });
     expect(pise(x)).toEqual(['1* 105x6', '2 105x6', '3 105x6']);
     expect(x.redovi.map((r) => [r.kljuc, r.n])).toEqual([['radna-0', -1], ['radna-1', 0], ['radna-2', 1]]);
+  });
+  it('stuck at a weight: the lighter one with its warm-up, or the same one again, as picked', () => {
+    const prosli = [1, 2, 3].map(() => [s('bench', 80, 9)]);
+    expect(pise(slozi('bench', { prosli, pv: { serije: 1 } }))).toEqual(['W 27.5x10', 'W 42.5x5', 'W 57.5x3', '1 72.5x12']);
+    const x = slozi('bench', { prosli, pv: { serije: 1 }, ostaje: true });
+    expect(pise(x).at(-1)).toBe('1 80x10');
+    expect(x.savjet.manje?.kg).toBe(72.5);
+    // Kept from a workout where it was picked, it changes nothing when there is nothing to pick.
+    expect(pise(slozi('bench', { prosle: [s('bench', 80, 9)], pv: { serije: 1 }, ostaje: true })).at(-1)).toBe('1 80x10');
   });
   it('nothing to go by: a barbell starts with the empty bar, a dumbbell with empty boxes', () => {
     expect(pise(slozi('bench'))).toEqual(['W 20x10', '1 -x8', '2 -x8', '3 -x8']);

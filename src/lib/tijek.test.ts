@@ -10,7 +10,7 @@ beforeEach(() => {
 const v = (n: number) => Array.from({ length: n }, (_, i) => ({ vjezbaId: `v${i}`, serije: 3, repMin: 8, repMax: 12 }));
 const t = { id: 7, datum: '2026-12-22T18:00:00.000Z', vjezbe: v(5) };
 const sada = Date.parse('2026-12-22T18:30:00.000Z');
-const tijek = { idx: 3, odmorDo: sada + 40_000, odmorUkupno: 150, stoperica: null, preskocene: ['v1'], zag: { v3: [], v2: [{ kg: 20, ponavljanja: 10 }] }, nacrti: { v3: { zag: [], radna: [{ kg: '42.5', rep: '8', napor: { rir: 2 } }], drop: [] } } };
+const tijek = { idx: 3, odmorDo: sada + 40_000, odmorUkupno: 150, stoperica: null, preskocene: ['v1'], ostaju: ['v2'], zag: { v3: [], v2: [{ kg: 20, ponavljanja: 10 }] }, nacrti: { v3: { zag: [], radna: [{ kg: '42.5', rep: '8', napor: { rir: 2 } }], drop: [] } } };
 
 describe('where an open workout stands', () => {
   it('comes back as it was left', () => {
@@ -24,7 +24,7 @@ describe('where an open workout stands', () => {
   });
   it('an app updated in the middle of a workout keeps what the older one wrote', () => {
     spremiste.set('musculus-tijek', JSON.stringify({ trening: `7|${t.datum}`, idx: 2, odmorDo: null, odmorUkupno: 90, stoperica: sada - 5000, bezRampe: ['v0'], preskocene: ['v1'] }));
-    expect(procitajTijek(t, sada)).toEqual({ idx: 2, odmorDo: null, odmorUkupno: 90, stoperica: { vjezbaId: 'v2', kljuc: 'radna-0', od: sada - 5000 }, zag: { v0: [] }, nacrti: {}, preskocene: ['v1'] });
+    expect(procitajTijek(t, sada)).toEqual({ idx: 2, odmorDo: null, odmorUkupno: 90, stoperica: { vjezbaId: 'v2', kljuc: 'radna-0', od: sada - 5000 }, zag: { v0: [] }, nacrti: {}, preskocene: ['v1'], ostaju: [] });
   });
   it('belongs to one workout only, and never points past its exercises', () => {
     zapisiTijek(t, tijek);

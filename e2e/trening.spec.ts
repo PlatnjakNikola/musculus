@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { gotovo, kartica, klupa, kutija, ocijeni, ploca, prvaPitanja, sad, serijaBr, test, upisi } from './pomoc';
+import { gotovo, kartica, klupa, kutija, ocijeni, odradjen, ploca, prvaPitanja, sad, serijaBr, test, upisi } from './pomoc';
 
 /** The workout screen, and when things don't go by the book: skipping, swapping, quick taps, odd numbers. */
 
@@ -814,6 +814,32 @@ test('a first set without anything to go by asks for its numbers one by one', as
   await ploca(page).getByRole('button', { name: 'Just right' }).click();
   await expect.poll(async () => (await zapisano(page)).map((s) => [s.kg, s.ponavljanja, s.ocjena])).toEqual([[9, 12, 'taman']]);
   await expect(page.locator('.odmor')).toContainText('Rest, then 9 kg × 12');
+});
+
+test('stuck at a weight: the card says why it goes lighter, and the same weight again is one tap away', async ({ page }) => {
+  for (const d of [13, 10, 6, 3]) await odradjen(page, d, 80);
+  await otvori(page, [pv('bench', 2)]);
+  const l = kartica(page, 'Bench Press'), izbor = l.getByRole('group', { name: 'Weight today' }), prvi = serijaBr(page, 'Bench Press', 1);
+  await expect(l).toContainText('80 kg three times in a row, no extra rep.');
+  const lakse = izbor.getByRole('button', { name: '72.5 kg, build up' }), isto = izbor.getByRole('button', { name: '80 kg again' });
+  await expect(lakse).toHaveAttribute('aria-pressed', 'true');
+  await expect(kutija(prvi, 'kg')).toContainText('72.5');
+  // A number already typed gives way to the weight picked.
+  await upisi(page, { kg: '70' }, prvi);
+  await isto.click();
+  await expect(isto).toHaveAttribute('aria-pressed', 'true');
+  await expect(kutija(prvi, 'kg')).toContainText('80');
+  // It is still picked after the app was closed.
+  await page.reload();
+  await expect(isto).toHaveAttribute('aria-pressed', 'true');
+  await lakse.click();
+  await expect(kutija(prvi, 'kg')).toContainText('72.5');
+  await isto.click();
+  await ocijeni(page, undefined, prvi);
+  await expect.poll(async () => (await zapisano(page)).map((s) => s.kg)).toEqual([80]);
+  // Decided with the first set: the question goes away.
+  await expect(izbor).toBeHidden();
+  await expect(kutija(serijaBr(page, 'Bench Press', 2), 'kg')).toContainText('80');
 });
 
 test('another machine today: its numbers start empty, no stamp for a big one, and the usual machine goes on from its own last time', async ({ page }) => {

@@ -105,13 +105,16 @@ export function sloziVjezbu(u: {
   /** Its working sets of the last workouts, newest first, and all its sets ever. */
   prosli: Serija[][]; ranije: Serija[];
   zag?: PlanZag[]; preskocena: boolean; sada?: number;
+  /** A lighter weight was suggested, and last time's was picked instead. */
+  ostaje?: boolean;
 }): VjezbaTreninga {
   const { j, pv, v } = u;
   const jed = jedinicaZa(v), minute = uMinutama(v);
   const kutije: Kutija[] = v.tip === 'kg' ? ['kg', 'rep'] : v.tip === 'vrijeme' ? (imaDaljinu(v) ? ['sek', 'dalj'] : ['sek']) : v.pomoc ? ['pomoc', 'rep'] : ['rep'];
   const x = { v, jed, minute, kutije };
   const zagrijane = u.ove.filter((s) => s.zagrijavanje), radne = u.ove.filter((s) => !s.zagrijavanje && !s.drop), dropovi = u.ove.filter((s) => s.drop);
-  const savjet = prijedlogIzProslih(v, pv, u.prosli, u.sada);
+  const predlozeno = prijedlogIzProslih(v, pv, u.prosli, u.sada);
+  const savjet = u.ostaje && predlozeno.manje ? { ...predlozeno.manje.ostani, manje: predlozeno.manje } : predlozeno;
   const prosle = (u.prosli[0] ?? []).filter((s) => !s.drop), prosliDrop = (u.prosli[0] ?? []).filter((s) => s.drop);
 
   const najbolji = u.ranije.reduce((a, s) => (s.zagrijavanje || s.drop || !!s.drugaSprava !== !!pv.drugaSprava || !s.kg || !s.ponavljanja ? a : Math.max(a, procjena1RM(s.kg, s.ponavljanja) ?? 0)), 0);

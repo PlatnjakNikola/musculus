@@ -25,6 +25,8 @@ export interface Radnje {
   zamijeni: (j: number) => void;
   vise: (j: number) => void;
   maks: (j: number) => void;
+  /** Last time's weight again instead of the lighter one suggested, or the lighter one after all. */
+  ostani: (j: number, da: boolean) => void;
   otvoriZagrijane: (j: number) => void;
 }
 

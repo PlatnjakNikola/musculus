@@ -208,13 +208,15 @@ describe('progression', () => {
     const s = (r: number) => [{ kg: 80, ponavljanja: r }, { kg: 80, ponavljanja: r - 1 }, { kg: 80, ponavljanja: r - 2 }];
     const p = prijedlog(v('bench'), pv, s(9), { ranije: [s(9), s(10)] });
     expect(p).toMatchObject({ kg: 72.5, ponavljanja: 12 });
+    expect(p.manje).toMatchObject({ kg: 72.5, razlog: '80 kg three times in a row, no extra rep.', cemu: 'build up', ostani: { kg: 80, ponavljanja: 10 } });
     // Still adding reps: no plateau.
     expect(prijedlog(v('bench'), pv, s(10), { ranije: [s(9), s(8)] }).kg).toBe(80);
   });
   it('back after a break: 10 % lighter after three weeks, 20 % after six', () => {
     const z = [{ kg: 80, ponavljanja: 10 }];
     expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 10 }).kg).toBe(80);
-    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 25 }).kg).toBe(72.5);
+    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 10 }).manje).toBeUndefined();
+    expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 25 })).toMatchObject({ kg: 72.5, manje: { razlog: 'Back after 4 weeks.', cemu: 'ease in', ostani: { kg: 80, ponavljanja: 8 } } });
     expect(prijedlog(v('bench'), pv, z, { danaOdZadnjeg: 50 }).kg).toBe(65);
   });
   it('far past the top with reps to spare: a bigger jump', () => {

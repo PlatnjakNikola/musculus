@@ -8,7 +8,7 @@ let vidljivo = 'visible';
 const zvoni = vi.fn();
 const zahtjevi: { za: number; kraj: number }[] = [];
 const t = { id: 7, datum: '2026-12-22T18:00:00.000Z', vjezbe: [{ vjezbaId: 'bench', serije: 3, repMin: 8, repMax: 12 }] } as Trening;
-const tijek = (odmorDo: number | null) => zapisiTijek(t, { idx: 0, odmorDo, odmorUkupno: 150, stoperica: null, nacrti: {}, zag: {}, preskocene: [] });
+const tijek = (odmorDo: number | null) => zapisiTijek(t, { idx: 0, odmorDo, odmorUkupno: 150, stoperica: null, nacrti: {}, zag: {}, preskocene: [], ostaju: [] });
 const zakljucaj = (o: typeof import('./obavijesti')) => { vidljivo = 'hidden'; o.najaviNaOdlasku(); vidljivo = 'visible'; };
 
 beforeEach(() => {
