@@ -172,7 +172,7 @@ export function Kraj() {
   const kartica: PodaciKartice | null = glavniPomak
     ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${opisSerije(prviRekord.serija, vRekorda)}` : t.danNaziv }
     : prviRekord && vRekorda
-      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `estimated 1RM ${tezina(prviRekord.novo, vRekorda, 1)}` : prevedi('new personal record') }
+      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? prevedi('estimated 1RM {0}', tezina(prviRekord.novo, vRekorda, 1)) : prevedi('new personal record') }
       : null;
 
   async function podijeli(k: PodaciKartice) {

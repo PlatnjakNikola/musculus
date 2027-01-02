@@ -19,7 +19,7 @@ import { odgovori, useOdgovor } from '../../lib/statistika';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
 import { odrezi } from '../../lib/tekst';
 import type { Jedinica, Tema, Trening } from '../../types';
-import { prevedi } from '../../lib/jezik';
+import { jezik, JEZICI, odaberiJezik, prevedi } from '../../lib/jezik';
 import { prevediRedak } from '../../lib/jezikJsx';
 
 export const TEME: [Tema, string][] = [['auto', prevedi('Same as phone')], ['svijetla', prevedi('Light#theme')], ['tamna', prevedi('Dark')]];
@@ -50,6 +50,11 @@ export function PostavkeOsobe() {
       <span className="sporedno mali">{prevedi('Log your weight on Progress, under Body.')}</span>
     </section>
   );
+}
+
+/** Picking one loads the app again in it. */
+export function PostavkeJezika() {
+  return <Cipovi oznaka={prevedi('Language')} opcije={JEZICI} vrijednost={jezik} onChange={(j) => { if (j !== jezik) void odaberiJezik(j); }} />;
 }
 
 export function PostavkeIzgleda() {

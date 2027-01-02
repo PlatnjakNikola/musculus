@@ -19,6 +19,7 @@ import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
 import { izKg, uKg } from '../lib/jedinice';
 import { odrezi } from '../lib/tekst';
 import type { UvezenPlan } from './UvozPlana';
+import { kratkiNaziv } from '../lib/baza';
 import { prevedi } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
@@ -61,7 +62,7 @@ function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }
         <button key={String(o.v)} type="button" role={vise ? 'checkbox' : 'radio'} aria-checked={odabrana(o.v)} onClick={() => onChange(o.v)}
           className="opcija" aria-label={o.dana ? `${o.naziv}. ${o.opis}` : undefined}>
           <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-            <strong style={{ fontWeight: 600 }}>{o.dana ? o.naziv.replace(/,? \d days?$/, '') : o.naziv}</strong>
+            <strong style={{ fontWeight: 600 }}>{o.dana ? kratkiNaziv(o.naziv) : o.naziv}</strong>
             {o.opis && <span className="sporedno">{o.opis}</span>}
           </span>
           {/* The days are what people compare, so they stand in one line down the right side. */}

@@ -35,7 +35,7 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   ];
   const karta = {
     boja: (m: Misic) => (m === glavni ? 'var(--misic)' : pomocni.includes(m) ? POMOCNI : 'var(--tijelo)'),
-    opis: (m: Misic) => `${NAZIV_MISICA[m]}${m === glavni ? ': main' : pomocni.includes(m) ? ': helping' : ''}`
+    opis: (m: Misic) => m === glavni ? prevedi('{0}: main', NAZIV_MISICA[m]) : pomocni.includes(m) ? prevedi('{0}: helping', NAZIV_MISICA[m]) : NAZIV_MISICA[m]
   };
 
   const stiglo = ucitano?.id === v.id;

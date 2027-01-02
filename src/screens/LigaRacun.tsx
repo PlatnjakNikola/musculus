@@ -256,7 +256,7 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
     <>
       {lige.podaci.length === 0 ? (
         <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
-          <div className="hrpa" aria-hidden="true">{['Ana K.', prevedi('You'), 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
+          <div className="hrpa" aria-hidden="true">{['Ana K.', prevedi('You'), 'Marko P.'].map((n, i) => <Avatar key={n} ime={n} velicina={52} ja={i === 1} />)}</div>
           <h2>{prevedi('Train with your friends')}</h2>
           <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('Every week you get a duel with one of them.')}</span>
         </section>

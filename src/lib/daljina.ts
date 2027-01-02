@@ -1,5 +1,5 @@
 import type { PlanVjezba, Serija, Vjezba } from '../types';
-import { br, formatVrijeme, trajanjeSerije } from './format';
+import { br, formatVrijeme, parseBroj, trajanjeSerije } from './format';
 import { jedinicaZa } from './jedinice';
 import { prevedi } from './jezik';
 
@@ -40,7 +40,7 @@ export const jedinicaDaljine = (v: Pick<Vjezba, 'id'>): JedinicaDaljine => {
 /** The distance as the box shows it, without the unit. */
 export const izMetara = (m: number | undefined, v: Pick<Vjezba, 'id'>): string => (m ? br(m / METARA[jedinicaDaljine(v)], 2) : '');
 /** What's typed in the box, in metres. One that reads the same as before stays exactly as it was. */
-export const uMetre = (n: number, v: Pick<Vjezba, 'id'>, prije?: number): number => (prije && Number(izMetara(prije, v)) === n ? prije : Math.round(n * METARA[jedinicaDaljine(v)]));
+export const uMetre = (n: number, v: Pick<Vjezba, 'id'>, prije?: number): number => (prije && parseBroj(izMetara(prije, v)) === n ? prije : Math.round(n * METARA[jedinicaDaljine(v)]));
 export const opisDaljine = (m: number, v: Pick<Vjezba, 'id'>): string => `${izMetara(m, v)} ${jedinicaDaljine(v)}`;
 
 /** "5:06 /km", "24 km/h", "2:30 /100 m"; nothing without both the time and the distance. */

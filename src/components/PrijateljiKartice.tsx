@@ -86,7 +86,7 @@ function sadrzajVijesti(v: Vijest): { tekst: ReactNode; slika: ReactNode; sto: s
   }
   if (v.vrsta === 'rang') {
     const r = jeRang(v.sto);
-    return { tekst: <>{prevediRedak('{0} reached {1}', <strong>{tko}</strong>, <strong>{v.sto}</strong>)}</>, slika: r ? <RankIcon rang={r} size={36} stupanj={Math.max(0, (STUPNJEVI as readonly string[]).indexOf(v.sto.split(' ')[1]))} /> : null, sto: `reaching ${v.sto}` };
+    return { tekst: <>{prevediRedak('{0} reached {1}', <strong>{tko}</strong>, <strong>{v.sto}</strong>)}</>, slika: r ? <RankIcon rang={r} size={36} stupanj={Math.max(0, (STUPNJEVI as readonly string[]).indexOf(v.sto.split(' ')[1]))} /> : null, sto: prevedi('reaching {0}', v.sto) };
   }
   return { tekst: <>{prevediRedak('{0} finished the week, {1} of {2}', <strong>{tko}</strong>, v.sto, v.sto)}</>, slika: <span className="vijest-tjedan"><Ikona ime="kvacica" velicina={18} debljina={2.6} /></span>, sto: prevedi('finishing the week') };
 }

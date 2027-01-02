@@ -2,14 +2,13 @@ import { misicVjezbe } from '../data/vjezbe';
 import type { Serija, Vjezba } from '../types';
 import { opisKardija } from './daljina';
 import { broj, jedinicaZa, tezina } from './jedinice';
-import { jezik, rijec } from './jezik';
-import { prevedi } from './jezik';
+import { decimale, prevedi, rijec } from './jezik';
 
 /** Number for display: decimal point, at most one decimal by default ("62.5"). */
 export function br(n: number | undefined | null, decimala = 1): string {
   if (n === undefined || n === null || !Number.isFinite(n)) return '';
   const f = 10 ** decimala;
-  return String(Math.round(n * f) / f);
+  return decimale(String(Math.round(n * f) / f));
 }
 
 /** Reads a typed number; a decimal comma works as well as a point. */
@@ -34,7 +33,7 @@ export function formatVrijeme(sekunde: number): string {
   return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`;
 }
 
-export const OCJENA_NAZIV = { lako: 'easy', taman: prevedi('just right'), tesko: 'hard' } as const;
+export const OCJENA_NAZIV = { lako: prevedi('easy'), taman: prevedi('just right'), tesko: prevedi('hard') } as const;
 
 /** How a set was rated, the way it was rated: reps in reserve, RPE, or the quick feel. */
 export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string | null {
@@ -55,8 +54,7 @@ export function imeIOprema(v: Pick<Vjezba, 'naziv' | 'vlastita'>): [ime: string,
   return m ? [m[1], m[2]] : [v.naziv, null];
 }
 
-/** 3861 as "3,861". */
-export const tisuce = (n: number) => n.toLocaleString('en').replaceAll(',', jezik === 'en' ? ',' : '\u00a0');
+export { tisuce } from './jezik';
 
 /** A count with its noun: 1 set, 2 sets. The plural defaults to the singular plus "s". */
 export function mn(n: number, jedan: string, vise = `${jedan}s`): string {
@@ -91,7 +89,7 @@ export const ciljVremena = (v: Vjezba): string =>
 export function opisSerije(s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc'>, v: Vjezba, kratko = false): string {
   if (v.tip === 'vrijeme') return s.metara ? opisKardija(s, v, !kratko) : trajanjeSerije(s.sekunde ?? 0);
   if (v.tip === 'ponavljanja') {
-    const pomoc = s.pomoc ? (kratko ? ` (assist ${broj(s.pomoc, jedinicaZa(v))})` : `, assist ${tezina(s.pomoc, v)}`) : '';
+    const pomoc = s.pomoc ? (kratko ? ` (${prevedi('assist {0}', broj(s.pomoc, jedinicaZa(v)))})` : `, ${prevedi('assist {0}', tezina(s.pomoc, v))}`) : '';
     return kratko ? `${s.ponavljanja ?? 0}${pomoc}` : `${mn(s.ponavljanja ?? 0, 'rep')}${pomoc}`;
   }
   return `${kratko ? broj(s.kg ?? 0, jedinicaZa(v)) : tezina(s.kg ?? 0, v)} × ${s.ponavljanja ?? 0}`;

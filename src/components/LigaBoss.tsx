@@ -1,9 +1,8 @@
 import type { CSSProperties } from 'react';
 import { mn, tisuce } from '../lib/format';
-import { malim, rijec } from '../lib/jezik';
+import { malim, prevedi, rijec } from '../lib/jezik';
 import { ZADNJA_LIGA, type Boss, type StanjeRanga } from '../lib/rangLiga';
 import { bojaLige, Mjesto } from './LigaPrikaz';
-import { prevedi } from '../lib/jezik';
 
 const BROJKE = ['', prevedi('One'), prevedi('Two'), prevedi('Three')];
 

@@ -297,7 +297,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (gdje.sto === 'sek' && stoperica?.vjezbaId === xOd.v.id) setStoperica(null);
     if (rOd) promijeniNacrt(xOd, rOd, { [gdje.sto]: utipkaj(tekstKutije(xOd, rOd, gdje.sto, nacrtReda(xOd, rOd)), znak, poljeKutije(gdje.sto, xOd.minute), svjeze) });
   }
-  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: prevedi('Type the weight first.'), rep: prevedi('Type the reps first.'), sek: prevedi('Type the {0} first.', x.minute ? 'minutes' : 'seconds'), dalj: prevedi('Type the time or the distance first.'), pomoc: '' })[k];
+  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: prevedi('Type the weight first.'), rep: prevedi('Type the reps first.'), sek: prevedi('Type the {0} first.', x.minute ? prevedi('minutes') : prevedi('seconds')), dalj: prevedi('Type the time or the distance first.'), pomoc: '' })[k];
 
   /** From one step of a set to the next; the last one saves it. */
   function dalje() {
@@ -744,7 +744,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
         })}
         <button type="button" className="vk vk-dodaj" onClick={() => { zatvori(); setProzor({ t: 'dodaj' }); }}><span>{prevedi('Add exercise')}</span><Ikona ime="plus" velicina={20} debljina={2.2} /></button>
         {istezanja.length > 0 && (
-          <KarticaPokreta naziv={prevedi('Stretching')} minuta={minutaIstezanja(istezanja)} aktivna={aktivna === ISTEZANJE} uvod="For what you train today. Never into pain." gotova={istegnuto} preskocena={false}
+          <KarticaPokreta naziv={prevedi('Stretching')} minuta={minutaIstezanja(istezanja)} aktivna={aktivna === ISTEZANJE} uvod={prevedi('For what you train today. Never into pain.')} gotova={istegnuto} preskocena={false}
             otvorena={istegnuto ? otvorene.has(ISTEZANJE) : true} onSklopi={() => preklopi(ISTEZANJE)}
             dijelovi={[{ pokreti: istezanja.map((i) => ({ id: i.id, naziv: i.naziv, kako: i.kako, zasto: zastoIstezanje(i, listaVjezbi), misici: i.misici, sekunde: i.sekunde, straneObje: i.straneObje })) }]}
             onGotovo={() => {

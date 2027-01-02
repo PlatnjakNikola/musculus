@@ -3,14 +3,17 @@ import type { OpisVjezbe } from '../data/opisi/tip';
 import { naYouTubeu } from '../lib/youtube';
 import type { Vjezba } from '../types';
 import { Ikona } from './Ikona';
-import { prevedi } from '../lib/jezik';
+import { prevedeniOpisi, prevedi } from '../lib/jezik';
 
 /** People showing the exercise on YouTube, then its steps and key point. Own exercises have only the first. */
 export function KakoSeRadi({ v }: { v: Vjezba }) {
   const [u, setU] = useState<{ opis?: OpisVjezbe } | null>(null);
   useEffect(() => {
     let vazi = true;
-    void import('../data/opisi').then(({ OPISI }) => vazi && setU({ opis: OPISI[v.id] }), () => undefined);
+    void Promise.all([import('../data/opisi'), prevedeniOpisi()]).then(([{ OPISI }, prevedeni]) => {
+      const svoj = prevedeni[v.id];
+      if (vazi) setU({ opis: svoj ? { koraci: svoj.slice(0, -1), savjet: svoj.at(-1)! } : OPISI[v.id] });
+    }, () => undefined);
     return () => {
       vazi = false;
     };

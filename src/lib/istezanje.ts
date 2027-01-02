@@ -82,7 +82,7 @@ export function zastoIstezanje(i: Istezanje, vjezbe: Vjezba[]): string {
   const radile = (f: (v: Vjezba) => boolean) => vjezbe.filter((v) => !v.istezanje && v.misic !== 'kardio' && f(v));
   const [glavni] = i.misici, bas = radile((v) => v.misic === glavni);
   const nakon = bas.length ? bas : radile((v) => !!v.misic && i.misici.includes(v.misic) || (v.sporedni ?? []).includes(glavni));
-  return NAZIV_MISICA[glavni] + (nakon.length ? `, after ${zaVjezbe(nakon)}` : '');
+  return nakon.length ? prevedi('{0}, after {1}', NAZIV_MISICA[glavni], zaVjezbe(nakon)) : NAZIV_MISICA[glavni];
 }
 
 /** About how long the stretches take, in minutes. */

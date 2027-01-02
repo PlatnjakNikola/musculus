@@ -47,7 +47,7 @@ export function Dobrodoslica({ onStart, onKopija, greska }: { onStart: () => voi
         {/* On a new phone the account or a backup file brings everything back, so there is nothing to answer. */}
         {!racun.email && (
           <PrijavaGumb className="dd-prijava" tekst={prevedi('Sign in or sign up with Google')} naslov={prevedi('Sign in with Google')}
-            uvod="Signed in before? Everything comes back: workouts, plan and ranks. New here? Your account keeps a backup of all of it."
+            uvod={prevedi('Signed in before? Everything comes back: workouts, plan and ranks. New here? Your account keeps a backup of all of it.')}
             naNovom={onStart} />
         )}
         <span className="dd-sitno">{prevediRedak('By starting you accept the <0>terms</0> and <1>privacy policy</1>', (x) => <a href={dokument('terms')}>{x}</a>, (x) => <a href={dokument('privacy')}>{x}</a>)}.</span>

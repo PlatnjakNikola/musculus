@@ -116,7 +116,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
 
 const IZVORI_XP: Record<TipXp, string> = {
   trening: prevedi('Planned workouts'), dodatni: prevedi('Extra workouts'), rad: prevedi('Hard sets'), zagrijavanje: prevedi('Warm-up and mobility'), trup: prevedi('Core work'),
-  oporavak: prevedi('Recovery days'), rekord: 'PRs', tjedni_cilj: prevedi('Weekly goal'), mjerenje: prevedi('Measurements'), test: prevedi('Fitness tests')
+  oporavak: prevedi('Recovery days'), rekord: prevedi('PRs'), tjedni_cilj: prevedi('Weekly goal'), mjerenje: prevedi('Measurements'), test: prevedi('Fitness tests')
 };
 
 function Plocica({ naslov, children }: { naslov: string; children: ReactNode }) {
@@ -264,7 +264,7 @@ function BossMete({ b }: { b: Boss }) {
 
 /** "1 PR within 4 workouts, 2 within 6 or 3 within 8": each pair once, from the numbers themselves. */
 const ROKOVI_BOSSA = [...new Map(PR_ZA_BOSSA.slice(1).map((n, i) => [n, TRENINGA_ZA_BOSSA[i + 1]]))]
-  .map(([n, t], i, svi) => prevedi('{0}{1}{2} within {3}{4}', i === 0 ? '' : i === svi.length - 1 ? ' or ' : ', ', n, i === 0 ? ' PR' : '', t, i === 0 ? ' workouts' : '')).join('');
+  .map(([n, t], i, svi) => `${i === 0 ? '' : i === svi.length - 1 ? ` ${prevedi('or')} ` : ', '}${i === 0 ? prevedi('{0} PR within {1} workouts', n, t) : prevedi('{0} within {1}', n, t)}`).join('');
 
 /** What stands behind the ladder, each one tap away: the leagues with their rules, the seasons that are over, and the season's best Dragons. */
 export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRanga[] | null }) {

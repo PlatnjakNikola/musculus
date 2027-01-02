@@ -82,7 +82,7 @@ export function KarticaPokreta({ naziv, minuta, uvod, dijelovi, gotova, preskoce
   const mjerac = (p: PokretUKartici) => {
     const ide = mjeri?.id === p.id ? mjeri : null, ukupno = p.sekunde!;
     const ostalo = ide ? Math.max(0, Math.ceil((ide.kraj - Date.now()) / 1000)) : 0;
-    const pise = ide ? `${formatVrijeme(ostalo)}${p.straneObje ? `, side ${ide.druga ? 2 : 1}` : ''}` : ukupno >= 60 ? `${Math.round(ukupno / 60)} min` : `${p.straneObje ? '2 × ' : ''}${ukupno} s`;
+    const pise = ide ? `${formatVrijeme(ostalo)}${p.straneObje ? `, ${prevedi('side {0}', ide.druga ? 2 : 1)}` : ''}` : ukupno >= 60 ? `${Math.round(ukupno / 60)} min` : `${p.straneObje ? '2 × ' : ''}${ukupno} s`;
     return (
       <button type="button" className={`mjerac${ide ? ' ide' : ''}${odmjereni.has(p.id) ? ' odmjereno' : ''}`} aria-label={prevedi('{0} the timer, {1}: {2}', ide ? prevedi('Stop') : prevedi('Start'), p.naziv, pise)}
         onClick={() => { pripremiZvuk(); setMjeri(ide ? null : { id: p.id, druga: false, kraj: Date.now() + ukupno * 1000 }); }}>{pise}</button>

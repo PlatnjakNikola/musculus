@@ -43,7 +43,7 @@ export function presuda(ljudi: Suparnik[]): string {
   const nedovrseni = igraju.filter((c) => c.postotak < 100);
   if (ja.postotak === 100) {
     if (!nedovrseni.length) return igraju.length === 1 ? prevedi('You both finished the week: a win each.') : prevedi('Everyone finished the week: a win each.');
-    return prevedi('Your week is done, so the win is yours. {0} can still earn one too.', nedovrseni.map((c) => c.ime).join(' and '));
+    return prevedi('Your week is done, so the win is yours. {0} can still earn one too.', nedovrseni.map((c) => c.ime).join(` ${prevedi('and')} `));
   }
   if (ja.postotak > naj.postotak) return prevedi('You\'re ahead. Finish your week and nobody can take it.');
   const plan = ja.plan ?? 1;
@@ -71,5 +71,5 @@ export function prijeKoliko(iso: string, sada = new Date()): string {
   // Also past midnight: something from two hours ago isn't "yesterday" yet.
   if (min < 12 * 60) return prevedi('{0} h ago', Math.floor(min / 60));
   const dana = Math.round((new Date(sada.getFullYear(), sada.getMonth(), sada.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);
-  return dana === 0 ? prevedi('{0} h ago', Math.floor(min / 60)) : dana === 1 ? 'yesterday' : prevedi('{0} ago', mn(dana, 'day'));
+  return dana === 0 ? prevedi('{0} h ago', Math.floor(min / 60)) : dana === 1 ? prevedi('yesterday') : prevedi('{0} ago', mn(dana, 'day'));
 }

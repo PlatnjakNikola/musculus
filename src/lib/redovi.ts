@@ -10,8 +10,7 @@ import { NAJVISE_KG, NAJVISE_POMOCI, type Vrijednosti } from './sumnja';
 import { brojDropova, kilazaDropa } from './tok';
 import type { Polje } from './tipkovnica';
 import { jeSlozena, najlaksaZagrijavanja, preostalaRampa, rampaDo } from './zagrijavanje';
-import { rijec } from './jezik';
-import { prevedi } from './jezik';
+import { prevedi, rijec } from './jezik';
 
 /** The boxes of a set. */
 export type Kutija = 'kg' | 'rep' | 'sek' | 'dalj' | 'pomoc';

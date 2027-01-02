@@ -19,8 +19,7 @@ import { danasKljuc, dodajDane, formatDatum } from '../lib/vrijeme';
 import { broj, jedinicaZa, procitajTezinu } from '../lib/jedinice';
 import { DANA_ZA_NAKNADNO } from '../lib/xp';
 import type { Ocjena, PlanVjezba, Serija, Vjezba } from '../types';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 
 /** One set as typed. An empty row is one not filled in yet; saving leaves it out. */
 interface Red {

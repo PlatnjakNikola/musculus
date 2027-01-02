@@ -72,7 +72,7 @@ const NAJVISE = 6;
 
 /** "Hack Squat and Leg Extension": what a move or a stretch is for, the two that need it most. */
 export function zaVjezbe(vjezbe: Vjezba[]): string {
-  return [...new Set(vjezbe.map((v) => imeIOprema(v)[0]))].slice(0, 2).join(' and ');
+  return [...new Set(vjezbe.map((v) => imeIOprema(v)[0]))].slice(0, 2).join(` ${prevedi('and')} `);
 }
 
 export interface OdabranoRazgibavanje extends Razgibavanje {

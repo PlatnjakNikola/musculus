@@ -21,7 +21,7 @@ function stazTekst(mjeseci: number): string {
   const ost = m % 12;
   if (m < 1) return prevedi('Just getting started');
   if (g === 0) return prevedi('Training for {0}', mn(m, 'month'));
-  return prevedi('Training for {0} y{1}', g, ost ? ` ${ost} mo` : '');
+  return prevedi('Training for {0} y{1}', g, ost ? ` ${prevedi('{0} mo', ost)}` : '');
 }
 
 export function Profil() {

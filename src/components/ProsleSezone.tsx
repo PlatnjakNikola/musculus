@@ -10,8 +10,7 @@ import { Ikona } from './Ikona';
 import { LIGE } from './LigaDijelovi';
 import { GrbLige, Mjesto, redni } from './LigaPrikaz';
 import { Sheet } from './Sheet';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 const mjesec = (d: Date) => d.toLocaleDateString(lokala, { month: 'short' });
@@ -32,7 +31,7 @@ export function ProsleSezone() {
       <button type="button" className="popis-red postavka" onClick={() => setOtvoreno(true)}>
         <span className="postavka-ikona" style={{ width: 32 }}><Ikona ime="povijest" velicina={22} /></span>
         <span className="postavka-naziv">{prevedi('Past seasons')}</span>
-        <span className="sporedno postavka-sada">{prevedi('best {0}', LIGE[Math.max(...sezone.map((s) => s.najbolje.liga))][0])}</span>
+        <span className="sporedno postavka-sada">{prevedi('best {0}#league', LIGE[Math.max(...sezone.map((s) => s.najbolje.liga))][0])}</span>
         <Ikona ime="strelica" velicina={16} />
       </button>
       {otvoreno && (

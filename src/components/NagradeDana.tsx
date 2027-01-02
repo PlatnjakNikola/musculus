@@ -28,7 +28,7 @@ function Mala({ n, liga }: { n: MalaNagrada; liga: Liga }) {
       case 'pr': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-pr" aria-hidden="true">PR</span>, kratkoIme(n.stavka.v), prevedi('Hit {0}', opisSerije(n, n.stavka.v))];
       case 'korak': {
         const { kategorija, info } = n.cilj.rang!;
-        return ['/napredak', <RankIcon rang={info.rang} size={42} stupanj={info.stupanj} />, prevedi('{0} to {1}', KATEGORIJE_NAZIVI[kategorija], info.naziv.replace(`${RANG_NAZIVI[info.rang]} `, '')), `${kratkoIme(n.cilj.stavka.v)} ${opisSerije(n.cilj, n.cilj.stavka.v, true)}`];
+        return ['/napredak', <RankIcon rang={info.rang} size={42} stupanj={info.stupanj} />, prevedi('{0} to {1}#rank', KATEGORIJE_NAZIVI[kategorija], info.naziv.replace(`${RANG_NAZIVI[info.rang]} `, '')), `${kratkoIme(n.cilj.stavka.v)} ${opisSerije(n.cilj, n.cilj.stavka.v, true)}`];
       }
       case 'kg': return [`/vjezba/${n.stavka.v.id}`, <span className="nagrada-znak"><Ikona ime="gore" velicina={22} debljina={2.4} /></span>, prevedi('Try +{0}', tezina(n.vise, n.stavka.v)), kratkoIme(n.stavka.v)];
     }

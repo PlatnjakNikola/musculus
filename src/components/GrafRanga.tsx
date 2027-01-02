@@ -6,8 +6,7 @@ import { rangIzBodova } from '../lib/rang';
 import { povijestRanga } from '../lib/rangCilj';
 import { serijeGotovih } from '../stanje';
 import { ISPUNA_RANGA } from './RankIcon';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 import { mn } from '../lib/format';
 
 interface Tocka { datum: Date; b: number }
@@ -15,7 +14,7 @@ interface Tocka { datum: Date; b: number }
 /** How far a rank moved: whole steps once there is one, a share of the next step until then. */
 export function pomak(od: number, sada: number): { kratko: string; recenica: string; smjer: -1 | 0 | 1 } {
   const d = sada - od, k = Math.abs(d);
-  if (k < 0.01) return { kratko: 'same', recenica: prevedi('the same'), smjer: 0 };
+  if (k < 0.01) return { kratko: prevedi('same'), recenica: prevedi('the same'), smjer: 0 };
   const smjer = d > 0 ? 1 : -1;
   const n = Math.floor(k + 1e-9);
   const koliko = n ? mn(n, 'step') : `${Math.max(1, Math.round(k * 100))}%`;

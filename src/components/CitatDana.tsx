@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Citat } from '../data/citati';
 import { useNatrag } from '../lib/android';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 const DAN = new Intl.DateTimeFormat(lokala, { weekday: 'short', day: 'numeric', month: 'short' });

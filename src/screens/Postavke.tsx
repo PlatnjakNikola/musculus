@@ -14,9 +14,9 @@ import { mn } from '../lib/format';
 import { useObavijesti } from '../lib/obavijesti';
 import { useRacun } from '../lib/racun';
 import { formatDatum } from '../lib/vrijeme';
-import { PostavkeBrisanja, PostavkeIzgleda, PostavkeKopije, PostavkeOsobe, PostavkePrivatnosti, PostavkeUvoza, TEME } from './postavke/Podaci';
+import { PostavkeBrisanja, PostavkeIzgleda, PostavkeJezika, PostavkeKopije, PostavkeOsobe, PostavkePrivatnosti, PostavkeUvoza, TEME } from './postavke/Podaci';
 import { CILJEVI, PostavkePlana, PostavkeUpisa, PostavkeVjezbi, PostavkeZagrijavanja } from './postavke/Trening';
-import { prevedi } from '../lib/jezik';
+import { jezik, JEZICI, prevedi } from '../lib/jezik';
 
 // The account part brings Supabase and Google's button, so it loads for someone signed in or about to sign in.
 const RacunPostavke = lazy(() => import('../components/RacunPostavke').then((m) => ({ default: m.RacunPostavke })));
@@ -40,10 +40,11 @@ function PostavkeRacuna() {
 }
 
 /** Too little for a screen of their own: these open as a window over the list, also from a link elsewhere. */
-type Prozor = 'racun' | 'obavijesti' | 'brisanje';
+type Prozor = 'racun' | 'obavijesti' | 'jezik' | 'brisanje';
 const PROZORI: Record<Prozor, [naslov: string, sadrzaj: ComponentType]> = {
   racun: [prevedi('Account'), PostavkeRacuna],
   obavijesti: [prevedi('Notifications'), ObavijestiPostavke],
+  jezik: [prevedi('Language'), PostavkeJezika],
   brisanje: [prevedi('Delete all data'), PostavkeBrisanja]
 };
 
@@ -141,6 +142,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
         <ul className="popis kartica postavke-popis">
           <Redak onOtvori={() => setProzor('obavijesti')} ikona="zvono" naziv={prevedi('Notifications')} sada={javlja || prevedi('Off')} />
           <Redak put="/postavke/izgled" ikona="izgled" naziv={prevedi('Look and sound')} sada={TEME.find(([t]) => t === prof.tema)?.[1]} />
+          <Redak onOtvori={() => setProzor('jezik')} ikona="globus" naziv={prevedi('Language')} sada={JEZICI.find(([j]) => j === jezik)?.[1]} />
           <Redak put="/postavke/profil" ikona="osobna" naziv={prevedi('About you')} sada={prof.ime || `${prof.visina} cm`} />
           {ANDROID && <Redak put="/postavke/aplikacija" ikona="mobitel" naziv={prevedi('Android app')} sada={apk.star ? prevedi('{0}, update', apk.verzija ?? prevedi('Older')) : apk.verzija ?? prevedi('Get it')} />}
         </ul>

@@ -1,4 +1,5 @@
 import type { Jedinica, Profil } from '../types';
+import { decimale, tisuce } from './jezik';
 
 /**
  * Kilos or pounds, only for typing and showing: everything is saved in kilos, so ranks, history and backups never
@@ -23,20 +24,20 @@ export const uKg = (n: number, j: Jedinica) => (j === 'lbs' ? cisto(n * LB) : n)
 export const izKg = (kg: number, j: Jedinica) => (j === 'lbs' ? Math.round((kg / LB) * 10) / 10 : Math.round(kg * 100) / 100);
 
 /** Just the number, as text; empty when there is none. */
-export const broj = (kg: number | undefined | null, j: Jedinica): string => (kg === undefined || kg === null || !Number.isFinite(kg) ? '' : String(izKg(kg, j)));
+export const broj = (kg: number | undefined | null, j: Jedinica): string => (kg === undefined || kg === null || !Number.isFinite(kg) ? '' : decimale(String(izKg(kg, j))));
 
 /** "62.5 kg" or "137.8 lbs", in the unit of the exercise (or of the app), with fewer decimals when asked. */
 export function tezina(kg: number, v?: { id: string } | null, decimala?: number): string {
   const j = jedinicaZa(v);
   const n = izKg(kg, j);
   const f = 10 ** (decimala ?? 2);
-  return `${Math.round((decimala === undefined ? n : j === 'lbs' ? kg / LB : kg) * f) / f} ${j}`;
+  return `${decimale(String(Math.round((decimala === undefined ? n : j === 'lbs' ? kg / LB : kg) * f) / f))} ${j}`;
 }
 
 /** Everything lifted in a week, as a whole number: "12,480 kg". */
 export function tonaza(kg: number): string {
   const j = jedinicaZa();
-  return `${Math.round(j === 'lbs' ? kg / LB : kg).toLocaleString('en')} ${j}`;
+  return `${tisuce(Math.round(j === 'lbs' ? kg / LB : kg))} ${j}`;
 }
 
 /**

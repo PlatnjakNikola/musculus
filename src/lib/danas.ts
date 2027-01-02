@@ -48,10 +48,14 @@ const RIJECI: [string, readonly Misic[]][] = [
   ['arms', ['biceps', 'triceps']], ['thighs', ['kvadriceps', 'aduktori']], ['hamstrings', ['loza']], ['glutes', ['gluteus', 'abduktori']],
   ['core', ['trbuh', 'kosi']], ['calves', ['listovi', 'tibijalis']]
 ];
+/** Those groups as they are said. */
+const KAKO_SE_KAZE: Record<string, string> = {
+  chest: prevedi('chest'), back: prevedi('back#muscle'), shoulders: prevedi('shoulders'), arms: prevedi('arms'), thighs: prevedi('thighs'), hamstrings: prevedi('hamstrings'), glutes: prevedi('glutes'), core: prevedi('core'), calves: prevedi('calves')
+};
 const GORE = ['chest', 'back', 'shoulders', 'arms'];
 const NOGE = ['thighs', 'hamstrings', 'glutes'];
 /** When only this much of a group works, it has a truer word of its own. */
-const TOCNIJE: Partial<Record<Misic, string>> = { biceps: 'biceps', triceps: 'triceps', straznje_rame: prevedi('rear delts') };
+const TOCNIJE: Partial<Record<Misic, string>> = { biceps: prevedi('biceps'), triceps: prevedi('triceps'), straznje_rame: prevedi('rear delts') };
 /** More than this and nobody reads it. */
 const NAJVISE_RIJECI = 4;
 
@@ -70,14 +74,14 @@ export function rijecimaDana(vjezbe: Pick<PlanVjezba, 'vjezbaId' | 'serije'>[], 
   if ([...po.keys()].every((m) => ['biceps', 'triceps', 'podlaktice'].includes(m)) && po.has('biceps') && po.has('triceps')) return prevedi('Biceps, triceps');
   let grupe = RIJECI.map(([ime, misici]) => {
     const rade = misici.filter((m) => po.has(m));
-    return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || ime, serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
+    return { ime, rijec: (rade.length === 1 && TOCNIJE[rade[0]]) || KAKO_SE_KAZE[ime], serija: rade.reduce((z, m) => z + po.get(m)!, 0) };
   }).filter((g) => g.serija > 0);
   const ima = (ime: string) => grupe.some((g) => g.ime === ime);
   if (ima('chest') && ima('back') && NOGE.some(ima)) return prevedi('Whole body');
   if (GORE.every(ima)) grupe = [{ ime: 'gore', rijec: prevedi('whole upper body'), serija: 0 }, ...grupe.filter((g) => !GORE.includes(g.ime))];
   else if (GORE.some(ima)) {
     const noge = grupe.filter((g) => NOGE.includes(g.ime));
-    if (noge.length) grupe = grupe.flatMap((g) => (g === noge[0] ? [{ ime: 'legs', rijec: 'legs', serija: noge.reduce((z, x) => z + x.serija, 0) }] : noge.includes(g) ? [] : [g]));
+    if (noge.length) grupe = grupe.flatMap((g) => (g === noge[0] ? [{ ime: 'legs', rijec: prevedi('legs'), serija: noge.reduce((z, x) => z + x.serija, 0) }] : noge.includes(g) ? [] : [g]));
   }
   while (grupe.length > NAJVISE_RIJECI) {
     const najmanje = Math.min(...grupe.map((g) => g.serija));

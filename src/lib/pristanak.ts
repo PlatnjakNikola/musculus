@@ -1,6 +1,7 @@
 import { azurirajProfil } from '../akcije';
 import { db } from '../db';
 import type { Profil } from '../types';
+import { jezik } from './jezik';
 
 /**
  * The terms and the privacy policy someone accepted: the later date on top of public/terms.html and privacy.html. When
@@ -10,10 +11,10 @@ export const UVJETI = '2027-01-02';
 export const NAJMANJE_GODINA = 16;
 export const KONTAKT = 'nplatnjak@gmail.com';
 
-/** The same pages in Croatian, for a phone set to Croatian. */
+/** The same pages in Croatian, for the app or a phone in Croatian. */
 const HRVATSKI: Record<Dokument, string> = { terms: 'uvjeti', privacy: 'privatnost', cookies: 'kolacici' };
 export type Dokument = 'terms' | 'privacy' | 'cookies';
-export const dokument = (d: Dokument): string => `/${/^hr\b/i.test(navigator.language) ? HRVATSKI[d] : d}.html`;
+export const dokument = (d: Dokument): string => `/${jezik === 'hr' || /^hr\b/i.test(navigator.language) ? HRVATSKI[d] : d}.html`;
 
 type Pristanak = NonNullable<Profil['pristanak']>;
 

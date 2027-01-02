@@ -6,6 +6,7 @@ import { PROGRAMI } from '../lib/programi';
 import { SipkaNapretka } from './SipkaNapretka';
 import { useNatrag } from '../lib/android';
 import { zvukZnacke } from '../lib/zvuk';
+import { kratkiNaziv } from '../lib/baza';
 import { prevedi } from '../lib/jezik';
 
 /**
@@ -29,7 +30,7 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
       <h1 id="sve-spremno-naslov">{prevedi('Your plan is ready{0}', p.profil.ime ? `, ${p.profil.ime}` : '')}.</h1>
       <p className="sporedno">{prevedi('Now somebody has to lift.')}</p>
       <ul className="sve-spremno-popis">
-        <li><span>{prevedi('Plan')}</span><strong>{naziv.replace(/, \d days?$/, '')}</strong></li>
+        <li><span>{prevedi('Plan')}</span><strong>{kratkiNaziv(naziv)}</strong></li>
         <li><span>{prevedi('Every week')}</span><strong>{mn(p.profil.daniTjedno, 'workout')}</strong></li>
         {prvi && <li><span>{prevedi('First up')}</span><strong>{prvi.naziv} · {mn(prvi.vjezbe.length, 'exercise')}</strong></li>}
       </ul>

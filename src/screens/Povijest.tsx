@@ -19,8 +19,7 @@ import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi, type Zapis
 import { useSlika } from '../lib/slike';
 import { DANI_KRATKO, danasKljuc, formatDatum } from '../lib/vrijeme';
 import type { Trening } from '../types';
-import { lokala, rijec } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi, rijec } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 /** One workout in the list: the day in a tile, its name, and how long and how much, or the set a search is about. */
@@ -316,7 +315,7 @@ function OcjenaTreningaKartica({ t }: { t: Trening }) {
       <span className="stup" style={{ gap: 4 }}>
         <strong>{prevedi('{0} workout', o.naziv)}</strong>
         <span className="sporedno" style={{ fontSize: '.875rem' }}>
-          {o.plan ? prevedi('{0} of {1}', o.serije, mn(o.plan, 'set')) : mn(o.serije, 'set')}{o.vjezbi ? prevedi(' · {0} of {1} beat last time', o.bolje, o.vjezbi) : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : `${o.rekordi}\u00A0PRs`}` : ''}
+          {o.plan ? prevedi('{0} of {1}', o.serije, mn(o.plan, 'set')) : mn(o.serije, 'set')}{o.vjezbi ? prevedi(' · {0} of {1} beat last time', o.bolje, o.vjezbi) : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : prevedi('{0} PRs', o.rekordi).replace(' ', '\u00A0')}` : ''}
         </span>
       </span>
     </section>

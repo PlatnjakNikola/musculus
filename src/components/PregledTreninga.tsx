@@ -9,8 +9,7 @@ import { grupa } from '../lib/tok';
 import { ciljKardija } from '../lib/daljina';
 import { imeIOprema, mn, uMinutama } from '../lib/format';
 import type { PlanVjezba, Vjezba } from '../types';
-import { rijec } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { prevedi, rijec } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 /**

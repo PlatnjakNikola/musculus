@@ -293,7 +293,7 @@ function RangIzbliza({ u, izvor, odmah, onZatvori }: { u: RangInfo; izvor: () =>
           <Link to={`/vjezba/${slaba.vjezbaId}?dio=rekordi`} className="popis-red" onClick={zapamti}>
             <span className="stup" style={{ gap: 0 }}>
               <span><ImeVjezbe v={vSlaba} /> <strong style={{ whiteSpace: 'nowrap' }}>{fali.serija}</strong></span>
-              <span className="sporedno">{prevedi('{0} to {1}', KATEGORIJE_NAZIVI[slaba.kategorija], fali.cilj)}</span>
+              <span className="sporedno">{prevedi('{0} to {1}#rank', KATEGORIJE_NAZIVI[slaba.kategorija], fali.cilj)}</span>
             </span>
             <span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span>
           </Link>
@@ -448,7 +448,7 @@ function Tijelo() {
     .map(([k, naziv, min, max]) => (k === 'kg' ? [k, `${naziv} (${jed})`, Math.round(izKg(min, jed)), Math.round(izKg(max, jed))] : [k, naziv, min, max]) as [Polje, string, number, number]);
   const krivo = polja.find(([k, , min, max]) => f[k] && !((parseBroj(f[k]) ?? 0) >= min && (parseBroj(f[k]) ?? 0) <= max));
   const zadnja = [...p.mjerenja].reverse().slice(0, 5);
-  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? `••• ${jed}` : tezina(m.kg, null, 1)), m.struk && `waist ${br(m.struk)}`, m.vrat && `neck ${br(m.vrat)}`, m.bokovi && `hips ${br(m.bokovi)}`].filter(Boolean).join(' · ');
+  const opisMjerenja = (m: Mjerenje) => [m.kg && (sakrij ? `••• ${jed}` : tezina(m.kg, null, 1)), m.struk && prevedi('waist {0}', br(m.struk)), m.vrat && prevedi('neck {0}', br(m.vrat)), m.bokovi && prevedi('hips {0}', br(m.bokovi))].filter(Boolean).join(' · ');
 
   return (
     <>

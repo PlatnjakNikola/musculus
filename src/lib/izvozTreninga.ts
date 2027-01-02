@@ -7,8 +7,7 @@ import { ciljVremena, mn, opisSerije, oznakaNapora, trajanje, uMinutama } from '
 import { podignuto } from './rad';
 import { procjena1RM } from './rang';
 import { odrezi } from './tekst';
-import { lokala } from './jezik';
-import { prevedi } from './jezik';
+import { lokala, malim, prevedi } from './jezik';
 
 /**
  * One workout as plain text, easy to paste anywhere: every set, the plan's target,
@@ -20,11 +19,12 @@ const BOLNO: Record<Problem, string> = {
   koljeno: prevedi('knees'), koljeno_l: prevedi('left knee'), koljeno_d: prevedi('right knee'), ledja: prevedi('lower back'), kuk: prevedi('hips'), gleznjac: prevedi('ankles'),
   rame: prevedi('shoulders'), lakat: prevedi('elbows'), zapesce: prevedi('wrists')
 };
-const MJESTO: Record<Oprema, string> = { teretana: 'gym', doma: prevedi('home with dumbbells'), bez: prevedi('no equipment') };
+const MJESTO: Record<Oprema, string> = { teretana: prevedi('gym'), doma: prevedi('home with dumbbells'), bez: prevedi('no equipment') };
 const NAPOR = { osjecaj: prevedi('easy / just right / hard'), rir: prevedi('reps in reserve (RIR)'), rpe: 'RPE', bez: prevedi('not rated') } as const;
 
 // "Tue 15 Dec 2026"
 const datum = (d: Date) => `${d.toLocaleDateString(lokala, { weekday: 'short' })} ${d.toLocaleDateString(lokala, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+const daNe = (da?: boolean) => (da ? prevedi('yes') : prevedi('no'));
 const sat = (d: Date) => d.toLocaleTimeString(lokala, { hour: '2-digit', minute: '2-digit' });
 
 function najbolji1RM(serije: Serija[]): number | null {
@@ -47,29 +47,29 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   red.push(`# ${t.danNaziv}, ${datum(pocetak)}`, '');
   red.push(prevedi('Exported from Musculus. Weights in {0}{1}; dumbbell weights are per hand. Estimated 1RM uses Epley on sets of 1 to 10 reps.', jedinicaZa(), Object.keys(p.profil.jedinicaVjezbi ?? {}).length ? prevedi(' unless marked') : ''), '');
 
-  red.push('## Workout');
-  red.push(prevedi('- Time: {0}{1}', sat(pocetak), kraj ? ` to ${sat(kraj)} (${trajanje((kraj.getTime() - pocetak.getTime()) / 60000)})` : ''));
-  if (t.tjedan || t.faza) red.push(prevedi('- Program: {0}', [t.tjedan && `week ${t.tjedan}`, t.faza].filter(Boolean).join(', ')));
+  red.push(`## ${prevedi('Workout')}`);
+  red.push(prevedi('- Time: {0}{1}', sat(pocetak), kraj ? `–${sat(kraj)} (${trajanje((kraj.getTime() - pocetak.getTime()) / 60000)})` : ''));
+  if (t.tjedan || t.faza) red.push(prevedi('- Program: {0}', [t.tjedan && prevedi('week {0}', t.tjedan), t.faza].filter(Boolean).join(', ')));
   if (t.vrsta === 'trup') red.push(prevedi('- Type: short core session at home'));
   if (t.vrsta === 'oporavak') red.push(prevedi('- Type: rest-day recovery (mobility or a walk)'));
   if (t.mjesto && t.mjesto !== p.profil.oprema) red.push(prevedi('- Place: {0}', MJESTO[t.mjesto]));
-  red.push(prevedi('- Before: warm-up {0}, joint mobility {1}; stretching after: {2}', t.zagrijavanje ? 'yes' : 'no', t.zglobovi ? 'yes' : 'no', t.istezanje ? 'yes' : 'no'));
+  red.push(prevedi('- Before: warm-up {0}, joint mobility {1}; stretching after: {2}', daNe(t.zagrijavanje), daNe(t.zglobovi), daNe(t.istezanje)));
   if ((t.xp ?? 0) > 0) red.push(prevedi('- XP earned: {0}', t.xp));
   if (t.biljeska) red.push(prevedi('- Note: {0}', t.biljeska));
   red.push('');
 
   const pr = p.profil;
   const kilaza = pr.sakrijKilazu ? undefined : [...p.mjerenja].filter((m) => m.kg && m.datum <= (t.zavrseno ?? t.datum)).sort((a, b) => a.datum.localeCompare(b.datum)).at(-1)?.kg;
-  red.push('## About me');
-  red.push(prevedi('- {0}, {1} years{2}{3}', pr.spol === 'z' ? prevedi('Female') : prevedi('Male'), pocetak.getFullYear() - pr.godinaRodjenja, pr.visina ? `, ${pr.visina} cm` : '', kilaza ? `, ${tezina(kilaza, null, 1)} bodyweight` : ''));
-  red.push(prevedi('- Goal: {0}; training {1} days a week, about {2} min', (pr.ciljevi?.length ? pr.ciljevi : [pr.cilj]).map((c) => CILJ[c]).join(' and '), pr.daniTjedno, pr.trajanje));
+  red.push(`## ${prevedi('About me')}`);
+  red.push(prevedi('- {0}, {1} years{2}{3}', pr.spol === 'z' ? prevedi('Female') : prevedi('Male'), pocetak.getFullYear() - pr.godinaRodjenja, pr.visina ? `, ${pr.visina} cm` : '', kilaza ? `, ${prevedi('{0} bodyweight', tezina(kilaza, null, 1))}` : ''));
+  red.push(prevedi('- Goal: {0}; training {1} days a week, about {2} min', (pr.ciljevi?.length ? pr.ciljevi : [pr.cilj]).map((c) => CILJ[c]).join(` ${prevedi('and')} `), pr.daniTjedno, pr.trajanje));
   if (pr.problemi.length) red.push(prevedi('- Sore or weak spots: {0}', pr.problemi.map((x) => BOLNO[x] ?? x).join(', ')));
   red.push(prevedi('- Effort is rated as: {0}', NAPOR[pr.ocjenjivanje ?? 'osjecaj']));
   red.push('');
 
   let ukupnoSerija = 0;
   let volumen = 0;
-  red.push('## Exercises');
+  red.push(`## ${prevedi('Exercises')}`);
   redoslijed.forEach((vid, i) => {
     const v = p.vjezbe.get(vid);
     const ove = serije.filter((s) => s.vjezbaId === vid);
@@ -79,7 +79,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
     volumen += radne.reduce((a, s) => a + podignuto(v, s), 0);
 
     red.push('', `### ${i + 1}. ${v.naziv}`);
-    red.push(`${OPREMA_NAZIVI[v.oprema]}${v.misic ? `, ${NAZIV_MISICA[v.misic].toLowerCase()}` : ''}${v.jednostrano ? prevedi(', one side at a time') : ''}`);
+    red.push(`${OPREMA_NAZIVI[v.oprema]}${v.misic ? `, ${malim(NAZIV_MISICA[v.misic])}` : ''}${v.jednostrano ? prevedi(', one side at a time') : ''}`);
     const plan = t.vjezbe.find((x) => x.vjezbaId === vid);
     if (plan) {
       const cilj = [v.tip === 'vrijeme'
@@ -111,7 +111,7 @@ export function treningUTekst(t: Trening, p: Podaci): string {
   });
 
   const preskoceno = t.vjezbe.filter((x) => !redoslijed.includes(x.vjezbaId)).map((x) => p.vjezbe.get(x.vjezbaId)?.naziv ?? x.vjezbaId);
-  red.push('', '## Totals');
+  red.push('', `## ${prevedi('Totals')}`);
   red.push(prevedi('- Working sets: {0}', ukupnoSerija));
   if (volumen > 0) red.push(prevedi('- Volume (weight × reps, weighted exercises): {0}', tezina(volumen, null, 0)));
   if (preskoceno.length) red.push(prevedi('- In the plan but not done: {0}', preskoceno.join(', ')));

@@ -372,7 +372,7 @@ export function Danas() {
         <section className="kartica uska" style={{ gap: 12 }}>
           <strong>{prevedi('Fewer days might fit better')}</strong>
           <span className="sporedno" style={{ fontSize: '.875rem' }}>
-            {prevediRedak('The last three weeks you trained {0} and {1} times, and your plan has {2} days.{3} on {4} days still trains every muscle often enough.', manji.tjedni.slice(0, -1).join(', '), manji.tjedni.at(-1), manji.cilj, manjiSplit.naziv.replace(/,? \d days?$/, ''), manji.dana)}
+            {prevediRedak('The last three weeks you trained {0} and {1} times, and your plan has {2} days. {3} on {4} days still trains every muscle often enough.', manji.tjedni.slice(0, -1).join(', '), manji.tjedni.at(-1), manji.cilj, kratkiNaziv(manjiSplit.naziv), manji.dana)}
           </span>
           <div className="red" style={{ gap: 8 }}>
             <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={prihvatiManjiSplit}>{prevedi('Go to {0} days', manji.dana)}</button>
@@ -513,14 +513,14 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
           const dan = oporavakZa(pregled.oporavak, p.profil.problemi ?? []);
           const [, ime, opis] = opcije.find(([o]) => o === pregled.oporavak)!;
           return (
-            <PregledTreninga naziv={ime} vjezbe={dan.vjezbe} opis={opis} spremno="No warm-up needed." katalog={p.vjezbe} krece={krece}
+            <PregledTreninga naziv={ime} vjezbe={dan.vjezbe} opis={opis} spremno={prevedi('No warm-up needed.')} katalog={p.vjezbe} krece={krece}
               onKreni={() => onKreni(pregled.oporavak)} onZatvori={() => setPregled(null)} />
           );
         }
         const v = p.vjezbe.get(pregled.vjezbaId);
         return (
           <PregledTreninga naziv={v?.naziv ?? prevedi('Your activity')} vjezbe={[{ vjezbaId: pregled.vjezbaId, serije: 1, repMin: 1, repMax: 1 }]}
-            opis={v?.tip === 'vrijeme' ? prevedi('Log how long you went.') : prevedi('Log your sets as you go.')} spremno="No warm-up needed."
+            opis={v?.tip === 'vrijeme' ? prevedi('Log how long you went.') : prevedi('Log your sets as you go.')} spremno={prevedi('No warm-up needed.')}
             katalog={p.vjezbe} krece={krece} onKreni={() => onSvoje(pregled.vjezbaId)} onZatvori={() => setPregled(null)} />
         );
       })()}
@@ -558,7 +558,7 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
   return (
     <>
-      <KarticaDana naziv={t.danNaziv} tekst={prevedi('Done in {0}', trajanje(min))} ispod={<span>{mn(serija, 'set')}{rekordi.length > 0 && <span className="pr-pecat">{rekordi.length > 1 ? `${rekordi.length} PRs` : 'PR'}</span>}</span>}>
+      <KarticaDana naziv={t.danNaziv} tekst={prevedi('Done in {0}', trajanje(min))} ispod={<span>{mn(serija, 'set')}{rekordi.length > 0 && <span className="pr-pecat">{rekordi.length > 1 ? prevedi('{0} PRs', rekordi.length) : 'PR'}</span>}</span>}>
         <Link to={`/povijest/${t.id}`} className="gumb">{prevedi('See how it went')}</Link>
       </KarticaDana>
       {sljedeci && <Sljedeci naziv={sljedeci} kada={kada} />}

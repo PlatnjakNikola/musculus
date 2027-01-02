@@ -10,8 +10,7 @@ import { DrziGumb } from './DrziGumb';
 import { Ikona } from './Ikona';
 import { PrijavaGumb } from './PrijavaGumb';
 import { SpajanjeIzbor } from './SpajanjeIzbor';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 
 const kada = (iso: string | null | undefined) => {
   if (!iso) return null;

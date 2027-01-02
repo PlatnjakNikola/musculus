@@ -2,6 +2,7 @@ import { uKg } from './jedinice';
 import { uidIz } from './oznake';
 import { VJEZBE } from '../data/vjezbe';
 import type { Jedinica, OpremaVjezbe, TipUnosa, Vjezba } from '../types';
+import { prevedi } from './jezik';
 
 /** Minimal CSV parser: quoted fields, escaped quotes, comma or semicolon. */
 export function parseCsv(tekst: string): string[][] {
@@ -132,7 +133,7 @@ export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoz
       let t = mapa.get(kljuc);
       if (!t) {
         const kraj = parseDatum(r[h['end_time']] ?? '', jezik);
-        t = { datum, naziv: r[h['title']] || 'Imported workout', trajanjeMin: kraj ? Math.max(0, Math.round((kraj.getTime() - datum.getTime()) / 60000)) : 60, serije: [] };
+        t = { datum, naziv: r[h['title']] || prevedi('Imported workout'), trajanjeMin: kraj ? Math.max(0, Math.round((kraj.getTime() - datum.getTime()) / 60000)) : 60, serije: [] };
         mapa.set(kljuc, t);
       }
       const kg = 'weight_kg' in h ? broj(r[h['weight_kg']]) : lbs(broj(r[h['weight_lbs']]));
@@ -172,7 +173,7 @@ export function uveziCsv(tekst: string, jedinica: Jedinica = 'kg'): RezultatUvoz
         const trajanje = r[h['duration'] ?? h['workout duration']] ?? '';
         const sati = Number(trajanje.match(/(\d+)\s*h/)?.[1] ?? 0);
         const min = Number(trajanje.match(/(\d+)\s*m/)?.[1] ?? 0);
-        t = { datum, naziv: r[h['workout name']] || 'Imported workout', trajanjeMin: sati * 60 + min || Math.round((broj(r[h['duration (sec)']]) ?? 0) / 60) || 60, serije: [] };
+        t = { datum, naziv: r[h['workout name']] || prevedi('Imported workout'), trajanjeMin: sati * 60 + min || Math.round((broj(r[h['duration (sec)']]) ?? 0) / 60) || 60, serije: [] };
         mapa.set(kljuc, t);
       }
       const tezina = broj(r[h[tezine]]);

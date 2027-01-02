@@ -7,8 +7,7 @@ import type { Napor, NacinOcjene } from '../../lib/rpe';
 import { DODIR, vibriraj } from '../../lib/vibracija';
 import { Ikona } from '../Ikona';
 import { Tipka } from '../Tipka';
-import { rijec } from '../../lib/jezik';
-import { prevedi } from '../../lib/jezik';
+import { prevedi, rijec } from '../../lib/jezik';
 
 /** What is typed in: a box of a set, its rating, or the bar over the sets. */
 export type Mjesto = Kutija | 'ocjena';
@@ -33,9 +32,9 @@ export interface Radnje {
 }
 
 /** "set 2", "warm-up 1", "drop 1": the row, for whoever can't see it. */
-export const imeReda = (r: Red) => (r.vrsta === 'zag' ? `warm-up ${r.i + 1}` : r.vrsta === 'drop' ? `drop ${r.i + 1}` : `set ${r.i + 1}`);
+export const imeReda = (r: Red) => (r.vrsta === 'zag' ? prevedi('warm-up {0}', r.i + 1) : r.vrsta === 'drop' ? prevedi('drop {0}', r.i + 1) : prevedi('set {0}', r.i + 1));
 const OSJECAJ = { lako: prevedi('Easy'), taman: prevedi('Just right'), tesko: prevedi('Hard') };
-const TRAZI: Record<NacinOcjene, string> = { rir: prevedi('reps left'), osjecaj: 'feel', rpe: 'RPE' };
+const TRAZI: Record<NacinOcjene, string> = { rir: prevedi('reps left'), osjecaj: prevedi('feel'), rpe: 'RPE' };
 export const NAZIV_KUTIJE = (x: VjezbaTreninga, k: Kutija) => k === 'kg' ? prevedi('Weight') : k === 'rep' ? prevedi('Reps') : k === 'pomoc' ? prevedi('Assistance') : k === 'dalj' ? prevedi('Distance') : x.minute ? prevedi('Minutes') : prevedi('Seconds');
 
 function Ocjena({ n }: { n: Napor }) {
@@ -79,7 +78,7 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
   const brzina = gotov ? tempo(r.s!, x.v) : c && 'serija' in c && (nacrt?.sek || nacrt?.dalj) ? tempo(c.serija, x.v) : null;
   const kutija = (k: Kutija, siroka = false) => {
     const tekst = tekstKutije(x, r, k, nacrt), da = tipka === k, prazna = !tekst && !da;
-    const jedinica = k === 'rep' ? rijec(+tekst, 'rep') : k === 'sek' ? (x.minute ? 'min' : 'sec') : k === 'dalj' ? jedinicaDaljine(x.v) : x.jed;
+    const jedinica = k === 'rep' ? rijec(+tekst, 'rep#box', 'reps') : k === 'sek' ? (x.minute ? 'min' : 'sec') : k === 'dalj' ? jedinicaDaljine(x.v) : x.jed;
     return (
       <button key={k} type="button" onClick={() => radnje.otvori(j, r, k)}
         className={`kuc${gotov || nacrt?.[k] || (da && !svjeze) ? ' upisana' : ''}${prazna && k !== 'pomoc' && k !== 'dalj' ? ' ceka' : ''}${da ? ` da${svjeze ? ' svjeze' : ''}` : ''}${siroka ? ' siroka' : ''}`}

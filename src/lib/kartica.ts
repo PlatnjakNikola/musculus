@@ -61,7 +61,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   g.textAlign = 'center';
   g.fillStyle = '#FFC91F';
   g.font = `700 44px ${PISMO}`;
-  g.fillText(k.rang ? 'NEW RANK' : 'NEW PR', 540, 1320);
+  g.fillText(k.rang ? prevedi('NEW RANK') : prevedi('NEW PR'), 540, 1320);
   g.fillStyle = '#F2EEE6';
   // Long texts ("Close-Grip Bench Press (Smith Machine)") shrink until they fit the card.
   const napisi = (tekst: string, y: number, debljina: number, velicina: number) => {

@@ -5,6 +5,7 @@ import { DODATNE } from '../data/vjezbe-dodatne';
 import type { Misic, OpremaVjezbe, Plan, PlanDan, PlanVjezba, TipUnosa, Vjezba } from '../types';
 import { idVlastite, parseCsv, prepoznajPoSerijama, prepoznajVjezbu, tipIzSerija, uveziCsv, type RezultatUvoza, type UvezenaSerija } from './csv';
 import { UVEZENO } from './plan';
+import { prevedi } from './jezik';
 
 /** One exercise as read from someone's own plan, before it is matched to the library. */
 export interface StavkaPlana {
@@ -537,13 +538,13 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
     grupa = undefined;
   };
   const dodaj = (izvorno: string, naziv: string, s: Shema, g?: string) => {
-    if (!dan) { dan = { naziv: `Day ${dani.length + 1}`, vjezbe: [], sam: true, prije: preskoceno.length }; dani.push(dan); }
+    if (!dan) { dan = { naziv: prevedi('Day {0}', dani.length + 1), vjezbe: [], sam: true, prije: preskoceno.length }; dani.push(dan); }
     if (dan.vjezbe.length >= MAKS_VJEZBI) { skraceno = true; return; }
     dan.vjezbe.push(uStavku(izvorno, naziv, s, !!g && g === grupa && dan.vjezbe.length > 0));
     grupa = g;
   };
   const dodajGotove = (stavke: StavkaPlana[]) => {
-    if (!dan) { dan = { naziv: `Day ${dani.length + 1}`, vjezbe: [], sam: true, prije: preskoceno.length }; dani.push(dan); }
+    if (!dan) { dan = { naziv: prevedi('Day {0}', dani.length + 1), vjezbe: [], sam: true, prije: preskoceno.length }; dani.push(dan); }
     for (const s of stavke) { if (dan.vjezbe.length >= MAKS_VJEZBI) { skraceno = true; return; } dan.vjezbe.push(s); }
     grupa = undefined;
   };
@@ -632,7 +633,7 @@ function izTeksta(tekst: string, vjezbe: Vjezba[]): Omit<ProcitaniPlan, 'izvor'>
   }
   if (puni.length > MAKS_DANA) skraceno = true;
   puni = puni.slice(0, MAKS_DANA);
-  const nazivi = raznaImena(puni.map((d, i) => (d.sam ? `Day ${i + 1}` : d.naziv)));
+  const nazivi = raznaImena(puni.map((d, i) => (d.sam ? prevedi('Day {0}', i + 1) : d.naziv)));
   return {
     dani: puni.map((d, i) => ({ naziv: nazivi[i], vjezbe: d.vjezbe })),
     preskoceno: preskoceno.slice(0, 50),
@@ -729,7 +730,7 @@ function izPovijesti(r: RezultatUvoza): Omit<ProcitaniPlan, 'izvor'> {
       // The whole name, as the history has it, so both make the same exercise.
       return { ...stavka, naziv };
     });
-    return { naziv: ocisti(t.naziv) || 'Workout', vjezbe };
+    return { naziv: ocisti(t.naziv) || prevedi('Workout'), vjezbe };
   });
   const nazivi = raznaImena(dani.map((d) => d.naziv));
   dani.forEach((d, i) => { d.naziv = nazivi[i]; });
@@ -849,9 +850,9 @@ export function uPlan(naziv: string, dani: { naziv: string; vjezbe: { stavka: St
         ...(s.odmor ? { odmor: s.odmor } : {})
       });
     }
-    if (vjezbe.length) planDani.push({ naziv: d.naziv.trim() || `Day ${planDani.length + 1}`, vjezbe });
+    if (vjezbe.length) planDani.push({ naziv: d.naziv.trim() || prevedi('Day {0}', planDani.length + 1), vjezbe });
   }
   const nazivi = raznaImena(planDani.map((d) => d.naziv));
   planDani.forEach((d, i) => { d.naziv = nazivi[i]; });
-  return { id: 'aktivni', splitId: UVEZENO, splitNaziv: odrezi(naziv.trim(), 40) || 'My plan', dani: planDani };
+  return { id: 'aktivni', splitId: UVEZENO, splitNaziv: odrezi(naziv.trim(), 40) || prevedi('My plan'), dani: planDani };
 }

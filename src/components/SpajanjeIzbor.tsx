@@ -1,7 +1,6 @@
 import { mn } from '../lib/format';
 import { rijesiSukob, useOblak, type RezultatPrijave, type Sazetak } from '../lib/oblak';
-import { lokala } from '../lib/jezik';
-import { prevedi } from '../lib/jezik';
+import { lokala, prevedi } from '../lib/jezik';
 
 function Strana({ naslov, s }: { naslov: string; s: Partial<Sazetak> }) {
   return (

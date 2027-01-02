@@ -61,7 +61,7 @@ const odradene = (r: ProcitaniPlan | null, s: StavkaPlana): UvezenaSerija[] =>
   (r?.povijest?.treninzi ?? []).flatMap((t) => t.serije).filter((x) => idVlastite(x.vjezba) === idVlastite(s.naziv));
 
 const shema = (s: StavkaPlana, naVrijeme: boolean, v?: Vjezba) =>
-  uMinutama(v) ? ciljKardija(s.sekunde ? { ...s, repMin: s.sekunde, repMax: s.sekunde } : s, v!) : `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? 'hold' : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
+  uMinutama(v) ? ciljKardija(s.sekunde ? { ...s, repMin: s.sekunde, repMax: s.sekunde } : s, v!) : `${s.serije} × ${s.sekunde ? `${s.sekunde} s` : naVrijeme ? prevedi('hold') : s.repMin === s.repMax ? s.repMin : `${s.repMin}–${s.repMax}`}${s.amrap ? '+' : ''}${s.posto ? ` @ ${s.posto}%` : ''}`;
 
 /**
  * Opened from the plan screen after the first questions (?prvi=1) and from Settings: saves the checked plan over

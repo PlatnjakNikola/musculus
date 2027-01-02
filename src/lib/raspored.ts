@@ -1,7 +1,6 @@
 import type { PlanDan, Problem, Profil } from '../types';
 import { dodajDane } from './vrijeme';
-import { lokala } from './jezik';
-import { prevedi } from './jezik';
+import { lokala, prevedi } from './jezik';
 
 /** Monday is 0, Sunday 6. */
 export const danUTjednu = (d: Date): number => (d.getDay() + 6) % 7;
@@ -38,10 +37,10 @@ export function danPlanaZa(profil: Pick<Profil, 'daniTreninga'>, brojDana: numbe
 /** "tomorrow", "on Thursday" or "next Monday", for the next workout. */
 export function kadaJe(d: Date, sada = new Date()): string {
   const razlika = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(sada).setHours(12, 0, 0, 0)) / 864e5);
-  if (razlika <= 0) return 'today';
-  if (razlika === 1) return 'tomorrow';
+  if (razlika <= 0) return prevedi('today');
+  if (razlika === 1) return prevedi('tomorrow');
   const ime = d.toLocaleDateString(lokala, { weekday: 'long' });
-  return razlika >= 7 ? `next ${ime}` : `on ${ime}`;
+  return razlika >= 7 ? prevedi('next {0}', ime) : prevedi('on {0}', ime);
 }
 
 /** Days spread through the week with rest between them where there's room: 3 days is Mon, Wed, Fri. */
