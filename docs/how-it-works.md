@@ -52,6 +52,8 @@ An error in the app, in saving to the cloud, in the phone's own database or in s
 
 A backup names the revision it builds on. When another phone was faster, the server refuses it, the app takes that version in, joins both workout by workout and sends the result. Deleting leaves a mark, so a workout deleted on one phone doesn't come back from the other. When the workouts on the phone may be someone else's, the app asks before joining anything. The rules are in `src/lib/spajanje.ts`, and `src/dvaMobitela.test.ts` plays random days on two phones against them.
 
+The sets are most of a backup, and almost all of it repeats: 2 MB after three years. The app can already read them packed to a tenth of that (`src/lib/stisnuto.ts`, version 2 of the copy); it will start sending them that way once every phone in use can read it.
+
 ## Where things are
 
 | | |

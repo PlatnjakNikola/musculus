@@ -1,5 +1,7 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import type { Kopija } from '../src/lib/kopija';
+import { stisni } from '../src/lib/stisnuto';
 import { bezPitanja, drzi, idi, ligaOtvorena, medjuspremnik, odradjen, prijaviSe, prvaPitanja, test } from './pomoc';
 
 /**
@@ -384,6 +386,37 @@ const stanje = async (page: Page) => {
     xp: xp.reduce((a, x) => a + x.xp, 0)
   };
 };
+
+test('a packed cloud copy is read like any other, on a new phone and on one that already has it', async ({ browser, context, page }) => {
+  const greske: string[] = [];
+  const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
+  await lazniOblak(context, oblak, 'radi');
+  await prvaPitanja(page);
+  await prosli(page, 6, '40');
+  await prijavi(page);
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await expect.poll(() => oblak.red?.podaci.podaci.serije.length).toBe(1);
+  // As the other phone would send it once it packs: the same sets, a tenth of the size.
+  oblak.red = { ...oblak.red!, podaci: await stisni(oblak.red!.podaci as Kopija), revizija: oblak.red!.revizija + 1 };
+  expect(typeof oblak.red.podaci.podaci.serije).toBe('string');
+
+  const novi = await mobitel(browser, oblak, greske);
+  await novi.goto('/');
+  await novi.getByRole('button', { name: 'Sign in or sign up with Google' }).click();
+  await prijaviSe(novi.getByRole('dialog'));
+  await expect(novi.getByRole('heading', { level: 1, name: /^(Hi|Today)/ })).toBeVisible();
+  expect((await stanje(novi)).kg).toEqual(['40']);
+  await novi.context().close();
+
+  await page.reload();
+  await page.goto('/povijest');
+  await expect(page.getByRole('link', { name: /40 kg/ }).first()).toBeVisible();
+  await prosli(page, 2, '42');
+  await page.goto('/postavke/racun');
+  await expect.poll(() => oblak.red?.podaci.podaci.treninzi.length, { timeout: 60_000 }).toBe(2);
+  expect((await stanje(page)).kg).toEqual(['40', '42']);
+  expect(greske).toEqual([]);
+});
 
 test('two phones on one account: workouts from both, each once, and deleted stays deleted', async ({ browser, context, page }) => {
   const greske: string[] = [];
