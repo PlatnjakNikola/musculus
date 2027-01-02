@@ -42,6 +42,9 @@ export function oznakaNapora(s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>): string 
 }
 
 /** The same in a list of old sets: nearly all of them were just right, so only an easy or a hard one says it. */
+/** Under the sets of an exercise done on another machine than usual. */
+export const DRUGA_SPRAVA = 'Done on another machine, so not compared.';
+
 export const iznimkaNapora = (s: Pick<Serija, 'ocjena' | 'rir' | 'rpe'>) => (s.rir === undefined && s.rpe === undefined && s.ocjena === 'taman' ? null : oznakaNapora(s));
 
 /** "Hammer Curl (Dumbbell)" as its name and what it's done with. A name someone gave themselves stays whole. */

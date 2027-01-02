@@ -121,7 +121,7 @@ export function stavkeDana(vjezbe: PlanVjezba[], u: {
     // A plan in percentages gives the weight itself, as the workout does.
     const posto = v.tip === 'kg' ? pv.setovi?.[0]?.posto ?? pv.posto : undefined;
     if (posto) {
-      const max = u.profil.maksimumi?.[v.id] ?? Math.max(0, ...u.serije.filter((x) => x.vjezbaId === v.id && !x.zagrijavanje && !x.drop && x.kg && x.ponavljanja).map((x) => procjena1RM(x.kg!, x.ponavljanja!) ?? 0));
+      const max = u.profil.maksimumi?.[v.id] ?? Math.max(0, ...u.serije.filter((x) => x.vjezbaId === v.id && !x.zagrijavanje && !x.drop && !x.drugaSprava && x.kg && x.ponavljanja).map((x) => procjena1RM(x.kg!, x.ponavljanja!) ?? 0));
       const izPlana = kilazaIzPostotka(posto, max, korak(v));
       if (izPlana) return [{ ...stavka, kg: izPlana, ponavljanja: pv.setovi?.[0]?.ponavljanja ?? pv.repMin }];
     }

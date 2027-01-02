@@ -97,10 +97,12 @@ export interface RadTreninga {
  */
 export function radTreninga(ove: Serija[], ranije: Serija[], vjezbe: Map<string, Vjezba>, tjedan?: Serija[]): RadTreninga {
   const radne = ove.filter((s) => !s.zagrijavanje).sort((a, b) => (a.datum < b.datum ? -1 : a.datum > b.datum ? 1 : (a.id ?? 0) - (b.id ?? 0)));
+  // Another machine is held against its own best: its numbers mean something else.
+  const sprava = (s: Serija) => s.vjezbaId + (s.drugaSprava ? '*' : '');
   const najbolji = new Map<string, number>();
   for (const s of [...ranije, ...radne]) {
     if (s.zagrijavanje || !s.kg || !s.ponavljanja) continue;
-    najbolji.set(s.vjezbaId, Math.max(najbolji.get(s.vjezbaId) ?? 0, e1rm(s.kg, s.ponavljanja)));
+    najbolji.set(sprava(s), Math.max(najbolji.get(sprava(s)) ?? 0, e1rm(s.kg, s.ponavljanja)));
   }
   const brojPoMisicu = new Map<string, number>();
   const prijeUTjednu = new Map<string, number>();
@@ -129,7 +131,7 @@ export function radTreninga(ove: Serija[], ranije: Serija[], vjezbe: Map<string,
     } else {
       if (!s.ponavljanja) continue;
       vrijednost = zaNapor(rezervaSerije(s)) * zaPonavljanja(s.ponavljanja);
-      if (v.tip === 'kg' && s.kg) vrijednost *= zaTezinu(s.kg / (najbolji.get(s.vjezbaId) || s.kg));
+      if (v.tip === 'kg' && s.kg) vrijednost *= zaTezinu(s.kg / (najbolji.get(sprava(s)) || s.kg));
     }
     // A drop set is half a set: lighter, straight after the last one.
     if (s.drop) vrijednost *= 0.5;

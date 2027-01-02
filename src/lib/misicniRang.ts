@@ -159,7 +159,7 @@ export function rangoviMisica(
 
   const koef = dobniKoeficijent(godine);
   for (const s of serije) {
-    if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
+    if (s.zagrijavanje || s.drugaSprava || new Date(s.datum) < od || s.pomoc) continue;
     const v = vjezbe.get(s.vjezbaId);
     if (!v) continue;
     const m = misicVjezbe(v);
@@ -189,7 +189,7 @@ export function rangoviMisica(
     if (v.tip === 'kg' && !v.vlastita && pokrivena(v, m)) osnove.set(m, [...(osnove.get(m) ?? []), v]);
   }
   for (const s of serije) {
-    if (s.zagrijavanje || new Date(s.datum) < od || s.pomoc) continue;
+    if (s.zagrijavanje || s.drugaSprava || new Date(s.datum) < od || s.pomoc) continue;
     const v = vjezbe.get(s.vjezbaId);
     if (!v || v.istezanje || v.ukinuta || BEZ_RANGA.has(v.id)) continue;
     const m = misicVjezbe(v);

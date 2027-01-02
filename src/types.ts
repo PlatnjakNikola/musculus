@@ -190,6 +190,8 @@ export interface PlanVjezba {
   planirano?: number;
   /** Per-set targets for this workout, filled in from the week's wave when the workout starts. */
   setovi?: CiljSerije[];
+  /** In a running workout: done on another machine than usual, so its weights say nothing about the usual one. */
+  drugaSprava?: boolean;
 }
 
 /** One set's target: a percentage of 1RM and reps, the last one maybe as many as possible. */
@@ -306,6 +308,8 @@ export interface Serija {
   zagrijavanje: boolean;
   /** The drop set after the last planned set: lighter, to failure, does not move the progression. */
   drop?: boolean;
+  /** Done on another machine than usual: the work counts, the weight is compared with nothing (no rank, PR or next weight). */
+  drugaSprava?: boolean;
   /** Effort as reps in reserve or RPE, when the profile rates sets that way. */
   rir?: number;
   rpe?: number;

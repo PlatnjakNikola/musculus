@@ -816,6 +816,41 @@ test('a first set without anything to go by asks for its numbers one by one', as
   await expect(page.locator('.odmor')).toContainText('Rest, then 9 kg × 12');
 });
 
+test('another machine today: its numbers start empty, no stamp for a big one, and the usual machine goes on from its own last time', async ({ page }) => {
+  await otvori(page, [pv('lat_pull', 2), pv('bench', 2)], [], [serija('lat_pull', 50, 10), serija('lat_pull', 50, 10), serija('bench', 60, 8)]);
+  const l = kartica(page, 'Lat Pulldown'), prvi = serijaBr(page, 'Lat Pulldown', 1);
+  await expect(kutija(prvi, 'kg')).toContainText('50');
+  // A barbell weighs the same everywhere.
+  await kartica(page, 'Bench Press').getByRole('button', { name: /^More for/ }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'How to do it' })).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Another machine today' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await vise(page, 'Lat Pulldown', 'Another machine today');
+  await expect(l).toContainText('another machine');
+  await expect(l).toContainText('Today won\'t change your next weight or your records.');
+  await expect(kutija(prvi, 'kg')).not.toContainText('50');
+  await upisi(page, { kg: '80', rep: '10' }, prvi);
+  await ocijeni(page, undefined, prvi);
+  await expect.poll(async () => (await zapisano(page)).filter((s) => s.kg === 80).length).toBe(1);
+  await expect(l.locator('.pr-pecat')).toHaveCount(0);
+  // Without the mark the same set is a record, so it is the mark that holds it back.
+  await vise(page, 'Lat Pulldown', 'Back to the usual machine');
+  await expect(l.locator('.serija .pr-pecat')).toHaveCount(1);
+  await vise(page, 'Lat Pulldown', 'Another machine today');
+  await expect(l.locator('.pr-pecat')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Finish', exact: true }).click();
+  await page.getByRole('button', { name: 'Finish and see points' }).click();
+  await page.waitForURL('**/kraj/**');
+  const id = page.url().split('/').at(-1);
+  await page.goto(`/povijest/${id}`);
+  await expect(page.getByText('Done on another machine, so not compared.')).toBeVisible();
+  // Next time the usual machine is back at its own 50.
+  await otvori(page, [pv('lat_pull', 2)]);
+  await expect(kutija(serijaBr(page, 'Lat Pulldown', 1), 'kg')).toContainText('50');
+});
+
 test('a set better than every one before it gets its stamp, one that only matches it doesn\'t, and it stays by the name', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 });
   await otvori(page, [pv('lateralno', 3)], [], [serija('lateralno', 10, 10)]);

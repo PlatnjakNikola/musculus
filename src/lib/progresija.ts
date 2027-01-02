@@ -54,11 +54,14 @@ export interface KontekstProgresije {
   danaOdZadnjeg?: number;
 }
 
-/** Working sets from the last three finished workouts that had this exercise, newest first; `ovajId` is left out. */
-export function prosliTreninziVjezbe(treninzi: Trening[], serije: Serija[], vjezbaId: string, ovajId?: number): Serija[][] {
+/**
+ * Working sets from the last three finished workouts that had this exercise, newest first; `ovajId` is left out. The usual
+ * machine and another one are two separate stories: each goes on from its own last time.
+ */
+export function prosliTreninziVjezbe(treninzi: Trening[], serije: Serija[], vjezbaId: string, ovajId?: number, drugaSprava = false): Serija[][] {
   const r: Serija[][] = [];
   // Its own sets first: Today asks this for every exercise of the day, and most of a long history is other ones.
-  const njezine = serije.filter((x) => x.vjezbaId === vjezbaId && !x.zagrijavanje);
+  const njezine = serije.filter((x) => x.vjezbaId === vjezbaId && !x.zagrijavanje && !!x.drugaSprava === drugaSprava);
   if (!njezine.length) return r;
   for (let i = treninzi.length - 1; i >= 0 && r.length < 3; i--) {
     if (treninzi[i].id === ovajId) continue;

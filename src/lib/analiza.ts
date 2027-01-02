@@ -16,10 +16,10 @@ export function bezPomoci(ponavljanja: number, pomoc: number, kilaza: number): n
 
 /**
  * The comparable value of one set: estimated 1RM, reps or seconds. An assisted set needs bodyweight to compare,
- * so without it the set does not count.
+ * so without it the set does not count. One done on another machine is not comparable with anything.
  */
-export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'zagrijavanje'>, kilaza?: number | null): number | null {
-  if (s.zagrijavanje) return null;
+export function vrijednostSerije(v: Vjezba, s: Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'pomoc' | 'zagrijavanje' | 'drugaSprava'>, kilaza?: number | null): number | null {
+  if (s.zagrijavanje || s.drugaSprava) return null;
   if (v.tip === 'kg') return s.kg && s.ponavljanja ? procjena1RM(s.kg, s.ponavljanja) : null;
   if (v.tip === 'ponavljanja') {
     if (!s.ponavljanja || s.ponavljanja <= 0) return null;
