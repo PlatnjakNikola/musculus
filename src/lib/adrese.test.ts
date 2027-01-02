@@ -19,11 +19,11 @@ describe('addresses', () => {
     const { rewrites } = JSON.parse(procitaj('vercel.json')) as { rewrites: { source: string; destination: string }[] };
     // Vercel takes ?, * and + only inside parentheses, and refuses the whole version otherwise.
     for (const { source } of rewrites) expect(source.replace(/\((?:[^()]|\([^()]*\))*\)/g, ''), source).not.toMatch(/[?*+]/);
-    expect(rewrites.map((r) => r.destination)).toEqual(['/index.html', '/about.html']);
-    const [app, oAppu] = rewrites.map((r) => new RegExp(`^${r.source}$`));
+    expect(rewrites.map((r) => r.destination)).toEqual(['/index.html', '/pozivnica.html', '/about.html']);
+    const [app, pozivnica, oAppu] = rewrites.map((r) => new RegExp(`^${r.source}$`));
     expect([oAppu.test('/about'), oAppu.test('/about/'), oAppu.test('/about-files/about.js'), app.test('/about')]).toEqual([true, true, false, false]);
     // With a slash at the end too, as some chats write a link.
-    for (const o of Object.keys(ADRESE)) if (o !== '/') for (const kraj of ['', '/']) expect(app.test(o.replace(/:\w+/g, 'x1') + kraj), o + kraj).toBe(true);
+    for (const o of Object.keys(ADRESE)) if (o !== '/') for (const kraj of ['', '/']) expect((o === '/pridruzi/:kod' ? pozivnica : app).test(o.replace(/:\w+/g, 'x1') + kraj), o + kraj).toBe(true);
     for (const x of ['/wp-admin', '/login', '/vjezba', '/vjezbe/x', '/treninga', '/kraj/1/2', '/api/odmor', '/assets/x.js', '/robots.txt']) expect(app.test(x), x).toBe(false);
   });
 

@@ -9,8 +9,12 @@
   },
   "rewrites": [
     {
-      "source": "/((?:trening|napredak|povijest|vjezbe|liga|profil|postavke|plan|programi|uvoz|kraj/[^/]+|povijest/[^/]+|povijest/[^/]+/uredi|vjezba/[^/]+|liga/[^/]+|postavke/[^/]+|pridruzi/[^/]+)/?)",
+      "source": "/((?:trening|napredak|povijest|vjezbe|liga|profil|postavke|plan|programi|uvoz|kraj/[^/]+|povijest/[^/]+|povijest/[^/]+/uredi|vjezba/[^/]+|liga/[^/]+|postavke/[^/]+)/?)",
       "destination": "/index.html"
+    },
+    {
+      "source": "/(pridruzi/[^/]+/?)",
+      "destination": "/pozivnica.html"
     },
     {
       "source": "/(about/?)",
