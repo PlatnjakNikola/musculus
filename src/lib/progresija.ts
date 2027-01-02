@@ -21,6 +21,8 @@ export interface Prijedlog {
   metara?: number;
   pomoc?: number;
   poruka: string;
+  /** Lighter than last time on purpose: why, what the lighter weight is for, and last time's weight for someone who would rather stay on it. */
+  manje?: { kg: number; razlog: string; cemu: string; ostani: Prijedlog & { kg: number } };
 }
 
 /** "8–12", or just "10" when the plan asks for exactly ten. */
@@ -164,7 +166,10 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     if (najlaksa) return { kg, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: same weight, and stop well before it gets hard.` };
     const udio = pauza >= 42 ? 0.8 : 0.9;
     const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * udio, k, 'najblize'))));
-    return { kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${tezina(novo, v)} to ease in. You'll be back to ${tezina(kg, v)} quickly.` };
+    return {
+      kg: novo, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks: ${tezina(novo, v)} to ease in. You'll be back to ${tezina(kg, v)} quickly.`,
+      manje: { kg: novo, razlog: `Back after ${tjedana} weeks.`, cemu: 'ease in', ostani: { kg, ponavljanja: pv.repMin, poruka: `Back after ${tjedana} weeks, at the same weight: stop well before it gets hard.` } }
+    };
   }
 
   // Well below the range: about 4 % off per missing rep lands the next session inside it.
@@ -186,7 +191,10 @@ export function prijedlog(v: Vjezba, pv: PlanVjezba, zadnje: ZadnjaSerija[], kon
     const prve = ranije.map((ss) => ss.filter((s) => s.kg === kg)[0].ponavljanja!);
     if (prvaSerija <= Math.max(...prve) && prvaSerija < pv.repMax) {
       const novo = cisto(Math.max(k, Math.min(kg - k, naKorak(kg * 0.9, k, 'najblize'))));
-      return { kg: novo, ponavljanja: pv.repMax, poruka: `Stuck at ${tezina(kg, v)}. Do ${tezina(novo, v)} for a few weeks, then build back up.` };
+      return {
+        kg: novo, ponavljanja: pv.repMax, poruka: `Stuck at ${tezina(kg, v)}. Do ${tezina(novo, v)} for a few weeks, then build back up.`,
+        manje: { kg: novo, razlog: `${tezina(kg, v)} three times in a row, no extra rep.`, cemu: 'build up', ostani: { kg, ponavljanja: Math.max(pv.repMin, prvaSerija + 1), poruka: 'Same weight, aim for one more rep.' } }
+      };
     }
   }
 

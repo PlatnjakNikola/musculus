@@ -17,6 +17,8 @@ export interface Tijek {
   zag: Record<string, PlanZag[]>;
   /** Exercises left out today: the workout goes on without them, unless a set of one is logged after all. */
   preskocene: string[];
+  /** Exercises that stay at last time's weight although a lighter one was suggested. */
+  ostaju: string[];
 }
 
 const KLJUC = 'musculus-tijek';
@@ -42,7 +44,8 @@ export function procitajTijek(t: Pick<Trening, 'id' | 'datum' | 'vjezbe'> | unde
       stoperica: st && typeof st.vjezbaId === 'string' && typeof st.od === 'number' && st.od <= sada ? { vjezbaId: st.vjezbaId, kljuc: String(st.kljuc), od: st.od } : null,
       nacrti: poVjezbi(z.nacrti, (y) => { const n = (y ?? {}) as Partial<Nacrti>; return { zag: niz(n.zag), radna: niz(n.radna), drop: niz(n.drop) }; }),
       zag: { ...Object.fromEntries(popis(z.bezRampe).map((id) => [id, []])), ...poVjezbi(z.zag, (y) => niz<PlanZag>(y)) },
-      preskocene: popis(z.preskocene)
+      preskocene: popis(z.preskocene),
+      ostaju: popis(z.ostaju)
     };
   } catch {
     return null;

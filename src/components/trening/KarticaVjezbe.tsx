@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { serijeIPonavljanja } from '../../lib/danas';
 import { ciljKardija } from '../../lib/daljina';
 import { br, ciljVremena, imeIOprema, mn } from '../../lib/format';
+import { tezina } from '../../lib/jedinice';
 import type { Nacrt, Nacrti, Red, VjezbaTreninga } from '../../lib/redovi';
 import { brojDropova } from '../../lib/tok';
 import type { NacinOcjene } from '../../lib/rpe';
@@ -80,6 +81,8 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
       );
     };
     const napomena = napomene.get(v.id);
+    // The app goes lighter only with a word on why, and it's only a suggestion.
+    const manje = !x.naPostotku && x.savjet.manje, ostaje = !!manje && x.savjet.kg === manje.ostani.kg;
     return (
       <div key={`${j}-${v.id}`} data-vjezba={j} className={prva ? undefined : 'vk-druga'}>
         <GlavaKartice naziv={imeIOprema(v)[0]} puniNaziv={v.naziv} gotova={gotova} otvorena={otvorena} onSklopi={prva ? onSklopi : undefined}
@@ -99,6 +102,17 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
             </div>
           )}
           {x.naPostotku && !x.jedanRM && !gotova && <button type="button" className="gumb mali vk-maks" onClick={() => radnje.maks(j)}>Set your 1RM to get the weights</button>}
+          {manje && (
+            <Sklopivo otvoreno={x.radnih === 0 && !gotova}>
+              <div className="vk-izbor">
+                <p>{manje.razlog}</p>
+                <div className="cipovi" role="group" aria-label="Weight today">
+                  <button type="button" className="cip" aria-pressed={!ostaje} onClick={() => radnje.ostani(j, false)}>{tezina(manje.kg, v)}, {manje.cemu}</button>
+                  <button type="button" className="cip" aria-pressed={ostaje} onClick={() => radnje.ostani(j, true)}>{tezina(manje.ostani.kg, v)} again</button>
+                </div>
+              </div>
+            </Sklopivo>
+          )}
           {x.redovi.map(red)}
           <div className="vk-noga">
             {gotova ? <span /> : <button type="button" className="zamijeni" onClick={() => radnje.zamijeni(j)}><Ikona ime="zamjena" velicina={17} debljina={2.2} />Swap</button>}

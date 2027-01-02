@@ -325,6 +325,9 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .vk-napomena p { margin: 2px 0 0; }
 .vk-napomena .tekst-gumb { margin-left: 0; padding-left: 0; color: var(--text2); }
 .vk-maks { width: 100%; margin-bottom: 10px; }
+/* Why the weight goes down today, and both weights to pick from. */
+.vk-izbor { padding: 3px 0 14px; }
+.vk-izbor p { margin: 0 0 10px; font-size: .9375rem; font-weight: 700; }
 .vk-noga { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 0 8px; }
 .zamijeni { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--text2); font-size: .875rem; font-weight: 600; }
 .koliko-serija { display: flex; align-items: center; height: 32px; border-radius: 99px; background: var(--kutija); font-size: .875rem; font-weight: 600; font-variant-numeric: tabular-nums; }

@@ -115,10 +115,11 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const [nacrti, setNacrti] = useState<Record<string, Nacrti>>(ostavljeno?.nacrti ?? {});
   const [zag, setZag] = useState<Record<string, PlanZag[]>>(ostavljeno?.zag ?? {});
   const [preskocene, setPreskocene] = useState<ReadonlySet<string>>(() => new Set(ostavljeno?.preskocene));
+  const [ostaju, setOstaju] = useState<ReadonlySet<string>>(() => new Set(ostavljeno?.ostaju));
   const [odmorDo, setOdmorDo] = useState<number | null>(ostavljeno?.odmorDo ?? null);
   const [odmorUkupno, setOdmorUkupno] = useState(ostavljeno?.odmorUkupno ?? 120);
   const [stoperica, setStoperica] = useState(ostavljeno?.stoperica ?? null);
-  useEffect(() => { zapisiTijek(t, { idx, odmorDo, odmorUkupno, stoperica, nacrti, zag, preskocene: [...preskocene] }); }, [t, idx, odmorDo, odmorUkupno, stoperica, nacrti, zag, preskocene]);
+  useEffect(() => { zapisiTijek(t, { idx, odmorDo, odmorUkupno, stoperica, nacrti, zag, preskocene: [...preskocene], ostaju: [...ostaju] }); }, [t, idx, odmorDo, odmorUkupno, stoperica, nacrti, zag, preskocene, ostaju]);
   // It rings and is announced from outside this screen, so it does on every other one too.
   useEffect(() => zapamtiOdmor(odmorDo), [odmorDo]);
 
@@ -140,8 +141,8 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const povijest = useMemo(() => new Map(t.vjezbe.map(({ vjezbaId: id, drugaSprava }) => [id, { prosli: prosliTreninziVjezbe(p.treninzi, p.serije, id, t.id, drugaSprava), ranije: p.serije.filter((s) => s.vjezbaId === id) }])), [p.treninzi, p.serije, t.vjezbe, t.id]);
   const vjezbe = useMemo(() => planVjezbi.map((pv, j): VjezbaTreninga | null => {
     const v = p.vjezbe.get(pv.vjezbaId);
-    return v ? sloziVjezbu({ j, pv, v, profil, ove: ove.filter((s) => s.vjezbaId === v.id), ...povijest.get(v.id)!, zag: zag[v.id], preskocena: preskocene.has(v.id) }) : null;
-  }), [planVjezbi, p.vjezbe, profil, ove, povijest, zag, preskocene]);
+    return v ? sloziVjezbu({ j, pv, v, profil, ove: ove.filter((s) => s.vjezbaId === v.id), ...povijest.get(v.id)!, zag: zag[v.id], preskocena: preskocene.has(v.id), ostaje: ostaju.has(v.id) }) : null;
+  }), [planVjezbi, p.vjezbe, profil, ove, povijest, zag, preskocene, ostaju]);
   /** The exercises as they stand on the list: a superset's together. */
   const grupe = useMemo(() => {
     const g: VjezbaTreninga[][] = [];
@@ -559,6 +560,14 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (uPlanu) setProzor({ t: 'dokad', j, nova });
     else void zamijeni(j, nova, false);
   }
+  /** The weight picked on the card goes into every set that isn't done, over what was typed there. */
+  function ostani(j: number, da: boolean) {
+    const { id } = vjezbe[j]!.v;
+    if (gdje) zatvori();
+    vibriraj(DODIR.prag);
+    promijeniPopis(id, 'radna', (n) => n.map(({ kg: _kg, rep: _rep, ...ostalo }) => ostalo));
+    setOstaju((s) => { const n = new Set(s); if (da) n.add(id); else n.delete(id); return n; });
+  }
   /** The suggested numbers are then the other machine's own; what was typed stays. */
   function naDruguSpravu(x: VjezbaTreninga) {
     setZag((z) => { const { [x.v.id]: _stari, ...ostali } = z; return ostali; });
@@ -651,12 +660,12 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   zadnje.current = {
     otvori, gotovo, broj: brojSerije, dodaj, makni, smijeOtici, stoperica: prebaciStopericu,
     zamijeni: (j) => { zatvori(); setProzor({ t: 'zamijeni', j }); }, vise: (j) => { zatvori(); setProzor({ t: 'vise', j }); },
-    maks: (j) => { zatvori(); setProzor({ t: 'maks', j }); }, otvoriZagrijane: (j) => setSveZagrijane((s) => new Set(s).add(vjezbe[j]!.v.id))
+    maks: (j) => { zatvori(); setProzor({ t: 'maks', j }); }, ostani, otvoriZagrijane: (j) => setSveZagrijane((s) => new Set(s).add(vjezbe[j]!.v.id))
   };
   const [radnje] = useState<Radnje>(() => ({
     otvori: (j, r, sto) => zadnje.current.otvori(j, r, sto), gotovo: (j, r) => zadnje.current.gotovo(j, r), broj: (j, r) => zadnje.current.broj(j, r), dodaj: (j, r) => zadnje.current.dodaj(j, r),
     makni: (j, r) => zadnje.current.makni(j, r), smijeOtici: (j, r) => zadnje.current.smijeOtici(j, r), stoperica: (j, r) => zadnje.current.stoperica(j, r),
-    zamijeni: (j) => zadnje.current.zamijeni(j), vise: (j) => zadnje.current.vise(j), maks: (j) => zadnje.current.maks(j), otvoriZagrijane: (j) => zadnje.current.otvoriZagrijane(j)
+    zamijeni: (j) => zadnje.current.zamijeni(j), vise: (j) => zadnje.current.vise(j), maks: (j) => zadnje.current.maks(j), ostani: (j, da) => zadnje.current.ostani(j, da), otvoriZagrijane: (j) => zadnje.current.otvoriZagrijane(j)
   }));
 
   // ------------------------------------------------------------------ the number pad
