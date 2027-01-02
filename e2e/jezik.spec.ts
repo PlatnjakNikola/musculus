@@ -15,7 +15,25 @@ test('the whole app in Croatian from Settings, kept without a connection, then G
   await expect(page.getByRole('heading', { level: 1, name: hr.Settings })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'hr');
   await page.getByRole('navigation').getByRole('link', { name: hr.Today }).click();
-  await expect(page.getByRole('button', { name: hr['Start workout'] })).toBeVisible();
+  await page.getByRole('button', { name: hr['Start workout'] }).click();
+
+  // Weights are typed and read with a comma, and saved as the same number.
+  await page.getByRole('dialog').getByRole('button', { name: hr["Let's go"] }).click();
+  await page.getByRole('button', { name: hr['{0} done'].replace('{0}', hr['Warm-up']) }).click();
+  await page.getByRole('button', { name: hr.Okay }).click();
+  const serija = hr['set {0}'].replace('{0}', '1');
+  await page.getByRole('button', { name: new RegExp(`^${hr.Weight}, ${serija}`) }).first().click();
+  for (const tipka of ['2', '2', ',', '5']) await page.getByRole('button', { name: tipka === ',' ? hr['Decimal point'] : tipka, exact: true }).click();
+  await expect(page.getByRole('button', { name: `${hr.Weight}, ${serija}: 22,5` })).toBeVisible();
+  await expect(async () => {
+    await page.getByRole('button', { name: hr['Done, {0}'].replace('{0}', serija), exact: true }).first().click();
+    await expect(page.getByRole('button', { name: hr['Just right'], exact: true })).toBeVisible({ timeout: 450 });
+  }).toPass();
+  await page.getByRole('button', { name: hr['Just right'], exact: true }).click();
+  await expect.poll(() => page.evaluate(() => new Promise((r) => {
+    const o = indexedDB.open('rangiraj');
+    o.onsuccess = () => { const s = o.result.transaction('serije').objectStore('serije').getAll(); s.onsuccess = () => { o.result.close(); r((s.result as { kg: number }[]).map((x) => x.kg)); }; };
+  }))).toEqual([22.5]);
 
   // How to do an exercise comes in Croatian too, and both lists are on the phone for a gym without a signal.
   await page.goto('/vjezba/bench');

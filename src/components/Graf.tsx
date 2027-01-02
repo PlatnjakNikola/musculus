@@ -1,4 +1,5 @@
 import { kratkiDatum } from '../lib/vrijeme';
+import { br } from '../lib/format';
 import { prevedi } from '../lib/jezik';
 
 /** Small line chart: one series over time, one point per day (its highest value), labelled where it starts, where it is now, and at its best when that is neither, with the dates under it. */
@@ -19,7 +20,7 @@ export function Graf({ tocke: sve, jedinica, oznaka }: { tocke: { datum: Date; v
   const x = (d: Date) => (t1 === t0 ? W / 2 : P + ((d.getTime() - t0) / (t1 - t0)) * (W - 2 * P));
   const y = (v: number) => (max === min ? H / 2 : H - D - ((v - min) / (max - min)) * (H - G - D));
   const put = tocke.map((t, i) => `${i ? 'L' : 'M'}${x(t.datum).toFixed(1)} ${y(t.vrijednost).toFixed(1)}`).join(' ');
-  const fmt = (v: number) => `${Math.round(v * 2) / 2}${jedinica === '%' ? '' : ' '}${jedinica}`;
+  const fmt = (v: number) => `${br(Math.round(v * 2) / 2)}${jedinica === '%' ? '' : ' '}${jedinica}`;
   const [prva, zadnja] = [tocke[0], tocke[tocke.length - 1]];
   const vrh = tocke.find((t) => t.vrijednost === max)!;
   // One more date in the middle, from a point that stands there.

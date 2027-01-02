@@ -39,7 +39,8 @@ export function kadaJe(d: Date, sada = new Date()): string {
   const razlika = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(sada).setHours(12, 0, 0, 0)) / 864e5);
   if (razlika <= 0) return prevedi('today');
   if (razlika === 1) return prevedi('tomorrow');
-  const ime = d.toLocaleDateString(lokala, { weekday: 'long' });
+  // "u srijedu", not "u srijeda".
+  const ime = d.toLocaleDateString(lokala, { weekday: 'long' }).replace(/a$/, 'u');
   return razlika >= 7 ? prevedi('next {0}', ime) : prevedi('on {0}', ime);
 }
 

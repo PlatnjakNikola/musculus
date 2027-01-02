@@ -383,9 +383,12 @@ main :is(h2, h3, .red:has(> h2)) + .kartica:not(.ploca) { border-top: 2px solid 
 .znak.gotov { border-color: transparent; }
 .serija.zag .znak { width: 28px; height: 28px; margin-left: 3px; font-size: .78125rem; }
 @keyframes znakUlazi { from { transform: scale(.3) rotate(-30deg); opacity: 0; } }
-.kutije { position: relative; display: grid; grid-template-columns: 1.16fr 1fr .98fr 52px; align-items: center; gap: 5px; }
-.kutije.bez-ocjene { grid-template-columns: 1fr 1fr 52px; }
-.kutije.daljina { grid-template-columns: 1fr 1.1fr 1fr 52px; }
+.kutije { position: relative; display: grid; grid-template-columns: 1.16fr 1fr .98fr var(--gotovo, 52px); align-items: center; gap: 5px; }
+.kutije.bez-ocjene { grid-template-columns: 1fr 1fr var(--gotovo, 52px); }
+.kutije.daljina { grid-template-columns: 1fr 1.1fr 1fr var(--gotovo, 52px); }
+/* "Gotovo" and "Fertig" are longer than "Done". */
+html:not([lang='en']) .kutije { --gotovo: 57px; }
+html:not([lang='en']) .kutije .gotovo { font-size: .8125rem; }
 .tempo { text-align: center; font-size: .75rem; line-height: 1.25; color: var(--text2); font-variant-numeric: tabular-nums; }
 .tempo b { display: block; font-size: .9375rem; font-weight: 600; color: var(--text); }
 .kuc { position: relative; min-width: 0; height: 44px; padding: 0; border: 0; border-radius: 12px; background: var(--kutija); color: var(--text2); text-align: center; white-space: nowrap; }
@@ -503,7 +506,7 @@ span.ploca-uz { min-height: 0; }
 .trening .izbor-vjezbe li + li { border-top: 1px solid var(--border); }
 .trening .izbor-vjezbe .popis-red { padding: 0; font-weight: 600; }
 
-@media (max-width: 345px) { .ekran.trening { padding-inline: 8px; } .trening-glava { margin-inline: -8px; } .kutije { gap: 4px; grid-template-columns: 1.2fr 1fr .98fr 48px; } .kutije.bez-ocjene { grid-template-columns: 1fr 1fr 48px; } .kuc b { font-size: 1rem; } .kuc small, .kuc b.rijec { font-size: .75rem; } }
+@media (max-width: 345px) { .ekran.trening { padding-inline: 8px; } .trening-glava { margin-inline: -8px; } .kutije { gap: 4px; grid-template-columns: 1.2fr 1fr .98fr var(--gotovo, 48px); } .kutije.bez-ocjene { grid-template-columns: 1fr 1fr var(--gotovo, 48px); } .kuc b { font-size: 1rem; } .kuc small, .kuc b.rijec { font-size: .75rem; } }
 @media (prefers-reduced-motion: reduce) { .trening *, .trening *::before, .trening *::after { animation: none !important; transition: none !important; } }
 
 .pravila-popis { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; font-size: 1rem; line-height: 1.4; }

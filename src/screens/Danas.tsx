@@ -33,7 +33,7 @@ import { PitanjeDana } from '../components/DaniTreninga';
 import { brojKave, IkonaKave, KavaDana, kljucDana } from '../components/KavaDana';
 import { danPlanaZa, imaRaspored, jeDanTreninga, kadaJe, manjeDana, oporavakZa, sljedeciDanTreninga, type Oporavak } from '../lib/raspored';
 import { PonudaObavijesti } from '../components/ObavijestiPostavke';
-import { mn, opisSerije, trajanje } from '../lib/format';
+import { br, mn, opisSerije, trajanje } from '../lib/format';
 import { tonaza } from '../lib/jedinice';
 import { minutaTreninga, XP } from '../lib/xp';
 import { praviTreninzi, serijeGotovih } from '../stanje';
@@ -418,7 +418,7 @@ export function Danas() {
           {rep.misici.length > 0 && (
             <section className="stup" style={{ gap: 8 }}>
               <span className="sporedno mali">{prevedi('Muscles trained')}</span>
-              <span style={{ fontSize: '.875rem' }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${Math.round(n * 2) / 2}`).join(' · ')}</span>
+              <span style={{ fontSize: '.875rem' }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${br(Math.round(n * 2) / 2)}`).join(' · ')}</span>
             </section>
           )}
           <button type="button" className="gumb glavni" onClick={async () => {
