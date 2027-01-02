@@ -1,8 +1,9 @@
 import { expect, test as osnovni, type Locator, type Page } from '@playwright/test';
 
-/** The question about counting screens, answered for every page but one that is about it. */
+/** The question about counting screens, answered for every page but one that is about it; the steps to an iPhone's Home Screen, seen. */
 export function bezPitanja() {
   try {
+    localStorage.setItem('musculus-pocetni-zaslon', '1');
     if (!localStorage.getItem('test-pitaj')) localStorage.setItem('musculus-statistika', localStorage.getItem('musculus-statistika') ?? 'ne');
   } catch { /* a blank page has no storage */ }
 }
