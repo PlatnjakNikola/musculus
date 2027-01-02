@@ -2,8 +2,8 @@ import { misicVjezbe } from '../data/vjezbe';
 import type { Misic, Oprema, Plan, PlanVjezba, Profil, Vjezba } from '../types';
 import { vjezbaUTjednu } from './faze';
 import { napraviPlan, SPLITOVI, vratiPlanUUpotrebu } from './plan';
-import { planIzPrograma, PROGRAMI, type Program } from './programi';
-import { prevedi } from './jezik';
+import { planIzPrograma, PROGRAMI, RAZINE, type Program } from './programi';
+import { malim, prevedi } from './jezik';
 
 /** Everything ready to pick from: whole plans for the week, and single workouts for a day that asks for something else. */
 
@@ -14,7 +14,7 @@ const RAZINA_OPREME: Record<Oprema, number> = { bez: 0, doma: 1, teretana: 2 };
 // Plans
 
 /** "Upper and lower, 4 days" without the days, where they are said on their own. */
-export const kratkiNaziv = (naziv: string) => naziv.replace(/, \d days$/, '');
+export const kratkiNaziv = (naziv: string) => naziv.replace(/, \d \S+$/, '');
 
 export interface Ponuda {
   kljuc: string;
@@ -35,7 +35,7 @@ export function ponudaPlanova(profil: Profil, vlastite: Vjezba[]): { moguci: Pon
     plan: { ...napraviPlan({ ...profil, daniTjedno: s.dani.length }, vlastite, s.id), pocetak: new Date().toISOString() }
   }));
   const programi = PROGRAMI.map((pr): Ponuda => ({
-    kljuc: `program:${pr.id}`, naziv: pr.naziv, dana: pr.daniTjedno, opis: pr.opis, kome: `${pr.razina}, ${pr.cilj.toLowerCase()}`, program: pr, plan: planIzPrograma(pr, profil, vlastite)
+    kljuc: `program:${pr.id}`, naziv: pr.naziv, dana: pr.daniTjedno, opis: pr.opis, kome: `${RAZINE[pr.razina]}, ${malim(pr.cilj)}`, program: pr, plan: planIzPrograma(pr, profil, vlastite)
   }));
   const sve = [...svoji, ...programi], moguci = sve.filter((x) => x.plan.dani.every((d) => d.vjezbe.length > 0));
   return { moguci, skriveno: sve.length - moguci.length };
@@ -50,6 +50,8 @@ export const istiPlan = (a: Pick<Plan, 'dani'>, b: Pick<Plan, 'dani'>) => a.dani
 
 export const VRSTE = ['Push', 'Pull', 'Legs', 'Upper', 'Full body', 'Arms'] as const;
 export type Vrsta = (typeof VRSTE)[number];
+/** As they are called on the screen. */
+export const NAZIV_VRSTE: Record<Vrsta, string> = { Push: prevedi('Push'), Pull: prevedi('Pull'), Legs: prevedi('Legs'), Upper: prevedi('Upper'), 'Full body': prevedi('Full body'), Arms: prevedi('Arms') };
 
 const GURA: Misic[] = ['prsa', 'prednje_rame', 'bocno_rame', 'triceps'];
 const VUCE: Misic[] = ['lats', 'gornja_ledja', 'trapez', 'straznje_rame', 'biceps', 'podlaktice'];

@@ -68,7 +68,7 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
       if (slozi && r.vrsta === 'zag') {
         return r.kljuc !== prvaW ? null : (
           <button key="zagrijane" type="button" className="serija zag gotova sve-zag" onClick={() => radnje.otvoriZagrijane(j)}>
-            <span className="znak gotov">W</span><span>{mn(zag.length, prevedi('warm-up set'))}</span><span className="tipka gotovo da"><Ikona ime="kvacica" velicina={19} debljina={3.2} /></span>
+            <span className="znak gotov">W</span><span>{mn(zag.length, 'warm-up set')}</span><span className="tipka gotovo da"><Ikona ime="kvacica" velicina={19} debljina={3.2} /></span>
           </button>
         );
       }
@@ -129,7 +129,7 @@ export function KarticaVjezbe({ vjezbe, nacrti, ispravak, gdje, svjeze, sada, ak
     );
   };
   return (
-    <Kartica naziv={vjezbe.map((x) => x.v.naziv).join(' and ')} aktivna={aktivna} pise={!!gdje} otvorena={otvorena}>
+    <Kartica naziv={vjezbe.map((x) => x.v.naziv).join(` ${prevedi('and')} `)} aktivna={aktivna} pise={!!gdje} otvorena={otvorena}>
       {superset && <Sklopivo otvoreno={otvorena}><p className="superset-natpis">{prevediRedak('<0>Superset.</0> One set of each, then rest.', (x) => <b>{x}</b>)}</p></Sklopivo>}
       {vjezbe.map((x, i) => jedna(x, i === 0))}
     </Kartica>

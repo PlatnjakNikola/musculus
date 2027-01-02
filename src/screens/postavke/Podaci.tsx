@@ -22,7 +22,7 @@ import type { Jedinica, Tema, Trening } from '../../types';
 import { prevedi } from '../../lib/jezik';
 import { prevediRedak } from '../../lib/jezikJsx';
 
-export const TEME: [Tema, string][] = [['auto', prevedi('Same as phone')], ['svijetla', prevedi('Light')], ['tamna', prevedi('Dark')]];
+export const TEME: [Tema, string][] = [['auto', prevedi('Same as phone')], ['svijetla', prevedi('Light#theme')], ['tamna', prevedi('Dark')]];
 
 export function PostavkeOsobe() {
   const { p } = useStanje();

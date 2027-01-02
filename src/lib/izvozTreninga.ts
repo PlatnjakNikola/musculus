@@ -17,8 +17,8 @@ import { prevedi } from './jezik';
 
 const CILJ: Record<Cilj, string> = { snaga: prevedi('get stronger'), misici: prevedi('build muscle'), mrsavljenje: prevedi('lose fat'), zdravlje: prevedi('stay healthy and fit') };
 const BOLNO: Record<Problem, string> = {
-  koljeno: 'knees', koljeno_l: prevedi('left knee'), koljeno_d: prevedi('right knee'), ledja: prevedi('lower back'), kuk: 'hips', gleznjac: 'ankles',
-  rame: 'shoulders', lakat: 'elbows', zapesce: 'wrists'
+  koljeno: prevedi('knees'), koljeno_l: prevedi('left knee'), koljeno_d: prevedi('right knee'), ledja: prevedi('lower back'), kuk: prevedi('hips'), gleznjac: prevedi('ankles'),
+  rame: prevedi('shoulders'), lakat: prevedi('elbows'), zapesce: prevedi('wrists')
 };
 const MJESTO: Record<Oprema, string> = { teretana: 'gym', doma: prevedi('home with dumbbells'), bez: prevedi('no equipment') };
 const NAPOR = { osjecaj: prevedi('easy / just right / hard'), rir: prevedi('reps in reserve (RIR)'), rpe: 'RPE', bez: prevedi('not rated') } as const;

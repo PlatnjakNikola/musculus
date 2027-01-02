@@ -83,7 +83,7 @@ export const RedSerije = memo(function RedSerije({ x, r, nacrt, tipka, svjeze, s
     return (
       <button key={k} type="button" onClick={() => radnje.otvori(j, r, k)}
         className={`kuc${gotov || nacrt?.[k] || (da && !svjeze) ? ' upisana' : ''}${prazna && k !== 'pomoc' && k !== 'dalj' ? ' ceka' : ''}${da ? ` da${svjeze ? ' svjeze' : ''}` : ''}${siroka ? ' siroka' : ''}`}
-        aria-label={`${NAZIV_KUTIJE(x, k)}, ${ime}: ${tekst || 'empty'}`}>
+        aria-label={`${NAZIV_KUTIJE(x, k)}, ${ime}: ${tekst || prevedi('empty')}`}>
         <span>{prazna ? <small>{k === 'pomoc' ? prevedi('no help') : r.amrap && k === 'rep' ? prevedi('{0}+ reps', x.pv.repMin) : jedinica}</small> : <><b>{k === 'pomoc' && tekst ? '−' : ''}{tekst}</b><small>{jedinica}</small></>}</span>
       </button>
     );

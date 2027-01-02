@@ -67,7 +67,7 @@ function Popis({ sezone }: { sezone: ReturnType<typeof prosleSezone> }) {
               <span className="sporedno mali">{prevediRedak('Season {0}{1}{2}', s.sezona.broj, <br />, kada(s.sezona))}</span>
             </span>
             <span className="stup" style={{ gap: 2 }}>
-              {m ? <><strong>{prevedi('{0} of {1}', redni(m.mjesto), tisuce(m.od))}</strong><span className="sporedno mali">{treninga}</span></> : <strong>{treninga}</strong>}
+              {m ? <><strong>{prevedi('{0} of {1}#place', redni(m.mjesto), tisuce(m.od))}</strong><span className="sporedno mali">{treninga}</span></> : <strong>{treninga}</strong>}
             </span>
           </li>
         );

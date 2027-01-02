@@ -109,8 +109,8 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
   const prof = p.profil;
   const ciljevi = (prof.ciljevi ?? [prof.cilj]).map((c) => CILJEVI.find(([x]) => x === c)?.[1]).join(', ');
   const vjezbe = [p.vlastite.length && prevedi('{0} own', p.vlastite.length), prof.iskljuceneVjezbe.length && prevedi('{0} excluded', prof.iskljuceneVjezbe.length)].filter(Boolean).join(', ');
-  const napor = { osjecaj: 'feel', rir: 'RIR', rpe: 'RPE', bez: prevedi('no rating') }[prof.ocjenjivanje ?? 'osjecaj'];
-  const javlja = [obavijesti.odmor && prevedi('Rest'), obavijesti.trening && racun.email && prevedi('Workouts'), obavijesti.prijatelji && racun.email && prevedi('Friends')].filter(Boolean).join(', ');
+  const napor = { osjecaj: prevedi('feel'), rir: 'RIR', rpe: 'RPE', bez: prevedi('no rating') }[prof.ocjenjivanje ?? 'osjecaj'];
+  const javlja = [obavijesti.odmor && prevedi('Rest#timer'), obavijesti.trening && racun.email && prevedi('Workouts'), obavijesti.prijatelji && racun.email && prevedi('Friends')].filter(Boolean).join(', ');
 
   return (
     <main className="ekran">

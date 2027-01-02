@@ -86,7 +86,7 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
                 )}
               </span>
               {cilj && <span className="sporedno pregled-serije"><b>{cilj}</b></span>}
-              {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {rijec(koliko.serija, 'set')} · <b>{koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ' reps'}</span>}
+              {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {rijec(koliko.serija, 'set')} · <b>{koliko.ponavljanja === 'hold' ? prevedi('hold') : koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ` ${prevedi('reps')}`}</span>}
             </li>
           );
         })}

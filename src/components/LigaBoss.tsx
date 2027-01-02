@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { mn, tisuce } from '../lib/format';
-import { rijec } from '../lib/jezik';
+import { malim, rijec } from '../lib/jezik';
 import { ZADNJA_LIGA, type Boss, type StanjeRanga } from '../lib/rangLiga';
 import { bojaLige, Mjesto } from './LigaPrikaz';
 import { prevedi } from '../lib/jezik';
@@ -10,8 +10,8 @@ const BROJKE = ['', prevedi('One'), prevedi('Two'), prevedi('Three')];
 /** What is still needed, in one line: "Two more new PRs in the next 5 workouts", and at the end "Last workout: one more new PR". */
 export function stoTreba(b: Boss): string {
   const fali = b.potrebno - b.pr.length, ostalo = b.rok - b.treninga;
-  const sto = `${BROJKE[fali] ?? fali} ${b.pr.length ? rijec(fali, prevedi('more new PR')) : rijec(fali, 'new PR')}`;
-  return ostalo === 1 ? prevedi('Last workout: {0}{1}', sto[0].toLowerCase(), sto.slice(1)) : prevedi('{0} in the next {1}', sto, mn(ostalo, 'workout'));
+  const sto = `${BROJKE[fali] ?? fali} ${b.pr.length ? rijec(fali, 'more new PR') : rijec(fali, 'new PR')}`;
+  return ostalo === 1 ? prevedi('Last workout: {0}{1}', malim(sto[0]), sto.slice(1)) : prevedi('{0} in the next {1}', sto, mn(ostalo, 'workout'));
 }
 
 /** One stamp for every PR the boss takes, gold once it's done. */

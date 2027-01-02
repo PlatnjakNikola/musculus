@@ -18,7 +18,7 @@ export const RIR_OPCIJE: { v: number; naziv: string; opis: string }[] = [
 
 export const RPE_OPCIJE: { v: number; opis: string }[] = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((v) => ({
   v,
-  opis: v === 10 ? prevedi('Max effort') : v >= 9.5 ? prevedi('Maybe 1 more') : mn(Math.round(10 - v), prevedi('more rep'))
+  opis: v === 10 ? prevedi('Max effort') : v >= 9.5 ? prevedi('Maybe 1 more') : mn(Math.round(10 - v), 'more rep')
 }));
 
 /**

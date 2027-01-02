@@ -165,7 +165,7 @@ export function Programi() {
           ))}
         </ul>
         {!popis.length && <p className="sporedno">{prevedi('No plan with that many days.')}</p>}
-        {skriveno > 0 && <p className="sporedno mali">{prevediRedak('{0} {1} equipment you don\'t have. <2>Add a gym</2> to see them.', mn(skriveno, prevedi('more plan')), skriveno === 1 ? 'needs' : 'need', (x) => <Link to="/postavke/plan" className="u-recenici">{x}</Link>)}</p>}
+        {skriveno > 0 && <p className="sporedno mali">{prevediRedak(skriveno === 1 ? '{0} needs equipment you don\'t have. <1>Add a gym</1> to see them.' : '{0} need equipment you don\'t have. <1>Add a gym</1> to see them.', mn(skriveno, 'more plan'), (x) => <Link to="/postavke/plan" className="u-recenici">{x}</Link>)}</p>}
       </section>
       {!prvi && <section className="kartica">
         <h2>{prevedi('Or your own')}</h2>

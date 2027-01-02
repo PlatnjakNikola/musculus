@@ -14,7 +14,7 @@ import { prevedi } from '../lib/jezik';
 function PutRangova({ rang }: { rang: Rang | null }) {
   const moj = rang ? RANGOVI.indexOf(rang) : -1;
   return (
-    <div className="put-liga put-rangova" role="img" aria-label={prevedi('Ranks from lowest: {0}.{1}', RANGOVI.map((r) => RANG_NAZIVI[r]).join(', '), rang ? ` You're ${RANG_NAZIVI[rang]}.` : '')}>
+    <div className="put-liga put-rangova" role="img" aria-label={prevedi('Ranks from lowest: {0}.{1}', RANGOVI.map((r) => RANG_NAZIVI[r]).join(', '), rang ? ` ${prevedi('You\'re {0}.', RANG_NAZIVI[rang])}` : '')}>
       {RANGOVI.map((r, i) => (
         <div key={r} className={`put-liga-korak${i === moj ? ' tvoja' : ''}${i > moj ? ' iznad' : ''}`}>
           <RankIcon rang={r} size={i === moj ? 60 : 48} ziv={i === moj} />

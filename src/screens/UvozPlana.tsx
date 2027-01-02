@@ -257,7 +257,7 @@ export function UvozTijek({ vjezbe, problemi, mojaJedinica = 'kg', vrh, onNatrag
                           <button key={x} type="button" className="cip" onClick={() => promijeniRed(di, ri, (y) => {
                             const { nejasno, ...s } = y.stavka;
                             return { ...y, stavka: { ...s, ...(x === 'minutes' ? { sekunde: nejasno! * 60 } : { metara: nejasno }) } };
-                          })}>{x}</button>
+                          })}>{x === 'minutes' ? prevedi('minutes') : prevedi('metres')}</button>
                         ))}
                       </div>
                     )}

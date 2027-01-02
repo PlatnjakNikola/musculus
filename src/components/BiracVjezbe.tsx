@@ -11,7 +11,7 @@ import { ImeVjezbe } from './ImeVjezbe';
 import { Sheet } from './Sheet';
 import { DodajSvoju, FilterVjezbi, PopisVjezbi, useTrazenje, useVisinaTipkovnice } from './TrazenjeVjezbi';
 import { Trazilica } from './Trazilica';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 
 const PRAZNO = new Map<string, Vjezba>();
 
@@ -30,7 +30,7 @@ export function NovaVjezba({ naziv = '', misic = 'biceps', oprema = 'bucice', vj
   return (
     <div className="stup" style={{ gap: 12 }}>
       <label className="polje"><span>{prevedi('Name')}</span><input autoComplete="off" value={nova.naziv} onChange={(e) => setNova({ ...nova, naziv: odrezi(e.target.value, 40) })} placeholder={prevedi('e.g. Chest press machine')} /></label>
-      <label className="polje"><span>{prevedi('Muscle')}</span>
+      <label className="polje"><span>{prevedi('Muscle#label')}</span>
         <select value={nova.misic} onChange={(e) => setNova({ ...nova, misic: e.target.value as Misic })}>
           {SKUPINE_MISICA.map((g) => (
             <optgroup key={g.naziv} label={g.naziv}>
@@ -106,7 +106,7 @@ export function BiracVjezbe({ naslov, trenutna, oprema, iskoristene, onOdaberi, 
   const upit = trazi.trim();
   const opis = (x: Vjezba) => {
     const jako = x.opterecuje.filter((z) => bolni.has(z));
-    if (jako.length) return prevedi('Hard on: {0}', jako.map((z) => ZGLOBOVI.find(([y]) => y === z)?.[1].toLowerCase()).join(', '));
+    if (jako.length) return prevedi('Hard on: {0}', jako.map((z) => malim(ZGLOBOVI.find(([y]) => y === z)?.[1] ?? '')).join(', '));
     if (x.vlastita) return prevedi('Your exercise');
     return `${x.istezanje ? NAZIV_MISICA[misicVjezbe(x)] : imeIOprema(x)[1] ?? OPREMA_NAZIVI[x.oprema]}${x.standard ? prevedi(' · counts for rank') : ''}`;
   };

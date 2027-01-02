@@ -158,7 +158,7 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
     <Prizor oznaka={mjestoRanga(r.liga, r.divizija)} boja={bojaLige(r.liga)} izvor={izvor} onZatvori={onZatvori} velicina={104}
       grb={(v, stoji) => <GrbLige liga={r.liga} divizija={stoji ? r.divizija : undefined} velicina={v} sjaj vrti={stoji} />}
       naslov={<>{naziv} <Svjetla divizija={r.divizija} velicina={13} /></>}
-      podnaslov={<>{prevedi('League {0} of {1} · division {2} of 3{3}', r.liga + 1, LIGE.length, r.divizija + 1, mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : '')}</>}>
+      podnaslov={<>{prevedi('League {0} of {1} · division {2} of 3{3}', r.liga + 1, LIGE.length, r.divizija + 1, mjesto ? ` · ${prevedi('{0} of {1}#place', redni(mjesto.mjesto), tisuce(mjesto.od))}` : '')}</>}>
       <section className="rd-dio" aria-label={prevedi('The way through {0}', naziv)}>
         <ol className="rd-put">
           {[0, 1, 2].map((d) => (

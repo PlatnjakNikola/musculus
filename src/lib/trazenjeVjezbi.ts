@@ -55,7 +55,7 @@ export const KARDIO = prevedi('Cardio');
 export const ISTEZANJE = prevedi('Stretching');
 /** What exercises are browsed by: the muscle groups, then cardio and stretches. */
 export const SKUPINE_FILTER = [...SKUPINE_MISICA.map((g) => g.naziv), KARDIO, ISTEZANJE];
-export const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', prevedi('Barbell')], ['bucice', prevedi('Dumbbells')], ['sprava', prevedi('Machine')], ['kabel', prevedi('Cable')], ['bez', prevedi('Bodyweight')], ['sipka_zgibovi', prevedi('Bar')], ['kettlebell', prevedi('Kettlebell')]];
+export const OPREMA_FILTER: [OpremaVjezbe, string][] = [['sipka', prevedi('Barbell')], ['bucice', prevedi('Dumbbells')], ['sprava', prevedi('Machine')], ['kabel', prevedi('Cable')], ['bez', prevedi('Bodyweight#equipment')], ['sipka_zgibovi', prevedi('Bar')], ['kettlebell', prevedi('Kettlebell')]];
 
 const NISTA: Vjezba[] = [];
 /** When nothing matches, what may have been meant: loaded only then, from the reader of written plans. */

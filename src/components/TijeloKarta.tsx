@@ -51,7 +51,7 @@ export function TijeloKarta({ boja, opis, legenda, onMisic, odabran }: Svojstva)
             {stiglo
               ? <Crtez spol={spol} pogled={pogled} boja={boja} opis={opis} onMisic={onMisic} odabran={odabran} />
               : <div aria-hidden="true" style={{ width: '100%', aspectRatio: '1 / 2', borderRadius: 12, background: 'var(--chip)' }} />}
-            <figcaption className="sporedno">{pogled === 'prednji' ? prevedi('Front') : prevedi('Back')}</figcaption>
+            <figcaption className="sporedno">{pogled === 'prednji' ? prevedi('Front#view') : prevedi('Back#view')}</figcaption>
           </figure>
         ))}
       </div>
@@ -128,7 +128,7 @@ function Crtez({ spol, pogled, boja, opis, onMisic, odabran }: { spol: Spol; pog
   const os = tijela!.OSI[spol][pogled];
 
   return (
-    <svg viewBox={okvir} width="100%" role="img" aria-label={prevedi('{0} of the body: {1}', pogled === 'prednji' ? prevedi('Front') : prevedi('Back'), [...prikazani].map(opis).join(', '))} style={{ display: 'block', overflow: 'visible' }}>
+    <svg viewBox={okvir} width="100%" role="img" aria-label={prevedi('{0} of the body: {1}', pogled === 'prednji' ? prevedi('Front#view') : prevedi('Back#view'), [...prikazani].map(opis).join(', '))} style={{ display: 'block', overflow: 'visible' }}>
       <defs>{rezovi}</defs>
       {sredisnja}
       <g>{lijeva}</g>

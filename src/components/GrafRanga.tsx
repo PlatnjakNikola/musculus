@@ -8,6 +8,7 @@ import { serijeGotovih } from '../stanje';
 import { ISPUNA_RANGA } from './RankIcon';
 import { lokala } from '../lib/jezik';
 import { prevedi } from '../lib/jezik';
+import { mn } from '../lib/format';
 
 interface Tocka { datum: Date; b: number }
 
@@ -17,8 +18,8 @@ export function pomak(od: number, sada: number): { kratko: string; recenica: str
   if (k < 0.01) return { kratko: 'same', recenica: prevedi('the same'), smjer: 0 };
   const smjer = d > 0 ? 1 : -1;
   const n = Math.floor(k + 1e-9);
-  const koliko = n ? `${n} ${n === 1 ? 'step' : 'steps'}` : `${Math.max(1, Math.round(k * 100))}%`;
-  return { kratko: `${d > 0 ? '+' : '−'}${koliko}`, recenica: `${d > 0 ? 'up' : 'down'} ${koliko}${n ? '' : prevedi(' of a step')}`, smjer };
+  const koliko = n ? mn(n, 'step') : `${Math.max(1, Math.round(k * 100))}%`;
+  return { kratko: `${d > 0 ? '+' : '−'}${koliko}`, recenica: `${d > 0 ? prevedi('up') : prevedi('down')} ${koliko}${n ? '' : prevedi(' of a step')}`, smjer };
 }
 
 /** Where every rank has been, the overall one and each group under it, each line close up in its rank's own colour. */

@@ -52,6 +52,9 @@ export function prevedi(tekst: string, ...umetci: (string | number | null | unde
   return umetci.length ? s.replace(/\{(\d+)\}/g, (_, i: string) => String(umetci[+i] ?? '')) : s;
 }
 
+/** A name in the middle of a sentence. German keeps its nouns in capitals. */
+export const malim = (s: string): string => (jezik === 'de' ? s : s.toLowerCase());
+
 /** Which of a word's forms goes with a number: Croatian 1 serija, 2 serije, 5 serija; German and English one and more. */
 function oblik(n: number): number {
   if (jezik !== 'hr') return n === 1 ? 0 : 1;

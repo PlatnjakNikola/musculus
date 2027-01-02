@@ -46,7 +46,7 @@ import { minutaTreninga, XP } from '../lib/xp';
 import { jeSlozena, PREDLOZENO_ZAGRIJAVANJE, rampaDo } from '../lib/zagrijavanje';
 import { pripremiZvuk } from '../lib/zvuk';
 import type { RangKategorija, Serija, Trening as TreningU, Vjezba } from '../types';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 
 /** Keeps the screen on during the workout. The browser drops the lock when the app goes to the background, so take it again on return. */
 function useEkranUpaljen(): void {
@@ -599,7 +599,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const c = ciljRanga(x);
     const serija = c && (x.v.tip === 'vrijeme' ? `${c.sekunde} s` : x.v.tip === 'ponavljanja' ? mn(c.ponavljanja!, 'rep') : `${tezina(c.kg!, x.v)} × ${c.ponavljanja}`);
     return [!x.naPostotku && x.radnih === 0 && !x.gotova ? x.savjet.poruka : '', x.naPostotku && x.jedanRM ? prevedi('Weights from your 1RM: {0}{1}.', tezina(x.jedanRM, x.v, 1), profil.maksimumi?.[x.v.id] ? '' : prevedi(', estimated from your sets')) : '',
-      c ? prevedi('{0} brings {1} to {2}.', serija, c.skupina.toLowerCase(), c.info.naziv) : '', prevedi('Rest {0} between sets.', formatVrijeme(x.pv.odmor ?? zadaniOdmor(x.v)))].filter(Boolean);
+      c ? prevedi('{0} brings {1} to {2}.', serija, malim(c.skupina), c.info.naziv) : '', prevedi('Rest {0} between sets.', formatVrijeme(x.pv.odmor ?? zadaniOdmor(x.v)))].filter(Boolean);
   };
 
   /** Once on a phone, and not together with the window of the first workout. */
@@ -708,7 +708,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       <header className="trening-glava" ref={glava}>
         <div>
           <button type="button" className="ikona-gumb" aria-label={prevedi('Back to Today, the workout stays open')} onClick={() => navigate('/')}><Ikona ime="natrag" velicina={22} debljina={2.2} /></button>
-          <h1>{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? <small> {MJESTA.find(([m]) => m === t.mjesto)?.[1].toLowerCase()}</small> : null}</h1>
+          <h1>{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? <small> {malim(MJESTA.find(([m]) => m === t.mjesto)?.[1] ?? '')}</small> : null}</h1>
           <Proteklo od={pocetak} />
           <button type="button" className="kraj-gumb" onClick={() => { zatvori(); setProzor({ t: 'zavrsi' }); }}>{prevedi('Finish')}</button>
         </div>

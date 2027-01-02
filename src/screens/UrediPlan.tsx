@@ -246,7 +246,7 @@ export function UrediPlan() {
                       {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">{prevedi('+ drop set at the end')}</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
-                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? prevedi('{0}-week wave', x.tjedni.length) : v && uMinutama(v) ? ciljKardija(x, v) : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
+                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? prevedi('{0}-week wave', x.tjedni.length) : v && uMinutama(v) ? ciljKardija(x, v) : `${x.serije} × ${v?.tip === 'vrijeme' ? prevedi('hold') : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
                   </button>
                 </li>
               );
@@ -272,7 +272,7 @@ export function UrediPlan() {
         <h2>{prevedi('Want something else?')}</h2>
         <label className="polje"><span>{prevedi('Weekly schedule')}</span>
           <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
-            {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
+            {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? prevedi(' (program)') : plan.splitId === UVEZENO ? prevedi(' (imported)') : ''}</option>}
             {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
           </select>
         </label>

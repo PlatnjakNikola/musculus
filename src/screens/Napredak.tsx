@@ -28,7 +28,7 @@ import { bodoviTesta, granicaTesta, parseVrijeme, provjeriTest, TEST_NAZIVI } fr
 import { mastNavy, omjerStrukVisina, opisOmjera, prvaVrijednost, zadnjaVrijednost } from '../lib/tijelo';
 import { danasKljuc, dodajDane, formatDatum, kratkiDatum, pocetakTjedna } from '../lib/vrijeme';
 import type { Mjerenje, Test, TipTesta } from '../types';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 
 /** The muscles tab: a rank for every muscle, or the sets each one got. */
 function Misici() {
@@ -333,7 +333,7 @@ function Kondicija() {
           <span className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
             <RankIcon rang={info.rang} size={30} />
             <strong style={{ fontSize: '1.25rem', color: BOJA_RANGA[info.rang] }}>{info.naziv}</strong>
-            {iduci && <span className="sporedno">{prevedi('{0} from {1}', RANG_NAZIVI[iduci], prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) }))}</span>}
+            {iduci && <span className="sporedno">{prevedi('{0} from {1}#threshold', RANG_NAZIVI[iduci], prikaz({ tip: zadnji.tip, vrijednost: granica(zadnji.tip, RANGOVI.indexOf(iduci)) }))}</span>}
           </span>
         </>) : (<>
           <span className="sporedno">{prevedi('5 km · no test yet')}</span>
@@ -518,7 +518,7 @@ function Tijelo() {
               <label key={k} className="unos"><span>{naziv}</span><input autoComplete="off" inputMode="decimal" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} /></label>
             ))}
           </div>
-          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{prevedi('Check: {0} must be between {1} and {2}', krivo[1].toLowerCase(), krivo[2], krivo[3])}.</p>}
+          {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{prevedi('Check: {0} must be between {1} and {2}', malim(krivo[1]), krivo[2], krivo[3])}.</p>}
           <button type="button" className="gumb glavni" disabled={!!krivo || sprema || polja.every(([k]) => !f[k])} onClick={async () => {
             setSprema(true);
             await dodajMjerenje({ datum: new Date().toISOString(), kg: procitajTezinu(parseBroj(f.kg), jed), struk: parseBroj(f.struk), vrat: parseBroj(f.vrat), bokovi: parseBroj(f.bokovi) });

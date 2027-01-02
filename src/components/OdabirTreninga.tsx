@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStanje } from '../kontekst';
-import { bazaTreninga, MISICI_VRSTE, VRSTE, type GotovTrening, type Vrsta } from '../lib/baza';
+import { bazaTreninga, MISICI_VRSTE, NAZIV_VRSTE, type GotovTrening, type Vrsta, VRSTE } from '../lib/baza';
 import { minutaDana, misiciDana, rijecimaDana } from '../lib/danas';
 import { imeIOprema, mn } from '../lib/format';
 import type { Oprema, PlanDan, PlanVjezba } from '../types';
@@ -90,18 +90,18 @@ export function OdabirTreninga({ dani, dan, umjesto, kada, mjesto, krece, onDan,
   );
 
   return (
-    <Sheet naslov={vrsta ?? prevedi('What do you feel like?')} onZatvori={onZatvori}>
+    <Sheet naslov={vrsta ? NAZIV_VRSTE[vrsta] : prevedi('What do you feel like?')} onZatvori={onZatvori}>
       {vrsta ? (<>
         <button type="button" className="tekst-gumb odabir-natrag" onClick={() => setVrsta(null)}><Ikona ime="natrag" velicina={18} />{prevedi('All kinds')}</button>
-        <ul ref={popisRef} className="popis" aria-label={prevedi('{0} workouts', vrsta)}>{popis.map(redGotovog)}</ul>
+        <ul ref={popisRef} className="popis" aria-label={prevedi('{0} workouts#kind', NAZIV_VRSTE[vrsta])}>{popis.map(redGotovog)}</ul>
       </>) : (<>
         <div className="odabir-plocice" role="group" aria-label={prevedi('Kind of workout')}>
           {VRSTE.map((v) => {
             const koliko = baza.filter((x) => x.vrsta === v).length;
             return koliko > 0 && (
-              <button key={v} type="button" className="odabir-plocica" aria-label={`${v}, ${mn(koliko, 'workout')}`} onClick={() => setVrsta(v)}>
+              <button key={v} type="button" className="odabir-plocica" aria-label={`${NAZIV_VRSTE[v]}, ${mn(koliko, 'workout')}`} onClick={() => setVrsta(v)}>
                 <LikoviDana m={{ glavni: new Set(MISICI_VRSTE[v]), pomocni: new Set() }} />
-                <strong>{v}</strong><span className="sporedno mali">{mn(koliko, 'workout')}</span>
+                <strong>{NAZIV_VRSTE[v]}</strong><span className="sporedno mali">{mn(koliko, 'workout')}</span>
               </button>
             );
           })}

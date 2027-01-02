@@ -75,7 +75,7 @@ function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
           const z = svi.get(k) ?? [];
           const trening = z.some((x) => x.t.vrsta !== 'oporavak');
           const planiran = k > danas && !!p.plan && imaRaspored(p.profil) && jeDanTreninga(p.profil, d);
-          const opis = planiran ? prevedi('training day') : z.length ? z.map((x) => x.t.danNaziv).join(' and ') : prevedi('no workout');
+          const opis = planiran ? prevedi('training day') : z.length ? z.map((x) => x.t.danNaziv).join(` ${prevedi('and')} `) : prevedi('no workout');
           return (
             <button key={k} type="button" disabled={k > danas} aria-label={`${formatDatum(d, true)}: ${opis}`} aria-pressed={odabran === k}
               className={`kal-dan${trening ? ' odraden' : z.length ? ' oporavak' : ''}${k === danas ? ' danas' : ''}${planiran ? ' planiran' : ''}`} onClick={() => onDan(k)}>
@@ -191,7 +191,7 @@ export function Povijest() {
           <div className="pov-heroj">
             <span className="heroj-broj">{treninga.length}</span>
             <span className="stup" style={{ gap: 4 }}>
-              <strong>{prevedi('{0} in {1}', rijec(treninga.length, 'workout'), nazivMjeseca(mjesec).split(' ')[0])}</strong>
+              <strong>{prevedi('{0} in {1}#month', rijec(treninga.length, 'workout'), nazivMjeseca(mjesec).split(' ')[0])}</strong>
               {treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}{prMjeseca > 0 && ` · ${mn(prMjeseca, 'PR')}`}</span>}
               {mjesec === ovaj && pr.niz > 0 && <span className="sporedno">{prevediRedak('Streak {0}', <strong style={{ color: 'var(--reward)', fontSize: 'inherit' }}>{mn(pr.niz, 'week')}</strong>)}</span>}
             </span>
@@ -237,7 +237,7 @@ export function TreningDetalj() {
       <div className="stup" style={{ gap: 4 }}>
         <div className="red zaglavlje"><Natrag /><h1>{t.danNaziv}</h1></div>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)}{new Date(t.datum).getFullYear() !== new Date().getFullYear() ? ` ${new Date(t.datum).getFullYear()}` : ''} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
-        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && prevedi('joint mobility'), t.istezanje && 'stretching'].filter(Boolean).join(' · ') || prevedi('No warm-up ticked')}{t.naknadno ? prevedi(' · added later') : ''}</span>
+        <span className="sporedno mali">{[t.zagrijavanje && prevedi('warm-up'), t.zglobovi && prevedi('joint mobility'), t.istezanje && prevedi('stretching')].filter(Boolean).join(' · ') || prevedi('No warm-up ticked')}{t.naknadno ? prevedi(' · added later') : ''}</span>
       </div>
       {slika && <SlikaTreninga t={t} slika={slika} />}
       {t.zavrseno && !t.vrsta && <OcjenaTreningaKartica t={t} />}

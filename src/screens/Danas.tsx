@@ -46,7 +46,7 @@ import { odbijPad, padZaDanas } from '../lib/padRanga';
 import { PristanakProzor } from '../components/Pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { sljedeciNaziv } from '../lib/rang';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 const DANI_DUGO = [prevedi('Monday'), prevedi('Tuesday'), prevedi('Wednesday'), prevedi('Thursday'), prevedi('Friday'), prevedi('Saturday'), prevedi('Sunday')];
@@ -244,7 +244,7 @@ export function Danas() {
           <span className="sporedno">{formatDatum(new Date(), true)}</span>
           <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime ? prevedi('Hi, {0}', p.profil.ime) : prevedi('Today')}</h1>
         </div>
-        {otvoreno.rang && <Link to="/napredak" className="red" aria-label={pr.ukupno ? prevedi('Strength rank: {0}{1}', pr.ukupno.naziv, sljedeciNaziv(pr.ukupno) ? `, ${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : '') : prevedi('Strength rank')}
+        {otvoreno.rang && <Link to="/napredak" className="red" aria-label={pr.ukupno ? prevedi('Strength rank: {0}{1}', pr.ukupno.naziv, sljedeciNaziv(pr.ukupno) ? `, ${prevedi('{0}% to {1}', Math.floor(pr.ukupno.napredak * 100), sljedeciNaziv(pr.ukupno))}` : '') : prevedi('Strength rank')}
           style={{ flex: 'none', minHeight: 44, padding: '6px 16px 6px 10px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 8 }}>
           {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="rang" />}
           <span className="stup dan-rang">
@@ -383,7 +383,7 @@ export function Danas() {
 
       {pad && (
         <section className="kartica" style={{ gap: 8 }}>
-          <h2 style={{ color: 'var(--danger)' }}>{prevedi('Your {0} rank is about to drop', KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase())}</h2>
+          <h2 style={{ color: 'var(--danger)' }}>{prevedi('Your {0} rank is about to drop', malim(KATEGORIJE_NAZIVI[pad.kategorija]))}</h2>
           <div className="red" style={{ gap: 12 }}>
             <RankIcon rang={pad.sada.rang} size={44} stupanj={pad.sada.stupanj} />
             <p style={{ fontSize: '1rem' }}>

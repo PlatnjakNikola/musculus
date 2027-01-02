@@ -214,7 +214,7 @@ function Film({ prije, poslije }: { prije: StanjeRanga; poslije: StanjeRanga }) 
               <span className="boss-grb pl-mj-boss" style={{ width: 116, height: 116 }} />
               <div className="pl-dvoje">
                 <div className="pl-prije"><strong className="pl-naslov">{prevedi('Beat the {0}', ime)}</strong><span>{stoTreba(b)}</span></div>
-                <div className="pl-poslije"><strong className="pl-naslov">{prevedi('{0} beaten', ime)}</strong><span>{b.potrebno === 1 ? prevedi('One PR was enough') : b.potrebno === 2 ? prevedi('Both PRs done') : prevedi('All {0} PRs done', b.potrebno === 3 ? 'three' : b.potrebno)}</span></div>
+                <div className="pl-poslije"><strong className="pl-naslov">{prevedi('{0} beaten', ime)}</strong><span>{b.potrebno === 1 ? prevedi('One PR was enough') : b.potrebno === 2 ? prevedi('Both PRs done') : prevedi('All {0} PRs done', b.potrebno === 3 ? prevedi('three') : b.potrebno)}</span></div>
               </div>
               <Pecati od={b.potrebno} imam={0} />
               <CrticeTreninga od={b.rok} ostalo={b.rok - b.treninga} />

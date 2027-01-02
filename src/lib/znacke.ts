@@ -47,7 +47,7 @@ const uJed = (n: number) => (jedinicaZa() === 'lbs' ? Math.round(n / LB) : Math.
 const uz = (cilj: number) => `${cilj} kg${jedinicaZa() === 'lbs' ? ` (${uJed(cilj)} lbs)` : ''}`;
 
 function niz(t: number): Znacka {
-  return { id: `niz_${t}`, naziv: prevedi('{0}-week streak', t), opis: prevedi('At least one workout every week for {0} in a row', mn(t, 'week')), ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: 'wk' }) };
+  return { id: `niz_${t}`, naziv: prevedi('{0}-week streak', t), opis: prevedi('At least one workout every week for {0} in a row', mn(t, 'week')), ikona: 'plamen', osvojena: (k) => k.nizTjedana >= t, napredak: (k) => ({ trenutno: k.nizTjedana, cilj: t, jedinica: prevedi('wk') }) };
 }
 function treninga(t: number): Znacka {
   return { id: `treninga_${t}`, naziv: prevedi('{0} workouts', t), opis: prevedi('{0} workouts done', t), ikona: 'broj', tekstIkone: String(t), osvojena: (k) => k.brojTreninga >= t, napredak: (k) => ({ trenutno: k.brojTreninga, cilj: t, jedinica: '' }) };
@@ -93,7 +93,7 @@ export const ZNACKE: Znacka[] = [
  */
 export const ZNACKE_DIZANJA = ['bench_100', 'cucanj_140', 'mrtvo_180', 'zbroj_300', 'zbroj_400', 'zbroj_500', 'plank_60', 'plank_120'];
 
-const REDNI = ['', prevedi('First'), prevedi('Second'), prevedi('Third'), prevedi('Fourth'), prevedi('Fifth'), prevedi('Sixth'), prevedi('Seventh'), prevedi('Eighth'), prevedi('Ninth'), prevedi('Tenth')];
+const REDNI = ['', prevedi('First#year'), prevedi('Second#year'), prevedi('Third#year'), prevedi('Fourth#year'), prevedi('Fifth#year'), prevedi('Sixth#year'), prevedi('Seventh#year'), prevedi('Eighth#year'), prevedi('Ninth#year'), prevedi('Tenth#year')];
 
 /** A badge by its id: one from the list, or a finished year of training (trofej.ts), which is made from its id. */
 export function nadjiZnacku(id: string): Znacka | undefined {

@@ -31,7 +31,7 @@ export function LigaCeka({ treninga, xp }: { treninga: number; xp: number }) {
           <span className="u-mraku" aria-hidden="true"><GrbLige liga={0} velicina={40} /></span>
           <span className="stup" style={{ gap: 0 }}>
             <span className="sporedno mali">{prevedi('League')}</span>
-            <strong style={{ fontSize: '1.25rem' }}>{mn(TRENINGA_ZA_LIGU - treninga, prevedi('more workout'))}</strong>
+            <strong style={{ fontSize: '1.25rem' }}>{mn(TRENINGA_ZA_LIGU - treninga, 'more workout')}</strong>
           </span>
         </span>
         <span className="red">{xp > 0 && <strong className="rang-plus">+{xp} XP</strong>}<span className="strelica-reda"><Ikona ime="strelica" velicina={16} /></span></span>

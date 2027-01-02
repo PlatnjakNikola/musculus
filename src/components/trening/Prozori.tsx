@@ -118,7 +118,7 @@ export function ProzorKraja({ radnih, ima, ostalo, sekunde, kratko, biljeska, sp
         <p className="sporedno">{prevedi('No sets yet. You can discard the workout and nothing will be saved.')}</p>
         <DrziGumb onPotvrdi={onObrisi}>{prevedi('Hold to discard workout')}</DrziGumb>
       </>) : (<>
-        <p>{prevedi('{0} in {1}', mn(radnih, prevedi('working set')), formatVrijeme(sekunde))}.{ostalo > 0 && prevedi(' {0} not done.', mn(ostalo, 'set'))}</p>
+        <p>{prevedi('{0} in {1}', mn(radnih, 'working set'), formatVrijeme(sekunde))}.{ostalo > 0 && prevedi(' {0} not done.', mn(ostalo, 'set'))}</p>
         <label className="polje"><span>{prevedi('Workout note (optional)')}</span>
           <PoljeKojePamti kao="textarea" rows={2} maxLength={300} pocetno={biljeska} onSpremi={(s) => onBiljeska(odrezi(s.trim(), 300))} placeholder={prevedi('How it went, what to change next time')} />
         </label>

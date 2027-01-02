@@ -19,6 +19,7 @@ export interface StavkaPrograma {
 }
 
 export type Razina = 'Beginner' | 'Intermediate' | 'Advanced';
+export const RAZINE: Record<Razina, string> = { Beginner: prevedi('Beginner#level'), Intermediate: prevedi('Intermediate'), Advanced: prevedi('Advanced') };
 
 export interface Program {
   id: string;

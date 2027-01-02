@@ -31,7 +31,7 @@ export interface Prikaz {
 }
 const oznake = (id: string, n: number) => {
   if (n === 1) return [''];
-  const [a, b, c] = NAIZMJENCE.has(id) ? [prevedi('One way'), prevedi('Middle'), prevedi('Other way')] : [prevedi('Start'), prevedi('Halfway'), prevedi('End')];
+  const [a, b, c] = NAIZMJENCE.has(id) ? [prevedi('One way'), prevedi('Middle'), prevedi('Other way')] : [prevedi('Start#pose'), prevedi('Halfway'), prevedi('End')];
   return n === 3 ? [a, b, c] : [a, c];
 };
 

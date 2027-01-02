@@ -5,10 +5,10 @@ import { LIGE } from './LigaDijelovi';
 import type { Metal } from './Grb';
 import { Medaljon } from './Medaljon';
 import { Iskre } from './RankIcon';
-import { prevedi } from '../lib/jezik';
+import { jezik, prevedi } from '../lib/jezik';
 
 
-export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
+export const redni = (n: number) => (jezik !== 'en' ? `${n}.` : `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`);
 
 /** One line on where you stand in a friend league, by place on the ladder (best first). */
 export function stanjeUMaloj(clanovi: { ime: string; bodovi: number; ja: boolean }[]): string {

@@ -11,15 +11,15 @@ import { Pecati, stoTreba } from './LigaBoss';
 import { LIGE } from './LigaDijelovi';
 import { bojaLige, GrbLige } from './LigaPrikaz';
 import { RankIcon } from './RankIcon';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 
 /** "Hack Squat (Machine)" as "Hack Squat": where only a glance is meant, the equipment takes room. */
 export const kratkoIme = (v: Pick<Vjezba, 'naziv'>) => v.naziv.replace(/\s*\([^)]*\)$/, '');
 
-const REDNI = [prevedi('First'), prevedi('Second'), prevedi('Third')];
-const BROJEVI = ['', 'one', 'two', 'three'];
+const REDNI = [prevedi('First#pr'), prevedi('Second#pr'), prevedi('Third#pr')];
+const BROJEVI = ['', prevedi('one'), prevedi('two'), prevedi('three')];
 /** "legs to Elite III", the rank never split between two lines. */
-const cilja = (c: CiljDana) => c.rang && prevedi('{0} to {1}', KATEGORIJE_NAZIVI[c.rang.kategorija].toLowerCase(), c.rang.info.naziv.replace(' ', '\u00A0'));
+const cilja = (c: CiljDana) => c.rang && prevedi('{0} to {1}', malim(KATEGORIJE_NAZIVI[c.rang.kategorija]), c.rang.info.naziv.replace(' ', '\u00A0'));
 
 /** What that set does to the boss: "Second PR, legs to Elite III", and only the last one beats it. */
 function ucinak(b: Boss, c: CiljDana): string {

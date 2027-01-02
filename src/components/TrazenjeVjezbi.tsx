@@ -27,8 +27,8 @@ export function FilterVjezbi({ skupina, oprema, opreme, onSkupina, onOprema, chi
 }) {
   return (
     <div className="filtri-vjezbi" role="group" aria-label={prevedi('Filters')}>
-      <Birac ime={prevedi('Muscle group')} sve="All muscles" vrijednost={skupina} moguce={SKUPINE_FILTER.map((s) => [s, s])} onOdaberi={onSkupina} />
-      <Birac ime={prevedi('Equipment')} sve="All equipment" vrijednost={oprema} moguce={OPREMA_FILTER.filter(([o]) => !opreme || opreme.has(o))} onOdaberi={onOprema} />
+      <Birac ime={prevedi('Muscle group')} sve={prevedi('All muscles')} vrijednost={skupina} moguce={SKUPINE_FILTER.map((s) => [s, s])} onOdaberi={onSkupina} />
+      <Birac ime={prevedi('Equipment')} sve={prevedi('All equipment')} vrijednost={oprema} moguce={OPREMA_FILTER.filter(([o]) => !opreme || opreme.has(o))} onOdaberi={onOprema} />
       {children}
     </div>
   );

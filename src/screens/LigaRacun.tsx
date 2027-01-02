@@ -319,7 +319,7 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
         ) : <span className="sporedno">{prevedi('Open to see the table')}</span>}
         <span className="red razmak sporedno mali" style={{ gap: 8 }}>
           <span>{sam ? prevedi('Just you so far. Invite friends to climb with them.') : stanjeUMaloj(clanovi)}</span>
-          <span className="red" style={{ gap: 4, flex: 'none' }}>{clanovi.length > prikaz.length ? prevedi('All {0}', clanovi.length) : prevedi('Open')}<Ikona ime="strelica" velicina={14} /></span>
+          <span className="red" style={{ gap: 4, flex: 'none' }}>{clanovi.length > prikaz.length ? prevedi('All {0}#people', clanovi.length) : prevedi('Open')}<Ikona ime="strelica" velicina={14} /></span>
         </span>
       </Link>
     </li>

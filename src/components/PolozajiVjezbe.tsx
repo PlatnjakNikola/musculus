@@ -3,9 +3,9 @@ import { boje } from '../lib/pokret/boje';
 import { kontekst2d } from '../lib/platno';
 import type { Pogled, Prikaz, Slika } from '../lib/pokret/prikaz';
 import type { Misic } from '../types';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 
-const NAZIV: Record<Pogled | 'misici', string> = { bok: prevedi('Side'), prednji: prevedi('Front'), straznji: prevedi('Back'), misici: prevedi('Muscles') };
+const NAZIV: Record<Pogled | 'misici', string> = { bok: prevedi('Side'), prednji: prevedi('Front#view'), straznji: prevedi('Back#view'), misici: prevedi('Muscles') };
 
 /** Pixels per metre at most, so a small body doesn't blow up. */
 const NAJVECE = 200;
@@ -85,7 +85,7 @@ export function PolozajiVjezbe({ prikaz, glavni, pomocni, naziv, mapa, legenda }
           const oznaka = prikaz.oznake[i];
           return (
             <figure key={i} style={{ width: r.mjesta[i].sirina }}>
-              <Crtez slika={s} mjesto={r.mjesta[i]} glavni={glavni} pomocni={pomocni} opis={prevedi('{0}{1}, {2} view', naziv, oznaka && `, ${oznaka.toLowerCase()}`, NAZIV[pogled].toLowerCase())} />
+              <Crtez slika={s} mjesto={r.mjesta[i]} glavni={glavni} pomocni={pomocni} opis={prevedi('{0}{1}, {2} view', naziv, oznaka && `, ${malim(oznaka)}`, malim(NAZIV[pogled]))} />
               {oznaka && <figcaption>{oznaka}</figcaption>}
             </figure>
           );

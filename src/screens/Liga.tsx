@@ -49,7 +49,7 @@ function LigaCekaTreninge({ treninga, prijavljen, onClan }: { treninga: number; 
     <main className="ekran">
       <h1>{prevedi('League')}</h1>
       <Zakljucano grb={<GrbLige liga={0} velicina={190} />} od={TRENINGA_ZA_LIGU} imam={treninga}
-        naslov={treninga ? prevedi('{0} to the league', mn(TRENINGA_ZA_LIGU - treninga, prevedi('more workout'))) : prevedi('The league opens after {0} workouts', TRENINGA_ZA_LIGU)}
+        naslov={treninga ? prevedi('{0} to the league', mn(TRENINGA_ZA_LIGU - treninga, 'more workout')) : prevedi('The league opens after {0} workouts', TRENINGA_ZA_LIGU)}
         tekst={prevedi('Eight leagues, from Mouse to Dragon. The more you train, the higher you climb. What you earn until then counts.')}>
         <button type="button" className="tekst-gumb" onClick={() => setUpis(true)} aria-haspopup="dialog">{prevedi('A friend invited you?')}</button>
       </Zakljucano>

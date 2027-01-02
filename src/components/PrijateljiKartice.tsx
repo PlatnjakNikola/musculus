@@ -11,7 +11,7 @@ import { Avatar, GrbLige } from './LigaPrikaz';
 import { prijateljiObavijesti } from './ObavijestiPostavke';
 import { RankIcon } from './RankIcon';
 import { vibriraj } from '../lib/vibracija';
-import { prevedi } from '../lib/jezik';
+import { malim, prevedi } from '../lib/jezik';
 import { prevediRedak } from '../lib/jezikJsx';
 
 const OPSEG = 2 * Math.PI * 46;
@@ -69,7 +69,7 @@ function Prosli({ d }: { d: ProsliDvoboj }) {
     <section className={`kartica uska dvoboj-prosli${d.pobjeda ? ' pobjeda' : ''}`}>
       <span className="opcija-ikona"><Ikona ime={d.pobjeda ? 'liga' : 'povijest'} velicina={18} /></span>
       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-        <strong>{prevedi('Last week: {0}', ishod[0].toLowerCase() + ishod.slice(1))}</strong>
+        <strong>{prevedi('Last week: {0}', malim(ishod[0]) + ishod.slice(1))}</strong>
         <span className="sporedno mali">{prevedi('You {0}%{1}', ja.postotak, drugi.length ? `, ${drugi.map((c) => `${c.ime} ${c.postotak}%`).join(', ')}` : prevedi('. Your opponent has left.'))}</span>
       </span>
     </section>
@@ -101,7 +101,7 @@ function RedVijesti({ v, sada, onSaka }: { v: Vijest; sada: Date; onSaka: (v: Vi
         <span className="sporedno mali">{prijeKoliko(v.nastalo, sada)}</span>
       </span>
       {v.ja
-        ? v.saka > 0 && <span className="saka tudja" aria-label={prevedi('{0} from friends', mn(v.saka, prevedi('fist bump')))}><span aria-hidden="true">👊</span> {v.saka}</span>
+        ? v.saka > 0 && <span className="saka tudja" aria-label={prevedi('{0} from friends', mn(v.saka, 'fist bump'))}><span aria-hidden="true">👊</span> {v.saka}</span>
         : (
           <button type="button" className="saka" aria-pressed={v.moja} disabled={v.moja} aria-label={v.moja ? prevedi('You sent {0} a fist bump', v.ime) : prevedi('Fist bump {0} for {1}', v.ime, sto)} onClick={() => onSaka(v)}>
             <span aria-hidden="true">👊</span>{v.saka > 0 && <> {v.saka}</>}

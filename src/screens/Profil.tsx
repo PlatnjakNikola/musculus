@@ -66,9 +66,9 @@ export function Profil() {
       </header>
 
       <dl className="kartica brojevi">
-        {([[p.treninzi.length, 'workout', 'workouts'], [pr.niz, prevedi('week in a row'), prevedi('weeks in a row')], [p.znacke.length, 'badge', 'badges']] as const).map(([n, a, b]) => {
-          const [broj, ...rijeci] = mn(n, a, b).split(' ');
-          return <div key={b}><dd>{broj}</dd><dt className="sporedno">{rijeci.join(' ')}</dt></div>;
+        {[mn(p.treninzi.length, 'workout'), mn(pr.niz, 'week in a row', 'weeks in a row'), mn(p.znacke.length, 'badge')].map((s, i) => {
+          const [broj, ...rijeci] = s.split(' ');
+          return <div key={i}><dd>{broj}</dd><dt className="sporedno">{rijeci.join(' ')}</dt></div>;
         })}
       </dl>
 
@@ -103,7 +103,7 @@ export function Profil() {
             const ima = osvojene.has(z.id);
             return (
               <li key={z.id}>
-                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(ima ? 1 : 0); }} aria-label={`${z.naziv}${ima ? ', earned' : ', locked'}`}>
+                <button type="button" className={`znacka${ima ? '' : ' zakljucana'}`} onClick={() => { setZnacka(z); setOkret(ima ? 1 : 0); }} aria-label={`${z.naziv}${ima ? prevedi(', earned') : prevedi(', locked')}`}>
                   <Medalja z={z} velicina={54} zakljucana={!ima} napredak={ima ? undefined : udio(z)} />
                   <span className="znacka-naziv">{z.naziv.replace(/(\d) (kg|km|cm|min)\b/g, '$1\u00a0$2')}</span>
                   {ima ? <span className={`znacka-razina razina-${razinaZnacke(z.id)}`}>{NAZIV_RAZINE[razinaZnacke(z.id)]}</span> : <span className="znacka-koliko">{koliko(z)}</span>}

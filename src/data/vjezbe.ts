@@ -439,13 +439,13 @@ export function dostupna(v: Vjezba, oprema: Oprema): boolean {
 }
 
 export const KATEGORIJE_NAZIVI: Record<string, string> = {
-  noge: 'Legs',
-  kuk: 'Hips',
-  potisak: 'Push',
-  iznad: 'Overhead',
-  vuca: 'Pull',
-  trup: 'Core',
-  ostalo: 'Other'
+  noge: prevedi('Legs#group'),
+  kuk: prevedi('Hips#group'),
+  potisak: prevedi('Push#group'),
+  iznad: prevedi('Overhead#group'),
+  vuca: prevedi('Pull#group'),
+  trup: prevedi('Core'),
+  ostalo: prevedi('Other')
 };
 
 export const OPREMA_NAZIVI: Record<OpremaVjezbe, string> = {
@@ -496,7 +496,7 @@ export function glavnoIDrugo(mjesta: Oprema[]): { oprema: Oprema; drugoMjesto?: 
 /** Muscles in the groups people look for them in, each group with its parts. */
 export const SKUPINE_MISICA: { naziv: string; misici: [Misic, string][] }[] = [
   { naziv: prevedi('Chest'), misici: [['prsa', prevedi('Chest')]] },
-  { naziv: prevedi('Back'), misici: [['lats', prevedi('Lats')], ['gornja_ledja', prevedi('Upper back')], ['trapez', prevedi('Traps')], ['donja_ledja', prevedi('Lower back')]] },
+  { naziv: prevedi('Back#muscle'), misici: [['lats', prevedi('Lats')], ['gornja_ledja', prevedi('Upper back')], ['trapez', prevedi('Traps')], ['donja_ledja', prevedi('Lower back')]] },
   { naziv: prevedi('Shoulders'), misici: [['prednje_rame', prevedi('Front delts')], ['bocno_rame', prevedi('Side delts')], ['straznje_rame', prevedi('Rear delts')]] },
   { naziv: prevedi('Arms'), misici: [['biceps', prevedi('Biceps')], ['triceps', prevedi('Triceps')], ['podlaktice', prevedi('Forearms and grip')]] },
   { naziv: prevedi('Legs'), misici: [['kvadriceps', prevedi('Quads')], ['loza', prevedi('Hamstrings')], ['gluteus', prevedi('Glutes')], ['listovi', prevedi('Calves')], ['tibijalis', prevedi('Shins')], ['aduktori', prevedi('Adductors')], ['abduktori', prevedi('Abductors')]] },

@@ -32,7 +32,7 @@ import { useSlika } from '../lib/slike';
 import { useRacun } from '../lib/racun';
 import { RAD, XP } from '../lib/xp';
 import type { Misic, RangKategorija, Vjezba } from '../types';
-import { prevedi } from '../lib/jezik';
+import { prevedi, rijec } from '../lib/jezik';
 
 const OPIS_XP: Record<string, string> = {
   trening: prevedi('Plan workout'), dodatni: prevedi('Extra workout'), zagrijavanje: prevedi('Warm-up and joints'), trup: prevedi('Core block'), oporavak: prevedi('Recovery'),
@@ -236,7 +236,7 @@ export function Kraj() {
       <dl className={`brojke${prviRekord ? ' male' : ''}`}>
         <div><dd>{trajanje(minuta)}</dd><dt>{prevedi('time')}</dt></div>
         <div><dd>{serije}</dd><dt>{serije === 1 ? prevedi('working set') : prevedi('working sets')}</dt></div>
-        <div><dd>{odradjeno}</dd><dt>{odradjeno === 1 ? 'exercise' : 'exercises'}</dt></div>
+        <div><dd>{odradjeno}</dd><dt>{rijec(odradjeno, 'exercise')}</dt></div>
       </dl>
       {slika === null && <DodajSliku t={t} okvir />}
 

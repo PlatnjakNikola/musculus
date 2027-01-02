@@ -3,7 +3,7 @@ import type { Problem, Vjezba, Zglob } from '../types';
 import { prevedi } from './jezik';
 
 const MJESTO: Record<Zglob, string> = {
-  koljeno: 'knees', ledja: prevedi('lower back'), kuk: 'hips', gleznjac: 'ankles', rame: 'shoulders', lakat: 'elbows', zapesce: 'wrists'
+  koljeno: prevedi('knees'), ledja: prevedi('lower back'), kuk: prevedi('hips'), gleznjac: prevedi('ankles'), rame: prevedi('shoulders'), lakat: prevedi('elbows'), zapesce: prevedi('wrists')
 };
 
 /** What a coach would say before the first set, per joint. */
@@ -42,8 +42,8 @@ export function napomenaZaVjezbu(v: Vjezba, problemi: Problem[]): Napomena | nul
     const d = problemi.includes('koljeno_d');
     if (l !== d) {
       dijelovi.push(v.jednostrano
-        ? prevedi('Start with your {0} leg, then do the same reps on the {1}, no more.', l ? 'left' : 'right', l ? 'right' : 'left')
-        : prevedi('Don\'t shift the weight onto your {0} leg.', l ? 'right' : 'left'));
+        ? prevedi('Start with your {0} leg, then do the same reps on the {1}, no more.', l ? prevedi('left#leg') : prevedi('right#leg'), l ? prevedi('right#leg') : prevedi('left#leg'))
+        : prevedi('Don\'t shift the weight onto your {0} leg.', l ? prevedi('right#leg') : prevedi('left#leg')));
     }
   }
   if (jako.length) dijelovi.push(prevedi('If it hurts, tap "Something hurts?" and swap it.'));
