@@ -44,3 +44,12 @@ If the database is down, the app keeps working: workouts are saved on the phone 
 4. Run `Android proba` with `nadogradnja`: the update from the published APK to this one.
 
 Going back: Android never installs a lower number over a higher one. Build the older code again with a higher number. Every published APK is in the history of `public/Musculus.apk`.
+
+## Turning "Support Musculus" on
+
+The window is at `/postavke/podrska`; the row in Settings is only for the owner's account until `PODRSKA.svima` in `src/lib/podrska.ts` is on. It is a tip on Stripe's own page, so there is no key and no server part.
+
+1. In Stripe make two Payment Links: one for 3 €, once, and one where customers choose what to pay (3 € suggested, 1 € at least).
+2. Put both addresses into `PODRSKA`. Addresses with `/test_` in them take no real money.
+3. Before everybody sees it: real addresses, and payments through Stripe in the terms and the privacy policy. A test fails when it is on for everybody with a test address.
+
