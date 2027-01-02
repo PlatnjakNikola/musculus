@@ -19,6 +19,9 @@ import { daniMjeseca, odgovara, pomakniMjesec, trazenaVjezba, zapisi, type Zapis
 import { useSlika } from '../lib/slike';
 import { DANI_KRATKO, danasKljuc, formatDatum } from '../lib/vrijeme';
 import type { Trening } from '../types';
+import { lokala, rijec } from '../lib/jezik';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /** One workout in the list: the day in a tile, its name, and how long and how much, or the set a search is about. */
 function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
@@ -47,7 +50,7 @@ function RedTreninga({ z, upit }: { z: Zapis; upit: string }) {
   );
 }
 
-const nazivMjeseca = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const nazivMjeseca = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString(lokala, { month: 'long', year: 'numeric' });
 
 /** A month at a glance: every trained day filled in, a dot for a PR, a ring for a training day still ahead. A day with one workout opens it. */
 function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
@@ -56,12 +59,12 @@ function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
   const danas = danasKljuc();
   const { p } = useStanje();
   return (
-    <section className="kartica kalendar" aria-label="Calendar">
+    <section className="kartica kalendar" aria-label={prevedi('Calendar')}>
       <div className="red razmak">
         <h2 aria-live="polite">{nazivMjeseca(mjesec)}</h2>
         <span className="red" style={{ gap: 4 }}>
-          <button type="button" className="ikona-gumb tihi" aria-label="Previous month" disabled={mjesec <= prvi} onClick={() => onMjesec(pomakniMjesec(mjesec, -1))}><Ikona ime="natrag" velicina={20} /></button>
-          <button type="button" className="ikona-gumb tihi" aria-label="Next month" disabled={mjesec >= danas.slice(0, 7)} onClick={() => onMjesec(pomakniMjesec(mjesec, 1))}><Ikona ime="strelica" velicina={20} /></button>
+          <button type="button" className="ikona-gumb tihi" aria-label={prevedi('Previous month')} disabled={mjesec <= prvi} onClick={() => onMjesec(pomakniMjesec(mjesec, -1))}><Ikona ime="natrag" velicina={20} /></button>
+          <button type="button" className="ikona-gumb tihi" aria-label={prevedi('Next month')} disabled={mjesec >= danas.slice(0, 7)} onClick={() => onMjesec(pomakniMjesec(mjesec, 1))}><Ikona ime="strelica" velicina={20} /></button>
         </span>
       </div>
       <div className="kal-mreza">
@@ -72,7 +75,7 @@ function Kalendar({ mjesec, prvi, svi, odabran, onMjesec, onDan }: {
           const z = svi.get(k) ?? [];
           const trening = z.some((x) => x.t.vrsta !== 'oporavak');
           const planiran = k > danas && !!p.plan && imaRaspored(p.profil) && jeDanTreninga(p.profil, d);
-          const opis = planiran ? 'training day' : z.length ? z.map((x) => x.t.danNaziv).join(' and ') : 'no workout';
+          const opis = planiran ? prevedi('training day') : z.length ? z.map((x) => x.t.danNaziv).join(' and ') : prevedi('no workout');
           return (
             <button key={k} type="button" disabled={k > danas} aria-label={`${formatDatum(d, true)}: ${opis}`} aria-pressed={odabran === k}
               className={`kal-dan${trening ? ' odraden' : z.length ? ' oporavak' : ''}${k === danas ? ' danas' : ''}${planiran ? ' planiran' : ''}`} onClick={() => onDan(k)}>
@@ -92,7 +95,7 @@ function RedPlana() {
   return (
     <Link to="/plan" className="popis-red red-plana">
       <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0 }}>
-        <strong>Your plan</strong>
+        <strong>{prevedi('Your plan')}</strong>
         <span className="sporedno mali">{p.plan.dani.map((d) => d.naziv).join(', ')}</span>
       </span>
       <Ikona ime="strelica" velicina={18} />
@@ -150,16 +153,16 @@ export function Povijest() {
   return (
     <main className="ekran">
       <div className="red razmak">
-        <div className="red zaglavlje"><Natrag /><h1>History</h1></div>
+        <div className="red zaglavlje"><Natrag /><h1>{prevedi('History')}</h1></div>
         <span className="red" style={{ gap: 8 }}>
           {sve.length > 0 && (
-            <button type="button" className="ikona-gumb" aria-label={trazilica ? 'Close search' : 'Search'} aria-expanded={trazilica} onClick={() => { setTrazi(trazilica ? 'ne' : 'sad'); if (upit) postavi({ q: null }); }}><Ikona ime={trazilica ? 'zatvori' : 'trazi'} velicina={20} /></button>
+            <button type="button" className="ikona-gumb" aria-label={trazilica ? prevedi('Close search') : prevedi('Search')} aria-expanded={trazilica} onClick={() => { setTrazi(trazilica ? 'ne' : 'sad'); if (upit) postavi({ q: null }); }}><Ikona ime={trazilica ? 'zatvori' : 'trazi'} velicina={20} /></button>
           )}
-          <Link to="/povijest/novi" className="ikona-gumb" aria-label="Past workout"><Ikona ime="plus" velicina={20} /></Link>
+          <Link to="/povijest/novi" className="ikona-gumb" aria-label={prevedi('Past workout')}><Ikona ime="plus" velicina={20} /></Link>
         </span>
       </div>
       {sve.length > 0 && trazilica && (
-        <Trazilica fokus={trazi === 'sad'} vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime="Search history" primjer="Exercise, note or month" />
+        <Trazilica fokus={trazi === 'sad'} vrijednost={upit} onChange={(v) => { setKoliko(PO_STRANICI); postavi({ q: v }); }} ime={prevedi('Search history')} primjer={prevedi('Exercise, note or month')} />
       )}
 
       {sve.length === 0 ? (
@@ -167,45 +170,45 @@ export function Povijest() {
           <Kalendar mjesec={ovaj} prvi={ovaj} svi={poDanu} odabran={null} onMjesec={() => {}} onDan={(k) => navigate(`/povijest/novi?dan=${k}`)} />
           <RedPlana />
           <section className="kartica">
-            <h2>No workouts yet</h2>
-            <span className="sporedno">Every workout fills its day. Did one before you got here? Tap the day and write it in.</span>
-            <Link to="/" className="gumb glavni">Go to today's workout</Link>
+            <h2>{prevedi('No workouts yet')}</h2>
+            <span className="sporedno">{prevedi('Every workout fills its day. Did one before you got here? Tap the day and write it in.')}</span>
+            <Link to="/" className="gumb glavni">{prevedi('Go to today\'s workout')}</Link>
           </section>
         </>
       ) : nadjeni ? (
         <>
-          <span className="sporedno" role="status">{nadjeni.length ? `${mn(nadjeni.length, 'workout')} found` : `Nothing for "${upit.trim()}". Try an exercise, like bench, or a month.`}</span>
+          <span className="sporedno" role="status">{nadjeni.length ? prevedi('{0} found', mn(nadjeni.length, 'workout')) : prevedi('Nothing for "{0}". Try an exercise, like bench, or a month.', upit.trim())}</span>
           {[...poMjesecu].map(([m, lista]) => (
             <section key={m} className="stup">
               <h2>{nazivMjeseca(m)}</h2>
               <ul className="popis kartica">{lista.map((z) => <RedTreninga key={z.t.id} z={z} upit={upit} />)}</ul>
             </section>
           ))}
-          {nadjeni.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>Show more</button>}
+          {nadjeni.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>{prevedi('Show more')}</button>}
         </>
       ) : (
         <>
           <div className="pov-heroj">
             <span className="heroj-broj">{treninga.length}</span>
             <span className="stup" style={{ gap: 4 }}>
-              <strong>{treninga.length === 1 ? 'workout' : 'workouts'} in {nazivMjeseca(mjesec).split(' ')[0]}</strong>
-              {treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}{prMjeseca > 0 && ` · ${prMjeseca === 1 ? '1 PR' : `${prMjeseca} PRs`}`}</span>}
-              {mjesec === ovaj && pr.niz > 0 && <span className="sporedno">Streak <strong style={{ color: 'var(--reward)', fontSize: 'inherit' }}>{mn(pr.niz, 'week')}</strong></span>}
+              <strong>{prevedi('{0} in {1}', rijec(treninga.length, 'workout'), nazivMjeseca(mjesec).split(' ')[0])}</strong>
+              {treninga.length > 0 && <span className="sporedno">{trajanje(treninga.reduce((a, z) => a + z.minuta, 0))}{prMjeseca > 0 && ` · ${mn(prMjeseca, 'PR')}`}</span>}
+              {mjesec === ovaj && pr.niz > 0 && <span className="sporedno">{prevediRedak('Streak {0}', <strong style={{ color: 'var(--reward)', fontSize: 'inherit' }}>{mn(pr.niz, 'week')}</strong>)}</span>}
             </span>
           </div>
           <Kalendar mjesec={mjesec} prvi={prvi} svi={poDanu} odabran={dan} onMjesec={(m) => postavi({ m: m === ovaj ? null : m, d: null })} onDan={otvoriDan} />
           <RedPlana />
           <section className="stup">
             <div className="red razmak">
-              <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : prosli ? nazivMjeseca(prosli) : 'Workouts'}</h2>
-              {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>Whole month</button>}
+              <h2>{dan ? formatDatum(new Date(`${dan}T12:00:00`), true) : prosli ? nazivMjeseca(prosli) : prevedi('Workouts')}</h2>
+              {dan && <button type="button" className="tekst-gumb" style={{ minHeight: 32 }} onClick={() => postavi({ d: null })}>{prevedi('Whole month')}</button>}
             </div>
             {prikazani.length > 0 ? (
               <ul className="popis kartica">{prikazani.map((z) => <RedTreninga key={z.t.id} z={z} upit="" />)}</ul>
             ) : (
               <div className="kartica" style={{ alignItems: 'flex-start' }}>
-                <span>{dan ? 'Nothing logged that day.' : 'Nothing logged this month.'}</span>
-                {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mali"><Ikona ime="plus" velicina={16} />Add a workout for it</Link>}
+                <span>{dan ? prevedi('Nothing logged that day.') : prevedi('Nothing logged this month.')}</span>
+                {dan && <Link to={`/povijest/novi?dan=${dan}`} className="gumb mali"><Ikona ime="plus" velicina={16} />{prevedi('Add a workout for it')}</Link>}
               </div>
             )}
           </section>
@@ -234,7 +237,7 @@ export function TreningDetalj() {
       <div className="stup" style={{ gap: 4 }}>
         <div className="red zaglavlje"><Natrag /><h1>{t.danNaziv}</h1></div>
         <span className="sporedno">{formatDatum(new Date(t.datum), true)}{new Date(t.datum).getFullYear() !== new Date().getFullYear() ? ` ${new Date(t.datum).getFullYear()}` : ''} · {trajanje(min)}{(t.xp ?? 0) > 0 ? ` · +${t.xp} XP` : ''}</span>
-        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && 'joint mobility', t.istezanje && 'stretching'].filter(Boolean).join(' · ') || 'No warm-up ticked'}{t.naknadno ? ' · added later' : ''}</span>
+        <span className="sporedno mali">{[t.zagrijavanje && 'warm-up', t.zglobovi && prevedi('joint mobility'), t.istezanje && 'stretching'].filter(Boolean).join(' · ') || prevedi('No warm-up ticked')}{t.naknadno ? prevedi(' · added later') : ''}</span>
       </div>
       {slika && <SlikaTreninga t={t} slika={slika} />}
       {t.zavrseno && !t.vrsta && <OcjenaTreningaKartica t={t} />}
@@ -264,18 +267,18 @@ export function TreningDetalj() {
         );
       })}
       {slika === null && t.zavrseno && <DodajSliku t={t} />}
-      <Link to={`/povijest/${t.id}/uredi`} className="gumb"><Ikona ime="olovka" velicina={18} />Edit sets</Link>
+      <Link to={`/povijest/${t.id}/uredi`} className="gumb"><Ikona ime="olovka" velicina={18} />{prevedi('Edit sets')}</Link>
       <Izvoz t={t} />
       {potvrda ? (
         <div className="kartica">
-          <p>Delete this workout with all its sets{slika ? ', points and the photo' : ' and points'}?</p>
+          <p>{prevedi('Delete this workout with all its sets{0}', slika ? prevedi(', points and the photo') : prevedi(' and points'))}?</p>
           <div className="red">
-            <button type="button" className="gumb opasan" onClick={async () => { await obrisiTrening(t.id!); navigate('/povijest', { replace: true }); }}>Delete</button>
-            <button type="button" className="gumb" onClick={() => setPotvrda(false)}>Cancel</button>
+            <button type="button" className="gumb opasan" onClick={async () => { await obrisiTrening(t.id!); navigate('/povijest', { replace: true }); }}>{prevedi('Delete')}</button>
+            <button type="button" className="gumb" onClick={() => setPotvrda(false)}>{prevedi('Cancel')}</button>
           </div>
         </div>
       ) : (
-        <button type="button" className="gumb opasan" onClick={() => setPotvrda(true)}><Ikona ime="kanta" velicina={18} />Delete workout</button>
+        <button type="button" className="gumb opasan" onClick={() => setPotvrda(true)}><Ikona ime="kanta" velicina={18} />{prevedi('Delete workout')}</button>
       )}
     </main>
   );
@@ -291,14 +294,14 @@ function Izvoz({ t }: { t: Trening }) {
       <div className="red" style={{ gap: 8 }}>
         <button type="button" className="gumb" style={{ flex: 1 }}
           onClick={() => void spremiDatoteku(new Blob([tekst()], { type: 'text/plain' }), imeIzvoza(t))}>
-          <Ikona ime="podijeli" velicina={18} />Export
+          <Ikona ime="podijeli" velicina={18} />{prevedi('Export')}
         </button>
         <button type="button" className="gumb" style={{ flex: 1 }}
           onClick={() => void navigator.clipboard.writeText(tekst()).then(() => setKopirano(true), () => setKopirano(false))}>
-          {kopirano ? 'Copied' : 'Copy as text'}
+          {kopirano ? prevedi('Copied') : prevedi('Copy as text')}
         </button>
       </div>
-      <span className="sporedno mali">All sets as a text file, plus the basics about you.</span>
+      <span className="sporedno mali">{prevedi('All sets as a text file, plus the basics about you.')}</span>
     </section>
   );
 }
@@ -311,9 +314,9 @@ function OcjenaTreningaKartica({ t }: { t: Trening }) {
     <section className="kartica red" style={{ gap: 16, flexDirection: 'row', alignItems: 'center' }}>
       <OcjenaKrug bodovi={o.bodovi} velicina={64} />
       <span className="stup" style={{ gap: 4 }}>
-        <strong>{o.naziv} workout</strong>
+        <strong>{prevedi('{0} workout', o.naziv)}</strong>
         <span className="sporedno" style={{ fontSize: '.875rem' }}>
-          {o.plan ? `${o.serije} of ${o.plan} sets` : `${o.serije} sets`}{o.vjezbi ? ` · ${o.bolje} of ${o.vjezbi} beat last time` : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : `${o.rekordi}\u00A0PRs`}` : ''}
+          {o.plan ? prevedi('{0} of {1}', o.serije, mn(o.plan, 'set')) : mn(o.serije, 'set')}{o.vjezbi ? prevedi(' · {0} of {1} beat last time', o.bolje, o.vjezbi) : ''}{o.rekordi ? ` · ${o.rekordi === 1 ? '1\u00A0PR' : `${o.rekordi}\u00A0PRs`}` : ''}
         </span>
       </span>
     </section>

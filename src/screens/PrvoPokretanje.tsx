@@ -19,6 +19,8 @@ import type { Jedinica, Cilj, Oprema, Problem, Profil, Spol } from '../types';
 import { izKg, uKg } from '../lib/jedinice';
 import { odrezi } from '../lib/tekst';
 import type { UvezenPlan } from './UvozPlana';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 // Only someone who brings their own plan needs the reader, so it loads when they pick that.
 const UvozTijek = lazy(() => import('./UvozPlana').then((m) => ({ default: m.UvozTijek })));
@@ -44,9 +46,9 @@ interface Odgovori {
 
 /** The questions in the cover's voice, each with a line under it. */
 const PITANJA = [
-  ["Who's lifting?", 'Be honest. Your ranks depend on it.'], ["What's it for?", 'Pick one or more. Beach counts.'], ['How often?', "The plan you'll keep wins."],
-  ['How long a workout?', 'Not counting the mirror.'], ['Where?', 'Pick every place you train.'], ['Been lifting long?', 'Roughly is fine.'],
-  ['How will you rate a set?', 'It helps the app pick your next weight.'], ['Anything hurt?', 'The plan goes around it.']
+  [prevedi('Who\'s lifting?'), prevedi('Be honest. Your ranks depend on it.')], [prevedi('What\'s it for?'), prevedi('Pick one or more. Beach counts.')], [prevedi('How often?'), prevedi('The plan you\'ll keep wins.')],
+  [prevedi('How long a workout?'), prevedi('Not counting the mirror.')], [prevedi('Where?'), prevedi('Pick every place you train.')], [prevedi('Been lifting long?'), prevedi('Roughly is fine.')],
+  [prevedi('How will you rate a set?'), prevedi('It helps the app pick your next weight.')], [prevedi('Anything hurt?'), prevedi('The plan goes around it.')]
 ];
 const KORACI = PITANJA.length;
 
@@ -63,14 +65,14 @@ function Izbor<T extends string | number>({ opcije, vrijednost, onChange, vise }
             {o.opis && <span className="sporedno">{o.opis}</span>}
           </span>
           {/* The days are what people compare, so they stand in one line down the right side. */}
-          {o.dana && <span className="opcija-dana"><b>{o.dana}</b>days</span>}
+          {o.dana && <span className="opcija-dana">{prevediRedak('{0}days', <b>{o.dana}</b>)}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-const NAZIV_MJESTA: Record<Oprema, string> = { teretana: 'at the gym', doma: 'at home', bez: 'without equipment' };
+const NAZIV_MJESTA: Record<Oprema, string> = { teretana: prevedi('at the gym'), doma: prevedi('at home'), bez: prevedi('without equipment') };
 
 export function PrvoPokretanje() {
   const [korak, setKorak] = useState(-1);
@@ -92,15 +94,15 @@ export function PrvoPokretanje() {
   const rodjen = Number(o.godinaRodjenja), visina = Number(o.visina), granicaKg = (kg: number) => Math.round(izKg(kg, o.jedinica));
   /** What is missing or can't be right on the first question, in the order the boxes stand. */
   const oSebi: { polje: 'spol' | 'godina' | 'visina' | 'kilaza'; kaze: string } | null =
-    !o.spol ? { polje: 'spol', kaze: 'Pick male or female: strength is compared with people like you.' }
-      : !(rodjen > godina - 100 && rodjen <= godina) ? { polje: 'godina', kaze: o.godinaRodjenja ? 'Check your year of birth.' : 'Type your year of birth.' }
-        : godina - rodjen < NAJMANJE_GODINA ? { polje: 'godina', kaze: `Musculus is for people aged ${NAJMANJE_GODINA} and over.` }
-          : !(visina >= 120 && visina <= 230) ? { polje: 'visina', kaze: o.visina ? 'Your height in cm, from 120 to 230.' : 'Type your height.' }
-            : !(kilazaKg >= 30 && kilazaKg <= 250) ? { polje: 'kilaza', kaze: o.kilaza ? `Your weight in ${o.jedinica}, from ${granicaKg(30)} to ${granicaKg(250)}.` : 'Type your bodyweight.' } : null;
+    !o.spol ? { polje: 'spol', kaze: prevedi('Pick male or female: strength is compared with people like you.') }
+      : !(rodjen > godina - 100 && rodjen <= godina) ? { polje: 'godina', kaze: o.godinaRodjenja ? prevedi('Check your year of birth.') : prevedi('Type your year of birth.') }
+        : godina - rodjen < NAJMANJE_GODINA ? { polje: 'godina', kaze: prevedi('Musculus is for people aged {0} and over.', NAJMANJE_GODINA) }
+          : !(visina >= 120 && visina <= 230) ? { polje: 'visina', kaze: o.visina ? prevedi('Your height in cm, from 120 to 230.') : prevedi('Type your height.') }
+            : !(kilazaKg >= 30 && kilazaKg <= 250) ? { polje: 'kilaza', kaze: o.kilaza ? prevedi('Your weight in {0}, from {1} to {2}.', o.jedinica, granicaKg(30), granicaKg(250)) : prevedi('Type your bodyweight.') } : null;
   /** Why this question can't be left yet; null when it can. */
   const fali: string | null = [
-    oSebi?.kaze ?? null, o.ciljevi.length ? null : 'Pick at least one.', o.splitId ? null : 'Pick one to start with. You can change it any time.', (uvozi ? uvoz : o.trajanje) ? null : 'Pick how long you have.',
-    o.mjesta.length ? null : 'Pick at least one place.', o.stazPrijeMjeseci !== null ? null : 'Pick the closest one.', o.ocjenjivanje ? null : 'Pick one, or No rating.', o.procitano ? null : 'Read the box at the top and tick it first.'
+    oSebi?.kaze ?? null, o.ciljevi.length ? null : prevedi('Pick at least one.'), o.splitId ? null : prevedi('Pick one to start with. You can change it any time.'), (uvozi ? uvoz : o.trajanje) ? null : prevedi('Pick how long you have.'),
+    o.mjesta.length ? null : prevedi('Pick at least one place.'), o.stazPrijeMjeseci !== null ? null : prevedi('Pick the closest one.'), o.ocjenjivanje ? null : prevedi('Pick one, or No rating.'), o.procitano ? null : prevedi('Read the box at the top and tick it first.')
   ][korak] ?? null;
   // Said only once someone tries to go on, and gone as soon as it's put right.
   const [probao, setProbao] = useState(-1);
@@ -157,9 +159,9 @@ export function PrvoPokretanje() {
   const vrh = (natrag: () => void, naslov: string, ispod?: string) => (
     <>
       <div className="red" style={{ gap: 12 }}>
-        <button type="button" className="ikona-gumb" aria-label="Back" onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
+        <button type="button" className="ikona-gumb" aria-label={prevedi('Back')} onClick={natrag}><Ikona ime="natrag" velicina={20} /></button>
         <SipkaNapretka key={korak} n={korak + 1} />
-        <span className="sporedno" style={{ whiteSpace: 'nowrap' }}>{korak + 1} of {KORACI}</span>
+        <span className="sporedno" style={{ whiteSpace: 'nowrap' }}>{prevedi('{0} of {1}', korak + 1, KORACI)}</span>
       </div>
       <div className="stup" style={{ gap: 4 }}>
         <h1 className={ispod ? 'pitanje' : undefined}>{naslov}</h1>
@@ -182,26 +184,26 @@ export function PrvoPokretanje() {
       {uvozKorak}
       {!(uvozi && korak === 3) && (
         <main className="ekran bez-nav" data-bez-osvjezavanja>
-          {vrh(() => setKorak(korak - 1), PITANJA[korak][0], zadnji && uvozi ? 'You get a tip on every exercise that is hard on it.' : PITANJA[korak][1])}
+          {vrh(() => setKorak(korak - 1), PITANJA[korak][0], zadnji && uvozi ? prevedi('You get a tip on every exercise that is hard on it.') : PITANJA[korak][1])}
 
           {korak === 0 && (
             <>
-              <label className="polje"><span>Name (optional)</span><input value={o.ime} onChange={(e) => postavi({ ime: odrezi(e.target.value, 30) })} autoComplete="given-name" /></label>
+              <label className="polje"><span>{prevedi('Name (optional)')}</span><input value={o.ime} onChange={(e) => postavi({ ime: odrezi(e.target.value, 30) })} autoComplete="given-name" /></label>
               <div className="polje">
-                <span>Sex</span>
+                <span>{prevedi('Sex')}</span>
                 <div className="cipovi">
-                  <button type="button" id="o-spol" className="cip" aria-pressed={o.spol === 'm'} onClick={() => postavi({ spol: 'm' })}>Male</button>
-                  <button type="button" className="cip" aria-pressed={o.spol === 'z'} onClick={() => postavi({ spol: 'z' })}>Female</button>
+                  <button type="button" id="o-spol" className="cip" aria-pressed={o.spol === 'm'} onClick={() => postavi({ spol: 'm' })}>{prevedi('Male')}</button>
+                  <button type="button" className="cip" aria-pressed={o.spol === 'z'} onClick={() => postavi({ spol: 'z' })}>{prevedi('Female')}</button>
                 </div>
               </div>
               <div className="mreza2">
-                <label className="polje"><span>Year of birth</span><input id="o-godina" aria-invalid={krivo('godina')} autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
-                <label className="polje"><span>Height (cm)</span><input id="o-visina" aria-invalid={krivo('visina')} autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
+                <label className="polje"><span>{prevedi('Year of birth')}</span><input id="o-godina" aria-invalid={krivo('godina')} autoComplete="off" inputMode="numeric" value={o.godinaRodjenja} onChange={(e) => postavi({ godinaRodjenja: e.target.value.replace(/\D/g, '').slice(0, 4) })} placeholder="1995" /></label>
+                <label className="polje"><span>{prevedi('Height (cm)')}</span><input id="o-visina" aria-invalid={krivo('visina')} autoComplete="off" inputMode="numeric" value={o.visina} onChange={(e) => postavi({ visina: e.target.value.replace(/\D/g, '').slice(0, 3) })} placeholder="180" /></label>
               </div>
-              {o.godinaRodjenja.length === 4 && godina - rodjen < NAJMANJE_GODINA && !kaze && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>Musculus is for people aged {NAJMANJE_GODINA} and over.</p>}
+              {o.godinaRodjenja.length === 4 && godina - rodjen < NAJMANJE_GODINA && !kaze && <p role="alert" className="mali" style={{ color: 'var(--danger)' }}>{prevedi('Musculus is for people aged {0} and over.', NAJMANJE_GODINA)}</p>}
               <div className="red" style={{ alignItems: 'flex-end' }}>
-                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Bodyweight ({o.jedinica})</span><input id="o-kilaza" aria-invalid={krivo('kilaza')} autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
-                <div className="segmenti" role="group" aria-label="Unit for weights" style={{ flex: 'none', width: 128 }}>
+                <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>{prevedi('Bodyweight ({0}', o.jedinica)})</span><input id="o-kilaza" aria-invalid={krivo('kilaza')} autoComplete="off" inputMode="decimal" value={o.kilaza} onChange={(e) => postavi({ kilaza: e.target.value.replace(/[^0-9.,]/g, '').slice(0, 5) })} placeholder={o.jedinica === 'lbs' ? '175' : '80'} /></label>
+                <div className="segmenti" role="group" aria-label={prevedi('Unit for weights')} style={{ flex: 'none', width: 128 }}>
                   {(['kg', 'lbs'] as const).map((j) => <button key={j} type="button" aria-pressed={o.jedinica === j} onClick={() => postavi({ jedinica: j })}>{j}</button>)}
                 </div>
               </div>
@@ -211,10 +213,10 @@ export function PrvoPokretanje() {
           {korak === 1 && (
             <>
               <Izbor vise vrijednost={o.ciljevi} onChange={(c) => postavi({ ciljevi: o.ciljevi.includes(c) ? o.ciljevi.filter((x) => x !== c) : [...o.ciljevi, c] })} opcije={[
-                { v: 'snaga', naziv: 'Strength' },
-                { v: 'misici', naziv: 'Muscle' },
-                { v: 'mrsavljenje', naziv: 'Weight loss' },
-                { v: 'zdravlje', naziv: 'Health and fitness' }
+                { v: 'snaga', naziv: prevedi('Strength') },
+                { v: 'misici', naziv: prevedi('Muscle') },
+                { v: 'mrsavljenje', naziv: prevedi('Weight loss') },
+                { v: 'zdravlje', naziv: prevedi('Health and fitness') }
               ]} />
             </>
           )}
@@ -223,7 +225,7 @@ export function PrvoPokretanje() {
             <>
               <Izbor vrijednost={o.splitId} onChange={(splitId) => postavi({ splitId })} opcije={[
                 ...SPLITOVI.map((s) => ({ v: s.id, naziv: s.naziv, opis: s.opis, dana: s.dani.length })),
-                { v: UVEZENO, naziv: 'I already have my own plan', opis: 'Bring it in from notes, Excel or Sheets, Hevy or Strong, a PDF or a photo' }
+                { v: UVEZENO, naziv: prevedi('I already have my own plan'), opis: prevedi('Bring it in from notes, Excel or Sheets, Hevy or Strong, a PDF or a photo') }
               ]} />
             </>
           )}
@@ -231,10 +233,10 @@ export function PrvoPokretanje() {
           {korak === 3 && (
             <>
               <Izbor vrijednost={o.trajanje} onChange={(trajanje) => postavi({ trajanje })} opcije={[
-                { v: 30, naziv: '30 minutes' },
-                { v: 45, naziv: '45 minutes' },
-                { v: 60, naziv: '60 minutes' },
-                { v: 75, naziv: '75 minutes or more' }
+                { v: 30, naziv: prevedi('30 minutes') },
+                { v: 45, naziv: prevedi('45 minutes') },
+                { v: 60, naziv: prevedi('60 minutes') },
+                { v: 75, naziv: prevedi('75 minutes or more') }
               ]} />
             </>
           )}
@@ -242,19 +244,19 @@ export function PrvoPokretanje() {
           {korak === 4 && (
             <>
               <Izbor vise vrijednost={o.mjesta} onChange={(m) => postavi({ mjesta: o.mjesta.includes(m) ? o.mjesta.filter((x) => x !== m) : [...o.mjesta, m] })} opcije={[
-                { v: 'teretana', naziv: 'At the gym', opis: 'Barbells, machines, cables' },
-                { v: 'doma', naziv: 'At home with dumbbells', opis: 'Dumbbells, kettlebell, ab roller' },
-                { v: 'bez', naziv: 'No equipment', opis: 'Just bodyweight, at home or outside' }
+                { v: 'teretana', naziv: prevedi('At the gym'), opis: prevedi('Barbells, machines, cables') },
+                { v: 'doma', naziv: prevedi('At home with dumbbells'), opis: prevedi('Dumbbells, kettlebell, ab roller') },
+                { v: 'bez', naziv: prevedi('No equipment'), opis: prevedi('Just bodyweight, at home or outside') }
               ]} />
               {mjesta.drugoMjesto && (
-                <p className="sporedno">The plan is built for training {NAZIV_MJESTA[mjesta.oprema]}. On days you train {NAZIV_MJESTA[mjesta.drugoMjesto]}, pick that on the home screen and the exercises adjust.</p>
+                <p className="sporedno">{prevedi('The plan is built for training {0}. On days you train {1}, pick that on the home screen and the exercises adjust.', NAZIV_MJESTA[mjesta.oprema], NAZIV_MJESTA[mjesta.drugoMjesto])}</p>
               )}
               {mozeTrupDoma && (
                 <label className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <input type="checkbox" checked={o.trupDoma} onChange={(e) => postavi({ trupDoma: e.target.checked })} />
                   <span className="stup" style={{ gap: 4 }}>
-                    <strong>I do abs and core at home</strong>
-                    <span className="sporedno">Core becomes its own 10-minute workout at home.</span>
+                    <strong>{prevedi('I do abs and core at home')}</strong>
+                    <span className="sporedno">{prevedi('Core becomes its own 10-minute workout at home.')}</span>
                   </span>
                 </label>
               )}
@@ -264,11 +266,11 @@ export function PrvoPokretanje() {
           {korak === 5 && (
             <>
               <Izbor vrijednost={o.stazPrijeMjeseci} onChange={(m) => postavi({ stazPrijeMjeseci: m })} opcije={[
-                { v: 0, naziv: 'Just starting' },
-                { v: 6, naziv: 'About half a year' },
-                { v: 12, naziv: 'About a year' },
-                { v: 24, naziv: 'Two years' },
-                { v: 36, naziv: 'Three years or more' }
+                { v: 0, naziv: prevedi('Just starting') },
+                { v: 6, naziv: prevedi('About half a year') },
+                { v: 12, naziv: prevedi('About a year') },
+                { v: 24, naziv: prevedi('Two years') },
+                { v: 36, naziv: prevedi('Three years or more') }
               ]} />
             </>
           )}
@@ -276,10 +278,10 @@ export function PrvoPokretanje() {
           {korak === 6 && (
             <>
               <Izbor vrijednost={o.ocjenjivanje} onChange={(ocjenjivanje) => postavi({ ocjenjivanje })} opcije={[
-                { v: 'osjecaj', naziv: 'By feel', opis: 'Easy, Just right or Hard. Good for starting out.' },
-                { v: 'rir', naziv: 'Reps in reserve (RIR)', opis: 'How many more reps you could have done.' },
-                { v: 'rpe', naziv: 'Effort from 1 to 10 (RPE)', opis: '10 is all-out, 9 means one rep left, 8 two.' },
-                { v: 'bez', naziv: 'No rating', opis: 'Only the weight and the reps. You can turn it on in Settings.' }
+                { v: 'osjecaj', naziv: prevedi('By feel'), opis: prevedi('Easy, Just right or Hard. Good for starting out.') },
+                { v: 'rir', naziv: prevedi('Reps in reserve (RIR)'), opis: prevedi('How many more reps you could have done.') },
+                { v: 'rpe', naziv: prevedi('Effort from 1 to 10 (RPE)'), opis: prevedi('10 is all-out, 9 means one rep left, 8 two.') },
+                { v: 'bez', naziv: prevedi('No rating'), opis: prevedi('Only the weight and the reps. You can turn it on in Settings.') }
               ]} />
             </>
           )}
@@ -287,12 +289,12 @@ export function PrvoPokretanje() {
           {korak === 7 && (
             <>
               <section className="upozorenje" aria-labelledby="upozorenje-naslov">
-                <h2 id="upozorenje-naslov"><Ikona ime="upozorenje" velicina={24} debljina={2} />Before you start</h2>
-                <p>Strong pain, a heart condition, another illness, a fresh injury or a pregnancy: ask your doctor first.</p>
-                <p>The plan goes easy on sore joints. It can't work around an illness, and it isn't medical advice.</p>
-                <label><input type="checkbox" checked={o.procitano} onChange={(e) => postavi({ procitano: e.target.checked })} /><span>I've read this</span></label>
+                <h2 id="upozorenje-naslov"><Ikona ime="upozorenje" velicina={24} debljina={2} />{prevedi('Before you start')}</h2>
+                <p>{prevedi('Strong pain, a heart condition, another illness, a fresh injury or a pregnancy: ask your doctor first.')}</p>
+                <p>{prevedi('The plan goes easy on sore joints. It can\'t work around an illness, and it isn\'t medical advice.')}</p>
+                <label><input type="checkbox" checked={o.procitano} onChange={(e) => postavi({ procitano: e.target.checked })} /><span>{prevedi('I\'ve read this')}</span></label>
               </section>
-              <div className="cipovi" role="group" aria-label="What hurts">
+              <div className="cipovi" role="group" aria-label={prevedi('What hurts')}>
                 {PROBLEMI.map(([z, n]) => (
                   <button key={z} type="button" className="cip" aria-pressed={o.problemi.includes(z)}
                     onClick={() => postavi({ problemi: o.problemi.includes(z) ? o.problemi.filter((x) => x !== z) : [...o.problemi, z] })}>{n}</button>
@@ -303,11 +305,11 @@ export function PrvoPokretanje() {
 
           <div className="dno">
             {/* Over the button, where it is seen on a small phone too. */}
-            {korak === 7 && <p role="status" className="boli-novo">{o.problemi.length > 0 && 'Strong or new pain? See a doctor first.'}</p>}
+            {korak === 7 && <p role="status" className="boli-novo">{o.problemi.length > 0 && prevedi('Strong or new pain? See a doctor first.')}</p>}
             <p role="alert" className="fali">{kaze}</p>
             <button type="button" className="gumb glavni" disabled={sprema} aria-disabled={fali !== null || undefined}
               onClick={() => { if (fali !== null) { setProbao(korak); if (oSebi && korak === 0) document.getElementById(`o-${oSebi.polje}`)?.focus(); } else if (zadnji) void zavrsi(); else setKorak(korak + 1); }}>
-              {zadnji ? (uvozi ? 'Save my plan' : 'Build my plan') : 'Next'}
+              {zadnji ? (uvozi ? prevedi('Save my plan') : prevedi('Build my plan')) : prevedi('Next')}
             </button>
           </div>
         </main>

@@ -1,5 +1,6 @@
 import type { Spol, TipTesta } from '../types';
 import { bodovi } from './rang';
+import { prevedi } from './jezik';
 
 /**
  * Rookie to Titan entry values for age 20 to 30.
@@ -20,9 +21,9 @@ const PRAGOVI: Record<Spol, Record<TipTesta, number[]>> = {
 };
 
 export const TEST_NAZIVI: Record<TipTesta, string> = {
-  milja: '1 mile (1609 m)',
+  milja: prevedi('1 mile (1609 m)'),
   '5km': '5 km',
-  sklekovi: 'Max push-ups'
+  sklekovi: prevedi('Max push-ups')
 };
 
 /** Running times are allowed to get a little slower with age. */
@@ -66,8 +67,8 @@ export function parseVrijeme(tekst: string): number | null {
 
 /** Catches typos before they turn into a rank: nobody runs faster than the world record. */
 export function provjeriTest(tip: TipTesta, vrijednost: number | null | undefined): string | null {
-  if (!vrijednost || !(vrijednost > 0)) return tip === 'sklekovi' ? 'Enter the number of push-ups.' : 'Enter the time as minutes:seconds, e.g. 25:40.';
-  if (tip === 'sklekovi') return vrijednost <= 200 && Number.isInteger(vrijednost) ? null : 'Check the number of push-ups.';
+  if (!vrijednost || !(vrijednost > 0)) return tip === 'sklekovi' ? prevedi('Enter the number of push-ups.') : prevedi('Enter the time as minutes:seconds, e.g. 25:40.');
+  if (tip === 'sklekovi') return vrijednost <= 200 && Number.isInteger(vrijednost) ? null : prevedi('Check the number of push-ups.');
   const [min, max] = tip === 'milja' ? [220, 1800] : [750, 5400];
-  return vrijednost >= min && vrijednost <= max ? null : 'That time isn\'t possible, check it.';
+  return vrijednost >= min && vrijednost <= max ? null : prevedi('That time isn\'t possible, check it.');
 }

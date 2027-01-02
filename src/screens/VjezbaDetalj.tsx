@@ -18,10 +18,11 @@ import { poSerijama, rekordiPoPonavljanjima } from '../lib/rekordi';
 import { formatDatum } from '../lib/vrijeme';
 import { serijeGotovih } from '../stanje';
 import type { RangKategorija, Serija } from '../types';
+import { prevedi } from '../lib/jezik';
 
 const PO_STRANICI = 20;
 type Dio = 'kako' | 'povijest' | 'rekordi';
-const DIJELOVI: [Dio, string][] = [['kako', 'Guide'], ['povijest', 'History'], ['rekordi', 'Records']];
+const DIJELOVI: [Dio, string][] = [['kako', prevedi('Guide')], ['povijest', prevedi('History')], ['rekordi', prevedi('Records')]];
 
 export function VjezbaDetalj() {
   const { id } = useParams();
@@ -69,7 +70,7 @@ export function VjezbaDetalj() {
   const saDaljinom = radne.filter((s) => s.metara), saTempom = saDaljinom.filter((s) => s.sekunde);
   const najdalja = saDaljinom.length ? saDaljinom.reduce((a, s) => (s.metara! > a.metara! ? s : a)) : null;
   const najbrza = saTempom.length ? saTempom.reduce((a, s) => (s.metara! / s.sekunde! > a.metara! / a.sekunde! ? s : a)) : null;
-  const naslovGrafa = sPomoci ? 'Strength: % of bodyweight (100% is one rep without assistance)' : uMinutama(v) ? 'Longest session per workout (minutes)' : v.tip === 'vrijeme' ? 'Longest hold per workout' : v.tip === 'ponavljanja' ? 'Most reps per workout' : po1RM ? 'Estimated 1RM per workout' : 'Heaviest weight per workout';
+  const naslovGrafa = sPomoci ? prevedi('Strength: % of bodyweight (100% is one rep without assistance)') : uMinutama(v) ? prevedi('Longest session per workout (minutes)') : v.tip === 'vrijeme' ? prevedi('Longest hold per workout') : v.tip === 'ponavljanja' ? prevedi('Most reps per workout') : po1RM ? prevedi('Estimated 1RM per workout') : prevedi('Heaviest weight per workout');
 
   // Before the first set there is only the guide.
   const dio = (radne.length > 0 && DIJELOVI.find(([d]) => d === upit.get('dio'))?.[0]) || 'kako';
@@ -86,11 +87,11 @@ export function VjezbaDetalj() {
     <main className="ekran">
       <div className="stup" style={{ gap: 4 }}>
         <div className="red zaglavlje"><Natrag /><h1><ImeVjezbe v={v} /></h1></div>
-        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : ' · doesn\'t count for rank'}</span>
+        <span className="sporedno">{NAZIV_MISICA[misicVjezbe(v)]} · {imeIOprema(v)[1] ?? OPREMA_NAZIVI[v.oprema]}{v.standard ? '' : prevedi(' · doesn\'t count for rank')}</span>
       </div>
 
       {radne.length > 0 && (
-        <div className="segmenti" role="tablist" aria-label="Exercise">
+        <div className="segmenti" role="tablist" aria-label={prevedi('Exercise')}>
           {DIJELOVI.map(([d, naziv]) => (
             <button key={d} type="button" role="tab" aria-selected={dio === d} onClick={() => setUpit(d === 'kako' ? {} : { dio: d }, { replace: true })}>{naziv}</button>
           ))}
@@ -122,7 +123,7 @@ export function VjezbaDetalj() {
               </section>
             );
           })}
-          {treninzi.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>Show more</button>}
+          {treninzi.length > koliko && <button type="button" className="gumb" onClick={() => setKoliko(koliko + PO_STRANICI)}>{prevedi('Show more')}</button>}
         </>
       )}
 
@@ -131,17 +132,17 @@ export function VjezbaDetalj() {
           <dl className="mreza2 vjezba-brojke">
             {najdalja ? (
               <>
-                <div><dt className="sporedno mali">Farthest</dt><dd>{opisDaljine(najdalja.metara!, v)}</dd></div>
-                {najbrza && <div><dt className="sporedno mali">{/km\/h|mph/.test(tempo(najbrza, v)!) ? 'Best speed' : 'Best pace'}</dt><dd>{tempo(najbrza, v)}</dd></div>}
-                {vrh !== null && <div><dt className="sporedno mali">Longest</dt><dd>{br(vrh)} min</dd></div>}
+                <div><dt className="sporedno mali">{prevedi('Farthest')}</dt><dd>{opisDaljine(najdalja.metara!, v)}</dd></div>
+                {najbrza && <div><dt className="sporedno mali">{/km\/h|mph/.test(tempo(najbrza, v)!) ? prevedi('Best speed') : prevedi('Best pace')}</dt><dd>{tempo(najbrza, v)}</dd></div>}
+                {vrh !== null && <div><dt className="sporedno mali">{prevedi('Longest')}</dt><dd>{br(vrh)} min</dd></div>}
               </>
-            ) : najbolja && <div><dt className="sporedno mali">Best set</dt><dd>{opisSerije(najbolja, v)}</dd></div>}
-            <div><dt className="sporedno mali">Total working sets</dt><dd>{radne.length}</dd></div>
+            ) : najbolja && <div><dt className="sporedno mali">{prevedi('Best set')}</dt><dd>{opisSerije(najbolja, v)}</dd></div>}
+            <div><dt className="sporedno mali">{prevedi('Total working sets')}</dt><dd>{radne.length}</dd></div>
           </dl>
 
           {(vrh !== null || !najdalja) && <section className="kartica">
             <span className="sporedno mali">{naslovGrafa}</span>
-            <span className="broj velik">{vrh === null ? 'No results yet' : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
+            <span className="broj velik">{vrh === null ? prevedi('No results yet') : uMinutama(v) ? `${br(vrh)} min` : sPomoci ? `${Math.round(vrh)}%` : po1RM ? najboljeTekst(vrh, v) : tezina(vrh, v)}</span>
             {tocke.length > 1 && <Graf tocke={v.tip === 'kg' ? tocke.map((t) => ({ ...t, vrijednost: izKg(t.vrijednost, jedinicaZa(v)) })) : tocke} jedinica={sPomoci ? '%' : v.tip === 'kg' ? jedinicaZa(v) : uMinutama(v) ? 'min' : v.tip === 'vrijeme' ? 's' : ''} oznaka={v.naziv} />}
           </section>}
 
@@ -150,9 +151,9 @@ export function VjezbaDetalj() {
             if (!rekordi.length) return null;
             return (
               <section className="kartica" style={{ gap: 8 }}>
-                <h2>Best weight by reps</h2>
+                <h2>{prevedi('Best weight by reps')}</h2>
                 <table className="serije">
-                  <thead><tr><th style={{ paddingRight: 12 }}>Reps</th><th>Best</th><th>Date</th></tr></thead>
+                  <thead><tr><th style={{ paddingRight: 12 }}>{prevedi('Reps')}</th><th>{prevedi('Best')}</th><th>{prevedi('Date')}</th></tr></thead>
                   <tbody>
                     {poSerijama(rekordi).map((r) => (
                       <tr key={r.od}>
@@ -173,19 +174,19 @@ export function VjezbaDetalj() {
         <section className="kartica red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <RankIcon rang={kat.info.rang} size={48} stupanj={kat.info.stupanj} />
           <div className="stup" style={{ gap: 4 }}>
-            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : `, rank comes from ${p.vjezbe.get(kat.vjezbaId)?.naziv}`}</span>
+            <span className="sporedno mali">{KATEGORIJE_NAZIVI[kat.kategorija]}{ovaJeNajbolja ? '' : prevedi(', rank comes from {0}', p.vjezbe.get(kat.vjezbaId)?.naziv)}</span>
             <span className="broj" style={{ fontSize: '1.25rem', color: BOJA_RANGA[kat.info.rang] }}>{kat.info.naziv}</span>
-            {fali && <span className="sporedno mali">Next: {fali.cilj}. {fali.tekst}</span>}
+            {fali && <span className="sporedno mali">{prevedi('Next: {0}. {1}', fali.cilj, fali.tekst)}</span>}
           </div>
         </section>
       )}
 
       {dio === 'kako' && !v.vlastita && (
         <button type="button" className="gumb" onClick={() => void (iskljucena ? vratiVjezbu : iskljuciVjezbu)(v.id)}>
-          {iskljucena ? 'Bring back to my plans' : 'I don\'t want this exercise'}
+          {iskljucena ? prevedi('Bring back to my plans') : prevedi('I don\'t want this exercise')}
         </button>
       )}
-      {dio === 'kako' && !iskljucena && !v.vlastita && <p className="sporedno mali">Swaps it for another one from the same group, for good.</p>}
+      {dio === 'kako' && !iskljucena && !v.vlastita && <p className="sporedno mali">{prevedi('Swaps it for another one from the same group, for good.')}</p>}
     </main>
   );
 }

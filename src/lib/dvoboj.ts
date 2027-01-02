@@ -3,6 +3,8 @@ import type { Suparnik } from './liga';
 import type { StanjeOdmora } from './odmor';
 import type { TjedanPlana } from './racun';
 import { danasKljuc, dodajDane, kljucTjedna, pocetakTjedna } from './vrijeme';
+import { mn } from './format';
+import { prevedi } from './jezik';
 
 /**
  * This week and the last one against the plan, as Today shows it ("3 of 4"). The plan of a week is the one it had on its
@@ -27,29 +29,29 @@ export function tjedniPlana(treninzi: Pick<Trening, 'datum'>[], profil: Pick<Pro
 export const danaDoKraja = (sada: Date): number => 7 - ((sada.getDay() + 6) % 7);
 
 const postotak = (plan: number, gotovo: number) => Math.min(100, Math.round((100 * gotovo) / plan));
-const jos = (n: number) => (n === 1 ? 'One more workout' : `${n} more workouts`);
+const jos = (n: number) => (n === 1 ? prevedi('One more workout') : prevedi('{0} more workouts', n));
 
 /** How the duel stands for you, in a sentence that says what to do about it. */
 export function presuda(ljudi: Suparnik[]): string {
   const ja = ljudi.find((c) => c.ja);
   const drugi = ljudi.filter((c) => !c.ja);
-  if (!ja || !drugi.length) return 'Your opponent left. A new duel starts on Monday.';
-  if (ja.odmor) return 'Your rest week: no duel, just recover.';
+  if (!ja || !drugi.length) return prevedi('Your opponent left. A new duel starts on Monday.');
+  if (ja.odmor) return prevedi('Your rest week: no duel, just recover.');
   const igraju = drugi.filter((c) => !c.odmor);
-  if (!igraju.length) return `${drugi[0].ime} is on a rest week, so there's no duel this time.`;
+  if (!igraju.length) return prevedi('{0} is on a rest week, so there\'s no duel this time.', drugi[0].ime);
   const naj = [...igraju].sort((a, b) => b.postotak - a.postotak)[0];
   const nedovrseni = igraju.filter((c) => c.postotak < 100);
   if (ja.postotak === 100) {
-    if (!nedovrseni.length) return igraju.length === 1 ? 'You both finished the week: a win each.' : 'Everyone finished the week: a win each.';
-    return `Your week is done, so the win is yours. ${nedovrseni.map((c) => c.ime).join(' and ')} can still earn one too.`;
+    if (!nedovrseni.length) return igraju.length === 1 ? prevedi('You both finished the week: a win each.') : prevedi('Everyone finished the week: a win each.');
+    return prevedi('Your week is done, so the win is yours. {0} can still earn one too.', nedovrseni.map((c) => c.ime).join(' and '));
   }
-  if (ja.postotak > naj.postotak) return 'You\'re ahead. Finish your week and nobody can take it.';
+  if (ja.postotak > naj.postotak) return prevedi('You\'re ahead. Finish your week and nobody can take it.');
   const plan = ja.plan ?? 1;
-  if (naj.postotak === 100) return `${naj.ime} is done. ${jos(plan - ja.gotovo)} and you win too.`;
+  if (naj.postotak === 100) return prevedi('{0} is done. {1} and you win too.', naj.ime, jos(plan - ja.gotovo));
   let treba = 1;
   while (postotak(plan, ja.gotovo + treba) <= naj.postotak) treba++;
-  if (ja.postotak === naj.postotak) return ja.postotak === 0 ? 'Nobody has started yet. Go first.' : `Dead level. ${jos(treba)} and you're in front.`;
-  return `${naj.ime} is ahead. ${jos(treba)} and you're in front.`;
+  if (ja.postotak === naj.postotak) return ja.postotak === 0 ? prevedi('Nobody has started yet. Go first.') : prevedi('Dead level. {0} and you\'re in front.', jos(treba));
+  return prevedi('{0} is ahead. {1} and you\'re in front.', naj.ime, jos(treba));
 }
 
 /** The same people in two leagues play one duel, not two. Without the server's mark they are told apart by name. */
@@ -65,9 +67,9 @@ export function bezDuplih<T extends { par?: string; ljudi: { ime: string }[] }>(
 export function prijeKoliko(iso: string, sada = new Date()): string {
   const d = new Date(iso);
   const min = Math.floor((sada.getTime() - d.getTime()) / 60_000);
-  if (min < 60) return min < 5 ? 'just now' : `${min} min ago`;
+  if (min < 60) return min < 5 ? prevedi('just now') : prevedi('{0} min ago', min);
   // Also past midnight: something from two hours ago isn't "yesterday" yet.
-  if (min < 12 * 60) return `${Math.floor(min / 60)} h ago`;
+  if (min < 12 * 60) return prevedi('{0} h ago', Math.floor(min / 60));
   const dana = Math.round((new Date(sada.getFullYear(), sada.getMonth(), sada.getDate()).getTime() - new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) / 864e5);
-  return dana === 0 ? `${Math.floor(min / 60)} h ago` : dana === 1 ? 'yesterday' : `${dana} days ago`;
+  return dana === 0 ? prevedi('{0} h ago', Math.floor(min / 60)) : dana === 1 ? 'yesterday' : prevedi('{0} ago', mn(dana, 'day'));
 }

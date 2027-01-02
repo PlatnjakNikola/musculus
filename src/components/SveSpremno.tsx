@@ -6,6 +6,7 @@ import { PROGRAMI } from '../lib/programi';
 import { SipkaNapretka } from './SipkaNapretka';
 import { useNatrag } from '../lib/android';
 import { zvukZnacke } from '../lib/zvuk';
+import { prevedi } from '../lib/jezik';
 
 /**
  * The end of the first setup, made to feel like a win: the bar the questions were loading is full, and the plan they
@@ -19,21 +20,21 @@ export function SveSpremno({ onZatvori }: { onZatvori: () => void }) {
     return () => clearTimeout(sat);
   }, []);
   const plan = p.plan;
-  const naziv = PROGRAMI.find((x) => x.id === plan?.programId)?.naziv ?? SPLITOVI.find((x) => x.id === plan?.splitId)?.naziv ?? plan?.splitNaziv ?? 'Your plan';
+  const naziv = PROGRAMI.find((x) => x.id === plan?.programId)?.naziv ?? SPLITOVI.find((x) => x.id === plan?.splitId)?.naziv ?? plan?.splitNaziv ?? prevedi('Your plan');
   const prvi = plan?.dani[0];
   return (
     <div className="sve-spremno" role="dialog" aria-modal="true" aria-labelledby="sve-spremno-naslov">
       <div className="sve-spremno-sredina">
       <SipkaNapretka puna />
-      <h1 id="sve-spremno-naslov">Your plan is ready{p.profil.ime ? `, ${p.profil.ime}` : ''}.</h1>
-      <p className="sporedno">Now somebody has to lift.</p>
+      <h1 id="sve-spremno-naslov">{prevedi('Your plan is ready{0}', p.profil.ime ? `, ${p.profil.ime}` : '')}.</h1>
+      <p className="sporedno">{prevedi('Now somebody has to lift.')}</p>
       <ul className="sve-spremno-popis">
-        <li><span>Plan</span><strong>{naziv.replace(/, \d days?$/, '')}</strong></li>
-        <li><span>Every week</span><strong>{mn(p.profil.daniTjedno, 'workout')}</strong></li>
-        {prvi && <li><span>First up</span><strong>{prvi.naziv} · {mn(prvi.vjezbe.length, 'exercise')}</strong></li>}
+        <li><span>{prevedi('Plan')}</span><strong>{naziv.replace(/, \d days?$/, '')}</strong></li>
+        <li><span>{prevedi('Every week')}</span><strong>{mn(p.profil.daniTjedno, 'workout')}</strong></li>
+        {prvi && <li><span>{prevedi('First up')}</span><strong>{prvi.naziv} · {mn(prvi.vjezbe.length, 'exercise')}</strong></li>}
       </ul>
       </div>
-      <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch' }} onClick={onZatvori}>Let&apos;s go</button>
+      <button type="button" className="gumb glavni" style={{ alignSelf: 'stretch' }} onClick={onZatvori}>{prevedi('Let\'s go')}</button>
     </div>
   );
 }

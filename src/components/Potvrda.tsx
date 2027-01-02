@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
 
 interface Pitanje { naslov: string; tekst?: string; da: string; ne?: string; opasno?: boolean }
 
@@ -29,7 +30,7 @@ export function PotvrdaProzor() {
       {p.tekst && <p className="sporedno" style={{ fontSize: '1rem' }}>{p.tekst}</p>}
       <div className="stup prozor-pitanje">
         <button type="button" className={`gumb ${p.opasno ? 'opasan' : 'glavni'}`} onClick={() => p.rijesi(true)}>{p.da}</button>
-        <button type="button" className="gumb" onClick={() => p.rijesi(false)}>{p.ne ?? 'Cancel'}</button>
+        <button type="button" className="gumb" onClick={() => p.rijesi(false)}>{p.ne ?? prevedi('Cancel')}</button>
       </div>
     </Sheet>,
     document.body

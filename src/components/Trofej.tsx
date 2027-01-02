@@ -5,10 +5,11 @@ import { tezina } from '../lib/jedinice';
 import { godinaTrofeja, OPIS_ZVJEZDICA, trofej, TROFEJ_NAZIVI, TROFEJ_VJEZBE } from '../lib/trofej';
 import { Ikona } from './Ikona';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
 
 function Zvijezde({ n }: { n: number }) {
   return (
-    <span className="red" style={{ gap: 4, color: 'var(--gold-fill)' }} role="img" aria-label={`${n} of 3 stars`}>
+    <span className="red" style={{ gap: 4, color: 'var(--gold-fill)' }} role="img" aria-label={prevedi('{0} of 3 stars', n)}>
       {[0, 1, 2].map((i) => (
         <svg key={i} width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.1-4.5-4.2 6.1-.8z" fill={i < n ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={i < n ? 0 : 1.5} style={{ color: i < n ? undefined : 'var(--muted)' }} />
@@ -30,11 +31,11 @@ export function TrofejRed() {
   return (
     <>
       <button type="button" className="popis-red trofej-red" onClick={() => setOtvoren(true)}>
-        <strong style={{ flex: 1 }}>Year {godina} trophy</strong>
+        <strong style={{ flex: 1 }}>{prevedi('Year {0} trophy', godina)}</strong>
         <Zvijezde n={tr.zvjezdice} />
         <Ikona ime="strelica" velicina={18} />
       </button>
-      {otvoren && <Sheet naslov={`Year ${godina} trophy`} onZatvori={() => setOtvoren(false)}><GodisnjiTrofej /></Sheet>}
+      {otvoren && <Sheet naslov={prevedi('Year {0} trophy', godina)} onZatvori={() => setOtvoren(false)}><GodisnjiTrofej /></Sheet>}
     </>
   );
 }
@@ -49,7 +50,7 @@ function GodisnjiTrofej() {
       <Zvijezde n={tr.zvjezdice} />
       {tr.zvjezdice > 0 && <span style={{ fontWeight: 600 }}>{OPIS_ZVJEZDICA[tr.zvjezdice]}</span>}
       <table className="trofej">
-        <thead><tr><th scope="col"><span className="sr">Lift</span></th><th scope="col">Now</th><th scope="col">Solid</th><th scope="col">Brutal</th></tr></thead>
+        <thead><tr><th scope="col"><span className="sr">{prevedi('Lift')}</span></th><th scope="col">{prevedi('Now')}</th><th scope="col">{prevedi('Solid')}</th><th scope="col">{prevedi('Brutal')}</th></tr></thead>
         <tbody>
           {TROFEJ_VJEZBE.map((l) => {
             const v = pr.kontekstZnacki.najbolje[l];
@@ -74,7 +75,7 @@ function GodisnjiTrofej() {
           })}
         </tbody>
       </table>
-      <span className="sporedno mali">A badge in {mn(Math.max(1, Math.ceil(12 * godina - pr.staz)), 'month')}, with the stars you have then.</span>
+      <span className="sporedno mali">{prevedi('A badge in {0}, with the stars you have then.', mn(Math.max(1, Math.ceil(12 * godina - pr.staz)), 'month'))}</span>
     </>
   );
 }

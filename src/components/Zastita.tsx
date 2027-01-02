@@ -3,6 +3,7 @@ import { napraviKopiju } from '../akcije';
 import { spremiDatoteku } from '../lib/datoteka';
 import { imeKopije } from '../lib/kopija';
 import { javiGresku, opisGreske, zapamtiGresku, type ZapisGreske } from '../lib/greske';
+import { prevedi } from '../lib/jezik';
 
 /** When nothing opens at all, the data can still be saved to a file. */
 async function spremiKopiju() {
@@ -45,14 +46,14 @@ export class Zastita extends Component<{ children: ReactNode; mjesto?: string; c
     if (!this.state.greska) return this.props.children;
     return (
       <main className={`ekran${this.props.cijela ? ' bez-nav' : ''}`} role="alert">
-        <h1>This screen broke</h1>
-        <p className="sporedno">Your workouts are safe: they're saved on this phone and nothing was deleted.</p>
-        <button type="button" className="gumb glavni" onClick={() => window.location.reload()}>Try again</button>
-        {window.location.pathname !== '/' && <button type="button" className="gumb" onClick={() => window.location.assign('/')}>Go to Today</button>}
-        {this.props.cijela && <button type="button" className="gumb" onClick={() => void spremiKopiju()}>Save a backup</button>}
-        <button type="button" className="gumb" onClick={() => void this.posalji()}>{this.state.kopirano ? 'Copied' : 'Send what happened'}</button>
-        <span className="sporedno mali">It sends the error, the screen it happened on and your phone's type, never your workouts. Send it to whoever gave you the app.</span>
-        <details><summary className="sporedno mali">Details</summary><pre className="greska-tekst">{this.state.greska.poruka}</pre></details>
+        <h1>{prevedi('This screen broke')}</h1>
+        <p className="sporedno">{prevedi('Your workouts are safe: they\'re saved on this phone and nothing was deleted.')}</p>
+        <button type="button" className="gumb glavni" onClick={() => window.location.reload()}>{prevedi('Try again')}</button>
+        {window.location.pathname !== '/' && <button type="button" className="gumb" onClick={() => window.location.assign('/')}>{prevedi('Go to Today')}</button>}
+        {this.props.cijela && <button type="button" className="gumb" onClick={() => void spremiKopiju()}>{prevedi('Save a backup')}</button>}
+        <button type="button" className="gumb" onClick={() => void this.posalji()}>{this.state.kopirano ? prevedi('Copied') : prevedi('Send what happened')}</button>
+        <span className="sporedno mali">{prevedi('It sends the error, the screen it happened on and your phone\'s type, never your workouts. Send it to whoever gave you the app.')}</span>
+        <details><summary className="sporedno mali">{prevedi('Details')}</summary><pre className="greska-tekst">{this.state.greska.poruka}</pre></details>
       </main>
     );
   }

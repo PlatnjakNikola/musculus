@@ -11,6 +11,8 @@ import { Avatar, GrbLige } from './LigaPrikaz';
 import { prijateljiObavijesti } from './ObavijestiPostavke';
 import { RankIcon } from './RankIcon';
 import { vibriraj } from '../lib/vibracija';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 const OPSEG = 2 * Math.PI * 46;
 
@@ -25,9 +27,9 @@ function Strana({ c, velicina }: { c: Suparnik; velicina: number }) {
         </svg>
         <Avatar ime={c.ime} velicina={Math.round(velicina * 0.74)} ja={c.ja} />
       </span>
-      <strong className="dvoboj-ime">{c.ja ? 'You' : c.ime}</strong>
-      <span className="dvoboj-postotak">{c.odmor ? 'Rest' : `${c.postotak}%`}</span>
-      <span className="sporedno mali">{c.odmor ? 'rest week' : c.plan ? `${c.gotovo} of ${mn(c.plan, 'workout')}` : 'nothing yet'}</span>
+      <strong className="dvoboj-ime">{c.ja ? prevedi('You') : c.ime}</strong>
+      <span className="dvoboj-postotak">{c.odmor ? prevedi('Rest') : `${c.postotak}%`}</span>
+      <span className="sporedno mali">{c.odmor ? prevedi('rest week') : c.plan ? prevedi('{0} of {1}', c.gotovo, mn(c.plan, 'workout')) : prevedi('nothing yet')}</span>
       {c.pobjeda > 0 && <span className="dvoboj-pobjede">{mn(c.pobjeda, 'win')}</span>}
     </div>
   );
@@ -38,15 +40,15 @@ function DvobojKartica({ d, sada }: { d: Dvoboj; sada: Date }) {
   // You on the left.
   const ljudi = [...d.ljudi].sort((a, b) => Number(b.ja) - Number(a.ja));
   return (
-    <section className="kartica ploca dvoboj" aria-label="This week's duel">
+    <section className="kartica ploca dvoboj" aria-label={prevedi('This week\'s duel')}>
       <div className="red razmak">
-        <span className="oznaka">This week's duel</span>
-        <span className="sporedno mali">{dana === 1 ? 'Ends tonight' : `${dana} days left`}</span>
+        <span className="oznaka">{prevedi('This week\'s duel')}</span>
+        <span className="sporedno mali">{dana === 1 ? prevedi('Ends tonight') : prevedi('{0} left', mn(dana, 'day'))}</span>
       </div>
       <div className={`dvoboj-ljudi${ljudi.length > 2 ? ' tri' : ''}`}>
         {ljudi.map((c, i) => (
           <div key={i} style={{ display: 'contents' }}>
-            {i === 1 && ljudi.length === 2 && <span className="dvoboj-vs" aria-hidden="true">VS</span>}
+            {i === 1 && ljudi.length === 2 && <span className="dvoboj-vs" aria-hidden="true">{prevedi('VS')}</span>}
             <Strana c={c} velicina={ljudi.length > 2 ? 72 : 92} />
           </div>
         ))}
@@ -62,13 +64,13 @@ function Prosli({ d }: { d: ProsliDvoboj }) {
   // The opponent left: only a win of yours is still worth saying.
   if (!ja || (!drugi.length && !d.pobjeda)) return null;
   const naj = Math.max(...drugi.map((c) => c.postotak));
-  const ishod = d.pobjeda ? (drugi.some((c) => c.pobjeda) ? 'You both won' : 'You won') : ja.postotak === naj ? 'A draw' : 'You lost';
+  const ishod = d.pobjeda ? (drugi.some((c) => c.pobjeda) ? prevedi('You both won') : prevedi('You won')) : ja.postotak === naj ? prevedi('A draw') : prevedi('You lost');
   return (
     <section className={`kartica uska dvoboj-prosli${d.pobjeda ? ' pobjeda' : ''}`}>
       <span className="opcija-ikona"><Ikona ime={d.pobjeda ? 'liga' : 'povijest'} velicina={18} /></span>
       <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-        <strong>Last week: {ishod[0].toLowerCase() + ishod.slice(1)}</strong>
-        <span className="sporedno mali">You {ja.postotak}%{drugi.length ? `, ${drugi.map((c) => `${c.ime} ${c.postotak}%`).join(', ')}` : '. Your opponent has left.'}</span>
+        <strong>{prevedi('Last week: {0}', ishod[0].toLowerCase() + ishod.slice(1))}</strong>
+        <span className="sporedno mali">{prevedi('You {0}%{1}', ja.postotak, drugi.length ? `, ${drugi.map((c) => `${c.ime} ${c.postotak}%`).join(', ')}` : prevedi('. Your opponent has left.'))}</span>
       </span>
     </section>
   );
@@ -77,16 +79,16 @@ function Prosli({ d }: { d: ProsliDvoboj }) {
 const jeRang = (sto: string) => RANGOVI.find((r) => sto.startsWith(RANG_NAZIVI[r]));
 
 function sadrzajVijesti(v: Vijest): { tekst: ReactNode; slika: ReactNode; sto: string } {
-  const tko = v.ja ? 'You' : v.ime;
+  const tko = v.ja ? prevedi('You') : v.ime;
   if (v.vrsta === 'liga') {
     const l = Math.max(0, Math.min(7, Number(v.sto)));
-    return { tekst: <><strong>{tko}</strong> moved up to <strong>{LIGE[l][0]}</strong></>, slika: <GrbLige liga={l} velicina={38} />, sto: `moving up to ${LIGE[l][0]}` };
+    return { tekst: <>{prevediRedak('{0} moved up to {1}', <strong>{tko}</strong>, <strong>{LIGE[l][0]}</strong>)}</>, slika: <GrbLige liga={l} velicina={38} />, sto: prevedi('moving up to {0}', LIGE[l][0]) };
   }
   if (v.vrsta === 'rang') {
     const r = jeRang(v.sto);
-    return { tekst: <><strong>{tko}</strong> reached <strong>{v.sto}</strong></>, slika: r ? <RankIcon rang={r} size={36} stupanj={Math.max(0, (STUPNJEVI as readonly string[]).indexOf(v.sto.split(' ')[1]))} /> : null, sto: `reaching ${v.sto}` };
+    return { tekst: <>{prevediRedak('{0} reached {1}', <strong>{tko}</strong>, <strong>{v.sto}</strong>)}</>, slika: r ? <RankIcon rang={r} size={36} stupanj={Math.max(0, (STUPNJEVI as readonly string[]).indexOf(v.sto.split(' ')[1]))} /> : null, sto: `reaching ${v.sto}` };
   }
-  return { tekst: <><strong>{tko}</strong> finished the week, {v.sto} of {v.sto}</>, slika: <span className="vijest-tjedan"><Ikona ime="kvacica" velicina={18} debljina={2.6} /></span>, sto: 'finishing the week' };
+  return { tekst: <>{prevediRedak('{0} finished the week, {1} of {2}', <strong>{tko}</strong>, v.sto, v.sto)}</>, slika: <span className="vijest-tjedan"><Ikona ime="kvacica" velicina={18} debljina={2.6} /></span>, sto: prevedi('finishing the week') };
 }
 
 function RedVijesti({ v, sada, onSaka }: { v: Vijest; sada: Date; onSaka: (v: Vijest) => void }) {
@@ -99,9 +101,9 @@ function RedVijesti({ v, sada, onSaka }: { v: Vijest; sada: Date; onSaka: (v: Vi
         <span className="sporedno mali">{prijeKoliko(v.nastalo, sada)}</span>
       </span>
       {v.ja
-        ? v.saka > 0 && <span className="saka tudja" aria-label={`${mn(v.saka, 'fist bump')} from friends`}><span aria-hidden="true">👊</span> {v.saka}</span>
+        ? v.saka > 0 && <span className="saka tudja" aria-label={prevedi('{0} from friends', mn(v.saka, prevedi('fist bump')))}><span aria-hidden="true">👊</span> {v.saka}</span>
         : (
-          <button type="button" className="saka" aria-pressed={v.moja} disabled={v.moja} aria-label={v.moja ? `You sent ${v.ime} a fist bump` : `Fist bump ${v.ime} for ${sto}`} onClick={() => onSaka(v)}>
+          <button type="button" className="saka" aria-pressed={v.moja} disabled={v.moja} aria-label={v.moja ? prevedi('You sent {0} a fist bump', v.ime) : prevedi('Fist bump {0} for {1}', v.ime, sto)} onClick={() => onSaka(v)}>
             <span aria-hidden="true">👊</span>{v.saka > 0 && <> {v.saka}</>}
           </button>
         )}
@@ -135,17 +137,17 @@ export function PrijateljiKartice({ p }: { p: Prijatelji }) {
       {dvoboji.map((d, i) => <DvobojKartica key={i} d={d} sada={sada} />)}
       {dvoboji.length === 0 && p.ceka && (
         <section className="kartica uska" style={{ gap: 4 }}>
-          <strong>Your first duel starts on Monday</strong>
-          <span className="sporedno mali">Whoever does more of their own plan wins: 3 of 3 beats 4 of 5.</span>
+          <strong>{prevedi('Your first duel starts on Monday')}</strong>
+          <span className="sporedno mali">{prevedi('Whoever does more of their own plan wins: 3 of 3 beats 4 of 5.')}</span>
         </section>
       )}
       {vijesti.length > 0 && (
         <section className="kartica" style={{ gap: 4 }}>
-          <h2>Lately</h2>
+          <h2>{prevedi('Lately')}</h2>
           <ul className="vijesti">
             {(sve ? vijesti : vijesti.slice(0, PRVIH)).map((v) => <RedVijesti key={v.id} v={v} sada={sada} onSaka={saka} />)}
           </ul>
-          {!sve && vijesti.length > PRVIH && <button type="button" className="tekst-gumb" onClick={() => setSve(true)}>Show {vijesti.length - PRVIH} more</button>}
+          {!sve && vijesti.length > PRVIH && <button type="button" className="tekst-gumb" onClick={() => setSve(true)}>{prevedi('Show {0} more', vijesti.length - PRVIH)}</button>}
         </section>
       )}
     </>
@@ -164,10 +166,10 @@ export function PrijateljiPostavke({ p, onPromjena }: { p: Prijatelji; onPromjen
   };
   return (
     <section className="kartica" style={{ gap: 8 }}>
-      <Prekidac naziv="Duels and news" opis="Friends see how much of your week you've done and when you move up. Never your weights." vrijednost={p.dijeli} onemogucen={radi}
+      <Prekidac naziv={prevedi('Duels and news')} opis={prevedi('Friends see how much of your week you\'ve done and when you move up. Never your weights.')} vrijednost={p.dijeli} onemogucen={radi}
         onChange={(da) => void uz(async () => { await postaviDijeljenje(da); onPromjena(); return null; })} />
       {p.dijeli && podrska() === 'moze' && (
-        <Prekidac naziv="Tell me on this phone" opis="Duels, moves up and 👊" vrijednost={o.prijatelji} onemogucen={radi} onChange={(da) => void uz(() => prijateljiObavijesti(da))} />
+        <Prekidac naziv={prevedi('Tell me on this phone')} opis={prevedi('Duels, moves up and 👊')} vrijednost={o.prijatelji} onemogucen={radi} onChange={(da) => void uz(() => prijateljiObavijesti(da))} />
       )}
       {poruka && <p role="status" style={{ fontSize: '.875rem' }}>{poruka}</p>}
     </section>

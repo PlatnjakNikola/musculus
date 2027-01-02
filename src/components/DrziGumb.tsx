@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { uzorakDrzanja, VIBRACIJA_GOTOVO, vibriraj } from '../lib/vibracija';
+import { prevedi } from '../lib/jezik';
 
 /** How long a hold takes: 1 s is enough that a stray tap never counts, short enough not to feel like waiting. */
 export const TRAJANJE_DRZANJA = 1000;
@@ -50,7 +51,7 @@ export function DrziGumb({ onPotvrdi, children, className = 'gumb opasan', traja
       onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') pusti(); }}
       onContextMenu={(e) => e.preventDefault()}>
       <span className="drzi-puni" aria-hidden="true" />
-      <span className="drzi-tekst">{drzi ? 'Keep holding…' : children}</span>
+      <span className="drzi-tekst">{drzi ? prevedi('Keep holding…') : children}</span>
     </button>
   );
 }

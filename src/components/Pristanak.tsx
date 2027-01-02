@@ -3,6 +3,8 @@ import { useStanje } from '../kontekst';
 import { dokument, prihvaceniUvjeti, stoTraziti, zapisiPristanak } from '../lib/pristanak';
 import { ucitajOblak, useRacun } from '../lib/racun';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 function Kvacica({ da, onChange, children }: { da: boolean; onChange: (da: boolean) => void; children: React.ReactNode }) {
   return (
@@ -23,8 +25,8 @@ export function PristanakKvacice({ traziti, uvjeti, zdravlje, onUvjeti, onZdravl
 }) {
   return (
     <div className="stup" style={{ gap: 8 }}>
-      {traziti.uvjeti && <Kvacica da={uvjeti} onChange={onUvjeti}>I'm 16 or older and I accept the <a href={dokument('terms')}>terms of use</a>.</Kvacica>}
-      {traziti.zdravlje && <Kvacica da={zdravlje} onChange={onZdravlje}>I agree that my bodyweight, measurements and sore spots are kept in the cloud with my backup. This is health data, and only my account can open it in the app. <a href={dokument('privacy')}>Privacy policy</a></Kvacica>}
+      {traziti.uvjeti && <Kvacica da={uvjeti} onChange={onUvjeti}>{prevediRedak('I\'m 16 or older and I accept the <0>terms of use</0>', (x) => <a href={dokument('terms')}>{x}</a>)}.</Kvacica>}
+      {traziti.zdravlje && <Kvacica da={zdravlje} onChange={onZdravlje}>{prevediRedak('I agree that my bodyweight, measurements and sore spots are kept in the cloud with my backup. This is health data, and only my account can open it in the app. <0>Privacy policy</0>', (x) => <a href={dokument('privacy')}>{x}</a>)}</Kvacica>}
     </div>
   );
 }
@@ -43,16 +45,16 @@ export function PristanakProzor() {
   if (zatvoren || (!traziti.uvjeti && !traziti.zdravlje)) return null;
   const kasnije = () => { odgodeno = true; setZatvoren(true); };
   return (
-    <Sheet naslov="Terms and privacy" onZatvori={kasnije}>
+    <Sheet naslov={prevedi('Terms and privacy')} onZatvori={kasnije}>
       <p className="sporedno" style={{ fontSize: '1rem' }}>
         {traziti.uvjeti
-          ? <>Musculus now has terms of use and a fuller <a href={dokument('privacy')}>privacy policy</a>. Your workouts stay where they are.</>
-          : 'You\'re signed in, so your backup needs your yes.'}
+          ? <>{prevediRedak('Musculus now has terms of use and a fuller <0>privacy policy</0>. Your workouts stay where they are.', (x) => <a href={dokument('privacy')}>{x}</a>)}</>
+          : prevedi('You\'re signed in, so your backup needs your yes.')}
       </p>
       <PristanakKvacice traziti={traziti} uvjeti={uvjeti} zdravlje={zdravlje} onUvjeti={setUvjeti} onZdravlje={setZdravlje} />
       <button type="button" className="gumb glavni" disabled={(traziti.uvjeti && !uvjeti) || (traziti.zdravlje && !zdravlje)}
-        onClick={() => void zapisiPristanak({ ...(traziti.uvjeti ? prihvaceniUvjeti() : {}), ...(traziti.zdravlje ? { zdravlje: new Date().toISOString() } : {}) })}>Continue</button>
-      {traziti.zdravlje && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => void ucitajOblak().then((m) => m.odjavi())}>Sign out instead</button>}
+        onClick={() => void zapisiPristanak({ ...(traziti.uvjeti ? prihvaceniUvjeti() : {}), ...(traziti.zdravlje ? { zdravlje: new Date().toISOString() } : {}) })}>{prevedi('Continue')}</button>
+      {traziti.zdravlje && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'center' }} onClick={() => void ucitajOblak().then((m) => m.odjavi())}>{prevedi('Sign out instead')}</button>}
     </Sheet>
   );
 }

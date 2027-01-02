@@ -1,5 +1,6 @@
 import type { Misic, Oprema, Problem, Vjezba } from '../types';
 import { imeIOprema } from './format';
+import { prevedi } from './jezik';
 
 /** One move that gets a joint or a muscle ready, done before the first set. */
 export interface Razgibavanje {
@@ -30,37 +31,37 @@ const velika = (v: Vjezba) => slozeno(v) && v.kategorija !== 'trup';
 
 /** In the order they are done: small joints first, then the bigger moves, and at the end the one most like the first lift. */
 const POKRETI: Pokret[] = [
-  { id: 'krug_koljena', naziv: 'Knee circles', kako: 'Hands on the knees, small and slow. Both ways.', koliko: '10 each way', dio: 'Knees', misici: ['kvadriceps'],
+  { id: 'krug_koljena', naziv: prevedi('Knee circles'), kako: prevedi('Hands on the knees, small and slow. Both ways.'), koliko: prevedi('10 each way'), dio: prevedi('Knees'), misici: ['kvadriceps'],
     za: (v) => (v.opterecuje.includes('koljeno') ? 2 : je(v, 'kvadriceps') ? 1.5 : je(v, 'kardio') ? 1 : 0) },
-  { id: 'gleznjevi_zid', naziv: 'Ankle rocks', kako: 'Foot flat, push the knee over the toes to the wall. The heel stays down.', koliko: '10 each side', dio: 'Ankles', misici: ['listovi', 'tibijalis'],
+  { id: 'gleznjevi_zid', naziv: prevedi('Ankle rocks'), kako: prevedi('Foot flat, push the knee over the toes to the wall. The heel stays down.'), koliko: prevedi('10 each side'), dio: prevedi('Ankles'), misici: ['listovi', 'tibijalis'],
     za: (v) => (je(v, 'listovi', 'tibijalis') || v.opterecuje.includes('gleznjac') ? 2 : je(v, 'kvadriceps', 'gluteus') && v.kategorija === 'noge' && slozeno(v) ? 1.5 : je(v, 'kardio') ? 1 : 0) },
-  { id: 'zamah_naprijed', naziv: 'Front leg swings', kako: 'Hold on to something. Loose leg, a bit higher every time.', koliko: '10 each leg', dio: 'Hamstrings and hips', misici: ['loza', 'gluteus'],
+  { id: 'zamah_naprijed', naziv: prevedi('Front leg swings'), kako: prevedi('Hold on to something. Loose leg, a bit higher every time.'), koliko: prevedi('10 each leg'), dio: prevedi('Hamstrings and hips'), misici: ['loza', 'gluteus'],
     za: (v) => (je(v, 'loza') ? 2 : je(v, 'gluteus') || v.kategorija === 'kuk' ? 1.5 : je(v, 'kardio') ? 1 : 0) },
-  { id: 'zamah_strana', naziv: 'Side leg swings', kako: 'Across the body, then out. Never force it.', koliko: '10 each leg', dio: 'Groin', misici: ['aduktori', 'abduktori'],
+  { id: 'zamah_strana', naziv: prevedi('Side leg swings'), kako: prevedi('Across the body, then out. Never force it.'), koliko: prevedi('10 each leg'), dio: prevedi('Groin'), misici: ['aduktori', 'abduktori'],
     za: (v) => (je(v, 'aduktori', 'abduktori') ? 2 : v.kategorija === 'noge' && slozeno(v) && je(v, 'kvadriceps', 'gluteus') ? 1 : 0) },
-  { id: 'peta_gluteus', naziv: 'Quad pulls', kako: 'Heel to the glute for two seconds, let go, switch legs.', koliko: '8 each leg', dio: 'Quads', misici: ['kvadriceps'], koljena: true,
+  { id: 'peta_gluteus', naziv: prevedi('Quad pulls'), kako: prevedi('Heel to the glute for two seconds, let go, switch legs.'), koliko: prevedi('8 each leg'), dio: prevedi('Quads'), misici: ['kvadriceps'], koljena: true,
     za: (v) => (je(v, 'kvadriceps') ? (slozeno(v) ? 1 : 2) : 0) },
-  { id: 'krug_rukama', naziv: 'Arm circles', kako: 'Start small, finish big and slow. Forward, then back.', koliko: '10 each way', dio: 'Shoulders', misici: ['bocno_rame', 'prednje_rame', 'straznje_rame'],
+  { id: 'krug_rukama', naziv: prevedi('Arm circles'), kako: prevedi('Start small, finish big and slow. Forward, then back.'), koliko: prevedi('10 each way'), dio: prevedi('Shoulders'), misici: ['bocno_rame', 'prednje_rame', 'straznje_rame'],
     za: (v) => (je(v, 'prednje_rame', 'bocno_rame', 'straznje_rame') || v.opterecuje.includes('rame') ? 2 : je(v, 'prsa', 'lats', 'gornja_ledja') ? 1.5 : 0) },
-  { id: 'zamah_rukama', naziv: 'Arm swings', kako: 'Open the arms wide, then hug yourself. Loose and quick.', koliko: '12', dio: 'Chest', misici: ['prsa', 'prednje_rame'],
+  { id: 'zamah_rukama', naziv: prevedi('Arm swings'), kako: prevedi('Open the arms wide, then hug yourself. Loose and quick.'), koliko: '12', dio: prevedi('Chest'), misici: ['prsa', 'prednje_rame'],
     za: (v) => (je(v, 'prsa') ? (v.raspon ? 2 : 1) : 0) },
-  { id: 'andeo_zid', naziv: 'Wall angels', kako: 'Back and arms on the wall, slide them up and down.', koliko: '8 slow', dio: 'Shoulder blades', misici: ['gornja_ledja', 'straznje_rame'],
+  { id: 'andeo_zid', naziv: prevedi('Wall angels'), kako: prevedi('Back and arms on the wall, slide them up and down.'), koliko: prevedi('8 slow'), dio: prevedi('Shoulder blades'), misici: ['gornja_ledja', 'straznje_rame'],
     za: (v) => (je(v, 'gornja_ledja', 'straznje_rame', 'trapez') ? 2 : je(v, 'lats', 'bocno_rame', 'prednje_rame') ? 1.25 : 0) },
-  { id: 'lagani_vis', naziv: 'Easy hang', kako: 'Hang from a bar, feet can stay on the floor. Let the shoulders open.', koliko: '2 × 15 s', dio: 'Lats', misici: ['lats', 'podlaktice'], teretana: true,
+  { id: 'lagani_vis', naziv: prevedi('Easy hang'), kako: prevedi('Hang from a bar, feet can stay on the floor. Let the shoulders open.'), koliko: '2 × 15 s', dio: prevedi('Lats'), misici: ['lats', 'podlaktice'], teretana: true,
     za: (v) => (je(v, 'lats') ? 2 : 0) },
-  { id: 'zapesca_laktovi', naziv: 'Wrists and elbows', kako: 'Circle the wrists, then bend and straighten the elbows.', koliko: '10 each way', dio: 'Elbows', misici: ['podlaktice', 'biceps'],
+  { id: 'zapesca_laktovi', naziv: prevedi('Wrists and elbows'), kako: prevedi('Circle the wrists, then bend and straighten the elbows.'), koliko: prevedi('10 each way'), dio: prevedi('Elbows'), misici: ['podlaktice', 'biceps'],
     za: (v) => (je(v, 'biceps', 'triceps', 'podlaktice') || v.opterecuje.includes('lakat') || v.opterecuje.includes('zapesce') ? 2 : 0) },
-  { id: 'nagib_strana', naziv: 'Side bends', kako: 'Reach over your head to one side, then the other. Slow.', koliko: '8 each side', dio: 'Waist', misici: ['kosi', 'lats'],
+  { id: 'nagib_strana', naziv: prevedi('Side bends'), kako: prevedi('Reach over your head to one side, then the other. Slow.'), koliko: prevedi('8 each side'), dio: prevedi('Waist'), misici: ['kosi', 'lats'],
     za: (v) => (je(v, 'kosi') ? 2 : 0) },
-  { id: 'macka', naziv: 'Cat-cow', kako: 'On all fours, round the back, then let it sink. Breathe out as you round.', koliko: '8 slow', dio: 'Back and core', misici: ['donja_ledja', 'gornja_ledja', 'trbuh'],
+  { id: 'macka', naziv: prevedi('Cat-cow'), kako: prevedi('On all fours, round the back, then let it sink. Breathe out as you round.'), koliko: prevedi('8 slow'), dio: prevedi('Back and core'), misici: ['donja_ledja', 'gornja_ledja', 'trbuh'],
     za: (v) => (je(v, 'trbuh', 'donja_ledja') || v.opterecuje.includes('ledja') ? 2 : je(v, 'kosi') ? 1.5 : v.kategorija === 'kuk' ? 1 : 0) },
-  { id: 'most', naziv: 'Glute bridges', kako: 'On your back, push the hips up, squeeze for a second.', koliko: '10', dio: 'Glutes', misici: ['gluteus', 'loza'],
+  { id: 'most', naziv: prevedi('Glute bridges'), kako: prevedi('On your back, push the hips up, squeeze for a second.'), koliko: '10', dio: prevedi('Glutes'), misici: ['gluteus', 'loza'],
     za: (v) => (je(v, 'gluteus') ? 2 : 0) },
-  { id: 'pretklon', naziv: 'Hip hinges', kako: 'No weight. Push the hips back with a flat back, then stand tall.', koliko: '10', dio: 'Hips and lower back', misici: ['loza', 'gluteus', 'donja_ledja'],
+  { id: 'pretklon', naziv: prevedi('Hip hinges'), kako: prevedi('No weight. Push the hips back with a flat back, then stand tall.'), koliko: '10', dio: prevedi('Hips and lower back'), misici: ['loza', 'gluteus', 'donja_ledja'],
     za: (v) => (v.kategorija === 'kuk' && !je(v, 'gluteus') ? 2 : v.kategorija === 'kuk' || v.opterecuje.includes('ledja') ? 1.5 : 0) },
-  { id: 'sklek_zid', naziv: 'Wall push-ups', kako: 'Let the chest sink between the shoulder blades, then push the wall away.', koliko: '12 easy', dio: 'Chest and triceps', misici: ['prsa', 'prednje_rame', 'triceps'],
+  { id: 'sklek_zid', naziv: prevedi('Wall push-ups'), kako: prevedi('Let the chest sink between the shoulder blades, then push the wall away.'), koliko: prevedi('12 easy'), dio: prevedi('Chest and triceps'), misici: ['prsa', 'prednje_rame', 'triceps'],
     za: (v) => (v.kategorija === 'potisak' && !v.raspon ? 2 : je(v, 'triceps') || (v.kategorija === 'iznad' && slozeno(v)) ? 1 : 0) },
-  { id: 'spori_cucanj', naziv: 'Slow squats', kako: 'Three seconds down, only as deep as your knees like it.', koliko: '8 slow', dio: 'Knees and hips', misici: ['kvadriceps', 'gluteus'],
+  { id: 'spori_cucanj', naziv: prevedi('Slow squats'), kako: prevedi('Three seconds down, only as deep as your knees like it.'), koliko: prevedi('8 slow'), dio: prevedi('Knees and hips'), misici: ['kvadriceps', 'gluteus'],
     za: (v) => (v.kategorija === 'noge' && slozeno(v) && (je(v, 'kvadriceps', 'gluteus') || pomaze(v, 'kvadriceps')) ? 2 : 0) }
 ];
 export const RAZGIBAVANJA: Razgibavanje[] = POKRETI;
@@ -101,7 +102,7 @@ export function razgibavanjeZa(vjezbe: Vjezba[], problemi: Problem[] = [], mjest
   }
   return POKRETI.filter((p) => odabrani.includes(p)).map((p) => {
     const kome = vjezbe.map((v) => ({ v, k: p.za(v) })).filter((x) => x.k > 0).sort((a, b) => b.k - a.k).map((x) => x.v);
-    return { ...p, zasto: `${p.dio}, for ${zaVjezbe(kome)}` };
+    return { ...p, zasto: prevedi('{0}, for {1}', p.dio, zaVjezbe(kome)) };
   });
 }
 

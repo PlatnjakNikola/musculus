@@ -1,4 +1,4 @@
-import { imeIOprema, opisSerije, tisuce } from '../lib/format';
+import { imeIOprema, mn, opisSerije, tisuce } from '../lib/format';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useStanje } from '../kontekst';
 import { najboljePoVjezbi } from '../lib/analiza';
@@ -20,9 +20,11 @@ import { Avatar, bojaLige, GrbLige, Mjesto, Podij, PutLiga, redni, Svjetla } fro
 import { ISKRE, Prizor } from './Prizor';
 import { ProsleSezone } from './ProsleSezone';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /** The same place in words, for labels read out loud. */
-export const mjestoRanga = (liga: number, divizija: number) => `${LIGE[liga][0]}, division ${divizija + 1} of 3`;
+export const mjestoRanga = (liga: number, divizija: number) => prevedi('{0}, division {1} of 3', LIGE[liga][0], divizija + 1);
 const daniDo = (d: Date) => Math.max(0, Math.ceil((d.getTime() - Date.now()) / 864e5));
 /**
  * What you last saw of the ladder, kept on this phone: a league higher than that plays the promotion once, a boss you
@@ -52,7 +54,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
   const otvori = () => setDetalji(true);
   const [naziv] = LIGE[r.liga];
   const vrh = r.liga === ZADNJA_LIGA && r.divizija === 2;
-  const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : `the ${LIGE[Math.min(ZADNJA_LIGA, r.liga + 1)][0]} boss`;
+  const sljedece = r.divizija < 2 ? mjestoRanga(r.liga, r.divizija + 1) : prevedi('the {0} boss', LIGE[Math.min(ZADNJA_LIGA, r.liga + 1)][0]);
   const uSjeni = !r.boss && r.divizija === 2 && r.liga < ZADNJA_LIGA;
   const straza = r.boss?.liga ?? r.liga + 1;
   return (
@@ -60,7 +62,7 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       {novaSezona && (
         <div className="red" style={{ gap: 12, padding: '12px 12px', borderRadius: 12, background: 'var(--reward-soft)' }} role="status">
           <Ikona ime="kalendar" velicina={18} />
-          <span style={{ fontSize: '.875rem' }}><strong>Season {r.sezona.broj} has begun.</strong> The reset put you at half your league: {LIGE[r.pocetnaLiga][0]}, first light.</span>
+          <span style={{ fontSize: '.875rem' }}>{prevediRedak('{0} The reset put you at half your league: {1}, first light.', <strong>{prevedi('Season {0} has begun.', r.sezona.broj)}</strong>, LIGE[r.pocetnaLiga][0])}</span>
         </div>
       )}
       <div className={`liga-sve${r.boss ? ' budan' : ''}${budi ? ' budi' : ''}`} style={{ '--boss': bojaLige(straza) } as CSSProperties}>
@@ -71,30 +73,30 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
             const kut = (i / 18) * Math.PI * 2;
             return <span key={i} className="iskra-lige" aria-hidden="true" style={{ '--dx': `${Math.cos(kut) * (100 + (i % 3) * 34)}px`, '--dy': `${Math.sin(kut) * (80 + (i % 4) * 20)}px`, '--c': c, '--d': `${1.05 + (i % 5) * 0.06}s` } as CSSProperties} />;
           })}
-          <button type="button" className="grb-gumb" onClick={otvori} aria-label={`${mjestoRanga(r.liga, r.divizija)}: league details`}>
+          <button type="button" className="grb-gumb" onClick={otvori} aria-label={prevedi('{0}: league details', mjestoRanga(r.liga, r.divizija))}>
             <span ref={grb} className={`grb-udarac${detalji ? ' skriven' : ''}`}><GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj /></span>
           </button>
           {promaknut && <span className="or-bljesak" aria-hidden="true" />}
-          {promaknut ? <span className="oznaka-promaknut">Promoted</span> : <span className="liga-hero-naziv">League {r.liga + 1} of {LIGE.length}</span>}
+          {promaknut ? <span className="oznaka-promaknut">{prevedi('Promoted')}</span> : <span className="liga-hero-naziv">{prevedi('League {0} of {1}', r.liga + 1, LIGE.length)}</span>}
           <button type="button" className="liga-hero-mjesto liga-hero-gumb" onClick={otvori} tabIndex={-1} aria-hidden="true">
             {naziv}
           </button>
         </section>
         {r.boss ? (
-          <section className="liga-dolje boss-dio" aria-label={`The ${LIGE[straza][0]} boss`}>
+          <section className="liga-dolje boss-dio" aria-label={prevedi('The {0} boss', LIGE[straza][0])}>
             <span className="boss-grb"><GrbLige liga={straza} velicina={116} sjaj /></span>
-            <h2>Beat the {LIGE[straza][0]}</h2>
+            <h2>{prevedi('Beat the {0}', LIGE[straza][0])}</h2>
             <span>{stoTreba(r.boss)}</span>
             <Pecati od={r.boss.potrebno} imam={r.boss.pr.length} />
             <CrticeTreninga od={r.boss.rok} ostalo={r.boss.rok - r.boss.treninga} />
           </section>
         ) : (
-          <div className={`liga-dolje${uSjeni ? ' sjena' : ''}`} role="group" aria-label={vrh ? `${tisuce(r.xp)} XP in Dragon I` : `${r.xp} of ${r.velicina} XP to ${sljedece}`}>
+          <div className={`liga-dolje${uSjeni ? ' sjena' : ''}`} role="group" aria-label={vrh ? prevedi('{0} XP in Dragon I', tisuce(r.xp)) : prevedi('{0} of {1} XP to {2}', r.xp, r.velicina, sljedece)}>
             {uSjeni && <span className="boss-grb"><GrbLige liga={straza} velicina={100} /></span>}
             <TrakaLige r={r} />
-            <span className="sporedno">{uSjeni ? `Fill the bar to wake the ${LIGE[straza][0]}` : `Season ${r.sezona.broj} · ${daniDo(r.sezona.do)} days left`}</span>
-            {(r.najbolje.liga !== r.liga || r.najbolje.divizija !== r.divizija) && <span className="sporedno">Best this season: <strong><Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} velicina={7} /></strong></span>}
-            {r.stit && <span className="red" style={{ gap: 8, color: 'var(--danger)' }}><Ikona ime="stit" velicina={16} />Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}</span>}
+            <span className="sporedno">{uSjeni ? prevedi('Fill the bar to wake the {0}', LIGE[straza][0]) : prevedi('Season {0} · {1} left', r.sezona.broj, mn(daniDo(r.sezona.do), 'day'))}</span>
+            {(r.najbolje.liga !== r.liga || r.najbolje.divizija !== r.divizija) && <span className="sporedno">{prevedi('Best this season:')}{' '}<strong><Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} velicina={7} /></strong></span>}
+            {r.stit && <span className="red" style={{ gap: 8, color: 'var(--danger)' }}><Ikona ime="stit" velicina={16} />{prevedi('Shield until {0}', formatDatum(new Date(`${r.stit}T12:00:00`), true))}</span>}
           </div>
         )}
       </div>
@@ -102,9 +104,9 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
       {r.boss && <BossMete b={r.boss} />}
       {r.stit && !r.boss && (
         <section className="kartica uska" style={{ gap: 4 }}>
-          <strong>Your shield is up</strong>
+          <strong>{prevedi('Your shield is up')}</strong>
           <span className="sporedno" style={{ fontSize: '.875rem' }}>
-            You're at 0 with one light. Train before the shield ends, or the next missed workout drops you to {r.liga > 0 ? <Mjesto liga={r.liga - 1} divizija={2} velicina={7} /> : 'nowhere: Mouse is the floor'}.
+            {prevedi('You\'re at 0 with one light. Train before the shield ends, or the next missed workout drops you to')}{' '}{r.liga > 0 ? <Mjesto liga={r.liga - 1} divizija={2} velicina={7} /> : prevedi('nowhere: Mouse is the floor')}.
           </span>
         </section>
       )}
@@ -113,8 +115,8 @@ export function RangHero({ r, mjesto }: { r: StanjeRanga; mjesto?: { mjesto: num
 }
 
 const IZVORI_XP: Record<TipXp, string> = {
-  trening: 'Planned workouts', dodatni: 'Extra workouts', rad: 'Hard sets', zagrijavanje: 'Warm-up and mobility', trup: 'Core work',
-  oporavak: 'Recovery days', rekord: 'PRs', tjedni_cilj: 'Weekly goal', mjerenje: 'Measurements', test: 'Fitness tests'
+  trening: prevedi('Planned workouts'), dodatni: prevedi('Extra workouts'), rad: prevedi('Hard sets'), zagrijavanje: prevedi('Warm-up and mobility'), trup: prevedi('Core work'),
+  oporavak: prevedi('Recovery days'), rekord: 'PRs', tjedni_cilj: prevedi('Weekly goal'), mjerenje: prevedi('Measurements'), test: prevedi('Fitness tests')
 };
 
 function Plocica({ naslov, children }: { naslov: string; children: ReactNode }) {
@@ -156,8 +158,8 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
     <Prizor oznaka={mjestoRanga(r.liga, r.divizija)} boja={bojaLige(r.liga)} izvor={izvor} onZatvori={onZatvori} velicina={104}
       grb={(v, stoji) => <GrbLige liga={r.liga} divizija={stoji ? r.divizija : undefined} velicina={v} sjaj vrti={stoji} />}
       naslov={<>{naziv} <Svjetla divizija={r.divizija} velicina={13} /></>}
-      podnaslov={<>League {r.liga + 1} of {LIGE.length} · division {r.divizija + 1} of 3{mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : ''}</>}>
-      <section className="rd-dio" aria-label={`The way through ${naziv}`}>
+      podnaslov={<>{prevedi('League {0} of {1} · division {2} of 3{3}', r.liga + 1, LIGE.length, r.divizija + 1, mjesto ? ` · ${redni(mjesto.mjesto)} of ${tisuce(mjesto.od)}` : '')}</>}>
+      <section className="rd-dio" aria-label={prevedi('The way through {0}', naziv)}>
         <ol className="rd-put">
           {[0, 1, 2].map((d) => (
             <li key={d} className={d < r.divizija ? 'prosla' : d === r.divizija ? 'sada' : ''}>
@@ -168,35 +170,35 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
           {r.liga < ZADNJA_LIGA && (
             <li className={r.boss ? 'sada boss' : 'boss'}>
               <span className="rd-cvor"><GrbLige liga={r.liga + 1} velicina={26} zakljucan={!r.boss} /></span>
-              <span className="mali">Boss</span>
+              <span className="mali">{prevedi('Boss')}</span>
             </li>
           )}
         </ol>
         <span style={{ fontSize: '1rem' }}>
           {r.boss
-            ? <>The {LIGE[r.boss.liga][0]} boss: <strong>{r.boss.pr.length} of {r.boss.potrebno}</strong> PRs, {r.boss.rok - r.boss.treninga} {r.boss.rok - r.boss.treninga === 1 ? 'workout' : 'workouts'} left.</>
-            : vrh ? <>Every XP now counts toward the Legends.</>
-              : sljedece ? <><strong>{tisuce(fali)} XP</strong> to {sljedece}</>
-                : <><strong>{tisuce(fali)} XP</strong> to the {LIGE[r.liga + 1][0]} boss: then {PR_ZA_BOSSA[r.liga + 1] === 1 ? 'a new PR' : `${PR_ZA_BOSSA[r.liga + 1]} new PRs`} within {TRENINGA_ZA_BOSSA[r.liga + 1]} workouts takes you up.</>}
+            ? <>{prevediRedak('The {0} boss: {1} PRs, {2} left.', LIGE[r.boss.liga][0], <strong>{prevedi('{0} of {1}', r.boss.pr.length, r.boss.potrebno)}</strong>, mn(r.boss.rok - r.boss.treninga, 'workout'))}</>
+            : vrh ? <>{prevedi('Every XP now counts toward the Legends.')}</>
+              : sljedece ? <>{prevediRedak('{0} to', <strong>{tisuce(fali)} XP</strong>)}{' '}{sljedece}</>
+                : <>{prevediRedak('{0} to the {1} boss: then {2} within {3} workouts takes you up.', <strong>{tisuce(fali)} XP</strong>, LIGE[r.liga + 1][0], PR_ZA_BOSSA[r.liga + 1] === 1 ? prevedi('a new PR') : prevedi('{0} new PRs', PR_ZA_BOSSA[r.liga + 1]), TRENINGA_ZA_BOSSA[r.liga + 1])}</>}
         </span>
         {!r.boss && !vrh && sezona.prosjek > 0 && (
-          <span className="sporedno mali">At your average, about {Math.max(1, Math.ceil(fali / sezona.prosjek))} {Math.ceil(fali / sezona.prosjek) <= 1 ? 'workout' : 'workouts'}.</span>
+          <span className="sporedno mali">{prevedi('At your average, about {0}', mn(Math.max(1, Math.ceil(fali / sezona.prosjek)), 'workout'))}.</span>
         )}
       </section>
 
       <section className="rd-dio">
-        <h3 className="rd-naslov">Season {r.sezona.broj} so far</h3>
+        <h3 className="rd-naslov">{prevedi('Season {0} so far', r.sezona.broj)}</h3>
         <div className="rd-plocice">
-          <Plocica naslov="XP this season">{tisuce(r.xpSezone)}</Plocica>
-          <Plocica naslov="Workouts">{sezona.treninga}</Plocica>
-          <Plocica naslov="Average a workout">{sezona.prosjek ? `${sezona.prosjek} XP` : '–'}</Plocica>
-          <Plocica naslov="Best this season"><Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} /></Plocica>
+          <Plocica naslov={prevedi('XP this season')}>{tisuce(r.xpSezone)}</Plocica>
+          <Plocica naslov={prevedi('Workouts')}>{sezona.treninga}</Plocica>
+          <Plocica naslov={prevedi('Average a workout')}>{sezona.prosjek ? `${sezona.prosjek} XP` : '–'}</Plocica>
+          <Plocica naslov={prevedi('Best this season')}><Mjesto liga={r.najbolje.liga} divizija={r.najbolje.divizija} /></Plocica>
         </div>
       </section>
 
       {sezona.izvori.length > 0 && (
         <section className="rd-dio">
-          <h3 className="rd-naslov">Where your XP came from</h3>
+          <h3 className="rd-naslov">{prevedi('Where your XP came from')}</h3>
           <ul className="rd-izvori">
             {sezona.izvori.map(([tip, xp]) => (
               <li key={tip}>
@@ -209,21 +211,21 @@ function RangDetalji({ r, mjesto, izvor, onZatvori }: {
       )}
 
       <section className="rd-dio">
-        <h3 className="rd-naslov">Missed workouts</h3>
+        <h3 className="rd-naslov">{prevedi('Missed workouts')}</h3>
         {r.kazne.length === 0
-          ? <span className="sporedno" style={{ fontSize: '.875rem' }}>None this season. Each one costs {KAZNA} XP.</span>
+          ? <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('None this season. Each one costs {0} XP.', KAZNA)}</span>
           : (
             <span className="sporedno" style={{ fontSize: '.875rem' }}>
-              {kaznaUkupno > 0 ? <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> : 'Nothing lost, the bar was at 0,'} from {r.kazne.length} {r.kazne.length === 1 ? 'day' : 'days'}, the last on {formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true)}.
+              {kaznaUkupno > 0 ? <strong style={{ color: 'var(--danger)' }}>−{tisuce(kaznaUkupno)} XP</strong> : prevedi('Nothing lost, the bar was at 0,')}{' '}{prevedi('from {0}, the last on {1}', mn(r.kazne.length, 'day'), formatDatum(new Date(`${r.kazne.at(-1)!.dan}T12:00:00`), true))}.
             </span>
           )}
-        {r.stit && <span className="sporedno" style={{ fontSize: '.875rem' }}><Ikona ime="stit" velicina={14} /> Shield until {formatDatum(new Date(`${r.stit}T12:00:00`), true)}.</span>}
+        {r.stit && <span className="sporedno" style={{ fontSize: '.875rem' }}><Ikona ime="stit" velicina={14} />{' '}{prevedi('Shield until {0}', formatDatum(new Date(`${r.stit}T12:00:00`), true))}.</span>}
       </section>
 
       <section className="rd-dio">
-        <h3 className="rd-naslov">Season end</h3>
+        <h3 className="rd-naslov">{prevedi('Season end')}</h3>
         <span className="sporedno" style={{ fontSize: '.875rem' }}>
-          {formatDatum(r.sezona.do)} {r.sezona.do.getFullYear()}, in {daniDo(r.sezona.do)} days. If it ended today, season {r.sezona.broj + 1} would start you in <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]}</strong>{nakonReseta === r.liga ? '' : ': everyone keeps half their league'}.
+          {prevediRedak('{0} {1}, in {2} days. If it ended today, season {3} would start you in {4}{5}', formatDatum(r.sezona.do), r.sezona.do.getFullYear(), daniDo(r.sezona.do), r.sezona.broj + 1, <strong style={{ color: 'var(--text)' }}>{LIGE[nakonReseta][0]}</strong>, nakonReseta === r.liga ? '' : prevedi(': everyone keeps half their league'))}.
         </span>
       </section>
     </Prizor>
@@ -244,25 +246,25 @@ function BossMete({ b }: { b: Boss }) {
   })();
   return (
     <section className="kartica">
-      <h2>{mete.length ? 'PRs to aim at' : 'What counts as a PR'}</h2>
+      <h2>{mete.length ? prevedi('PRs to aim at') : prevedi('What counts as a PR')}</h2>
       {mete.length > 0 && (
-        <ul className="boss-mete" aria-label="PRs to aim at">
+        <ul className="boss-mete" aria-label={prevedi('PRs to aim at')}>
           {mete.map(({ v, s }) => (
             <li key={v.id}>
               <strong><ImeVjezbe v={v} /></strong>
-              <span className="sporedno mali">{imeIOprema(v)[1] && `${imeIOprema(v)[1]} · `}best {opisSerije(s, v, true)}</span>
+              <span className="sporedno mali">{imeIOprema(v)[1] && `${imeIOprema(v)[1]} · `}{prevedi('best {0}', opisSerije(s, v, true))}</span>
             </li>
           ))}
         </ul>
       )}
-      <span className="sporedno mali">{b.potrebno > 1 && 'Each PR has to be on a different exercise. '}A PR is a new best estimated 1RM: more weight, or more reps at the same weight. The first time with an exercise doesn't count.</span>
+      <span className="sporedno mali">{b.potrebno > 1 && prevedi('Each PR has to be on a different exercise. ')}{prevedi('A PR is a new best estimated 1RM: more weight, or more reps at the same weight. The first time with an exercise doesn\'t count.')}</span>
     </section>
   );
 }
 
 /** "1 PR within 4 workouts, 2 within 6 or 3 within 8": each pair once, from the numbers themselves. */
 const ROKOVI_BOSSA = [...new Map(PR_ZA_BOSSA.slice(1).map((n, i) => [n, TRENINGA_ZA_BOSSA[i + 1]]))]
-  .map(([n, t], i, svi) => `${i === 0 ? '' : i === svi.length - 1 ? ' or ' : ', '}${n}${i === 0 ? ' PR' : ''} within ${t}${i === 0 ? ' workouts' : ''}`).join('');
+  .map(([n, t], i, svi) => prevedi('{0}{1}{2} within {3}{4}', i === 0 ? '' : i === svi.length - 1 ? ' or ' : ', ', n, i === 0 ? ' PR' : '', t, i === 0 ? ' workouts' : '')).join('');
 
 /** What stands behind the ladder, each one tap away: the leagues with their rules, the seasons that are over, and the season's best Dragons. */
 export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRanga[] | null }) {
@@ -272,8 +274,8 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
       <li>
         <button type="button" className="popis-red postavka" onClick={() => setOtvoreno('pravila')}>
           <GrbLige liga={liga} velicina={32} />
-          <span className="postavka-naziv">Leagues and rules</span>
-          <span className="sporedno postavka-sada">{liga + 1} of {LIGE.length}</span>
+          <span className="postavka-naziv">{prevedi('Leagues and rules')}</span>
+          <span className="sporedno postavka-sada">{prevedi('{0} of {1}', liga + 1, LIGE.length)}</span>
           <Ikona ime="strelica" velicina={16} />
         </button>
       </li>
@@ -283,39 +285,39 @@ export function PutIPravila({ liga, legende }: { liga: number; legende?: RedRang
           <button type="button" className="popis-red postavka" onClick={() => setOtvoreno('legende')}>
             {/* Its horns reach past the medal: a bit smaller, so they stay clear of the name and of the row above. */}
             <span style={{ width: 32, display: 'grid', placeItems: 'center' }}><GrbLige liga={ZADNJA_LIGA} velicina={26} /></span>
-            <span className="postavka-naziv">Legends</span>
-            <span className="sporedno postavka-sada">top {BROJ_LEGENDI} Dragons</span>
+            <span className="postavka-naziv">{prevedi('Legends')}</span>
+            <span className="sporedno postavka-sada">{prevedi('top {0} Dragons', BROJ_LEGENDI)}</span>
             <Ikona ime="strelica" velicina={16} />
           </button>
         </li>
       )}
       {otvoreno === 'legende' && (
-        <Sheet naslov="Legends" onZatvori={() => setOtvoreno(null)}>
-          <span className="sporedno">The {BROJ_LEGENDI} Dragons with the most XP this season.</span>
+        <Sheet naslov={prevedi('Legends')} onZatvori={() => setOtvoreno(null)}>
+          <span className="sporedno">{prevedi('The {0} Dragons with the most XP this season.', BROJ_LEGENDI)}</span>
           <Redovi redovi={legende!} desno={(c) => <strong className="poredak-xp">{tisuce(c.xp)} XP</strong>} />
         </Sheet>
       )}
       {otvoreno === 'pravila' && (
-        <Sheet naslov="How leagues work" onZatvori={() => setOtvoreno(null)}>
+        <Sheet naslov={prevedi('How leagues work')} onZatvori={() => setOtvoreno(null)}>
           <PutLiga liga={liga} />
           <ul className="pravila-popis">
-            <li>A league shows how much you train: every hard set earns XP.</li>
-            <li>Every league has three lights. A full bar of XP lights the next one.</li>
-            <li>A bar takes {VELICINA_DIVIZIJE[0]} XP in Mouse and {tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA])} in Dragon.</li>
-            <li>Three lights and a full bar bring the boss: {ROKOVI_BOSSA}, each on a different exercise. Lose, and the bar drops to 75%.</li>
-            <li>While the boss waits, only PRs count. XP starts again in the next league.</li>
-            <li>A missed planned workout costs {KAZNA} XP, unless you do {KARDIO_UMJESTO_TRENINGA} minutes of cardio that day. Rest weeks are free. At 0 with one light, a 7-day shield holds before you drop a league.</li>
-            <li>Seasons end on 1 January and 1 July, and everyone keeps half their league: Dragon goes back to Eagle.</li>
-            <li>Dragon I has no top. The {BROJ_LEGENDI} Dragons with the most XP are the Legends.</li>
+            <li>{prevedi('A league shows how much you train: every hard set earns XP.')}</li>
+            <li>{prevedi('Every league has three lights. A full bar of XP lights the next one.')}</li>
+            <li>{prevedi('A bar takes {0} XP in Mouse and {1} in Dragon.', VELICINA_DIVIZIJE[0], tisuce(VELICINA_DIVIZIJE[ZADNJA_LIGA]))}</li>
+            <li>{prevedi('Three lights and a full bar bring the boss: {0}, each on a different exercise. Lose, and the bar drops to 75%.', ROKOVI_BOSSA)}</li>
+            <li>{prevedi('While the boss waits, only PRs count. XP starts again in the next league.')}</li>
+            <li>{prevedi('A missed planned workout costs {0} XP, unless you do {1} minutes of cardio that day. Rest weeks are free. At 0 with one light, a 7-day shield holds before you drop a league.', KAZNA, KARDIO_UMJESTO_TRENINGA)}</li>
+            <li>{prevedi('Seasons end on 1 January and 1 July, and everyone keeps half their league: Dragon goes back to Eagle.')}</li>
+            <li>{prevedi('Dragon I has no top. The {0} Dragons with the most XP are the Legends.', BROJ_LEGENDI)}</li>
             {posteniBodovi() ? (
               <>
-                <li>A hard set is {RAD.poSeriji} XP. Heavier and closer to failure counts more, and a warm-up adds {RAD.zagrijavanje * 100}%.</li>
-                <li>One muscle earns in full for 20 sets a week, half up to 30, then hardly anything.</li>
-                <li>Finishing your own plan is {XP.tjedniCilj} XP a week, and up to {RAD.rekordaTjedno} new PRs a week earn {XP.rekord} each.</li>
+                <li>{prevedi('A hard set is {0} XP. Heavier and closer to failure counts more, and a warm-up adds {1}', RAD.poSeriji, RAD.zagrijavanje * 100)}%.</li>
+                <li>{prevedi('One muscle earns in full for 20 sets a week, half up to 30, then hardly anything.')}</li>
+                <li>{prevedi('Finishing your own plan is {0} XP a week, and up to {1} new PRs a week earn {2} each.', XP.tjedniCilj, RAD.rekordaTjedno, XP.rekord)}</li>
               </>
-            ) : <li>XP comes from hard sets, close to failure. Past about 6 sets one muscle earns less and less.</li>}
+            ) : <li>{prevedi('XP comes from hard sets, close to failure. Past about 6 sets one muscle earns less and less.')}</li>}
           </ul>
-          <button type="button" className="gumb" onClick={() => setOtvoreno(null)}>Got it</button>
+          <button type="button" className="gumb" onClick={() => setOtvoreno(null)}>{prevedi('Got it')}</button>
         </Sheet>
       )}
     </ul>
@@ -331,7 +333,7 @@ function RedPoretka({ c, i, desno }: { c: RedRanga; i: number; desno?: ReactNode
       <span className="poredak-mjesto">{c.mjesto}</span>
       <span className="poredak-lice"><Avatar ime={c.ime} velicina={38} ja={c.ja} /></span>
       <span className="poredak-sredina">
-        <span className="poredak-ime"><span className="poredak-ime-tekst">{c.ime}</span>{c.ja && <span className="poredak-ti">You</span>}</span>
+        <span className="poredak-ime"><span className="poredak-ime-tekst">{c.ime}</span>{c.ja && <span className="poredak-ti">{prevedi('You')}</span>}</span>
         {c.rang && <span className="sporedno mali">{c.rang}</span>}
       </span>
       {desno ?? (
@@ -379,8 +381,8 @@ export function Poredak({ s }: { s: RangServer }) {
     <>
       <section className="kartica" style={{ gap: 12 }}>
         <div className="red razmak" style={{ alignItems: 'center' }}>
-          <h2>This season</h2>
-          {s.mjesto && <span className="poredak-cip"><strong>{redni(s.mjesto)}</strong> of {tisuce(s.od)}</span>}
+          <h2>{prevedi('This season')}</h2>
+          {s.mjesto && <span className="poredak-cip">{prevediRedak('{0} of {1}', <strong>{redni(s.mjesto)}</strong>, tisuce(s.od))}</span>}
         </div>
         {podij && (
           <Podij prva={vrh3.map((c) => ({
@@ -389,7 +391,7 @@ export function Poredak({ s }: { s: RangServer }) {
           }))} />
         )}
         {ostali.length > 0 && <Redovi redovi={ostali} />}
-        {redovi.length === 0 && <span className="sporedno" style={{ fontSize: '.875rem' }}>Finish a workout and you're on the board.</span>}
+        {redovi.length === 0 && <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('Finish a workout and you\'re on the board.')}</span>}
       </section>
     </>
   );
@@ -406,19 +408,19 @@ export function RangNakonTreninga({ prije, poslije, xp }: { prije: StanjeRanga; 
   const istaTraka = poslije.liga === prije.liga && poslije.divizija === prije.divizija;
   const od = istaTraka ? Math.min(100, (prije.xp / prije.velicina) * 100) : 0;
   const do_ = poslije.boss ? 100 : poslije.liga === ZADNJA_LIGA && poslije.divizija === 2 ? 100 : Math.min(100, (poslije.xp / poslije.velicina) * 100);
-  const poruka: ReactNode = gore ? `Boss beaten: welcome to ${LIGE[poslije.liga][0]} League!`
-    : bossPao ? 'The boss won this time. Your bar is at 75%: fill it for a rematch.'
-      : bossDosao ? `All three lights on! ${LIGE[poslije.boss!.liga][0]} guards the gate: ${poslije.boss!.potrebno === 1 ? 'a new PR' : `${poslije.boss!.potrebno} new PRs`} within ${poslije.boss!.rok} workouts.`
-        : poslije.boss ? `Boss: ${poslije.boss.pr.length} of ${poslije.boss.potrebno} PRs, ${poslije.boss.rok - poslije.boss.treninga} ${poslije.boss.rok - poslije.boss.treninga === 1 ? 'workout' : 'workouts'} left.`
-          : novaDivizija ? <>Another light on: <Mjesto liga={poslije.liga} divizija={poslije.divizija} /></>
-            : <>{tisuce(poslije.velicina - poslije.xp)} XP to {poslije.divizija < 2 ? <Mjesto liga={poslije.liga} divizija={poslije.divizija + 1} /> : 'the boss'}</>;
+  const poruka: ReactNode = gore ? prevedi('Boss beaten: welcome to {0} League!', LIGE[poslije.liga][0])
+    : bossPao ? prevedi('The boss won this time. Your bar is at 75%: fill it for a rematch.')
+      : bossDosao ? prevedi('All three lights on! {0} guards the gate: {1} within {2} workouts.', LIGE[poslije.boss!.liga][0], poslije.boss!.potrebno === 1 ? prevedi('a new PR') : prevedi('{0} new PRs', poslije.boss!.potrebno), poslije.boss!.rok)
+        : poslije.boss ? prevedi('Boss: {0} of {1} PRs, {2} left.', poslije.boss.pr.length, poslije.boss.potrebno, mn(poslije.boss.rok - poslije.boss.treninga, 'workout'))
+          : novaDivizija ? <>{prevedi('Another light on:')}{' '}<Mjesto liga={poslije.liga} divizija={poslije.divizija} /></>
+            : <>{prevedi('{0} XP to', tisuce(poslije.velicina - poslije.xp))}{' '}{poslije.divizija < 2 ? <Mjesto liga={poslije.liga} divizija={poslije.divizija + 1} /> : prevedi('the boss')}</>;
   return (
     <section className={`kartica rang-nakon${gore || novaDivizija ? ' slavi' : ''}`} style={{ gap: 8, '--liga': bojaLige(poslije.liga) } as CSSProperties}>
       <div className="red razmak">
         <span className="red" style={{ gap: 12 }}>
           <GrbLige liga={poslije.liga} velicina={40} sjaj={gore} />
           <span className="stup" style={{ gap: 0 }}>
-            <span className="sporedno mali">League</span>
+            <span className="sporedno mali">{prevedi('League')}</span>
             <strong style={{ fontSize: '1.25rem' }}><Mjesto liga={poslije.liga} divizija={poslije.divizija} velicina={9} /></strong>
           </span>
         </span>

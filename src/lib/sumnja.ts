@@ -1,8 +1,9 @@
 import type { Profil, Serija, Vjezba } from '../types';
 import { rangoviKategorija } from './analiza';
-import { trajanjeSerije, uMinutama } from './format';
+import { mn, trajanjeSerije, uMinutama } from './format';
 import { izKg, jedinicaZa, tezina, uKg } from './jedinice';
 import { rangoviMisica } from './misicniRang';
+import { prevedi } from './jezik';
 
 export type Vrijednosti = Pick<Serija, 'kg' | 'ponavljanja' | 'sekunde' | 'metara' | 'pomoc'>;
 
@@ -40,13 +41,13 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
     const granica = uMinutama(v) ? Math.max(120 * 60, najdulje * 2) : Math.max(180, najdulje * 3);
     if (sek <= granica) return null;
     const m = najdulje ? pomakniZarez(sek, najdulje) : undefined;
-    return { broj: trajanjeSerije(sek), razlog: najdulje ? `Your longest so far is ${trajanjeSerije(najdulje)}.` : 'That\'s very long for a first time.', prijedlog: m ? { ...nova, sekunde: Math.round(m) } : undefined };
+    return { broj: trajanjeSerije(sek), razlog: najdulje ? prevedi('Your longest so far is {0}.', trajanjeSerije(najdulje)) : prevedi('That\'s very long for a first time.'), prijedlog: m ? { ...nova, sekunde: Math.round(m) } : undefined };
   }
 
   const najvisePon = Math.max(0, ...radne.map((s) => s.ponavljanja ?? 0));
   if (rep >= 30 && rep > najvisePon * 2 && radne.length) {
     const m = pomakniZarez(rep, najvisePon);
-    return { broj: `${rep} reps`, razlog: `Your most so far is ${najvisePon}.`, prijedlog: m && Number.isInteger(m) ? { ...nova, ponavljanja: m } : undefined };
+    return { broj: mn(rep, 'rep'), razlog: prevedi('Your most so far is {0}.', najvisePon), prijedlog: m && Number.isInteger(m) ? { ...nova, ponavljanja: m } : undefined };
   }
 
   if (v.tip === 'kg') {
@@ -61,7 +62,7 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
       const j = jedinicaZa(v);
       return {
         broj: tezina(kg, v),
-        razlog: previse ? `Your heaviest so far is ${tezina(najteze, v)}.` : `Last time you did ${tezina(zadnje, v)}.`,
+        razlog: previse ? prevedi('Your heaviest so far is {0}.', tezina(najteze, v)) : prevedi('Last time you did {0}.', tezina(zadnje, v)),
         prijedlog: m ? { ...nova, kg: uKg(izKg(m, j), j) } : undefined
       };
     }
@@ -78,6 +79,6 @@ export function sumnjivaSerija(v: Vjezba, nova: Vrijednosti, prije: Serija[], pr
     ...Object.values(rangoviMisica(jedna, mapa, profil, kilaza, sada)).map((k) => k!.info.bodovi));
   if (bodovi < TITAN) return null;
   return v.tip === 'kg'
-    ? { broj: `${tezina(nova.kg ?? 0, v)} × ${rep}`, razlog: 'That would be Titan, the highest rank, on your first set.' }
-    : { broj: `${rep} reps`, razlog: 'That would be Titan, the highest rank, on your first set.' };
+    ? { broj: `${tezina(nova.kg ?? 0, v)} × ${rep}`, razlog: prevedi('That would be Titan, the highest rank, on your first set.') }
+    : { broj: mn(rep, 'rep'), razlog: prevedi('That would be Titan, the highest rank, on your first set.') };
 }

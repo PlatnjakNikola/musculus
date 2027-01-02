@@ -9,6 +9,7 @@ import { Ikona } from './Ikona';
 import { LikoviDana } from './KarticaDana';
 import { PregledTreninga } from './PregledTreninga';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
 
 /** The first few exercises by name and how many more: enough to know a workout without opening it. */
 function Vjezbe({ vjezbe, koliko = 3 }: { vjezbe: PlanVjezba[]; koliko?: number }) {
@@ -46,8 +47,8 @@ export function OdabirTreninga({ dani, dan, umjesto, kada, mjesto, krece, onDan,
     return (
       <PregledTreninga naziv={odabran.naziv} vjezbe={odabran.vjezbe} minuta={minutaDana(odabran.vjezbe, p.vjezbe)} katalog={p.vjezbe} misici={misiciDana(odabran.vjezbe, p.vjezbe)} krece={krece} bezPlana
         dno={<>
-          <button type="button" className="gumb glavni" onClick={() => onGotov(odabran, false)}>Only today</button>
-          <button type="button" className="gumb" onClick={() => onGotov(odabran, true)}>{kada} instead of {dani[dan].naziv}</button>
+          <button type="button" className="gumb glavni" onClick={() => onGotov(odabran, false)}>{prevedi('Only today')}</button>
+          <button type="button" className="gumb" onClick={() => onGotov(odabran, true)}>{prevedi('{0} instead of {1}', kada, dani[dan].naziv)}</button>
         </>}
         onNatrag={() => setOdabran(null)} onZatvori={onZatvori} />
     );
@@ -66,7 +67,7 @@ export function OdabirTreninga({ dani, dan, umjesto, kada, mjesto, krece, onDan,
     </li>
   );
   const ovajTjedan = (
-    <ul className="popis" aria-label="Your days">
+    <ul className="popis" aria-label={prevedi('Your days')}>
       {dani.map((d, i) => (
         <li key={i}>
           <button type="button" className="popis-red odabir-red" aria-pressed={!umjesto && i === dan} onClick={() => onDan(i)}>
@@ -81,20 +82,20 @@ export function OdabirTreninga({ dani, dan, umjesto, kada, mjesto, krece, onDan,
     </ul>
   );
   const ostalo = (
-    <ul className="popis" aria-label="Something else">
-      <li><button type="button" className="popis-red" disabled={krece} onClick={onPrazan}><span className="stup" style={{ gap: 0 }}><span>Free workout</span><span className="sporedno mali">Starts empty, add exercises as you go</span></span><Ikona ime="strelica" velicina={16} /></button></li>
-      <li><button type="button" className="popis-red" disabled={krece} onClick={onOporavak}><span className="stup" style={{ gap: 0 }}><span>Recovery day</span><span className="sporedno mali">{dani[dan].naziv} waits for you</span></span><Ikona ime="strelica" velicina={16} /></button></li>
-      <li><Link to="/programi" className="popis-red"><span className="stup" style={{ gap: 0 }}><span>Change the whole plan</span><span className="sporedno mali">{p.plan?.splitNaziv}</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
+    <ul className="popis" aria-label={prevedi('Something else')}>
+      <li><button type="button" className="popis-red" disabled={krece} onClick={onPrazan}><span className="stup" style={{ gap: 0 }}><span>{prevedi('Free workout')}</span><span className="sporedno mali">{prevedi('Starts empty, add exercises as you go')}</span></span><Ikona ime="strelica" velicina={16} /></button></li>
+      <li><button type="button" className="popis-red" disabled={krece} onClick={onOporavak}><span className="stup" style={{ gap: 0 }}><span>{prevedi('Recovery day')}</span><span className="sporedno mali">{prevedi('{0} waits for you', dani[dan].naziv)}</span></span><Ikona ime="strelica" velicina={16} /></button></li>
+      <li><Link to="/programi" className="popis-red"><span className="stup" style={{ gap: 0 }}><span>{prevedi('Change the whole plan')}</span><span className="sporedno mali">{p.plan?.splitNaziv}</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
     </ul>
   );
 
   return (
-    <Sheet naslov={vrsta ?? 'What do you feel like?'} onZatvori={onZatvori}>
+    <Sheet naslov={vrsta ?? prevedi('What do you feel like?')} onZatvori={onZatvori}>
       {vrsta ? (<>
-        <button type="button" className="tekst-gumb odabir-natrag" onClick={() => setVrsta(null)}><Ikona ime="natrag" velicina={18} />All kinds</button>
-        <ul ref={popisRef} className="popis" aria-label={`${vrsta} workouts`}>{popis.map(redGotovog)}</ul>
+        <button type="button" className="tekst-gumb odabir-natrag" onClick={() => setVrsta(null)}><Ikona ime="natrag" velicina={18} />{prevedi('All kinds')}</button>
+        <ul ref={popisRef} className="popis" aria-label={prevedi('{0} workouts', vrsta)}>{popis.map(redGotovog)}</ul>
       </>) : (<>
-        <div className="odabir-plocice" role="group" aria-label="Kind of workout">
+        <div className="odabir-plocice" role="group" aria-label={prevedi('Kind of workout')}>
           {VRSTE.map((v) => {
             const koliko = baza.filter((x) => x.vrsta === v).length;
             return koliko > 0 && (
@@ -105,7 +106,7 @@ export function OdabirTreninga({ dani, dan, umjesto, kada, mjesto, krece, onDan,
             );
           })}
         </div>
-        <h3 className="odabir-naslov">Or another day of your week</h3>
+        <h3 className="odabir-naslov">{prevedi('Or another day of your week')}</h3>
         {ovajTjedan}
         {ostalo}
       </>)}

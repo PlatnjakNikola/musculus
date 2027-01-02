@@ -1,4 +1,5 @@
 import { mn } from './format';
+import { prevedi } from './jezik';
 
 /**
  * The one line that greets on Today. It answers what really happened (a missed day, a new PR, the last workout of the week)
@@ -7,15 +8,15 @@ import { mn } from './format';
 export type StanjeDana = 'trening' | 'uTijeku' | 'gotovo' | 'odmor' | 'oporavak';
 
 const TRENING = [
-  'You showed up. That was the hard part.', 'One set. Then decide.', 'The couch will still be there after.', 'You came back. That is the whole trick.',
-  'No perfect day is coming. This one will do.', 'Tired is fine. Tired people lift too.', 'Nobody regrets the one they did.', 'You opened the app. Halfway there.',
-  'The first rep is the heaviest. It gets lighter.', 'You said tomorrow yesterday.', 'Strong people started exactly like this.', 'Start slow. Just start.',
-  'Shoes on. The rest follows.', 'Same bar as last time. Stronger you.'
+  prevedi('You showed up. That was the hard part.'), prevedi('One set. Then decide.'), prevedi('The couch will still be there after.'), prevedi('You came back. That is the whole trick.'),
+  prevedi('No perfect day is coming. This one will do.'), prevedi('Tired is fine. Tired people lift too.'), prevedi('Nobody regrets the one they did.'), prevedi('You opened the app. Halfway there.'),
+  prevedi('The first rep is the heaviest. It gets lighter.'), prevedi('You said tomorrow yesterday.'), prevedi('Strong people started exactly like this.'), prevedi('Start slow. Just start.'),
+  prevedi('Shoes on. The rest follows.'), prevedi('Same bar as last time. Stronger you.')
 ];
-const U_TIJEKU = ['Still going. Good.', 'You are past the hard part.', 'Water. Breathe. Next set.'];
-const GOTOVO = ['Done. Now go eat.', 'That one counts forever.', 'You could have skipped. You did not.', 'Done. Nobody can take this one back.'];
-const ODMOR = ['Rest day. Doing nothing is the plan.', 'Rest day. Muscles grow while you sit.', 'Rest day. You earned the couch.', 'Rest day. The bar will miss you.'];
-const OPORAVAK = ['Recovery day. The plan waits for you.', 'Recovery day. Easy is allowed.'];
+const U_TIJEKU = [prevedi('Still going. Good.'), prevedi('You are past the hard part.'), prevedi('Water. Breathe. Next set.')];
+const GOTOVO = [prevedi('Done. Now go eat.'), prevedi('That one counts forever.'), prevedi('You could have skipped. You did not.'), prevedi('Done. Nobody can take this one back.')];
+const ODMOR = [prevedi('Rest day. Doing nothing is the plan.'), prevedi('Rest day. Muscles grow while you sit.'), prevedi('Rest day. You earned the couch.'), prevedi('Rest day. The bar will miss you.')];
+const OPORAVAK = [prevedi('Recovery day. The plan waits for you.'), prevedi('Recovery day. Easy is allowed.')];
 
 export interface UlazPoruke {
   stanje: StanjeDana;
@@ -42,21 +43,21 @@ export function porukaDana(u: UlazPoruke): string {
   switch (u.stanje) {
     case 'uTijeku': return danasnja(U_TIJEKU);
     case 'gotovo':
-      if (u.rekord) return 'That was a PR. Now go eat.';
-      return cijeli && u.ovajTjedan === u.tjedno ? `All ${u.tjedno} done. The week is yours.` : danasnja(GOTOVO);
+      if (u.rekord) return prevedi('That was a PR. Now go eat.');
+      return cijeli && u.ovajTjedan === u.tjedno ? prevedi('All {0} done. The week is yours.', u.tjedno) : danasnja(GOTOVO);
     case 'oporavak': return danasnja(OPORAVAK);
-    case 'odmor': return cijeli ? 'Rest day. The week is already yours.' : danasnja(ODMOR);
+    case 'odmor': return cijeli ? prevedi('Rest day. The week is already yours.') : danasnja(ODMOR);
     case 'trening':
-      if (!u.ukupno) return 'First one. Everybody starts here.';
-      if ((u.danaOdZadnjeg ?? 0) >= DANA_ZA_POVRATAK) return 'Look who is back. Good.';
-      if (cijeli) return 'The week is already yours. This one is extra.';
-      if (u.tjedno > 1 && u.ovajTjedan === u.tjedno - 1) return 'One more and the week is yours.';
-      return u.propusten ? `${u.propusten} is gone. Today is not.` : danasnja(TRENING);
+      if (!u.ukupno) return prevedi('First one. Everybody starts here.');
+      if ((u.danaOdZadnjeg ?? 0) >= DANA_ZA_POVRATAK) return prevedi('Look who is back. Good.');
+      if (cijeli) return prevedi('The week is already yours. This one is extra.');
+      if (u.tjedno > 1 && u.ovajTjedan === u.tjedno - 1) return prevedi('One more and the week is yours.');
+      return u.propusten ? prevedi('{0} is gone. Today is not.', u.propusten) : danasnja(TRENING);
   }
 }
 
 /** The line under the week's circles. It counts down only while the whole week can still be done. */
 export function tjedanRijecima(ovajTjedan: number, tjedno: number, moguce: boolean): [string, string] {
-  if (ovajTjedan >= tjedno) return tjedno === 1 ? ['Done', ' for this week'] : [`All ${tjedno}`, ' done this week'];
-  return ovajTjedan === 0 && moguce ? [mn(tjedno, 'workout'), ' to go this week'] : [`${ovajTjedan} of ${tjedno}`, ' done this week'];
+  if (ovajTjedan >= tjedno) return tjedno === 1 ? [prevedi('Done'), prevedi(' for this week')] : [prevedi('All {0}', tjedno), prevedi(' done this week')];
+  return ovajTjedan === 0 && moguce ? [mn(tjedno, 'workout'), prevedi(' to go this week')] : [prevedi('{0} of {1}', ovajTjedan, tjedno), prevedi(' done this week')];
 }

@@ -3,6 +3,7 @@ import type { Misic, Oprema, Plan, PlanVjezba, Profil, Vjezba } from '../types';
 import { vjezbaUTjednu } from './faze';
 import { napraviPlan, SPLITOVI, vratiPlanUUpotrebu } from './plan';
 import { planIzPrograma, PROGRAMI, type Program } from './programi';
+import { prevedi } from './jezik';
 
 /** Everything ready to pick from: whole plans for the week, and single workouts for a day that asks for something else. */
 
@@ -30,7 +31,7 @@ export interface Ponuda {
 /** Every plan this person can do as it is: the app's own schedules, made for their goal and time, then the known programs. */
 export function ponudaPlanova(profil: Profil, vlastite: Vjezba[]): { moguci: Ponuda[]; skriveno: number } {
   const svoji = SPLITOVI.map((s): Ponuda => ({
-    kljuc: s.id, naziv: kratkiNaziv(s.naziv), dana: s.dani.length, opis: `${s.opis}.`, kome: 'Made for your goal and time',
+    kljuc: s.id, naziv: kratkiNaziv(s.naziv), dana: s.dani.length, opis: `${s.opis}.`, kome: prevedi('Made for your goal and time'),
     plan: { ...napraviPlan({ ...profil, daniTjedno: s.dani.length }, vlastite, s.id), pocetak: new Date().toISOString() }
   }));
   const programi = PROGRAMI.map((pr): Ponuda => ({

@@ -5,8 +5,9 @@ import { mn } from '../lib/format';
 import { daniPlana } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { DANI_KRATKO } from '../lib/vrijeme';
+import { prevedi } from '../lib/jezik';
 
-export const DANI_DUGO = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const DANI_DUGO = [prevedi('Monday'), prevedi('Tuesday'), prevedi('Wednesday'), prevedi('Thursday'), prevedi('Friday'), prevedi('Saturday'), prevedi('Sunday')];
 
 /**
  * The week: seven day chips (Monday first), then what each day holds. With as many days as the plan has workouts,
@@ -18,20 +19,20 @@ export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, popis = t
   const naSmjenu = tjedno > nazivi.length;
   return (
     <div className="stup" style={{ gap: 12 }}>
-      <div className="dani-odabir" role="group" aria-label="Training days">
+      <div className="dani-odabir" role="group" aria-label={prevedi('Training days')}>
         {DANI_KRATKO.map((d, i) => (
           <button key={d} type="button" className="cip" aria-pressed={dani.includes(i)} aria-label={DANI_DUGO[i]}
             onClick={() => onChange(dani.includes(i) ? dani.filter((x) => x !== i) : [...dani, i].sort((a, b) => a - b))}>{d}</button>
         ))}
       </div>
       {popis && dani.length > 0 && (
-        <ul className="tjedan-pregled" aria-label="Your week">
+        <ul className="tjedan-pregled" aria-label={prevedi('Your week')}>
           {DANI_DUGO.map((d, i) => {
             const k = dani.indexOf(i);
             return (
               <li key={d} className={k >= 0 ? 'tp-trening' : 'tp-odmor'}>
                 <span>{d}</span>
-                <span>{k < 0 ? 'Rest' : stalni ? nazivi[k] : 'Next workout in order'}</span>
+                <span>{k < 0 ? prevedi('Rest') : stalni ? nazivi[k] : prevedi('Next workout in order')}</span>
               </li>
             );
           })}
@@ -40,10 +41,10 @@ export function TjedanTreninga({ dani, nazivi, tjedno = nazivi.length, popis = t
       {(dani.length === 0 || !(stalni || naSmjenu) || (naSmjenu && dani.length !== tjedno)) && (
         <span className="sporedno mali">
           {dani.length === 0
-            ? 'No fixed days: Today shows the next workout in order.'
+            ? prevedi('No fixed days: Today shows the next workout in order.')
             : naSmjenu
-              ? `This program is done ${tjedno} days a week${nazivi.length > 1 ? `, its ${nazivi.length} workouts taking turns` : ''}. You have ${mn(dani.length, 'day')} picked.`
-              : `Your plan has ${mn(nazivi.length, 'workout')}. Pick ${mn(nazivi.length, 'day')} to give each its own day; with ${dani.length} they rotate in order.`}
+              ? prevedi('This program is done {0} days a week{1}. You have {2} picked.', tjedno, nazivi.length > 1 ? prevedi(', its {0} workouts taking turns', nazivi.length) : '', mn(dani.length, 'day'))
+              : prevedi('Your plan has {0}. Pick {1} to give each its own day; with {2} they rotate in order.', mn(nazivi.length, 'workout'), mn(nazivi.length, 'day'), dani.length)}
         </span>
       )}
     </div>
@@ -70,12 +71,12 @@ export function PitanjeDana() {
   return (
     <section className="kartica uska" style={{ gap: 12 }}>
       <span className="stup" style={{ gap: 4 }}>
-        <strong>Which days do you train?</strong>
+        <strong>{prevedi('Which days do you train?')}</strong>
       </span>
       <TjedanTreninga dani={dani} nazivi={nazivi} tjedno={tjedno} onChange={setDani} />
       <div className="red" style={{ gap: 8 }}>
-        <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi(dani)}>Save days</button>
-        <button type="button" className="gumb" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi([])}>Any day</button>
+        <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi(dani)}>{prevedi('Save days')}</button>
+        <button type="button" className="gumb" style={{ flex: 1 }} disabled={sprema} onClick={() => void spremi([])}>{prevedi('Any day')}</button>
       </div>
     </section>
   );

@@ -8,6 +8,7 @@ import { Ikona } from './Ikona';
 import { CrticeTreninga, Pecati, stoTreba, TrakaLige } from './LigaBoss';
 import { LIGE } from './LigaDijelovi';
 import { bojaLige, GrbLige } from './LigaPrikaz';
+import { prevedi } from '../lib/jezik';
 
 const mirnije = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const niz = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -45,11 +46,11 @@ export function PrijelazLige({ prije, poslije, onZatvori }: { prije: StanjeRanga
   const ime = LIGE[poslije.liga][0];
   return (
     <main className="prijelaz-lige" style={{ '--boss': bojaLige(poslije.liga), '--pl-dno': `${NASTAVAK + (noviPr(prije) - 1) * RAZMAK}s` } as CSSProperties}>
-      <h1 className="sr">New league: {ime}</h1>
-      <p className="sr" role="status">Boss beaten. You're in {ime} League now.</p>
+      <h1 className="sr">{prevedi('New league: {0}', ime)}</h1>
+      <p className="sr" role="status">{prevedi('Boss beaten. You\'re in {0} League now.', ime)}</p>
       {mirno ? <NovaKartica r={poslije} grb /> : spremno && <Film prije={prije} poslije={poslije} />}
-      <button type="button" className="ikona-gumb pl-zatvori" aria-label="Close" onClick={onZatvori}><Ikona ime="zatvori" velicina={18} /></button>
-      <div className="dno ploca"><button type="button" className="gumb glavni" onClick={onZatvori}>Continue</button></div>
+      <button type="button" className="ikona-gumb pl-zatvori" aria-label={prevedi('Close')} onClick={onZatvori}><Ikona ime="zatvori" velicina={18} /></button>
+      <div className="dno ploca"><button type="button" className="gumb glavni" onClick={onZatvori}>{prevedi('Continue')}</button></div>
     </main>
   );
 }
@@ -61,7 +62,7 @@ function NovaKartica({ r, grb = false }: { r: StanjeRanga; grb?: boolean }) {
     <div className="pl-blok pl-nova">
       <section className="liga-hero" style={{ '--liga': bojaLige(r.liga) } as CSSProperties}>
         <span className="pl-mj-grb" style={{ width: 150, height: 150 }}>{grb && <GrbLige liga={r.liga} divizija={r.divizija} velicina={150} sjaj />}</span>
-        <span className="oznaka-promaknut pl-mj-oznaka" style={skriveno}>Promoted</span>
+        <span className="oznaka-promaknut pl-mj-oznaka" style={skriveno}>{prevedi('Promoted')}</span>
         <span className="liga-hero-mjesto pl-mj-ime" style={skriveno}>{LIGE[r.liga][0]}</span>
       </section>
       <div className="liga-dolje"><TrakaLige r={r} /></div>
@@ -206,14 +207,14 @@ function Film({ prije, poslije }: { prije: StanjeRanga; poslije: StanjeRanga }) 
             <i className="boss-boja" />
             <section className="liga-hero na-rubu" style={{ '--liga': bojaLige(prije.liga) } as CSSProperties}>
               <span className="pl-mj-stari" style={{ width: 150, height: 150 }} />
-              <span className="liga-hero-naziv">League {prije.liga + 1} of {LIGE.length}</span>
+              <span className="liga-hero-naziv">{prevedi('League {0} of {1}', prije.liga + 1, LIGE.length)}</span>
               <span className="liga-hero-mjesto">{LIGE[prije.liga][0]}</span>
             </section>
             <section className="liga-dolje boss-dio">
               <span className="boss-grb pl-mj-boss" style={{ width: 116, height: 116 }} />
               <div className="pl-dvoje">
-                <div className="pl-prije"><strong className="pl-naslov">Beat the {ime}</strong><span>{stoTreba(b)}</span></div>
-                <div className="pl-poslije"><strong className="pl-naslov">{ime} beaten</strong><span>{b.potrebno === 1 ? 'One PR was enough' : b.potrebno === 2 ? 'Both PRs done' : `All ${b.potrebno === 3 ? 'three' : b.potrebno} PRs done`}</span></div>
+                <div className="pl-prije"><strong className="pl-naslov">{prevedi('Beat the {0}', ime)}</strong><span>{stoTreba(b)}</span></div>
+                <div className="pl-poslije"><strong className="pl-naslov">{prevedi('{0} beaten', ime)}</strong><span>{b.potrebno === 1 ? prevedi('One PR was enough') : b.potrebno === 2 ? prevedi('Both PRs done') : prevedi('All {0} PRs done', b.potrebno === 3 ? 'three' : b.potrebno)}</span></div>
               </div>
               <Pecati od={b.potrebno} imam={0} />
               <CrticeTreninga od={b.rok} ostalo={b.rok - b.treninga} />
@@ -237,7 +238,7 @@ function Film({ prije, poslije }: { prije: StanjeRanga; poslije: StanjeRanga }) 
         {niz(b.potrebno).map((r) => mrvice(10, `pl-udar-${r}`, () => 13, [boja, ZLATO], () => true))}
         <i className="pl-bljesak" />
         {mrvice(44, 'pl-iskra', (i) => (i % 3 ? 7 : 20), [boja, '#fff', ZLATO, boja], (i) => i % 3 === 0)}
-        <div className="pl-red pl-oznaka"><span className="oznaka-promaknut">Promoted</span></div>
+        <div className="pl-red pl-oznaka"><span className="oznaka-promaknut">{prevedi('Promoted')}</span></div>
         <div className="pl-red pl-ime"><span className="liga-hero-mjesto">{ime}</span></div>
       </div>
     </div>

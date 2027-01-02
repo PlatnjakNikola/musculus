@@ -12,6 +12,7 @@ import {
 } from '../lib/liga';
 import { uskladiZaLigu } from '../lib/oblak';
 import { useRacun } from '../lib/racun';
+import { prevedi } from '../lib/jezik';
 
 /** One friend league: places or strength, the invite link, and renaming, leaving, removing or deleting. */
 export default function MalaLiga() {
@@ -57,8 +58,8 @@ export default function MalaLiga() {
   if (liga === null) {
     return (
       <main className="ekran">
-        <div className="red zaglavlje"><Natrag /><h1>League</h1></div>
-        <section className="kartica uska"><span style={{ fontSize: '1rem' }}>This league is gone, or you're no longer in it.</span></section>
+        <div className="red zaglavlje"><Natrag /><h1>{prevedi('League')}</h1></div>
+        <section className="kartica uska"><span style={{ fontSize: '1rem' }}>{prevedi('This league is gone, or you\'re no longer in it.')}</span></section>
       </main>
     );
   }
@@ -77,9 +78,9 @@ export default function MalaLiga() {
     <main className="ekran">
       <div className="red" style={{ gap: 12 }}>
         <Natrag />
-        <h1 className="jedan-red" style={{ minWidth: 0 }}>{liga?.ime ?? 'League'}</h1>
+        <h1 className="jedan-red" style={{ minWidth: 0 }}>{liga?.ime ?? prevedi('League')}</h1>
         {liga?.vlasnik && (
-          <button type="button" className="ikona-gumb" aria-label="Rename league" onClick={() => setPreimenuj(true)} style={{ flexShrink: 0 }}>
+          <button type="button" className="ikona-gumb" aria-label={prevedi('Rename league')} onClick={() => setPreimenuj(true)} style={{ flexShrink: 0 }}>
             <Ikona ime="olovka" velicina={18} />
           </button>
         )}
@@ -91,16 +92,16 @@ export default function MalaLiga() {
       {greska && (
         <section className="kartica uska" role="alert" style={{ gap: 8 }}>
           <span style={{ fontSize: '1rem' }}>{greska}</span>
-          <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => { setGreska(null); setVerzija((v) => v + 1); }}>Try again</button>
+          <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={() => { setGreska(null); setVerzija((v) => v + 1); }}>{prevedi('Try again')}</button>
         </section>
       )}
-      {!liga && !greska && <span className="sporedno">Loading…</span>}
+      {!liga && !greska && <span className="sporedno">{prevedi('Loading…')}</span>}
       {liga && (
         <>
           {liga.clanovi.length > 1 && (
             <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)', gap: 12 } as CSSProperties}>
               <div className="hrpa" aria-hidden="true">{liga.clanovi.slice(0, 5).map((c, i) => <Avatar key={i} ime={c.ime} velicina={44} ja={c.ja} />)}</div>
-              <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>of {liga.clanovi.length}</small></span>
+              <span className="liga-hero-mjesto">{redni(mojeMjesto)} <small>{prevedi('of {0}', liga.clanovi.length)}</small></span>
               <div className="liga-hero-stat">
                 {ja && <span className="red" style={{ gap: 8 }}><GrbLige liga={ja.liga} velicina={20} /><strong><Mjesto liga={ja.liga} divizija={ja.divizija} velicina={7} /></strong></span>}
                 <span>{stanjeUMaloj(liga.clanovi)}</span>
@@ -108,14 +109,14 @@ export default function MalaLiga() {
             </section>
           )}
           {(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova />}
-          <div className="segmenti" role="tablist" aria-label="Compare by">
-            <button type="button" role="tab" aria-selected={prikaz === 'liga'} onClick={() => setPrikaz('liga')}>League</button>
-            <button type="button" role="tab" aria-selected={prikaz === 'dots'} onClick={() => setPrikaz('dots')}>Strength</button>
-            <button type="button" role="tab" aria-selected={prikaz === 'stat'} onClick={() => setPrikaz('stat')}>Stats</button>
+          <div className="segmenti" role="tablist" aria-label={prevedi('Compare by')}>
+            <button type="button" role="tab" aria-selected={prikaz === 'liga'} onClick={() => setPrikaz('liga')}>{prevedi('League')}</button>
+            <button type="button" role="tab" aria-selected={prikaz === 'dots'} onClick={() => setPrikaz('dots')}>{prevedi('Strength')}</button>
+            <button type="button" role="tab" aria-selected={prikaz === 'stat'} onClick={() => setPrikaz('stat')}>{prevedi('Stats')}</button>
           </div>
           {prikaz === 'stat' ? <Statistika clanovi={liga.clanovi} /> : (
           <section className="kartica" style={{ gap: 8 }}>
-            {prikaz !== 'liga' && <span className="sporedno mali">DOTS: strength for bodyweight.</span>}
+            {prikaz !== 'liga' && <span className="sporedno mali">{prevedi('DOTS: strength for bodyweight.')}</span>}
             {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}
             <ol className="lista-lige">
               {clanovi.map((c, i) => (i < odPodija && !liga.vlasnik ? null : (
@@ -127,8 +128,8 @@ export default function MalaLiga() {
               const c = liga.clanovi.find((x) => x.clan === potvrda);
               return c && (
                 <div className="red" style={{ gap: 8, marginTop: 8 }}>
-                  <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={radi} onClick={() => void radnja(() => izbaciIzMaleLige(liga.id, potvrda))}>Remove {c.ime}</button>
-                  <button type="button" className="gumb" style={{ flex: 1 }} disabled={radi} onClick={() => setPotvrda(null)}>Cancel</button>
+                  <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={radi} onClick={() => void radnja(() => izbaciIzMaleLige(liga.id, potvrda))}>{prevedi('Remove {0}', c.ime)}</button>
+                  <button type="button" className="gumb" style={{ flex: 1 }} disabled={radi} onClick={() => setPotvrda(null)}>{prevedi('Cancel')}</button>
                 </div>
               );
             })()}
@@ -137,18 +138,18 @@ export default function MalaLiga() {
           {!(nova || liga.clanovi.length === 1) && <Poziv liga={liga} nova={false} />}
           {potvrda === 'izlaz' ? (
             <div className="stup" style={{ gap: 8 }}>
-              <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga.vlasnik ? 'Delete this league for everyone? Their workouts stay; only the league goes.' : 'Leave this league? You can join again with the link.'}</span>
+              <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga.vlasnik ? prevedi('Delete this league for everyone? Their workouts stay; only the league goes.') : prevedi('Leave this league? You can join again with the link.')}</span>
               <div className="red" style={{ gap: 8 }}>
                 <button type="button" className="gumb opasan" style={{ flex: 1 }} disabled={radi}
                   onClick={() => void radnja(() => (liga.vlasnik ? obrisiMaluLigu(liga.id) : napustiMaluLigu(liga.id)), () => navigate('/liga', { replace: true }))}>
-                  {liga.vlasnik ? 'Delete league' : 'Leave league'}
+                  {liga.vlasnik ? prevedi('Delete league') : prevedi('Leave league')}
                 </button>
-                <button type="button" className="gumb" style={{ flex: 1 }} disabled={radi} onClick={() => setPotvrda(null)}>Cancel</button>
+                <button type="button" className="gumb" style={{ flex: 1 }} disabled={radi} onClick={() => setPotvrda(null)}>{prevedi('Cancel')}</button>
               </div>
             </div>
           ) : (
             <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--danger)' }} onClick={() => setPotvrda('izlaz')}>
-              {liga.vlasnik ? 'Delete league' : 'Leave league'}
+              {liga.vlasnik ? prevedi('Delete league') : prevedi('Leave league')}
             </button>
           )}
         </>
@@ -159,7 +160,7 @@ export default function MalaLiga() {
 
 function IzbaciGumb({ clan, aktivno, onPitaj }: { clan: ClanMale; aktivno: boolean; onPitaj: () => void }) {
   return (
-    <button type="button" className="ikona-gumb" aria-label={`Remove ${clan.ime}`} aria-pressed={aktivno} onClick={onPitaj}
+    <button type="button" className="ikona-gumb" aria-label={prevedi('Remove {0}', clan.ime)} aria-pressed={aktivno} onClick={onPitaj}
       style={{ width: 36, height: 36, border: 0, background: aktivno ? 'var(--chip)' : 'transparent', color: 'var(--text2)' }}>
       <Ikona ime="zatvori" velicina={16} />
     </button>
@@ -174,11 +175,11 @@ function Poziv({ liga, nova }: { liga: Liga; nova: boolean }) {
   const podijeli = async () => setKopirano((await podijeliPozivnicu(liga.ime, liga.kod)) === 'kopirano');
   return (
     <section className="kartica" style={{ gap: 8, ...(nova ? { borderColor: 'var(--text)' } : {}) }}>
-      {nova && <strong>Now invite your friends</strong>}
-      <span className="sporedno" style={{ fontSize: '.875rem' }}>Anyone with this link can join, up to 50 people.</span>
+      {nova && <strong>{prevedi('Now invite your friends')}</strong>}
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('Anyone with this link can join, up to 50 people.')}</span>
       <span className="broj" style={{ fontSize: '.875rem', color: 'var(--text2)', wordBreak: 'break-all', userSelect: 'all' }}>{link}</span>
       <button type="button" className={`gumb ${nova ? 'glavni' : ''}`} onClick={() => void podijeli()}>
-        <Ikona ime="podijeli" velicina={18} />{kopirano ? 'Link copied' : 'Share invite link'}
+        <Ikona ime="podijeli" velicina={18} />{kopirano ? prevedi('Link copied') : prevedi('Share invite link')}
       </button>
     </section>
   );
@@ -200,9 +201,9 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
   const snaga = najbolji((c) => (c.dots === null ? null : Number(c.dots)), (a, b) => a > b);
   const rang = najbolji((c) => (vrijednostRanga(c.rang) < 0 ? null : vrijednostRanga(c.rang)), (a, b) => a > b);
   const vode: [string, ClanMale | null, ReactNode][] = [
-    ['Top league', xp, xp ? <Mjesto liga={xp.liga} divizija={xp.divizija} velicina={7} /> : ''],
-    ['Strongest', snaga, snaga?.dots != null ? `${Math.round(Number(snaga.dots))} DOTS` : ''],
-    ['Top rank', rang, rang?.rang ?? '']
+    [prevedi('Top league'), xp, xp ? <Mjesto liga={xp.liga} divizija={xp.divizija} velicina={7} /> : ''],
+    [prevedi('Strongest'), snaga, snaga?.dots != null ? `${Math.round(Number(snaga.dots))} DOTS` : ''],
+    [prevedi('Top rank'), rang, rang?.rang ?? '']
   ];
   return (
     <>
@@ -213,16 +214,16 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
             {c ? (
               <>
                 <Avatar ime={c.ime} velicina={40} ja={c.ja} />
-                <strong style={{ fontSize: '.875rem' }}>{c.ja ? 'You' : c.ime}</strong>
+                <strong style={{ fontSize: '.875rem' }}>{c.ja ? prevedi('You') : c.ime}</strong>
                 <span className="broj" style={{ fontSize: '.875rem' }}>{vrijednost}</span>
               </>
-            ) : <span className="sporedno mali">Nobody yet</span>}
+            ) : <span className="sporedno mali">{prevedi('Nobody yet')}</span>}
           </section>
         ))}
       </div>
       <section className="kartica" style={{ gap: 4 }}>
         <table className="stat-tablica">
-          <thead><tr><th scope="col">Name</th><th scope="col">League</th><th scope="col">Rank</th><th scope="col">DOTS</th></tr></thead>
+          <thead><tr><th scope="col">{prevedi('Name')}</th><th scope="col">{prevedi('League')}</th><th scope="col">{prevedi('Rank')}</th><th scope="col">DOTS</th></tr></thead>
           <tbody>
             {clanovi.map((c, i) => {
               const r = RANGOVI.find((x) => c.rang?.startsWith(RANG_NAZIVI[x]));
@@ -237,7 +238,7 @@ function Statistika({ clanovi }: { clanovi: ClanMale[] }) {
             })}
           </tbody>
         </table>
-        <span className="sporedno mali" style={{ paddingTop: 4 }}>Nobody sees anyone's weights.</span>
+        <span className="sporedno mali" style={{ paddingTop: 4 }}>{prevedi('Nobody sees anyone\'s weights.')}</span>
       </section>
     </>
   );
@@ -260,15 +261,15 @@ function Preimenuj({ ime: staro, onZatvori, onSpremi }: { ime: string; onZatvori
     }
   };
   return createPortal(
-    <Sheet naslov="Rename league" onZatvori={onZatvori}>
+    <Sheet naslov={prevedi('Rename league')} onZatvori={onZatvori}>
       <label className="polje">
-        <span>Name</span>
+        <span>{prevedi('Name')}</span>
         <input autoComplete="off" value={ime} maxLength={40} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setIme(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') void spremi(); }} />
       </label>
-      <span className="sporedno mali">Everyone in the league sees the new name, and so does anyone who opens the invite link.</span>
+      <span className="sporedno mali">{prevedi('Everyone in the league sees the new name, and so does anyone who opens the invite link.')}</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
-      <button type="button" className="gumb glavni" disabled={radi || !ime.trim() || isto} onClick={() => void spremi()}>{radi ? 'Saving…' : 'Save'}</button>
+      <button type="button" className="gumb glavni" disabled={radi || !ime.trim() || isto} onClick={() => void spremi()}>{radi ? prevedi('Saving…') : prevedi('Save')}</button>
     </Sheet>,
     document.body
   );

@@ -1,5 +1,6 @@
 import type { Spol, Standard } from '../types';
 import { PRAGOVI, RELATIVNI } from './rang';
+import { prevedi } from './jezik';
 
 type Lift = 'bench' | 'squat' | 'deadlift' | 'ohp' | 'pullups';
 export const TROFEJ_VJEZBE: Lift[] = ['bench', 'squat', 'deadlift', 'ohp', 'pullups'];
@@ -53,7 +54,7 @@ export function trofej(godina: 1 | 2 | 3, najbolje: Partial<Record<Standard, num
   return { godina, zvjezdice, solidno, brutalno, ciljevi };
 }
 
-export const OPIS_ZVJEZDICA = ['No stars this time', 'Solid in 3 of 5 lifts', 'Solid in all 5 lifts', 'Brutal in at least 3 of 5 lifts'] as const;
+export const OPIS_ZVJEZDICA = [prevedi('No stars this time'), prevedi('Solid in 3 of 5 lifts'), prevedi('Solid in all 5 lifts'), prevedi('Brutal in at least 3 of 5 lifts')] as const;
 
 /**
  * The year of training that just ended and has no badge yet, or null. Only years that ended here count: someone who

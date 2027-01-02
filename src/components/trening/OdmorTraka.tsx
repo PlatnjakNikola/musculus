@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formatVrijeme } from '../../lib/format';
+import { prevedi } from '../../lib/jezik';
 
 /** Seconds left of a rest, never more than the whole of it: the phone's clock can be moved. */
 export const ostaloOdmora = (kraj: number, ukupno: number) => Math.min(ukupno, Math.max(0, Math.ceil((kraj - Date.now()) / 1000)));
@@ -33,9 +34,9 @@ export function OdmorTraka({ kraj, ukupno, tekst, onPreskoci, onKraj }: {
   if (ostalo === null) return <div className="odmor"><span className="odmor-tekst sad" role="status">{tekst}</span></div>;
   return (
     <div className="odmor">
-      <b className="odmor-broj" aria-label={`Rest ${formatVrijeme(ostalo)}`}>{formatVrijeme(ostalo)}</b>
+      <b className="odmor-broj" aria-label={prevedi('Rest {0}', formatVrijeme(ostalo))}>{formatVrijeme(ostalo)}</b>
       <span className="odmor-tekst">{tekst}</span>
-      <button type="button" onClick={onPreskoci}>Skip</button>
+      <button type="button" onClick={onPreskoci}>{prevedi('Skip')}</button>
       <i className="odmor-crta" style={{ transform: `scaleX(${ostalo / ukupno})` }} />
     </div>
   );

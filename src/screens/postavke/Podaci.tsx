@@ -19,8 +19,10 @@ import { odgovori, useOdgovor } from '../../lib/statistika';
 import { danasKljuc, formatDatum } from '../../lib/vrijeme';
 import { odrezi } from '../../lib/tekst';
 import type { Jedinica, Tema, Trening } from '../../types';
+import { prevedi } from '../../lib/jezik';
+import { prevediRedak } from '../../lib/jezikJsx';
 
-export const TEME: [Tema, string][] = [['auto', 'Same as phone'], ['svijetla', 'Light'], ['tamna', 'Dark']];
+export const TEME: [Tema, string][] = [['auto', prevedi('Same as phone')], ['svijetla', prevedi('Light')], ['tamna', prevedi('Dark')]];
 
 export function PostavkeOsobe() {
   const { p } = useStanje();
@@ -32,20 +34,20 @@ export function PostavkeOsobe() {
     const g = Number(godina);
     const v = Number(visina);
     const ok = g > new Date().getFullYear() - 100 && new Date().getFullYear() - g >= NAJMANJE_GODINA && v >= 120 && v <= 230;
-    if (!ok) { setPoruka(`Check your year of birth and height. Musculus is for people aged ${NAJMANJE_GODINA} and over.`); return; }
+    if (!ok) { setPoruka(prevedi('Check your year of birth and height. Musculus is for people aged {0} and over.', NAJMANJE_GODINA)); return; }
     await azurirajProfil({ ime: ime.trim(), godinaRodjenja: g, visina: v });
-    setPoruka('Saved.');
+    setPoruka(prevedi('Saved.'));
   }
   return (
     <section className="kartica">
-      <label className="polje"><span>Name</span><input autoComplete="off" value={ime} onChange={(e) => setIme(odrezi(e.target.value, 30))} /></label>
+      <label className="polje"><span>{prevedi('Name')}</span><input autoComplete="off" value={ime} onChange={(e) => setIme(odrezi(e.target.value, 30))} /></label>
       <div className="mreza2">
-        <label className="polje"><span>Year of birth</span><input autoComplete="off" inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
-        <label className="polje"><span>Height (cm)</span><input autoComplete="off" inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+        <label className="polje"><span>{prevedi('Year of birth')}</span><input autoComplete="off" inputMode="numeric" value={godina} onChange={(e) => setGodina(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
+        <label className="polje"><span>{prevedi('Height (cm)')}</span><input autoComplete="off" inputMode="numeric" value={visina} onChange={(e) => setVisina(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
       </div>
       <Poruka tekst={poruka} />
-      <button type="button" className="gumb glavni" onClick={spremi}>Save</button>
-      <span className="sporedno mali">Log your weight on Progress, under Body.</span>
+      <button type="button" className="gumb glavni" onClick={spremi}>{prevedi('Save')}</button>
+      <span className="sporedno mali">{prevedi('Log your weight on Progress, under Body.')}</span>
     </section>
   );
 }
@@ -56,14 +58,14 @@ export function PostavkeIzgleda() {
   return (
     <>
       <section className="kartica">
-        <h3 aria-level={2}>Theme</h3>
-        <Cipovi oznaka="Theme" opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
+        <h3 aria-level={2}>{prevedi('Theme')}</h3>
+        <Cipovi oznaka={prevedi('Theme')} opcije={TEME} vrijednost={prof.tema} onChange={(tema) => azurirajProfil({ tema })} />
       </section>
       <section className="kartica">
-        <Prekidac naziv="Sound when rest ends" opis="Two beeps" vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
-        <Prekidac naziv="Vibration" opis="Under the keys, for a finished set, the end of a rest and a new rank" vrijednost={prof.vibracija !== false} onChange={(da) => azurirajProfil({ vibracija: da })} />
-        <Prekidac naziv="Quote of the day" opis="The first time you open the app each day" vrijednost={prof.citatDana !== false} onChange={(da) => azurirajProfil({ citatDana: da })} />
-        <Prekidac naziv="Hide bodyweight" opis="••• on the Body tab" vrijednost={prof.sakrijKilazu} onChange={(da) => azurirajProfil({ sakrijKilazu: da })} />
+        <Prekidac naziv={prevedi('Sound when rest ends')} opis={prevedi('Two beeps')} vrijednost={prof.zvukOdmora !== false} onChange={(da) => azurirajProfil({ zvukOdmora: da })} />
+        <Prekidac naziv={prevedi('Vibration')} opis={prevedi('Under the keys, for a finished set, the end of a rest and a new rank')} vrijednost={prof.vibracija !== false} onChange={(da) => azurirajProfil({ vibracija: da })} />
+        <Prekidac naziv={prevedi('Quote of the day')} opis={prevedi('The first time you open the app each day')} vrijednost={prof.citatDana !== false} onChange={(da) => azurirajProfil({ citatDana: da })} />
+        <Prekidac naziv={prevedi('Hide bodyweight')} opis={prevedi('••• on the Body tab')} vrijednost={prof.sakrijKilazu} onChange={(da) => azurirajProfil({ sakrijKilazu: da })} />
       </section>
     </>
   );
@@ -79,7 +81,7 @@ export function PostavkeKopije() {
   async function kopiraj() {
     if (await spremiDatoteku(await napraviKopiju(), imeKopije())) {
       await oznaciKopiju();
-      setPoruka('Backup created. Keep a copy off your phone, in Drive or in an email.');
+      setPoruka(prevedi('Backup created. Keep a copy off your phone, in Drive or in an email.'));
     }
   }
   async function ucitaj(f: File) {
@@ -93,22 +95,21 @@ export function PostavkeKopije() {
   }
   return (
     <section className="kartica">
-      <span className="sporedno">{racun.email
-        ? 'Your account already keeps a copy in the cloud. This one is for you to keep.'
-        : 'Your data is only on this phone. Keep this file and it brings everything back on a new one.'} Photos aren't in it.</span>
-      <span className="sporedno mali">{p.profil.zadnjaKopija ? `Last backup: ${formatDatum(new Date(p.profil.zadnjaKopija))}` : 'No backup yet.'}</span>
-      <button type="button" className="gumb glavni" onClick={kopiraj}>Create backup</button>
-      <button type="button" className="gumb" onClick={() => datoteka.current?.click()}>Restore from backup</button>
+      <span className="sporedno">{prevedi('{0} Photos aren\'t in it.', racun.email
+        ? prevedi('Your account already keeps a copy in the cloud. This one is for you to keep.')
+        : prevedi('Your data is only on this phone. Keep this file and it brings everything back on a new one.'))}</span>
+      <span className="sporedno mali">{p.profil.zadnjaKopija ? prevedi('Last backup: {0}', formatDatum(new Date(p.profil.zadnjaKopija))) : prevedi('No backup yet.')}</span>
+      <button type="button" className="gumb glavni" onClick={kopiraj}>{prevedi('Create backup')}</button>
+      <button type="button" className="gumb" onClick={() => datoteka.current?.click()}>{prevedi('Restore from backup')}</button>
       <input ref={datoteka} type="file" accept={vrsteDatoteka('.json,application/json')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
       {kopija && (
         <div className="stup" style={{ gap: 8 }}>
           <span style={{ fontSize: '.875rem' }}>
-            Backup from {formatDatum(new Date(kopija.napravljena))}: {mn((kopija.podaci.treninzi as Trening[]).filter((t) => t.zavrseno).length, 'workout')}.
-            It replaces everything that's on this device now.{racun.email ? ' Workouts from another phone on your account stay.' : ''}
+            {prevedi('Backup from {0}: {1}. It replaces everything that\'s on this device now.{2}', formatDatum(new Date(kopija.napravljena)), mn((kopija.podaci.treninzi as Trening[]).filter((t) => t.zavrseno).length, 'workout'), racun.email ? prevedi(' Workouts from another phone on your account stay.') : '')}
           </span>
           <div className="red">
-            <button type="button" className="gumb opasan" style={{ flex: 1 }} onClick={async () => { await vratiKopiju(kopija); location.assign('/'); }}>Restore backup</button>
-            <button type="button" className="gumb" onClick={() => setKopija(null)}>Cancel</button>
+            <button type="button" className="gumb opasan" style={{ flex: 1 }} onClick={async () => { await vratiKopiju(kopija); location.assign('/'); }}>{prevedi('Restore backup')}</button>
+            <button type="button" className="gumb" onClick={() => setKopija(null)}>{prevedi('Cancel')}</button>
           </div>
         </div>
       )}
@@ -117,7 +118,7 @@ export function PostavkeKopije() {
   );
 }
 
-const bezDatuma = (r: RezultatUvoza) => (r.bezDatuma ? ` Left out: ${mn(r.bezDatuma, 'set')} with a date that can't be read.` : '');
+const bezDatuma = (r: RezultatUvoza) => (r.bezDatuma ? prevedi(' Left out: {0} with a date that can\'t be read.', mn(r.bezDatuma, 'set')) : '');
 
 export function PostavkeUvoza() {
   const { p } = useStanje();
@@ -135,7 +136,7 @@ export function PostavkeUvoza() {
     const r = uveziCsv(t, jedinica);
     const dobar = !!r?.treninzi.length;
     setTekst(dobar ? t : null);
-    if (!dobar) setPoruka(r?.bezDatuma ? `The dates in this ${r.izvor} file can't be read. Set ${r.izvor} to English and export again.` : 'This doesn\'t look like a Hevy or Strong export.');
+    if (!dobar) setPoruka(r?.bezDatuma ? prevedi('The dates in this {0} file can\'t be read. Set {1} to English and export again.', r.izvor, r.izvor) : prevedi('This doesn\'t look like a Hevy or Strong export.'));
   }
   function izvezi() {
     const redovi = p.treninzi.flatMap((t) => p.serije.filter((s) => s.treningId === t.id).sort((a, b) => a.id! - b.id!).map((s) => ({
@@ -147,33 +148,33 @@ export function PostavkeUvoza() {
   return (
     <>
       <section className="kartica">
-        <h3 aria-level={2}>Bring in Hevy or Strong</h3>
-        <span className="sporedno">Your whole history from a CSV file: in that app, Settings → Export data.</span>
-        <Cipovi oznaka="Unit in the file" opcije={[['kg', 'File in kg'], ['lbs', 'File in lbs']]} vrijednost={jedinica} onChange={setJedinica} />
+        <h3 aria-level={2}>{prevedi('Bring in Hevy or Strong')}</h3>
+        <span className="sporedno">{prevedi('Your whole history from a CSV file: in that app, Settings → Export data.')}</span>
+        <Cipovi oznaka={prevedi('Unit in the file')} opcije={[['kg', prevedi('File in kg')], ['lbs', prevedi('File in lbs')]]} vrijednost={jedinica} onChange={setJedinica} />
         <Poruka tekst={poruka} />
         <input ref={datoteka} data-datoteka="csv" type="file" accept={vrsteDatoteka('.csv,text/csv')} hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) ucitaj(f); e.target.value = ''; }} />
         {uvoz ? (
           <div className="stup" style={{ gap: 8 }}>
-            <span style={{ fontSize: '.875rem' }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}{uvoz.jedinica && `, weights in ${uvoz.jedinica}`}.{bezDatuma(uvoz)}</span>
+            <span style={{ fontSize: '.875rem' }}>{uvoz.izvor}: {mn(uvoz.treninzi.length, 'workout')}, {mn(uvoz.treninzi.reduce((a, t) => a + t.serije.length, 0), 'set')}{uvoz.jedinica && prevedi(', weights in {0}', uvoz.jedinica)}.{bezDatuma(uvoz)}</span>
             <div className="red">
               <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={uvozim} onClick={async () => {
                 setUvozim(true);
                 const r = await uvezi(uvoz);
                 setUvozim(false);
                 setTekst(null);
-                setPoruka(`Imported: ${mn(r.treninga, 'workout')}, ${mn(r.serija, 'set')}.${r.preskoceno ? ` Skipped because they already exist: ${r.preskoceno}.` : ''}${bezDatuma(uvoz)}${r.nepoznate.length ? ` Added as custom exercises: ${r.nepoznate.slice(0, 6).join(', ')}${r.nepoznate.length > 6 ? '…' : ''}.` : ''}`);
-              }}>Import</button>
-              <button type="button" className="gumb" onClick={() => setTekst(null)}>Cancel</button>
+                setPoruka(prevedi('Imported: {0}, {1}.{2}{3}{4}', mn(r.treninga, 'workout'), mn(r.serija, 'set'), r.preskoceno ? prevedi(' Skipped because they already exist: {0}.', r.preskoceno) : '', bezDatuma(uvoz), r.nepoznate.length ? prevedi(' Added as custom exercises: {0}{1}.', r.nepoznate.slice(0, 6).join(', '), r.nepoznate.length > 6 ? '…' : '') : ''));
+              }}>{prevedi('Import')}</button>
+              <button type="button" className="gumb" onClick={() => setTekst(null)}>{prevedi('Cancel')}</button>
             </div>
           </div>
         ) : (
-          <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />Choose CSV</button>
+          <button type="button" className="gumb" onClick={() => datoteka.current?.click()}><Ikona ime="uvoz" velicina={18} />{prevedi('Choose CSV')}</button>
         )}
       </section>
       <section className="kartica">
-        <h3 aria-level={2}>Table for Excel</h3>
-        <span className="sporedno">All your sets, one per row, in kg.</span>
-        <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>Export CSV</button>
+        <h3 aria-level={2}>{prevedi('Table for Excel')}</h3>
+        <span className="sporedno">{prevedi('All your sets, one per row, in kg.')}</span>
+        <button type="button" className="gumb" disabled={p.treninzi.length === 0} onClick={izvezi}>{prevedi('Export CSV')}</button>
       </section>
     </>
   );
@@ -182,25 +183,25 @@ export function PostavkeUvoza() {
 export function PostavkePrivatnosti() {
   const statistika = useOdgovor();
   const [greske, setGreske] = useState(saljeGreske);
-  const stranice = [['/about', 'About Musculus'], [dokument('terms'), 'Terms of use'], [dokument('privacy'), 'Privacy policy'], [dokument('cookies'), 'Cookies and storage'], ['/licences.html', 'Licences'], ['/delete-account.html', 'Deleting your account']];
+  const stranice = [['/about', prevedi('About Musculus')], [dokument('terms'), prevedi('Terms of use')], [dokument('privacy'), prevedi('Privacy policy')], [dokument('cookies'), prevedi('Cookies and storage')], ['/licences.html', prevedi('Licences')], ['/delete-account.html', prevedi('Deleting your account')]];
   return (
     <>
       <section className="kartica">
-        <h3 aria-level={2}>Your data</h3>
-        <span className="sporedno">What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and nothing that follows you. A backup file can be read by whoever has it.</span>
-        <Prekidac naziv="Count opened screens" opis="Which kinds of screens get opened, without your name or anything from your workouts." vrijednost={statistika === 'da'} onChange={odgovori} />
-        <Prekidac naziv="Count errors" opis="When something breaks: what the error says and on which screen. Not who you are or what you entered." vrijednost={greske} onChange={(da) => { postaviSlanjeGresaka(da); setGreske(da); }} />
+        <h3 aria-level={2}>{prevedi('Your data')}</h3>
+        <span className="sporedno">{prevedi('What you enter stays on this phone. If you sign in, a copy is also kept in the cloud, and in the app only your account can open it. No ads and nothing that follows you. A backup file can be read by whoever has it.')}</span>
+        <Prekidac naziv={prevedi('Count opened screens')} opis={prevedi('Which kinds of screens get opened, without your name or anything from your workouts.')} vrijednost={statistika === 'da'} onChange={odgovori} />
+        <Prekidac naziv={prevedi('Count errors')} opis={prevedi('When something breaks: what the error says and on which screen. Not who you are or what you entered.')} vrijednost={greske} onChange={(da) => { postaviSlanjeGresaka(da); setGreske(da); }} />
       </section>
       <section className="kartica">
-        <h3 aria-level={2}>Your health</h3>
-        <span className="sporedno">Plans, weights and ranks are general advice worked out from what you enter, not medical advice. Stop if something hurts, and see a doctor about pain, an injury or an illness.</span>
+        <h3 aria-level={2}>{prevedi('Your health')}</h3>
+        <span className="sporedno">{prevedi('Plans, weights and ranks are general advice worked out from what you enter, not medical advice. Stop if something hurts, and see a doctor about pain, an injury or an illness.')}</span>
       </section>
       <ul className="popis kartica postavke-popis">
         {stranice.map(([put, naziv]) => (
           <li key={put}><a href={put} className="popis-red postavka"><span className="postavka-naziv">{naziv}</span><Ikona ime="strelica" velicina={16} /></a></li>
         ))}
       </ul>
-      <p className="sporedno mali">Questions, or something wrong in the league? <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a></p>
+      <p className="sporedno mali">{prevediRedak('Questions, or something wrong in the league? {0}', <a href={`mailto:${KONTAKT}`}>{KONTAKT}</a>)}</p>
     </>
   );
 }
@@ -235,12 +236,12 @@ export function PostavkeBrisanja() {
   }
   return (
     <div className="stup" style={{ gap: 12 }}>
-      <span>Deletes your profile and all workouts, measurements and badges from this device. This can't be undone.{racun.email ? ' You are signed out here first; the cloud copy stays.' : ''}</span>
-      {racun.email && <span className="sporedno mali">To delete the account and the cloud copy too, do that first under <Link to="/postavke/racun" className="poveznica">Account</Link>.</span>}
-      {nespremljeno && <span role="alert" style={{ color: 'var(--danger)' }}>Your latest changes aren't in your account yet. Try again when you're online, or delete them for good.</span>}
-      {greska && <span role="alert" style={{ color: 'var(--danger)' }}>Nothing was deleted. Close the app, open it again and try once more.</span>}
-      {radi ? <button type="button" className="gumb opasan" disabled>Deleting…</button>
-        : <DrziGumb key={pokusaj} onPotvrdi={() => void obrisi()}>{nespremljeno ? 'Hold to delete them too' : 'Hold to delete all data'}</DrziGumb>}
+      <span>{prevedi('Deletes your profile and all workouts, measurements and badges from this device. This can\'t be undone.{0}', racun.email ? prevedi(' You are signed out here first; the cloud copy stays.') : '')}</span>
+      {racun.email && <span className="sporedno mali">{prevediRedak('To delete the account and the cloud copy too, do that first under <0>Account</0>', (x) => <Link to="/postavke/racun" className="poveznica">{x}</Link>)}.</span>}
+      {nespremljeno && <span role="alert" style={{ color: 'var(--danger)' }}>{prevedi('Your latest changes aren\'t in your account yet. Try again when you\'re online, or delete them for good.')}</span>}
+      {greska && <span role="alert" style={{ color: 'var(--danger)' }}>{prevedi('Nothing was deleted. Close the app, open it again and try once more.')}</span>}
+      {radi ? <button type="button" className="gumb opasan" disabled>{prevedi('Deleting…')}</button>
+        : <DrziGumb key={pokusaj} onPotvrdi={() => void obrisi()}>{nespremljeno ? prevedi('Hold to delete them too') : prevedi('Hold to delete all data')}</DrziGumb>}
     </div>
   );
 }

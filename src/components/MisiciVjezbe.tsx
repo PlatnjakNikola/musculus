@@ -6,6 +6,7 @@ import { sporedniMisici } from '../lib/volumen';
 import type { Misic, Vjezba } from '../types';
 import { PolozajiVjezbe } from './PolozajiVjezbe';
 import { Legenda, TijeloKarta } from './TijeloKarta';
+import { prevedi } from '../lib/jezik';
 
 const POMOCNI = 'var(--misic2)';
 /** The muscles an exercise works, on a body at the start and the end of it; on the muscle map when it isn't drawn. */
@@ -27,7 +28,7 @@ export function MisiciVjezbe({ v }: { v: Vjezba }) {
   const pomocni = useMemo<Misic[]>(() => sporedniMisici(v).filter((m) => m !== 'kardio'), [v]);
   if (!glavni && !pomocni.length) return null;
 
-  const naslov = v.istezanje ? 'What it stretches' : 'Muscles worked';
+  const naslov = v.istezanje ? prevedi('What it stretches') : prevedi('Muscles worked');
   const legenda: [string, string][] = [
     ...(glavni ? [['var(--misic)', NAZIV_MISICA[glavni]] as [string, string]] : []),
     ...(pomocni.length ? [[POMOCNI, pomocni.map((m) => NAZIV_MISICA[m]).join(', ')] as [string, string]] : [])

@@ -2,6 +2,8 @@ import type { Plan, Profil, Trening } from '../types';
 import { odmorZa } from './odmor';
 import { danPlanaZa, imaRaspored, jeDanTreninga } from './raspored';
 import { danasKljuc, dodajDane, kljucTjedna } from './vrijeme';
+import { mn } from './format';
+import { prevedi } from './jezik';
 
 /** One reminder: when, its title and its text (short names, they travel to the server and back). */
 export interface Podsjetnik { k: string; n: string; t: string }
@@ -21,7 +23,7 @@ export function podsjetnici(u: { profil: Profil; plan?: Plan; pravi: Pick<Trenin
   const danas = danasKljuc(sada);
   const treniraoDanas = pravi.some((t) => danasKljuc(new Date(t.datum)) === danas);
   const uOdmoru = (d: Date) => odmorZa(profil, pravi, d).uOdmoru;
-  const tekst = niz >= 2 ? `Keep your ${niz}-week streak going.` : 'Your plan is ready when you are.';
+  const tekst = niz >= 2 ? prevedi('Keep your {0}-week streak going.', niz) : prevedi('Your plan is ready when you are.');
   const r: Podsjetnik[] = [];
 
   if (imaRaspored(profil)) {
@@ -32,7 +34,7 @@ export function podsjetnici(u: { profil: Profil; plan?: Plan; pravi: Pick<Trenin
       if (i === 0 && (treniraoDanas || profil.danOporavka === danas)) continue;
       const ime = plan.dani[danPlanaZa(profil, plan.dani.length, d) ?? redni % plan.dani.length].naziv;
       redni++;
-      if (uSat(d) > sada) r.push({ k: uSat(d).toISOString(), n: `${ime} today`, t: tekst });
+      if (uSat(d) > sada) r.push({ k: uSat(d).toISOString(), n: prevedi('{0} today', ime), t: tekst });
     }
     return r;
   }
@@ -48,7 +50,7 @@ export function podsjetnici(u: { profil: Profil; plan?: Plan; pravi: Pick<Trenin
     const nakonPrvog = r.length ? Math.round((uSat(d).getTime() - new Date(r[0].k).getTime()) / 864e5) >= 3 : true;
     const ciljIspunjen = kljucTjedna(d) === kljucTjedna(sada) && uTjednu >= profil.daniTjedno;
     if (dana < razmak || !nakonPrvog || ciljIspunjen || uOdmoru(d) || uSat(d) <= sada || (i === 0 && profil.danOporavka === danas)) continue;
-    r.push({ k: uSat(d).toISOString(), n: `${ime} is next`, t: `Last workout: ${dana} days ago. ${niz >= 2 ? tekst : ''}`.trim() });
+    r.push({ k: uSat(d).toISOString(), n: prevedi('{0} is next', ime), t: prevedi('Last workout: {0} ago. {1}', mn(dana, 'day'), niz >= 2 ? tekst : '').trim() });
   }
   return r;
 }

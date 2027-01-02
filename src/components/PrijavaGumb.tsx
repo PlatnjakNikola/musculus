@@ -3,17 +3,18 @@ import { createPortal } from 'react-dom';
 import type { RezultatPrijave } from '../lib/oblak';
 import { GoogleIkona } from './GoogleIkona';
 import { Sheet } from './Sheet';
+import { prevedi } from '../lib/jezik';
 
 // Google's button and the account code load only after someone taps to sign in.
 const Prijava = lazy(() => import('./Prijava'));
 
 /** After signing in, the sheet's title says how it went. */
 const NASLOV_NAKON: Record<RezultatPrijave, string> = {
-  spremljeno: 'You\'re signed in',
-  nova: 'You\'re signed in',
-  vraceno: 'Welcome back',
-  spojeno: 'You\'re signed in',
-  sukob: 'Workouts on both sides'
+  spremljeno: prevedi('You\'re signed in'),
+  nova: prevedi('You\'re signed in'),
+  vraceno: prevedi('Welcome back'),
+  spojeno: prevedi('You\'re signed in'),
+  sukob: prevedi('Workouts on both sides')
 };
 
 interface Prozor { naslov: string; uvod?: string; rezultat: RezultatPrijave | null; naNovom?: () => void }
@@ -43,7 +44,7 @@ interface Svojstva {
 }
 
 /** A sign-in button in the app's own style. It opens a sheet that says what signing in does, with Google's button. */
-export function PrijavaGumb({ tekst = 'Sign in with Google', className = 'gumb', ikona = true, naslov = 'Sign in', uvod, naNovom }: Svojstva) {
+export function PrijavaGumb({ tekst = prevedi('Sign in with Google'), className = 'gumb', ikona = true, naslov = prevedi('Sign in'), uvod, naNovom }: Svojstva) {
   return <button type="button" className={className} onClick={() => postavi({ naslov, uvod, rezultat: null, naNovom })}>{ikona && <GoogleIkona />}{tekst}</button>;
 }
 
@@ -53,8 +54,8 @@ export function PrijavaProzor() {
   if (!p) return null;
   const zatvori = () => postavi(null);
   return createPortal(
-    <Sheet naslov={!p.rezultat ? p.naslov : p.rezultat === 'nova' && p.naNovom ? 'Welcome to Musculus' : NASLOV_NAKON[p.rezultat]} onZatvori={zatvori}>
-      <Suspense fallback={<span className="sporedno mali" style={{ minHeight: 160 }}>Loading…</span>}>
+    <Sheet naslov={!p.rezultat ? p.naslov : p.rezultat === 'nova' && p.naNovom ? prevedi('Welcome to Musculus') : NASLOV_NAKON[p.rezultat]} onZatvori={zatvori}>
+      <Suspense fallback={<span className="sporedno mali" style={{ minHeight: 160 }}>{prevedi('Loading…')}</span>}>
         <Prijava uvod={p.uvod} rezultat={p.rezultat} naNovom={p.naNovom} onRezultat={(r) => {
           // Workouts came back: the app is already on Today under the sheet, so there is nothing left to say.
           if (r === 'vraceno') postavi(null);

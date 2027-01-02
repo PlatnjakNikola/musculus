@@ -1,5 +1,6 @@
 import { VJEZBE, dostupna, misicVjezbe, zglobProblema } from '../data/vjezbe';
 import type { Cilj, Oprema, Plan, PlanDan, PlanVjezba, Problem, Profil, Vjezba, Zglob } from '../types';
+import { prevedi } from './jezik';
 
 /** The split id of a plan brought in from elsewhere (notes, a sheet, another app). */
 export const UVEZENO = 'uvezeno';
@@ -168,12 +169,12 @@ export interface Split {
 }
 
 export const SPLITOVI: Split[] = [
-  { id: 'fb2', naziv: 'Full body, 2 days', dani: [FB_A, FB_B], opis: 'For beginners and people short on time' },
-  { id: 'fb3', naziv: 'Full body, 3 days', dani: [FB_A, FB_B, FB_C], opis: 'The best start for most people' },
-  { id: 'ppl3', naziv: 'Push, Pull, Legs, 3 days', dani: [PUSH_3, PULL_3, NOGE], opis: 'One group a day, everything once a week' },
-  { id: 'ul4', naziv: 'Upper and lower, 4 days', dani: [GORNJI, DONJI, GORNJI_B, DONJI_B], opis: 'For intermediates, everything twice a week' },
-  { id: 'pplul5', naziv: 'Push, Pull, Legs + Upper and Lower, 5 days', dani: [PUSH, PULL, NOGE_30, GORNJI, DONJI], opis: 'Short, hard sessions, for those with more time' },
-  { id: 'ppl6', naziv: 'Push, Pull, Legs twice, 6 days', dani: [PUSH, PULL, NOGE, PUSH_B, PULL_B, { ...NOGE_30, naziv: 'Legs B' }], opis: 'For experienced lifters' }
+  { id: 'fb2', naziv: 'Full body, 2 days', dani: [FB_A, FB_B], opis: prevedi('For beginners and people short on time') },
+  { id: 'fb3', naziv: 'Full body, 3 days', dani: [FB_A, FB_B, FB_C], opis: prevedi('The best start for most people') },
+  { id: 'ppl3', naziv: 'Push, Pull, Legs, 3 days', dani: [PUSH_3, PULL_3, NOGE], opis: prevedi('One group a day, everything once a week') },
+  { id: 'ul4', naziv: 'Upper and lower, 4 days', dani: [GORNJI, DONJI, GORNJI_B, DONJI_B], opis: prevedi('For intermediates, everything twice a week') },
+  { id: 'pplul5', naziv: 'Push, Pull, Legs + Upper and Lower, 5 days', dani: [PUSH, PULL, NOGE_30, GORNJI, DONJI], opis: prevedi('Short, hard sessions, for those with more time') },
+  { id: 'ppl6', naziv: 'Push, Pull, Legs twice, 6 days', dani: [PUSH, PULL, NOGE, PUSH_B, PULL_B, { ...NOGE_30, naziv: 'Legs B' }], opis: prevedi('For experienced lifters') }
 ];
 
 /** Every exercise id the templates name, so a test can catch a typo that would quietly drop a fallback. */

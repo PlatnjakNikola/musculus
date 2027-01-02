@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNatrag } from '../lib/android';
 import { vibriraj } from '../lib/vibracija';
 import { Ikona } from './Ikona';
+import { prevedi } from '../lib/jezik';
 
 export const ISKRE = ['var(--gold)', 'var(--primary)', 'var(--emerald)', 'var(--diamond)', 'var(--platinum)', 'var(--mythic)'];
 
@@ -107,7 +108,7 @@ export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, 
       <div className="ot-pozadina" />
       <div className="ot-ekran">
         <div className="ot-traka">
-          <button ref={zatvoriGumb} type="button" className="ikona-gumb" aria-label="Close" onClick={zatvori}><Ikona ime="zatvori" velicina={18} /></button>
+          <button ref={zatvoriGumb} type="button" className="ikona-gumb" aria-label={prevedi('Close')} onClick={zatvori}><Ikona ime="zatvori" velicina={18} /></button>
         </div>
         <div className="ot-zaglavlje">
           <div className="ot-mjesto" ref={mjestoGrba} style={{ width: velicina, height: velicina }}>{faza === 'otvoreno' && grb(velicina, true)}</div>
@@ -115,7 +116,7 @@ export function Prizor({ oznaka, boja, izvor, onZatvori, velicina, grb, naslov, 
           <span className="sporedno mali">{podnaslov}</span>
         </div>
         <div className="rd">{children}</div>
-        <button type="button" className="gumb ot-zatvori" onClick={zatvori}>Close</button>
+        <button type="button" className="gumb ot-zatvori" onClick={zatvori}>{prevedi('Close')}</button>
       </div>
       {faza !== 'otvoreno' && (
         <div className="ot-scena" aria-hidden="true">

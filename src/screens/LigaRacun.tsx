@@ -16,6 +16,9 @@ import {
 import { uskladiZaLigu } from '../lib/oblak';
 import { usePozivnica, zaboraviPozivnicu } from '../lib/pozivnica';
 import { useRacun } from '../lib/racun';
+import { mn } from '../lib/format';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /** Loads something from the league, with a way to load it again. */
 function useUcitaj<T>(f: () => Promise<T>, kljuc: unknown[] = []) {
@@ -45,8 +48,8 @@ const Greska = ({ tekst, onPonovo, onOdustani }: { tekst: string; onPonovo: () =
   <section className="kartica uska" role="alert" style={{ gap: 8 }}>
     <span style={{ fontSize: '1rem' }}>{tekst}</span>
     <span className="red" style={{ gap: 20 }}>
-      <button type="button" className="tekst-gumb" onClick={onPonovo}>Try again</button>
-      {onOdustani && <button type="button" className="tekst-gumb" onClick={onOdustani}>Not now</button>}
+      <button type="button" className="tekst-gumb" onClick={onPonovo}>{prevedi('Try again')}</button>
+      {onOdustani && <button type="button" className="tekst-gumb" onClick={onOdustani}>{prevedi('Not now')}</button>}
     </span>
   </section>
 );
@@ -65,21 +68,21 @@ export default function LigaRacun() {
   return (
     <main className="ekran">
       <div className="red razmak" style={{ alignItems: 'flex-end' }}>
-        <h1>League</h1>
+        <h1>{prevedi('League')}</h1>
         {l && (
-          <button type="button" className="cip ime-cip" onClick={() => setUredi(true)} aria-label={`Shown as ${l.ime}, change your name`}>
+          <button type="button" className="cip ime-cip" onClick={() => setUredi(true)} aria-label={prevedi('Shown as {0}, change your name', l.ime)}>
             <span className="ime-cip-tekst">{l.ime}</span>
             <Ikona ime="olovka" velicina={15} />
           </button>
         )}
       </div>
-      <p className="sporedno" style={{ marginTop: -8 }}>How much you train. How strong you are is your <Link to="/napredak" className="u-recenici">rank</Link>.</p>
-      {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>Your account has a question: what to do with the workouts on this phone</Link>}
+      <p className="sporedno" style={{ marginTop: -8 }}>{prevediRedak('How much you train. How strong you are is your <0>rank</0>', (x) => <Link to="/napredak" className="u-recenici">{x}</Link>)}.</p>
+      {racun.sukob && <Link to="/postavke/racun" className="mali" style={{ color: 'var(--reward)', fontWeight: 600 }}>{prevedi('Your account has a question: what to do with the workouts on this phone')}</Link>}
       <PozivnicaKartica />
-      <div className="segmenti" role="tablist" aria-label="League type">
-        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>Global</button>
-        <button type="button" role="tab" aria-selected={kartica === 'prijatelji'} onClick={() => setKartica('prijatelji')}>Friends</button>
-        <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>Strength</button>
+      <div className="segmenti" role="tablist" aria-label={prevedi('League type')}>
+        <button type="button" role="tab" aria-selected={kartica === 'tjedna'} onClick={() => setKartica('tjedna')}>{prevedi('Global')}</button>
+        <button type="button" role="tab" aria-selected={kartica === 'prijatelji'} onClick={() => setKartica('prijatelji')}>{prevedi('Friends')}</button>
+        <button type="button" role="tab" aria-selected={kartica === 'dots'} onClick={() => setKartica('dots')}>{prevedi('Strength')}</button>
       </div>
       {kartica === 'tjedna' && <Globalno s={l} greska={liga.greska} onPonovo={liga.osvjezi} onPrikazi={() => setUredi(true)} />}
       {kartica === 'prijatelji' && <Prijatelji spremno={!liga.ucitava} />}
@@ -101,7 +104,7 @@ function KosturLige() {
       <span className="kostur" style={{ width: 140 }} />
       <span className="kostur" style={{ width: '100%', height: 48 }} />
       <span className="kostur" style={{ width: '100%', height: 48 }} />
-      <span className="sr">Loading the standings…</span>
+      <span className="sr">{prevedi('Loading the standings…')}</span>
     </section>
   );
 }
@@ -115,8 +118,8 @@ function Globalno({ s, greska, onPonovo, onPrikazi }: { s: RangServer | null; gr
       <RangHero r={r} mjesto={s?.mjesto ? { mjesto: s.mjesto, od: s.od } : null} />
       {s && !s.vidljiv && (
         <section className="kartica uska" style={{ gap: 8 }}>
-          <span style={{ fontSize: '1rem' }}>You're hidden from the standings and the DOTS ladder. Your friend leagues still show you.</span>
-          <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPrikazi}>Show me again</button>
+          <span style={{ fontSize: '1rem' }}>{prevedi('You\'re hidden from the standings and the DOTS ladder. Your friend leagues still show you.')}</span>
+          <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={onPrikazi}>{prevedi('Show me again')}</button>
         </section>
       )}
       {s ? <Poredak s={s} /> : greska ? <Greska tekst={greska} onPonovo={onPonovo} /> : <KosturLige />}
@@ -145,21 +148,21 @@ function UrediIme({ liga, onGotovo }: { liga: { ime: string; vidljiv: boolean };
     }
   };
   return createPortal(
-    <Sheet naslov="How others see you" onZatvori={() => onGotovo(false)}>
+    <Sheet naslov={prevedi('How others see you')} onZatvori={() => onGotovo(false)}>
       <label className="polje">
-        <span>Name</span>
+        <span>{prevedi('Name')}</span>
         <input value={ime} maxLength={24} onChange={(e) => setIme(e.target.value)} autoComplete="nickname" />
       </label>
       <label className="red razmak" style={{ minHeight: 48 }}>
         <span className="stup" style={{ gap: 0 }}>
-          <span>Show me in the standings</span>
-          <span className="sporedno mali">and on the DOTS ladder. Friend leagues show you either way.</span>
+          <span>{prevedi('Show me in the standings')}</span>
+          <span className="sporedno mali">{prevedi('and on the DOTS ladder. Friend leagues show you either way.')}</span>
         </span>
         <input type="checkbox" checked={vidljiv} onChange={(e) => setVidljiv(e.target.checked)} />
       </label>
-      <span className="sporedno mali">Others see your name, rank, league and DOTS score. Never your weights, bodyweight, age or measurements.</span>
+      <span className="sporedno mali">{prevedi('Others see your name, rank, league and DOTS score. Never your weights, bodyweight, age or measurements.')}</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
-      <button type="button" className="gumb glavni" disabled={radi || !ime.trim()} onClick={() => void spremi()}>{radi ? 'Saving…' : 'Save'}</button>
+      <button type="button" className="gumb glavni" disabled={radi || !ime.trim()} onClick={() => void spremi()}>{radi ? prevedi('Saving…') : prevedi('Save')}</button>
     </Sheet>,
     document.body
   );
@@ -195,12 +198,12 @@ function PozivnicaKartica() {
   if (!kod) return null;
   // A league that is full stays full: there has to be a way past the invitation, too.
   if (greska) return <Greska tekst={greska} onPonovo={() => { setGreska(null); setRadi(false); setPokusaj((n) => n + 1); }} onOdustani={() => { setGreska(null); setRadi(false); setP(null); zaboraviPozivnicu(); }} />;
-  if (!p || p.kod !== kod) return <section className="kartica uska"><span className="sporedno">Opening your invite…</span></section>;
+  if (!p || p.kod !== kod) return <section className="kartica uska"><span className="sporedno">{prevedi('Opening your invite…')}</span></section>;
   if (!p.pozivnica || p.pozivnica.izbacen) {
     return (
       <section className="kartica uska" style={{ gap: 8 }}>
-        <span style={{ fontSize: '1rem' }}>{p.pozivnica ? `You were removed from ${p.pozivnica.ime}, so this link doesn't work for you.` : 'This invite link doesn\'t work anymore. Ask for a new one.'}</span>
-        <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={zaboraviPozivnicu}>OK</button>
+        <span style={{ fontSize: '1rem' }}>{p.pozivnica ? prevedi('You were removed from {0}, so this link doesn\'t work for you.', p.pozivnica.ime) : prevedi('This invite link doesn\'t work anymore. Ask for a new one.')}</span>
+        <button type="button" className="tekst-gumb" style={{ alignSelf: 'flex-start' }} onClick={zaboraviPozivnicu}>{prevedi('OK')}</button>
       </section>
     );
   }
@@ -218,13 +221,13 @@ function PozivnicaKartica() {
   };
   return (
     <section className="kartica" style={{ gap: 12, borderColor: 'var(--text)' }}>
-      <h2>Join {pz.ime}?</h2>
+      <h2>{prevedi('Join {0}', pz.ime)}?</h2>
       <span className="sporedno" style={{ fontSize: '.875rem' }}>
-        {pz.vlasnik ? `Run by ${pz.vlasnik}` : 'A friend league'} · {pz.clanova === 1 ? '1 person' : `${pz.clanova} people`}. You'll see each other's league, XP, strength and how much of the week is done, never weights or bodyweight.
+        {prevedi('{0} · {1}. You\'ll see each other\'s league, XP, strength and how much of the week is done, never weights or bodyweight.', pz.vlasnik ? prevedi('Run by {0}', pz.vlasnik) : prevedi('A friend league'), mn(pz.clanova, 'person', 'people'))}
       </span>
       <div className="red" style={{ gap: 8 }}>
-        <button type="button" className="gumb glavni" style={{ flex: 3 }} disabled={radi} onClick={() => void pridruzi()}>{radi ? 'Joining…' : 'Join'}</button>
-        <button type="button" className="gumb" style={{ flex: 2, minHeight: 56 }} disabled={radi} onClick={zaboraviPozivnicu}>Not now</button>
+        <button type="button" className="gumb glavni" style={{ flex: 3 }} disabled={radi} onClick={() => void pridruzi()}>{radi ? prevedi('Joining…') : prevedi('Join')}</button>
+        <button type="button" className="gumb" style={{ flex: 2, minHeight: 56 }} disabled={radi} onClick={zaboraviPozivnicu}>{prevedi('Not now')}</button>
       </div>
     </section>
   );
@@ -253,9 +256,9 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
     <>
       {lige.podaci.length === 0 ? (
         <section className="liga-hero" style={{ '--liga': 'var(--silver-fill)' } as CSSProperties}>
-          <div className="hrpa" aria-hidden="true">{['Ana K.', 'You', 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
-          <h2>Train with your friends</h2>
-          <span className="sporedno" style={{ fontSize: '.875rem' }}>Every week you get a duel with one of them.</span>
+          <div className="hrpa" aria-hidden="true">{['Ana K.', prevedi('You'), 'Marko P.'].map((n) => <Avatar key={n} ime={n} velicina={52} ja={n === 'You'} />)}</div>
+          <h2>{prevedi('Train with your friends')}</h2>
+          <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('Every week you get a duel with one of them.')}</span>
         </section>
       ) : (
         <>
@@ -265,8 +268,8 @@ function Prijatelji({ spremno }: { spremno: boolean }) {
           </ul>
         </>
       )}
-      <button type="button" className={`gumb ${lige.podaci.length === 0 ? 'glavni' : ''}`} onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />Create a league</button>
-      <span className="sporedno mali" style={{ textAlign: 'center' }}>Got a link from a friend? Open it to join.</span>
+      <button type="button" className={`gumb ${lige.podaci.length === 0 ? 'glavni' : ''}`} onClick={() => setNova(true)}><Ikona ime="plus" velicina={18} />{prevedi('Create a league')}</button>
+      <span className="sporedno mali" style={{ textAlign: 'center' }}>{prevedi('Got a link from a friend? Open it to join.')}</span>
       {lige.podaci.length > 0 && druzenje.podaci && <PrijateljiPostavke p={druzenje.podaci} onPromjena={druzenje.osvjezi} />}
       {nova && <NovaLiga onZatvori={() => setNova(false)} />}
     </>
@@ -294,11 +297,11 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
         <Link to={`/liga/${m.id}`} className="mala-liga-ime"><h2>{m.ime}</h2></Link>
         {m.detalji && (
           <button type="button" className="tekst-gumb mali red" style={{ gap: 8, flex: 'none' }} onClick={() => void pozovi()}>
-            <Ikona ime="podijeli" velicina={16} />{kopirano ? 'Link copied' : 'Invite'}
+            <Ikona ime="podijeli" velicina={16} />{kopirano ? prevedi('Link copied') : prevedi('Invite')}
           </button>
         )}
       </div>
-      <Link to={`/liga/${m.id}`} className="mala-liga-tablica" aria-label={`${m.ime}: open the league`}>
+      <Link to={`/liga/${m.id}`} className="mala-liga-tablica" aria-label={prevedi('{0}: open the league', m.ime)}>
         {clanovi.length > 0 ? (
           <ol className="mini-tablica">
             {prikaz.map(({ c, mjesto }) => (
@@ -306,17 +309,17 @@ function KarticaMaleLige({ m }: { m: PrijateljskaLiga }) {
                 <span className="mini-mjesto">{mjesto}</span>
                 <Avatar ime={c.ime} velicina={30} ja={c.ja} />
                 <span className="stup mini-ime">
-                  <strong>{c.ime}{c.ja && <span className="sr"> (you)</span>}</strong>
+                  <strong>{c.ime}{c.ja && <span className="sr">{' '}{prevedi('(you)')}</span>}</strong>
                   {c.rang && <span className="sporedno mali">{c.rang}</span>}
                 </span>
                 <span className="mini-xp red" style={{ gap: 4 }}><GrbLige liga={c.liga} velicina={18} /><Mjesto liga={c.liga} divizija={c.divizija} velicina={6} /></span>
               </li>
             ))}
           </ol>
-        ) : <span className="sporedno">Open to see the table</span>}
+        ) : <span className="sporedno">{prevedi('Open to see the table')}</span>}
         <span className="red razmak sporedno mali" style={{ gap: 8 }}>
-          <span>{sam ? 'Just you so far. Invite friends to climb with them.' : stanjeUMaloj(clanovi)}</span>
-          <span className="red" style={{ gap: 4, flex: 'none' }}>{clanovi.length > prikaz.length ? `All ${clanovi.length}` : 'Open'}<Ikona ime="strelica" velicina={14} /></span>
+          <span>{sam ? prevedi('Just you so far. Invite friends to climb with them.') : stanjeUMaloj(clanovi)}</span>
+          <span className="red" style={{ gap: 4, flex: 'none' }}>{clanovi.length > prikaz.length ? prevedi('All {0}', clanovi.length) : prevedi('Open')}<Ikona ime="strelica" velicina={14} /></span>
         </span>
       </Link>
     </li>
@@ -341,14 +344,14 @@ function NovaLiga({ onZatvori }: { onZatvori: () => void }) {
     }
   };
   return createPortal(
-    <Sheet naslov="New league" onZatvori={onZatvori}>
+    <Sheet naslov={prevedi('New league')} onZatvori={onZatvori}>
       <label className="polje">
-        <span>Name</span>
-        <input autoComplete="off" value={ime} maxLength={40} placeholder="Gym crew" onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim() && !radi) void stvori(); }} />
+        <span>{prevedi('Name')}</span>
+        <input autoComplete="off" value={ime} maxLength={40} placeholder={prevedi('Gym crew')} onChange={(e) => setIme(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ime.trim() && !radi) void stvori(); }} />
       </label>
-      <span className="sporedno mali">You'll get a link to send to your friends. Up to 50 people.</span>
+      <span className="sporedno mali">{prevedi('You\'ll get a link to send to your friends. Up to 50 people.')}</span>
       {greska && <span role="alert" className="mali" style={{ color: 'var(--danger)' }}>{greska}</span>}
-      <button type="button" className="gumb glavni" disabled={radi || !ime.trim()} onClick={() => void stvori()}>{radi ? 'Creating…' : 'Create'}</button>
+      <button type="button" className="gumb glavni" disabled={radi || !ime.trim()} onClick={() => void stvori()}>{radi ? prevedi('Creating…') : prevedi('Create')}</button>
     </Sheet>,
     document.body
   );
@@ -365,15 +368,15 @@ function Snaga() {
     <>
       <MojDots />
       {ljestvica.greska && !l && <Greska tekst={ljestvica.greska} onPonovo={ljestvica.osvjezi} />}
-      {!l && !ljestvica.greska && <span className="sporedno">Loading the ladder…</span>}
+      {!l && !ljestvica.greska && <span className="sporedno">{prevedi('Loading the ladder…')}</span>}
       {l && (
         <section className="kartica" style={{ gap: 8 }}>
           <div className="red razmak">
-            <h2>Strongest lifters</h2>
-            {l.mjesto && <span className="sporedno mali">You're {redni(l.mjesto)} of {l.od}</span>}
+            <h2>{prevedi('Strongest lifters')}</h2>
+            {l.mjesto && <span className="sporedno mali">{prevedi('You\'re {0} of {1}', redni(l.mjesto), l.od)}</span>}
           </div>
           {l.lista.length === 0 ? (
-            <span className="sporedno" style={{ fontSize: '.875rem' }}>Nobody on the ladder yet.</span>
+            <span className="sporedno" style={{ fontSize: '.875rem' }}>{prevedi('Nobody on the ladder yet.')}</span>
           ) : (
             <>
               {odPodija > 0 && <Podij prva={lista.slice(0, 3)} />}

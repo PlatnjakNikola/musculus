@@ -1,5 +1,6 @@
 import type { Serija, Trening, Vjezba } from '../types';
 import { rekordiUTreningu, vrijednostSerije } from './analiza';
+import { prevedi } from './jezik';
 
 /**
  * What a set is compared with last time by. Over 10 reps there is no 1RM estimate good enough for a rank or a PR, but
@@ -21,7 +22,7 @@ export interface OcjenaTreninga {
   rekordi: number;
 }
 
-const NAZIVI: [number, string][] = [[90, 'Outstanding'], [78, 'Strong'], [62, 'Solid'], [45, 'Steady'], [0, 'Light']];
+const NAZIVI: [number, string][] = [[90, prevedi('Outstanding')], [78, prevedi('Strong')], [62, prevedi('Solid')], [45, prevedi('Steady')], [0, prevedi('Light')]];
 
 /**
  * A score for one workout out of 100: how much of the plan got done (55), how the exercises compare with the last

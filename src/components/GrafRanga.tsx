@@ -6,17 +6,19 @@ import { rangIzBodova } from '../lib/rang';
 import { povijestRanga } from '../lib/rangCilj';
 import { serijeGotovih } from '../stanje';
 import { ISPUNA_RANGA } from './RankIcon';
+import { lokala } from '../lib/jezik';
+import { prevedi } from '../lib/jezik';
 
 interface Tocka { datum: Date; b: number }
 
 /** How far a rank moved: whole steps once there is one, a share of the next step until then. */
 export function pomak(od: number, sada: number): { kratko: string; recenica: string; smjer: -1 | 0 | 1 } {
   const d = sada - od, k = Math.abs(d);
-  if (k < 0.01) return { kratko: 'same', recenica: 'the same', smjer: 0 };
+  if (k < 0.01) return { kratko: 'same', recenica: prevedi('the same'), smjer: 0 };
   const smjer = d > 0 ? 1 : -1;
   const n = Math.floor(k + 1e-9);
   const koliko = n ? `${n} ${n === 1 ? 'step' : 'steps'}` : `${Math.max(1, Math.round(k * 100))}%`;
-  return { kratko: `${d > 0 ? '+' : '−'}${koliko}`, recenica: `${d > 0 ? 'up' : 'down'} ${koliko}${n ? '' : ' of a step'}`, smjer };
+  return { kratko: `${d > 0 ? '+' : '−'}${koliko}`, recenica: `${d > 0 ? 'up' : 'down'} ${koliko}${n ? '' : prevedi(' of a step')}`, smjer };
 }
 
 /** Where every rank has been, the overall one and each group under it, each line close up in its rank's own colour. */
@@ -24,17 +26,17 @@ export function GrafRanga() {
   const { p } = useStanje();
   const povijest = useMemo(() => povijestRanga(serijeGotovih(p), p.vjezbe, p.profil, p.mjerenja), [p]);
   const crte = (['ukupno', ...RANG_KATEGORIJE] as const).map((k) => ({
-    k, naziv: k === 'ukupno' ? 'Overall' : KATEGORIJE_NAZIVI[k],
+    k, naziv: k === 'ukupno' ? prevedi('Overall') : KATEGORIJE_NAZIVI[k],
     tocke: povijest.flatMap((t): Tocka[] => { const b = k === 'ukupno' ? t.ukupno : t.kategorije[k]; return b === null || b === undefined ? [] : [{ datum: t.datum, b }]; })
   }));
   // One point is no line yet: until a week or two of training there is nothing to show.
   const duge = crte.filter((c) => c.tocke.length > 1);
   if (!duge.length) return null;
   const pocetak = new Date(Math.min(...duge.map((c) => c.tocke[0].datum.getTime())));
-  const od = pocetak.toLocaleDateString('en-GB', { month: 'long', ...(pocetak.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
+  const od = pocetak.toLocaleDateString(lokala, { month: 'long', ...(pocetak.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
   return (
     <section className="kartica" style={{ gap: 4 }}>
-      <div className="red razmak"><h2>Rank over time</h2><span className="sporedno">since {od}</span></div>
+      <div className="red razmak"><h2>{prevedi('Rank over time')}</h2><span className="sporedno">{prevedi('since {0}', od)}</span></div>
       <ul className="popis">
         {duge.map(({ k, naziv, tocke }) => {
           const sada = rangIzBodova(tocke.at(-1)!.b);
@@ -42,7 +44,7 @@ export function GrafRanga() {
           return (
             <li key={k} className="put-ranga">
               <span>{naziv}</span>
-              <Crta tocke={tocke} boja={ISPUNA_RANGA[sada.rang]} opis={`${naziv}: ${sada.naziv}, ${recenica} since ${tocke[0].datum.toLocaleDateString('en-GB', { month: 'long' })}`} />
+              <Crta tocke={tocke} boja={ISPUNA_RANGA[sada.rang]} opis={prevedi('{0}: {1}, {2} since {3}', naziv, sada.naziv, recenica, tocke[0].datum.toLocaleDateString(lokala, { month: 'long' }))} />
               <span aria-hidden="true" className={smjer > 0 ? 'gore' : smjer < 0 ? 'dolje' : undefined}>{kratko}</span>
             </li>
           );

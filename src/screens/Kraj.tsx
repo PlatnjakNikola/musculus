@@ -32,10 +32,11 @@ import { useSlika } from '../lib/slike';
 import { useRacun } from '../lib/racun';
 import { RAD, XP } from '../lib/xp';
 import type { Misic, RangKategorija, Vjezba } from '../types';
+import { prevedi } from '../lib/jezik';
 
 const OPIS_XP: Record<string, string> = {
-  trening: 'Plan workout', dodatni: 'Extra workout', zagrijavanje: 'Warm-up and joints', trup: 'Core block', oporavak: 'Recovery',
-  rekord: 'New PR', tjedni_cilj: 'Weekly goal reached', rad: 'Work'
+  trening: prevedi('Plan workout'), dodatni: prevedi('Extra workout'), zagrijavanje: prevedi('Warm-up and joints'), trup: prevedi('Core block'), oporavak: prevedi('Recovery'),
+  rekord: prevedi('New PR'), tjedni_cilj: prevedi('Weekly goal reached'), rad: prevedi('Work')
 };
 
 interface Pomak { naziv: string; prije: RangInfo | null; poslije: RangInfo; kategorija?: RangKategorija }
@@ -104,7 +105,7 @@ export function Kraj() {
     }
     const uPrije = ukupniRang(kPrije);
     const uPoslije = ukupniRang(kPoslije);
-    const ukupniPomak = uPoslije && (!uPrije || Math.floor(uPoslije.bodovi) > Math.floor(uPrije.bodovi)) ? ({ naziv: 'Overall rank', prije: uPrije, poslije: uPoslije } as Pomak) : null;
+    const ukupniPomak = uPoslije && (!uPrije || Math.floor(uPoslije.bodovi) > Math.floor(uPrije.bodovi)) ? ({ naziv: prevedi('Overall rank'), prije: uPrije, poslije: uPoslije } as Pomak) : null;
     // Muscles count a new rank (Silver to Gold), not every step inside one, or the list would fill after each workout.
     const mPrije = rangoviMisica(prije, p.vjezbe, p.profil, pr.kilaza, pocetak);
     const mPoslije = rangoviMisica(poslije, p.vjezbe, p.profil, pr.kilaza, kraj);
@@ -120,11 +121,11 @@ export function Kraj() {
     const odradjene = new Set(radne.map((s) => s.vjezbaId));
     const trup = !t.vrsta ? t.vjezbe.filter((x) => p.vjezbe.get(x.vjezbaId)?.kategorija === 'trup') : [];
     const koraci: Korak[] = t.vrsta === 'oporavak' ? [{ naziv: t.danNaziv, gotovo: radne.length > 0, detalj: mn(odradjene.size, 'exercise') }] : [
-      { naziv: 'Warm-up', gotovo: t.zagrijavanje },
-      { naziv: 'Joint mobility', gotovo: t.zglobovi },
-      { naziv: t.vrsta === 'trup' ? 'Core' : 'Workout', gotovo: radne.length > 0, detalj: `${mn(odradjene.size, 'exercise')} · ${mn(radne.length, 'set')}` },
-      ...(trup.length ? [{ naziv: 'Core', gotovo: trup.some((x) => odradjene.has(x.vjezbaId)) }] : []),
-      { naziv: 'Stretching', gotovo: t.istezanje }
+      { naziv: prevedi('Warm-up'), gotovo: t.zagrijavanje },
+      { naziv: prevedi('Joint mobility'), gotovo: t.zglobovi },
+      { naziv: t.vrsta === 'trup' ? prevedi('Core') : prevedi('Workout'), gotovo: radne.length > 0, detalj: `${mn(odradjene.size, 'exercise')} · ${mn(radne.length, 'set')}` },
+      ...(trup.length ? [{ naziv: prevedi('Core'), gotovo: trup.some((x) => odradjene.has(x.vjezbaId)) }] : []),
+      { naziv: prevedi('Stretching'), gotovo: t.istezanje }
     ];
     return {
       rekordi: rekordiUTreningu(t.id!, p.serije, p.vjezbe, pr.kilaza),
@@ -171,7 +172,7 @@ export function Kraj() {
   const kartica: PodaciKartice | null = glavniPomak
     ? { rang: glavniPomak.poslije.rang, naslov: glavniPomak.poslije.naziv, podnaslov: glavniPomak.naziv, detalj: vRekorda ? `${vRekorda.naziv} ${opisSerije(prviRekord.serija, vRekorda)}` : t.danNaziv }
     : prviRekord && vRekorda
-      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `estimated 1RM ${tezina(prviRekord.novo, vRekorda, 1)}` : 'new personal record' }
+      ? { naslov: opisSerije(prviRekord.serija, vRekorda), podnaslov: vRekorda.naziv, detalj: vRekorda.tip === 'kg' ? `estimated 1RM ${tezina(prviRekord.novo, vRekorda, 1)}` : prevedi('new personal record') }
       : null;
 
   async function podijeli(k: PodaciKartice) {
@@ -218,30 +219,30 @@ export function Kraj() {
 
   const danZavrsetka = new Date(t.zavrseno!).toDateString();
   const xpTogDana = p.xp.filter((x) => x.treningId !== undefined && x.treningId !== t.id && x.tip !== 'tjedni_cilj' && new Date(x.datum).toDateString() === danZavrsetka).reduce((a, x) => a + x.xp, 0);
-  const bezBodova = serije === 0 ? 'No points: there are no working sets.'
-    : !t.vrsta && minuta < XP.minMinuta ? `No points: under ${XP.minMinuta} minutes. The sets still count for ranks and PRs.`
-      : xpTogDana >= (posteniBodovi(t.datum) ? RAD : XP).dnevniMax ? 'No points: the daily max was already reached.'
-        : t.vrsta ? 'No points: this earns them once a day.'
-          : 'No points: stretching and mobility don\'t earn any on their own.';
+  const bezBodova = serije === 0 ? prevedi('No points: there are no working sets.')
+    : !t.vrsta && minuta < XP.minMinuta ? prevedi('No points: under {0} minutes. The sets still count for ranks and PRs.', XP.minMinuta)
+      : xpTogDana >= (posteniBodovi(t.datum) ? RAD : XP).dnevniMax ? prevedi('No points: the daily max was already reached.')
+        : t.vrsta ? prevedi('No points: this earns them once a day.')
+          : prevedi('No points: stretching and mobility don\'t earn any on their own.');
   return (
     <main className="ekran bez-nav">
       <div className="stup" style={{ gap: 4, marginBottom: 4 }}>
-        <h1>Workout done</h1>
+        <h1>{prevedi('Workout done')}</h1>
         <span className="sporedno">{t.danNaziv}</span>
       </div>
 
       {/* What you just did, first: the best record of the day when there is one, the time and the sets, what they earned, and the ticks last. */}
       {slika ? <SlikaTreninga t={t} slika={slika}>{rekord}</SlikaTreninga> : rekord}
       <dl className={`brojke${prviRekord ? ' male' : ''}`}>
-        <div><dd>{trajanje(minuta)}</dd><dt>time</dt></div>
-        <div><dd>{serije}</dd><dt>{serije === 1 ? 'working set' : 'working sets'}</dt></div>
+        <div><dd>{trajanje(minuta)}</dd><dt>{prevedi('time')}</dt></div>
+        <div><dd>{serije}</dd><dt>{serije === 1 ? prevedi('working set') : prevedi('working sets')}</dt></div>
         <div><dd>{odradjeno}</dd><dt>{odradjeno === 1 ? 'exercise' : 'exercises'}</dt></div>
       </dl>
       {slika === null && <DodajSliku t={t} okvir />}
 
       {rekordi.length > 1 && (
         <section className="kartica" style={{ gap: 0 }}>
-          <h2>{rekordi.length === 2 ? 'One more PR' : `${rekordi.length - 1} more PRs`}</h2>
+          <h2>{rekordi.length === 2 ? prevedi('One more PR') : prevedi('{0} more PRs', rekordi.length - 1)}</h2>
           <ul className="popis jos-rekorda">
             {rekordi.slice(1, 5).map((r) => {
               const v = p.vjezbe.get(r.vjezbaId)!;
@@ -253,7 +254,7 @@ export function Kraj() {
 
       {(pomaci.length > 0 || ukupniPomak) && (
         <section className="kartica">
-          <h2>Rank</h2>
+          <h2>{prevedi('Rank')}</h2>
           {[...(ukupniPomak ? [ukupniPomak] : []), ...pomaci].map((m) => (
             <div key={m.naziv} className="stup" style={{ gap: 4 }}>
               <span className="sporedno mali">{m.naziv}</span>
@@ -273,11 +274,11 @@ export function Kraj() {
         ) : ukupnoXp > 0 && <strong className="rang-plus">+{brojXp} XP</strong>}
         {xp.length ? (
           <details className="raspis">
-            <summary>How the points add up<Ikona ime="strelica" velicina={16} /></summary>
+            <summary>{prevedi('How the points add up')}<Ikona ime="strelica" velicina={16} /></summary>
             <ul className="stup" style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: '.875rem' }}>
               {xp.map((x) => (
                 <li key={x.id} className="red razmak">
-                  <span className="sporedno" style={{ fontSize: '.875rem' }}>{x.tip === 'rekord' && rekordi.length > 1 ? `New PRs (${Math.round(x.xp / XP.rekord)})` : x.tip === 'rad' ? `Work: ${br(rad.efektivne, 1)} effective sets` : OPIS_XP[x.tip] ?? x.tip}</span>
+                  <span className="sporedno" style={{ fontSize: '.875rem' }}>{x.tip === 'rekord' && rekordi.length > 1 ? prevedi('New PRs ({0})', Math.round(x.xp / XP.rekord)) : x.tip === 'rad' ? prevedi('Work: {0} effective sets', br(rad.efektivne, 1)) : OPIS_XP[x.tip] ?? x.tip}</span>
                   <span className="tablicni" style={{ fontWeight: 600 }}>+{x.xp}</span>
                 </li>
               ))}
@@ -288,7 +289,7 @@ export function Kraj() {
 
       {misici.length > 0 && (
         <section className="kartica">
-          <h2>{misici.length === 1 ? 'Muscle ranked up' : `Muscles ranked up (${misici.length})`}</h2>
+          <h2>{misici.length === 1 ? prevedi('Muscle ranked up') : prevedi('Muscles ranked up ({0})', misici.length)}</h2>
           {misici.slice(0, 6).map((m) => (
             <div key={m.naziv} className="red razmak" style={{ gap: 8 }}>
               <span style={{ fontWeight: 600 }}>{m.naziv}</span>
@@ -299,7 +300,7 @@ export function Kraj() {
               </span>
             </div>
           ))}
-          {misici.length > 6 && <Link to="/napredak" className="tekst-gumb" style={{ alignSelf: 'flex-start' }}>All {misici.length} on the muscle map</Link>}
+          {misici.length > 6 && <Link to="/napredak" className="tekst-gumb" style={{ alignSelf: 'flex-start' }}>{prevedi('All {0} on the muscle map', misici.length)}</Link>}
         </section>
       )}
 
@@ -313,19 +314,19 @@ export function Kraj() {
                 {k.gotovo && <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} /></svg>}
               </span>
               <span style={{ flex: 1, fontWeight: 600, color: k.gotovo ? undefined : 'var(--text2)' }}>{k.naziv}</span>
-              <span className="sporedno mali">{k.gotovo ? k.detalj ?? 'Done' : 'Skipped'}</span>
+              <span className="sporedno mali">{k.gotovo ? k.detalj ?? prevedi('Done') : prevedi('Skipped')}</span>
             </li>
           ))}
         </ul>
       </section>
 
-      <Link to={`/povijest/${t.id}/uredi`} className="tekst-gumb mali" style={{ alignSelf: 'center' }}>Typed something wrong? Fix a set</Link>
+      <Link to={`/povijest/${t.id}/uredi`} className="tekst-gumb mali" style={{ alignSelf: 'center' }}>{prevedi('Typed something wrong? Fix a set')}</Link>
       <PonudaPrijave liga={otvoreno.liga} />
 
-      {greskaDijeljenja && <p role="alert" className="sporedno">Sharing didn't work. Try again.</p>}
+      {greskaDijeljenja && <p role="alert" className="sporedno">{prevedi('Sharing didn\'t work. Try again.')}</p>}
       <div className="dno" style={{ flexDirection: 'row' }}>
-        {kartica && <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => podijeli(kartica)}><Ikona ime="podijeli" velicina={18} />Share</button>}
-        <Link to="/" replace className="gumb glavni" style={{ flex: 2 }}>Done</Link>
+        {kartica && <button type="button" className="gumb" style={{ flex: 1 }} onClick={() => podijeli(kartica)}><Ikona ime="podijeli" velicina={18} />{prevedi('Share')}</button>}
+        <Link to="/" replace className="gumb glavni" style={{ flex: 2 }}>{prevedi('Done')}</Link>
       </div>
     </main>
   );
@@ -336,11 +337,11 @@ function RekordHeroj({ r, v }: { r: Rekord; v: Vjezba }) {
   const serija = opisSerije(r.serija, v), oprema = imeIOprema(v)[1];
   const rast = v.tip === 'kg' && r.staro !== null ? tezina(r.novo - r.staro, v, 1) : null;
   return (
-    <section className="rekord-heroj" aria-label={`New PR: ${v.naziv}, ${serija}`}>
+    <section className="rekord-heroj" aria-label={prevedi('New PR: {0}, {1}', v.naziv, serija)}>
       <strong><ImeVjezbe v={v} /></strong>
       <span className="heroj-broj" style={{ '--znakova': serija.replace(/ (kg|lbs)\b/, '.').length } as CSSProperties}><SJedinicom tekst={serija} /><span className="pr-pecat" aria-hidden="true">PR</span></span>
       {!rast && oprema && <span className="sporedno">{oprema}</span>}
-      {rast && <span className="sporedno">{oprema && `${oprema} · `}Estimated 1RM {tezina(r.novo, v, 1)}{!rast.startsWith('0 ') && <>, <b>up {rast}</b></>}</span>}
+      {rast && <span className="sporedno">{oprema && `${oprema} · `}{prevedi('Estimated 1RM {0}', tezina(r.novo, v, 1))}{!rast.startsWith('0 ') && <>, <b>{prevedi('up {0}', rast)}</b></>}</span>}
     </section>
   );
 }
@@ -351,7 +352,7 @@ function NoveZnacke({ znacke, opis }: { znacke: Znacka[]; opis: (z: Znacka) => s
   const z = znacke[odabrana] ?? znacke[0];
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <h2>{znacke.length === 1 ? 'New badge' : `${znacke.length} new badges`}</h2>
+      <h2>{znacke.length === 1 ? prevedi('New badge') : prevedi('{0} new badges', znacke.length)}</h2>
       <div className="nove-znacke">
         {znacke.map((d, i) => (
           <button key={d.id} type="button" aria-label={d.naziv} aria-pressed={d === z} disabled={znacke.length === 1} onClick={() => setOdabrana(i)}><span className="pop"><Medalja z={d} velicina={56} /></span></button>
@@ -380,8 +381,8 @@ function PonudaPrijave({ liga }: { liga: boolean }) {
   if (racun.email || odbijeno) return null;
   return (
     <section className="kartica" style={{ gap: 12 }}>
-      <strong>Your workouts are only on this phone</strong>
-      <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga ? 'Sign in to back them up and join the standings.' : 'Sign in to back them up.'}</span>
+      <strong>{prevedi('Your workouts are only on this phone')}</strong>
+      <span className="sporedno" style={{ fontSize: '.875rem' }}>{liga ? prevedi('Sign in to back them up and join the standings.') : prevedi('Sign in to back them up.')}</span>
       <PrijavaGumb />
       <button type="button" className="tekst-gumb" style={{ alignSelf: 'center', color: 'var(--text2)' }} onClick={() => {
         try {
@@ -390,7 +391,7 @@ function PonudaPrijave({ liga }: { liga: boolean }) {
           // Shown again next time; harmless.
         }
         setOdbijeno(true);
-      }}>Not now</button>
+      }}>{prevedi('Not now')}</button>
     </section>
   );
 }

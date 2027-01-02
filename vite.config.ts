@@ -13,6 +13,16 @@ const pismo = (): Plugin => ({
     .map((f) => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', href: `/${f}`, crossorigin: true }, injectTo: 'head-prepend' as const })) }
 });
 
+/** The app's own code comes after the language (main.tsx), so the page asks for it at once instead of a step later. */
+const kodOdmah = (): Plugin => ({
+  name: 'kod-odmah',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (_, { bundle }) => {
+    const kod = Object.values(bundle ?? {}).find((f) => f.type === 'chunk' && !!f.facadeModuleId?.endsWith('/src/pokreni.tsx'));
+    return kod?.type === 'chunk' ? [kod.fileName, ...kod.imports].map((f) => ({ tag: 'link', attrs: { rel: 'modulepreload', href: `/${f}`, crossorigin: true }, injectTo: 'head' as const })) : [];
+  } }
+});
+
 /** The headers the live site sends with every page (vercel.json), so the tests run under the same rules. */
 const ZAGLAVLJA = (JSON.parse(readFileSync('vercel.json', 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] })
   .headers.find((h) => h.source === '/(.*)')!.headers;
@@ -48,6 +58,7 @@ export default defineConfig({
   plugins: [
     react(),
     pismo(),
+    kodOdmah(),
     drugaImena(),
     VitePWA({
       // main.tsx registers it and decides when the new version takes over.

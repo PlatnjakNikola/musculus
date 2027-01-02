@@ -1,4 +1,5 @@
 import type { Mjerenje, Spol } from '../types';
+import { prevedi } from './jezik';
 
 /** Average of weigh-ins in the 7 days up to the latest one; falls back to the latest. */
 export function prosjekKilaze(mjerenja: Mjerenje[]): number | null {
@@ -26,10 +27,10 @@ export function omjerStrukVisina(struk: number, visina: number): number {
 }
 
 export function opisOmjera(omjer: number): string {
-  if (omjer < 0.4) return 'Under 0.40';
-  if (omjer < 0.5) return 'Under 0.50: healthy';
-  if (omjer < 0.6) return 'Increased risk';
-  return 'High risk';
+  if (omjer < 0.4) return prevedi('Under 0.40');
+  if (omjer < 0.5) return prevedi('Under 0.50: healthy');
+  if (omjer < 0.6) return prevedi('Increased risk');
+  return prevedi('High risk');
 }
 
 /**

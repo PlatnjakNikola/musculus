@@ -1,9 +1,10 @@
 import type { ReactNode, Ref } from 'react';
+import { prevedi } from '../../lib/jezik';
 
 /** The small line that opens a finished card again, and folds it back. */
 function Crtica({ otvorena, naziv, onClick }: { otvorena: boolean; naziv: string; onClick: () => void }) {
   return (
-    <button type="button" className="crtica" aria-expanded={otvorena} aria-label={`${otvorena ? 'Close' : 'Open'} ${naziv}`} onClick={onClick}>
+    <button type="button" className="crtica" aria-expanded={otvorena} aria-label={`${otvorena ? prevedi('Close') : prevedi('Open')} ${naziv}`} onClick={onClick}>
       <svg width="26" height="12" viewBox="0 0 26 12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3.5l10 5 10-5" /></svg>
     </button>
   );

@@ -4,6 +4,7 @@ import { kontekst2d } from './platno';
 import { RankSvg, SJAJ_RANGA } from '../components/RankIcon';
 import { spremiDatoteku } from './datoteka';
 import type { Rang } from './rang';
+import { prevedi } from './jezik';
 
 const PISMO = "'Gabarito Variable', sans-serif";
 
@@ -18,7 +19,7 @@ function slika(svg: string): Promise<HTMLImageElement> {
   return new Promise((ok, greska) => {
     const img = new Image();
     img.onload = () => ok(img);
-    img.onerror = () => greska(new Error('The rank emblem failed to load'));
+    img.onerror = () => greska(new Error(prevedi('The rank emblem failed to load')));
     img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   });
 }
@@ -80,7 +81,7 @@ export async function napraviKarticu(k: PodaciKartice): Promise<Blob> {
   if ('letterSpacing' in g) (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '12px';
   g.fillText('MUSCULUS', 540, 1800);
 
-  return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error('The image could not be created'))), 'image/png'));
+  return new Promise((ok, greska) => c.toBlob((b) => (b ? ok(b) : greska(new Error(prevedi('The image could not be created')))), 'image/png'));
 }
 
 /** Share the card through the phone's share sheet, or download it. */

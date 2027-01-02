@@ -1,6 +1,7 @@
 import type { Serija, Trening, Vjezba } from '../types';
 import { treninziSRekordom, type RekordTreninga } from './analiza';
 import { danasKljuc } from './vrijeme';
+import { lokala } from './jezik';
 
 /** "2026-12", the month a date belongs to on this phone's clock. */
 export const mjesecKljuc = (d: Date) => danasKljuc(d).slice(0, 7);
@@ -55,7 +56,7 @@ export function zapisi(treninzi: Trening[], serije: Serija[], vjezbe: Map<string
       minuta: t.zavrseno ? Math.max(0, (new Date(t.zavrseno).getTime() - d.getTime()) / 60_000) : 0,
       rekord: rekordi.get(t.id!),
       tekst: obican([t.danNaziv, ...[...v.keys()].map((id) => vjezbe.get(id)?.naziv ?? ''), t.biljeska ?? '',
-        d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })].join(' | '))
+        d.toLocaleDateString(lokala, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })].join(' | '))
     };
   }).reverse();
 }

@@ -7,6 +7,7 @@ import { Ikona } from '../Ikona';
 import { SlikaPokreta } from '../SlikaPokreta';
 import { Tipka } from '../Tipka';
 import { GlavaKartice, Kartica, Sklopivo } from './Kartica';
+import { prevedi } from '../../lib/jezik';
 
 /** One move of the warm-up or one stretch. */
 export interface PokretUKartici {
@@ -83,14 +84,14 @@ export function KarticaPokreta({ naziv, minuta, uvod, dijelovi, gotova, preskoce
     const ostalo = ide ? Math.max(0, Math.ceil((ide.kraj - Date.now()) / 1000)) : 0;
     const pise = ide ? `${formatVrijeme(ostalo)}${p.straneObje ? `, side ${ide.druga ? 2 : 1}` : ''}` : ukupno >= 60 ? `${Math.round(ukupno / 60)} min` : `${p.straneObje ? '2 × ' : ''}${ukupno} s`;
     return (
-      <button type="button" className={`mjerac${ide ? ' ide' : ''}${odmjereni.has(p.id) ? ' odmjereno' : ''}`} aria-label={`${ide ? 'Stop' : 'Start'} the timer, ${p.naziv}: ${pise}`}
+      <button type="button" className={`mjerac${ide ? ' ide' : ''}${odmjereni.has(p.id) ? ' odmjereno' : ''}`} aria-label={prevedi('{0} the timer, {1}: {2}', ide ? prevedi('Stop') : prevedi('Start'), p.naziv, pise)}
         onClick={() => { pripremiZvuk(); setMjeri(ide ? null : { id: p.id, druga: false, kraj: Date.now() + ukupno * 1000 }); }}>{pise}</button>
     );
   };
   return (
     <Kartica naziv={naziv} aktivna={aktivna} otvorena={otvorena}>
-      <GlavaKartice naziv={naziv} gotova={gotova || preskocena} otvorena={otvorena} onSklopi={onSklopi} uz={preskocena && !otvorena && <small>Skipped</small>}>
-        {!gotova && !preskocena && <span className="vk-min">about {minuta} min</span>}
+      <GlavaKartice naziv={naziv} gotova={gotova || preskocena} otvorena={otvorena} onSklopi={onSklopi} uz={preskocena && !otvorena && <small>{prevedi('Skipped')}</small>}>
+        {!gotova && !preskocena && <span className="vk-min">{prevedi('about {0} min', minuta)}</span>}
       </GlavaKartice>
       <Sklopivo otvoreno={otvorena}>
         <p className="vk-opis">{uvod}</p>
@@ -100,7 +101,7 @@ export function KarticaPokreta({ naziv, minuta, uvod, dijelovi, gotova, preskoce
             <ul aria-label={d.naslov ?? naziv}>{d.pokreti.map((p) => <Pokret key={p.id} p={p} desno={p.sekunde ? mjerac(p) : p.koliko && <span className="pokret-koliko">{p.koliko}</span>} />)}</ul>
           </div>
         ))}
-        {!gotova && <Tipka className={`gumb${aktivna ? ' glavni' : ''}`} naziv={`${naziv} done`} onPritisak={() => { setMjeri(null); onGotovo(); }}>Done</Tipka>}
+        {!gotova && <Tipka className={`gumb${aktivna ? ' glavni' : ''}`} naziv={prevedi('{0} done', naziv)} onPritisak={() => { setMjeri(null); onGotovo(); }}>{prevedi('Done')}</Tipka>}
       </Sklopivo>
     </Kartica>
   );

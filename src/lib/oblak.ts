@@ -12,6 +12,7 @@ import { povuciZdravlje } from './pristanak';
 import { cijiPodaci, procitajRacun, PROMJENA, vlasnikPodataka, zapisiRacun, zapisiVlasnika } from './racun';
 import { raspakiraj, type StisnutaKopija } from './stisnuto';
 import { supabase } from './supabase';
+import { prevedi } from './jezik';
 
 /**
  * The account and the cloud copy. Loaded only for someone who signs in (lib/racun decides).
@@ -42,7 +43,7 @@ export interface Korisnik {
   ime: string | null;
 }
 
-const NEMA_MREZE = 'No connection. Try again when you\'re online.';
+const NEMA_MREZE = prevedi('No connection. Try again when you\'re online.');
 export type Sinkronizacija = 'mirno' | 'sprema' | 'ceka-mrezu' | 'greska' | 'sukob';
 export type RezultatPrijave = 'vraceno' | 'nova' | 'spremljeno' | 'spojeno' | 'sukob';
 
@@ -106,14 +107,14 @@ export function opisUredaja(ua = navigator.userAgent): string {
 /** Messages from Supabase and the network, in words for the user. */
 export function porukaGreske(e: unknown): string {
   const poruka = (e as { message?: string })?.message ?? String(e);
-  if (/too large/i.test(poruka)) return 'Your backup is over 5 MB, which is more than the cloud copy holds.';
-  if (/timed out/i.test(poruka)) return 'The server didn\'t answer. Try again in a moment.';
+  if (/too large/i.test(poruka)) return prevedi('Your backup is over 5 MB, which is more than the cloud copy holds.');
+  if (/timed out/i.test(poruka)) return prevedi('The server didn\'t answer. Try again in a moment.');
   if (/fetch|network|load failed|offline/i.test(poruka)) return NEMA_MREZE;
   // Only an account can be missing: deleted from another phone while this one was still signed in.
-  if (/violates foreign key/i.test(poruka)) return 'This account was deleted. Sign out, and sign in again if you want a new one.';
+  if (/violates foreign key/i.test(poruka)) return prevedi('This account was deleted. Sign out, and sign in again if you want a new one.');
   // The sign-in couldn't be renewed just then, so the database saw a stranger.
-  if (/permission denied/i.test(poruka)) return 'Your sign-in couldn\'t be checked. Try again in a moment.';
-  if (/not signed in|jwt|token/i.test(poruka)) return 'The sign-in expired. Sign in again.';
+  if (/permission denied/i.test(poruka)) return prevedi('Your sign-in couldn\'t be checked. Try again in a moment.');
+  if (/not signed in|jwt|token/i.test(poruka)) return prevedi('The sign-in expired. Sign in again.');
   return poruka;
 }
 
@@ -274,7 +275,7 @@ async function spremi(pokusaj = 0): Promise<void> {
     if (data === null) {
       // Another phone saved in between: put the two together and save that. Phones saving over each other's shoulder
       // settle in a try or two; more than that is something else.
-      if (pokusaj >= 4) throw new Error('The cloud copy could not be saved.');
+      if (pokusaj >= 4) throw new Error(prevedi('The cloud copy could not be saved.'));
       if (await dohvatiMeta()) await povuci();
       else zapisiRacun({ revizija: 0 }); // The copy is gone (deleted from another phone): this one starts a new one.
       return spremi(pokusaj + 1);
@@ -295,7 +296,7 @@ async function spremi(pokusaj = 0): Promise<void> {
 /** Right after a sign-in: bring the cloud copy here, send this phone's there, or ask when both have one. */
 export async function prijavaGotova(): Promise<RezultatPrijave> {
   const { data } = await supabase.auth.getSession();
-  if (!data.session) throw new Error('The sign-in did not finish. Try again.');
+  if (!data.session) throw new Error(prevedi('The sign-in did not finish. Try again.'));
   const korisnik = korisnikIz(data.session);
   const r = procitajRacun();
   const drugi = r.email !== korisnik.email;
@@ -331,7 +332,7 @@ export async function prijavaGotova(): Promise<RezultatPrijave> {
     rezultat = 'vraceno';
   } else if (odluka === 'spoji') {
     await uskladiSad();
-    if (stanje.sinkronizacija !== 'mirno') throw new Error(stanje.greska ?? 'No connection. Your workouts are put together when you\'re back online.');
+    if (stanje.sinkronizacija !== 'mirno') throw new Error(stanje.greska ?? prevedi('No connection. Your workouts are put together when you\'re back online.'));
     rezultat = 'spojeno';
   } else if (odluka === 'pitaj') {
     zapisiRacun({ sukob: true });
@@ -390,7 +391,7 @@ async function dohvatiKopiju(): Promise<{ kopija: Kopija; revizija: number }> {
   const { data, error } = await supabase.from('kopije').select('podaci, revizija').limit(1);
   if (error) throw error;
   const red = data?.[0] as { podaci: Kopija | StisnutaKopija; revizija: number } | undefined;
-  if (!red) throw new Error('There is no copy in the cloud yet.');
+  if (!red) throw new Error(prevedi('There is no copy in the cloud yet.'));
   return { kopija: provjeriKopiju(await raspakiraj(red.podaci)), revizija: Number(red.revizija) };
 }
 

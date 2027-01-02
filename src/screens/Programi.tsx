@@ -16,12 +16,14 @@ import { daniPlana, naglasakPrograma } from '../lib/programi';
 import { predlozeniDani } from '../lib/raspored';
 import { formatDatum } from '../lib/vrijeme';
 import type { Misic, Plan, StariPlan } from '../types';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /** The week in seven dots, Monday first: how many days it asks for, seen before anything is read. */
 function TjedanTockice({ dana }: { dana: number }) {
   const dani = predlozeniDani(dana);
   return (
-    <span className="tockice"><span aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={dani.includes(i) ? 'da' : undefined} />)}</span>{dana} days<span className="sr"> a week</span></span>
+    <span className="tockice">{prevediRedak('{0}{1} days<2> a week</2>', <span aria-hidden="true">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} className={dani.includes(i) ? 'da' : undefined} />)}</span>, dana, (x) => <span className="sr">{x}</span>)}</span>
   );
 }
 
@@ -56,7 +58,7 @@ function PregledPlana({ naziv, opis, plan, pocetniDani, trebaMaks, sada, onUzmi,
   const n = Number(tjedan), valja = !poTjednima || (n >= 1 && n <= 200);
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
-      <p className="sporedno" style={{ marginTop: -8 }}>{opis}{plan.dani.length < tjedno && ` ${mn(plan.dani.length, 'workout')} that take turns, ${tjedno} days a week.`}</p>
+      <p className="sporedno" style={{ marginTop: -8 }}>{opis}{plan.dani.length < tjedno && prevedi(' {0} that take turns, {1} a week.', mn(plan.dani.length, 'workout'), mn(tjedno, 'day'))}</p>
       <TjedanTreninga dani={dani} nazivi={plan.dani.map((d) => d.naziv)} tjedno={tjedno} popis={false} onChange={setDani} />
       <div className="plan-dani">
         {plan.dani.map((d, i) => (
@@ -67,21 +69,21 @@ function PregledPlana({ naziv, opis, plan, pocetniDani, trebaMaks, sada, onUzmi,
               <Ikona ime="dolje2" velicina={18} />
             </summary>
             <ul>
-              {d.vjezbe.map((x, j) => { const v = p.vjezbe.get(x.vjezbaId); return v && <li key={j}><span><ImeVjezbe v={v} /></span><span className="sporedno">{x.tjedni ? 'changes by week' : opisPlana(x, v)}</span></li>; })}
+              {d.vjezbe.map((x, j) => { const v = p.vjezbe.get(x.vjezbaId); return v && <li key={j}><span><ImeVjezbe v={v} /></span><span className="sporedno">{x.tjedni ? prevedi('changes by week') : opisPlana(x, v)}</span></li>; })}
             </ul>
           </details>
         ))}
       </div>
-      {trebaMaks && <p className="sporedno">Weights come from your 1RM, which you enter once for each main lift.</p>}
+      {trebaMaks && <p className="sporedno">{prevedi('Weights come from your 1RM, which you enter once for each main lift.')}</p>}
       {poTjednima && (
-        <label className="polje"><span>Already doing it? This week is week</span>
+        <label className="polje"><span>{prevedi('Already doing it? This week is week')}</span>
           <input autoComplete="off" inputMode="numeric" value={tjedan} aria-invalid={!valja} onChange={(e) => setTjedan(e.target.value.replace(/\D/g, '').slice(0, 3))} />
         </label>
       )}
       <div className="pregled-dno">
         <button type="button" className="gumb glavni" disabled={krece || !valja}
-          onClick={() => { setKrece(true); void onUzmi(poTjednima && n > 1 ? { ...plan, pocetak: pocetakZaTjedan(n, new Date(), pr.pauze) } : plan, dani); }}>Use this plan</button>
-        {sada && <span className="sporedno mali plan-ostaje">{sada} stays under Your earlier plans.</span>}
+          onClick={() => { setKrece(true); void onUzmi(poTjednima && n > 1 ? { ...plan, pocetak: pocetakZaTjedan(n, new Date(), pr.pauze) } : plan, dani); }}>{prevedi('Use this plan')}</button>
+        {sada && <span className="sporedno mali plan-ostaje">{prevedi('{0} stays under Your earlier plans.', sada)}</span>}
       </div>
     </Sheet>
   );
@@ -118,23 +120,23 @@ export function Programi() {
 
   return (
     <main className="ekran">
-      <div className="red zaglavlje"><Natrag /><h1>{prvi ? 'Ready plans' : 'Change plan'}</h1></div>
+      <div className="red zaglavlje"><Natrag /><h1>{prvi ? prevedi('Ready plans') : prevedi('Change plan')}</h1></div>
       {p.plan && !prvi && (
         <section className="kartica">
-          <h2>Your plan now</h2>
+          <h2>{prevedi('Your plan now')}</h2>
           <Link to="/plan" className="popis-red">
             <span className="stup" style={{ gap: 2 }}><strong>{kratkiNaziv(p.plan.splitNaziv)}</strong><span className="sporedno">{naziviDana(p.plan)}</span></span>
-            <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">Edit</span><Ikona ime="strelica" velicina={16} /></span>
+            <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{prevedi('Edit')}</span><Ikona ime="strelica" velicina={16} /></span>
           </Link>
         </section>
       )}
       {stari.length > 0 && (
         <section className="kartica">
-          <h2>Your earlier plans</h2>
+          <h2>{prevedi('Your earlier plans')}</h2>
           <ul className="popis">
             {stari.map((x) => (
               <li key={x.doKad}><button type="button" className="popis-red" onClick={() => setOtvoren(x)}>
-                <span className="stup" style={{ gap: 2 }}><strong>{kratkiNaziv(x.splitNaziv)}</strong><span className="sporedno">{mn(daniPlana(x), 'day')}, until {formatDatum(new Date(x.doKad))}</span></span>
+                <span className="stup" style={{ gap: 2 }}><strong>{kratkiNaziv(x.splitNaziv)}</strong><span className="sporedno">{prevedi('{0}, until {1}', mn(daniPlana(x), 'day'), formatDatum(new Date(x.doKad)))}</span></span>
                 <Ikona ime="strelica" velicina={16} />
               </button></li>
             ))}
@@ -142,10 +144,10 @@ export function Programi() {
         </section>
       )}
       <section className="kartica">
-        {!prvi && <h2>Pick another</h2>}
-        <div className="cipovi klizni" role="group" aria-label="Days per week">
-          <button type="button" className="cip" aria-pressed={!dana} onClick={() => setDana(null)}>Any days</button>
-          {[...new Set(moguci.map((x) => x.dana))].sort().map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{d} days</button>)}
+        {!prvi && <h2>{prevedi('Pick another')}</h2>}
+        <div className="cipovi klizni" role="group" aria-label={prevedi('Days per week')}>
+          <button type="button" className="cip" aria-pressed={!dana} onClick={() => setDana(null)}>{prevedi('Any days')}</button>
+          {[...new Set(moguci.map((x) => x.dana))].sort().map((d) => <button key={d} type="button" className="cip" aria-pressed={dana === d} onClick={() => setDana(d)}>{prevedi('{0} days', d)}</button>)}
         </div>
         <ul className="programi">
           {popis.map((x) => (
@@ -155,27 +157,27 @@ export function Programi() {
                   <h2>{x.naziv}{'\u00A0'}<Ikona ime="strelica" velicina={18} /></h2>
                   <TjedanTockice dana={x.dana} />
                   <span className="sporedno">{x.kome}</span>
-                  {x.program?.autor && <span className="sporedno">by {x.program.autor}</span>}
+                  {x.program?.autor && <span className="sporedno">{prevedi('by {0}', x.program.autor)}</span>}
                 </span>
                 <TijeloPlana naglasak={naglasci.get(x.kljuc)!} />
               </button>
             </li>
           ))}
         </ul>
-        {!popis.length && <p className="sporedno">No plan with that many days.</p>}
-        {skriveno > 0 && <p className="sporedno mali">{mn(skriveno, 'more plan')} {skriveno === 1 ? 'needs' : 'need'} equipment you don't have. <Link to="/postavke/plan" className="u-recenici">Add a gym</Link> to see them.</p>}
+        {!popis.length && <p className="sporedno">{prevedi('No plan with that many days.')}</p>}
+        {skriveno > 0 && <p className="sporedno mali">{prevediRedak('{0} {1} equipment you don\'t have. <2>Add a gym</2> to see them.', mn(skriveno, prevedi('more plan')), skriveno === 1 ? 'needs' : 'need', (x) => <Link to="/postavke/plan" className="u-recenici">{x}</Link>)}</p>}
       </section>
       {!prvi && <section className="kartica">
-        <h2>Or your own</h2>
+        <h2>{prevedi('Or your own')}</h2>
         <ul className="popis">
-          <li><Link to="/uvoz" className="popis-red"><span className="stup" style={{ gap: 2 }}><strong>Import a plan</strong><span className="sporedno">Paste it or take it from a file</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
-          <li><Link to="/postavke/plan" className="popis-red"><span className="stup" style={{ gap: 2 }}><strong>Goal, places and joints</strong><span className="sporedno">What plans are made for</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
+          <li><Link to="/uvoz" className="popis-red"><span className="stup" style={{ gap: 2 }}><strong>{prevedi('Import a plan')}</strong><span className="sporedno">{prevedi('Paste it or take it from a file')}</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
+          <li><Link to="/postavke/plan" className="popis-red"><span className="stup" style={{ gap: 2 }}><strong>{prevedi('Goal, places and joints')}</strong><span className="sporedno">{prevedi('What plans are made for')}</span></span><Ikona ime="strelica" velicina={16} /></Link></li>
         </ul>
       </section>}
 
       {otvoren && ('plan' in otvoren
         ? <PregledPlana key={otvoren.kljuc} naziv={otvoren.naziv} opis={otvoren.opis} plan={otvoren.plan} trebaMaks={otvoren.program?.trebaMaks} pocetniDani={daniZa(otvoren.plan)} sada={sada} onUzmi={uzmi} onZatvori={() => setOtvoren(null)} />
-        : <PregledPlana key={otvoren.doKad} naziv={kratkiNaziv(otvoren.splitNaziv)} opis="As you left it, with your changes." plan={otvoren} pocetniDani={daniZa(otvoren, otvoren.daniTreninga)} sada={sada} onUzmi={uzmi} onZatvori={() => setOtvoren(null)} />)}
+        : <PregledPlana key={otvoren.doKad} naziv={kratkiNaziv(otvoren.splitNaziv)} opis={prevedi('As you left it, with your changes.')} plan={otvoren} pocetniDani={daniZa(otvoren, otvoren.daniTreninga)} sada={sada} onUzmi={uzmi} onZatvori={() => setOtvoren(null)} />)}
     </main>
   );
 }

@@ -46,6 +46,7 @@ import { minutaTreninga, XP } from '../lib/xp';
 import { jeSlozena, PREDLOZENO_ZAGRIJAVANJE, rampaDo } from '../lib/zagrijavanje';
 import { pripremiZvuk } from '../lib/zvuk';
 import type { RangKategorija, Serija, Trening as TreningU, Vjezba } from '../types';
+import { prevedi } from '../lib/jezik';
 
 /** Keeps the screen on during the workout. The browser drops the lock when the app goes to the background, so take it again on return. */
 function useEkranUpaljen(): void {
@@ -75,7 +76,7 @@ function useEkranUpaljen(): void {
 function Proteklo({ od }: { od: () => Date }) {
   const [, otkucaj] = useState(0);
   useEffect(() => { const i = setInterval(() => otkucaj((n) => n + 1), 1000); return () => clearInterval(i); }, []);
-  return <span aria-label="Workout time" className="tablicni">{formatVrijeme(Math.max(0, Math.floor((Date.now() - od().getTime()) / 1000)))}</span>;
+  return <span aria-label={prevedi('Workout time')} className="tablicni">{formatVrijeme(Math.max(0, Math.floor((Date.now() - od().getTime()) / 1000)))}</span>;
 }
 
 /** How long a finished exercise stays open, so its last tick is seen. */
@@ -168,7 +169,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     // Somebody's own list, one step to a line: "Hips: standing circles, 10 each way".
     ? profil.razgibavanje.map((k, i) => { const [dio, ...ostatak] = k.split(':'); const opis = ostatak.join(':').trim(); return { id: `svoj-${i}`, naziv: dio.trim(), kako: opis ? opis.charAt(0).toUpperCase() + opis.slice(1) : undefined }; })
     : razgibavanjeZa(listaVjezbi, profil.problemi ?? [], mjesto)), [profil.razgibavanje, profil.problemi, listaVjezbi, mjesto]);
-  const grijanje = profil.zagrijavanje || (mjesto === 'teretana' ? PREDLOZENO_ZAGRIJAVANJE : '5 min of stairs, a brisk walk or marching in place');
+  const grijanje = profil.zagrijavanje || (mjesto === 'teretana' ? PREDLOZENO_ZAGRIJAVANJE : prevedi('5 min of stairs, a brisk walk or marching in place'));
   const minutaGrijanja = Math.min(60, Number(/(\d+)\s*min/.exec(grijanje)?.[1]) || 5);
   // Stretching is on the list from the start, for what the plan trains; at the end it's for what was really done.
   const istezanja = useMemo(() => {
@@ -296,7 +297,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (gdje.sto === 'sek' && stoperica?.vjezbaId === xOd.v.id) setStoperica(null);
     if (rOd) promijeniNacrt(xOd, rOd, { [gdje.sto]: utipkaj(tekstKutije(xOd, rOd, gdje.sto, nacrtReda(xOd, rOd)), znak, poljeKutije(gdje.sto, xOd.minute), svjeze) });
   }
-  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: 'Type the weight first.', rep: 'Type the reps first.', sek: `Type the ${x.minute ? 'minutes' : 'seconds'} first.`, dalj: 'Type the time or the distance first.', pomoc: '' })[k];
+  const treba = (x: VjezbaTreninga, k: Kutija) => ({ kg: prevedi('Type the weight first.'), rep: prevedi('Type the reps first.'), sek: prevedi('Type the {0} first.', x.minute ? 'minutes' : 'seconds'), dalj: prevedi('Type the time or the distance first.'), pomoc: '' })[k];
 
   /** From one step of a set to the next; the last one saves it. */
   function dalje() {
@@ -305,7 +306,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (!rOd) return setGdje(null);
     const n = nacrtReda(x, rOd), ocjenjuje = x.ocjenjuje && rOd.vrsta !== 'zag';
     if (gdje.sto === 'ocjena') {
-      if (!naporReda(rOd, n)) return javi('Pick a number first.', { greska: true });
+      if (!naporReda(rOd, n)) return javi(prevedi('Pick a number first.'), { greska: true });
       return rOd.s ? zatvori() : gotovo(gdje.j, rOd);
     }
     const c = procitajRed(x, rOd, n);
@@ -455,7 +456,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       return setNovi(`${j}/drop-${n - 1}`);
     }
     const svi = uz ? krug(j, uz) : [{ x, r: undefined }];
-    if (svi.some((q) => serijaOd(q.x) >= 12)) return javi('Twelve sets is the most.');
+    if (svi.some((q) => serijaOd(q.x) >= 12)) return javi(prevedi('Twelve sets is the most.'));
     for (const { x: y, r: q } of svi) {
       postaviBroj(y, serijaOd(y) + 1);
       void promijeniSerije(t.id, y.j, 1 + Math.max(0, y.radnih - y.pv.serije), 1);
@@ -467,12 +468,12 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   }
   const smijeOtici = (j: number, r: Red) => {
     if (r.vrsta !== 'radna' || krug(j, r).every((q) => serijaOd(q.x) > 1)) return true;
-    javi('One set has to stay.');
+    javi(prevedi('One set has to stay.'));
     return false;
   };
   function makni(j: number, r?: Red): boolean {
     const x = vjezbe[j]!, red = r ?? x.redovi.filter((q) => q.vrsta === 'radna' && !q.s).at(-1);
-    if (!red || (!r && krug(j, red).some((q) => q.r.s))) { javi('Done sets stay. Pull one to the left to delete it.'); return false; }
+    if (!red || (!r && krug(j, red).some((q) => q.r.s))) { javi(prevedi('Done sets stay. Pull one to the left to delete it.')); return false; }
     if (!smijeOtici(j, red)) return false;
     if (gdje) { setIspravak(null); setGdje(null); }
     const svi = krug(j, red), prije = { nacrti, zag, brojevi: svi.map((q) => ({ x: q.x, serije: serijaOd(q.x), dropova: dropovaOd(q.x) })), obrisane: svi.flatMap((q) => (q.r.s && q.r.s.id! > 0 ? [q.r.s] : [])) };
@@ -494,7 +495,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
         else if (q.vrsta === 'drop') await promijeniDropove(t.id, y.j, dropovaOd(y) - 1);
       }
     })();
-    javi(svi.length > 1 ? 'Round deleted' : red.vrsta === 'zag' ? 'Warm-up set deleted' : 'Set deleted', { vrati: () => {
+    javi(svi.length > 1 ? prevedi('Round deleted') : red.vrsta === 'zag' ? prevedi('Warm-up set deleted') : prevedi('Set deleted'), { vrati: () => {
       setNacrti((n) => ({ ...n, ...Object.fromEntries(prije.brojevi.map(({ x: y }) => [y.v.id, prije.nacrti[y.v.id] ?? bezNacrta()])) }));
       setZag((z) => { const n = { ...z }; for (const { x: y } of prije.brojevi) if (prije.zag[y.v.id]) n[y.v.id] = prije.zag[y.v.id]; else if (red.vrsta === 'zag') delete n[y.v.id]; return n; });
       for (const { x: y, serije: s, dropova } of prije.brojevi) {
@@ -518,7 +519,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const w = zagrijavanjeZa(x, r, nacrtReda(x, r));
     setZag((z) => ({ ...z, [x.v.id]: [...x.zag, w] }));
     setNovi(`${j}/zag-${x.redovi.filter((q) => q.vrsta === 'zag').length}`);
-    if (!prozor && !uputaVidljiva) javi('Warm-up set added. Tap the W to take it away.');
+    if (!prozor && !uputaVidljiva) javi(prevedi('Warm-up set added. Tap the W to take it away.'));
   }
 
   // ------------------------------------------------------------------ the stopwatch
@@ -543,7 +544,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     if (gdje) setGdje(null);
     setOtvorene((o) => { const n = new Set(o); n.delete(id); return n; });
     pracenje.naSljedece();
-    javi('Skipped today', { vrati: () => setPreskocene((s) => { const n = new Set(s); n.delete(id); return n; }) });
+    javi(prevedi('Skipped today'), { vrati: () => setPreskocene((s) => { const n = new Set(s); n.delete(id); return n; }) });
   }
   async function zamijeni(j: number, nova: Vjezba, zauvijek: boolean) {
     const { v } = vjezbe[j]!;
@@ -579,26 +580,26 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const prva = x.redovi.find((r) => r.vrsta === 'radna'), zaRampu = prva && kgReda(x, prva, nacrtReda(x, prva));
     const rampa = zaRampu ? rampaDo(zaRampu, v) : [];
     const izbor: ([string, () => void] | false)[] = [
-      ['How to do it', () => setProzor({ t: 'kako', j })],
-      ['Something hurts?', () => setProzor({ t: 'bol', j })],
-      [profil.biljeske?.[v.id] ? 'Edit note' : 'Add a note', () => setProzor({ t: 'biljeska', j })],
-      x.zag.length > 0 && ['Remove warm-up sets', zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: [] })); promijeniPopis(v.id, 'zag', () => []); })],
-      !x.zag.length && !x.gotova && rampa.length > 0 && ['Add warm-up sets', zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: rampa })); })],
-      x.zag.length > 0 && jeSlozena(v) && !zag[v.id] && ['Turn off warm-up sets for good', zatvoriPa(() => { void azurirajProfil({ zagSerije: false }); })],
-      v.tip === 'kg' && [dropovaOd(x) ? 'Remove the drop set' : 'Add a drop set', zatvoriPa(() => { const n = dropovaOd(x) ? 0 : 1; postaviBroj(x, x.pv.serije, n); void promijeniDropove(t.id, j, n); })],
-      x.naPostotku && ['Change your 1RM', () => setProzor({ t: 'maks', j })],
-      (v.tip === 'kg' || !!v.pomoc) && [x.jed === 'kg' ? 'This one is in lbs' : 'This one is in kg', zatvoriPa(() => { setNacrti((n) => ({ ...n, [v.id]: bezNacrta() })); void postaviJedinicuVjezbe(v.id, x.jed === 'kg' ? 'lbs' : 'kg'); })],
+      [prevedi('How to do it'), () => setProzor({ t: 'kako', j })],
+      [prevedi('Something hurts?'), () => setProzor({ t: 'bol', j })],
+      [profil.biljeske?.[v.id] ? prevedi('Edit note') : prevedi('Add a note'), () => setProzor({ t: 'biljeska', j })],
+      x.zag.length > 0 && [prevedi('Remove warm-up sets'), zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: [] })); promijeniPopis(v.id, 'zag', () => []); })],
+      !x.zag.length && !x.gotova && rampa.length > 0 && [prevedi('Add warm-up sets'), zatvoriPa(() => { setZag((z) => ({ ...z, [v.id]: rampa })); })],
+      x.zag.length > 0 && jeSlozena(v) && !zag[v.id] && [prevedi('Turn off warm-up sets for good'), zatvoriPa(() => { void azurirajProfil({ zagSerije: false }); })],
+      v.tip === 'kg' && [dropovaOd(x) ? prevedi('Remove the drop set') : prevedi('Add a drop set'), zatvoriPa(() => { const n = dropovaOd(x) ? 0 : 1; postaviBroj(x, x.pv.serije, n); void promijeniDropove(t.id, j, n); })],
+      x.naPostotku && [prevedi('Change your 1RM'), () => setProzor({ t: 'maks', j })],
+      (v.tip === 'kg' || !!v.pomoc) && [x.jed === 'kg' ? prevedi('This one is in lbs') : prevedi('This one is in kg'), zatvoriPa(() => { setNacrti((n) => ({ ...n, [v.id]: bezNacrta() })); void postaviJedinicuVjezbe(v.id, x.jed === 'kg' ? 'lbs' : 'kg'); })],
       // The same number weighs differently from one machine to the next.
-      v.tip !== 'vrijeme' && (v.oprema === 'sprava' || v.oprema === 'kabel' || !!v.pomoc) && [x.pv.drugaSprava ? 'Back to the usual machine' : 'Another machine today', zatvoriPa(() => naDruguSpravu(x))],
-      !preskocene.has(v.id) && !x.gotova && ['Skip this exercise today', () => preskoci(j)]
+      v.tip !== 'vrijeme' && (v.oprema === 'sprava' || v.oprema === 'kabel' || !!v.pomoc) && [x.pv.drugaSprava ? prevedi('Back to the usual machine') : prevedi('Another machine today'), zatvoriPa(() => naDruguSpravu(x))],
+      !preskocene.has(v.id) && !x.gotova && [prevedi('Skip this exercise today'), () => preskoci(j)]
     ];
     return izbor.filter((q): q is [string, () => void] => !!q);
   };
   const savjeti = (x: VjezbaTreninga) => {
     const c = ciljRanga(x);
     const serija = c && (x.v.tip === 'vrijeme' ? `${c.sekunde} s` : x.v.tip === 'ponavljanja' ? mn(c.ponavljanja!, 'rep') : `${tezina(c.kg!, x.v)} × ${c.ponavljanja}`);
-    return [!x.naPostotku && x.radnih === 0 && !x.gotova ? x.savjet.poruka : '', x.naPostotku && x.jedanRM ? `Weights from your 1RM: ${tezina(x.jedanRM, x.v, 1)}${profil.maksimumi?.[x.v.id] ? '' : ', estimated from your sets'}.` : '',
-      c ? `${serija} brings ${c.skupina.toLowerCase()} to ${c.info.naziv}.` : '', `Rest ${formatVrijeme(x.pv.odmor ?? zadaniOdmor(x.v))} between sets.`].filter(Boolean);
+    return [!x.naPostotku && x.radnih === 0 && !x.gotova ? x.savjet.poruka : '', x.naPostotku && x.jedanRM ? prevedi('Weights from your 1RM: {0}{1}.', tezina(x.jedanRM, x.v, 1), profil.maksimumi?.[x.v.id] ? '' : prevedi(', estimated from your sets')) : '',
+      c ? prevedi('{0} brings {1} to {2}.', serija, c.skupina.toLowerCase(), c.info.naziv) : '', prevedi('Rest {0} between sets.', formatVrijeme(x.pv.odmor ?? zadaniOdmor(x.v)))].filter(Boolean);
   };
 
   /** Once on a phone, and not together with the window of the first workout. */
@@ -608,7 +609,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       if (localStorage.getItem(KLJUC_UPUTE)) return;
       localStorage.setItem(KLJUC_UPUTE, '1');
     } catch { return; /* storage blocked: no hint */ }
-    javi('Pull a set aside: right adds one, left deletes it.');
+    javi(prevedi('Pull a set aside: right adds one, left deletes it.'));
   }
 
   // ------------------------------------------------------------------ the end
@@ -675,12 +676,12 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     const r = rOd!, n = nacrtReda(x, r), makniOvu = r.s ? { onMakni: () => { makni(gdje.j, r); } } : {};
     if (gdje.sto === 'ocjena') {
       if (!nacin) return null;
-      return { ...osnova, ...makniOvu, naslov: pitanjeOcjene(nacin), ocjena: { nacin, odabrano: naporReda(r, n), onOdaberi: (napor: Napor) => { promijeniNacrt(x, r, { napor }); if (cekaDone) void spremi(x, r, { ...n, napor }); } }, dalje: cekaDone ? null : { naziv: 'Done', radi: dalje } };
+      return { ...osnova, ...makniOvu, naslov: pitanjeOcjene(nacin), ocjena: { nacin, odabrano: naporReda(r, n), onOdaberi: (napor: Napor) => { promijeniNacrt(x, r, { napor }); if (cekaDone) void spremi(x, r, { ...n, napor }); } }, dalje: cekaDone ? null : { naziv: prevedi('Done'), radi: dalje } };
     }
     const k = gdje.sto, zadnja = x.kutije.at(-1) === k && (!x.ocjenjuje || r.vrsta === 'zag');
     return {
-      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? ', each hand' : ''),
-      decimale: poljeKutije(k, x.minute).decimale, dalje: { naziv: zadnja ? 'Done' : 'Next', radi: dalje },
+      ...osnova, ...makniOvu, znak: r.vrsta === 'drop' ? <Ikona ime="dolje" velicina={14} debljina={2.8} /> : r.oznaka, naslov: NAZIV_KUTIJE(x, k) + (x.v.poRuci && k === 'kg' ? prevedi(', each hand') : ''),
+      decimale: poljeKutije(k, x.minute).decimale, dalje: { naziv: zadnja ? prevedi('Done') : prevedi('Next'), radi: dalje },
       ...(r.prosla && !r.s ? { prosli: { tekst: r.prosla.pomoc ? `−${broj(r.prosla.pomoc, x.jed)} × ${r.prosla.ponavljanja}` : opisSerije(r.prosla, x.v, true), uzmi: () => { promijeniNacrt(x, r, uKutije(r.prosla!, x)); setSvjeze(true); } } } : {})
     };
   })();
@@ -689,13 +690,13 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
   const opisNarednog = (() => {
     if (!naRedu) return '';
     const { x, r } = naRedu, serija = opisReda(x, r, nacrtReda(x, r)), ime = imeIOprema(x.v)[0];
-    if (naredno === 'bez') return `No rest. ${r.vrsta === 'drop' ? 'Drop to' : `${ime},`} ${serija || 'your set'}`;
-    if (naredno === 'gotov') return `Rest is over. ${ime}${serija ? `, ${serija}` : ''}`;
-    return `Rest, then ${serija && x.redovi.some((q) => q.s) ? serija : ime}`;
+    if (naredno === 'bez') return prevedi('No rest. {0} {1}', r.vrsta === 'drop' ? prevedi('Drop to') : `${ime},`, serija || prevedi('your set'));
+    if (naredno === 'gotov') return prevedi('Rest is over. {0}{1}', ime, serija ? `, ${serija}` : '');
+    return prevedi('Rest, then {0}', serija && x.redovi.some((q) => q.s) ? serija : ime);
   })();
   const upravoRekord = ove.length > 0 && rekordi.has(ove.at(-1)!.id!);
   const napomene = useMemo(() => new Map(listaVjezbi.flatMap((v) => { const n = profil.skriveniSavjeti?.includes(v.id) ? null : napomenaZaVjezbu(v, profil.problemi); return n ? [[v.id, n]] : []; })), [listaVjezbi, profil.skriveniSavjeti, profil.problemi]);
-  const tjedan = t.tjedan ? [`Week ${t.tjedan}`, t.faza, p.plan?.faze?.find((f) => f.naziv === t.faza)?.napor].filter(Boolean).join(' · ') : undefined;
+  const tjedan = t.tjedan ? [prevedi('Week {0}', t.tjedan), t.faza, p.plan?.faze?.find((f) => f.naziv === t.faza)?.napor].filter(Boolean).join(' · ') : undefined;
   const kontekst = () => kontekstIz(profil, p.vlastite, mjesto);
   const preklopi = (kljuc: string) => { if (gdje) zatvori(); setOtvorene((o) => { const n = new Set(o); if (!n.delete(kljuc)) n.add(kljuc); return n; }); };
   const xProzora = prozor && 'j' in prozor ? vjezbe[prozor.j] : null;
@@ -706,23 +707,23 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
     <main className={`ekran bez-nav trening${gdje ? ' pise' : ''}`}>
       <header className="trening-glava" ref={glava}>
         <div>
-          <button type="button" className="ikona-gumb" aria-label="Back to Today, the workout stays open" onClick={() => navigate('/')}><Ikona ime="natrag" velicina={22} debljina={2.2} /></button>
+          <button type="button" className="ikona-gumb" aria-label={prevedi('Back to Today, the workout stays open')} onClick={() => navigate('/')}><Ikona ime="natrag" velicina={22} debljina={2.2} /></button>
           <h1>{t.danNaziv}{t.mjesto && t.vrsta !== 'trup' ? <small> {MJESTA.find(([m]) => m === t.mjesto)?.[1].toLowerCase()}</small> : null}</h1>
           <Proteklo od={pocetak} />
-          <button type="button" className="kraj-gumb" onClick={() => { zatvori(); setProzor({ t: 'zavrsi' }); }}>Finish</button>
+          <button type="button" className="kraj-gumb" onClick={() => { zatvori(); setProzor({ t: 'zavrsi' }); }}>{prevedi('Finish')}</button>
         </div>
-        {vjezbe.length > 0 && <div className="crtice" role="img" aria-label={`${vjezbe.filter((x) => x?.gotova).length} of ${mn(vjezbe.length, 'exercise')} done`}>{vjezbe.map((x, j) => <i key={j} style={{ ['--udio' as string]: x ? udioVjezbe(x, preskocene.has(x.v.id)) : 1 }} />)}</div>}
+        {vjezbe.length > 0 && <div className="crtice" role="img" aria-label={prevedi('{0} of {1} done', vjezbe.filter((x) => x?.gotova).length, mn(vjezbe.length, 'exercise'))}>{vjezbe.map((x, j) => <i key={j} style={{ ['--udio' as string]: x ? udioVjezbe(x, preskocene.has(x.v.id)) : 1 }} />)}</div>}
       </header>
 
       <div className="vj-popis" ref={popis} onPointerDown={() => pracenje.pusti()} onWheel={() => pracenje.pusti()}
         onClick={(e: MouseEvent) => { if (gdje && !(e.target as Element).closest('button, label, a, input')) zatvori(); }}>
         {!t.vrsta && (
-          <KarticaPokreta naziv="Warm-up" minuta={minutaPripreme(razgibavanje.length, minutaGrijanja)} aktivna={aktivna === PRIPREMA}
-            uvod={`For ${t.vjezbe.length ? 'today\'s exercises' : 'your workout'}. Nothing should hurt.`} gotova={priprema === 'gotova'} preskocena={priprema === 'preskocena'}
+          <KarticaPokreta naziv={prevedi('Warm-up')} minuta={minutaPripreme(razgibavanje.length, minutaGrijanja)} aktivna={aktivna === PRIPREMA}
+            uvod={prevedi('For {0}. Nothing should hurt.', t.vjezbe.length ? prevedi('today\'s exercises') : prevedi('your workout'))} gotova={priprema === 'gotova'} preskocena={priprema === 'preskocena'}
             otvorena={priprema ? otvorene.has(PRIPREMA) : true} onSklopi={() => preklopi(PRIPREMA)}
             dijelovi={[
-              { naslov: 'First, get the pulse up', pokreti: [{ id: 'grijanje', naziv: grijanje.replace(/^\d+\s*min\s+(?:(?:on|of)\s+)?(?:an?\s+)?/i, '').replace(/^./, (s) => s.toUpperCase()), sekunde: minutaGrijanja * 60 }] },
-              { naslov: 'Then joints and mobility', pokreti: razgibavanje }
+              { naslov: prevedi('First, get the pulse up'), pokreti: [{ id: 'grijanje', naziv: grijanje.replace(/^\d+\s*min\s+(?:(?:on|of)\s+)?(?:an?\s+)?/i, '').replace(/^./, (s) => s.toUpperCase()), sekunde: minutaGrijanja * 60 }] },
+              { naslov: prevedi('Then joints and mobility'), pokreti: razgibavanje }
             ]}
             onGotovo={() => {
               vibriraj(DODIR.gotovo);
@@ -741,9 +742,9 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
               sveZagrijane={sveZagrijane} nacin={nacin} mjeri={stoperica} biljeske={profil.biljeske} napomene={napomene} tjedan={g[0].j === 0 ? tjedan : undefined} radnje={radnje} onSklopi={() => preklopi(kljuc)} onSakrijSavjet={(id) => void sakrijSavjet(id)} />
           );
         })}
-        <button type="button" className="vk vk-dodaj" onClick={() => { zatvori(); setProzor({ t: 'dodaj' }); }}><span>Add exercise</span><Ikona ime="plus" velicina={20} debljina={2.2} /></button>
+        <button type="button" className="vk vk-dodaj" onClick={() => { zatvori(); setProzor({ t: 'dodaj' }); }}><span>{prevedi('Add exercise')}</span><Ikona ime="plus" velicina={20} debljina={2.2} /></button>
         {istezanja.length > 0 && (
-          <KarticaPokreta naziv="Stretching" minuta={minutaIstezanja(istezanja)} aktivna={aktivna === ISTEZANJE} uvod="For what you train today. Never into pain." gotova={istegnuto} preskocena={false}
+          <KarticaPokreta naziv={prevedi('Stretching')} minuta={minutaIstezanja(istezanja)} aktivna={aktivna === ISTEZANJE} uvod="For what you train today. Never into pain." gotova={istegnuto} preskocena={false}
             otvorena={istegnuto ? otvorene.has(ISTEZANJE) : true} onSklopi={() => preklopi(ISTEZANJE)}
             dijelovi={[{ pokreti: istezanja.map((i) => ({ id: i.id, naziv: i.naziv, kako: i.kako, zasto: zastoIstezanje(i, listaVjezbi), misici: i.misici, sekunde: i.sekunde, straneObje: i.straneObje })) }]}
             onGotovo={() => {
@@ -757,23 +758,23 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
       </div>
 
       <div className="trening-dno" ref={dno}>
-        {!gdje && (kraj ? <button type="button" className="gumb glavni" onClick={() => setProzor({ t: 'zavrsi' })}>Finish workout</button>
+        {!gdje && (kraj ? <button type="button" className="gumb glavni" onClick={() => setProzor({ t: 'zavrsi' })}>{prevedi('Finish workout')}</button>
           : (odmorDo !== null || (naredno && naRedu)) && !sveGotovo && (
             <OdmorTraka kraj={odmorDo} ukupno={odmorUkupno} tekst={opisNarednog} onPreskoci={() => setOdmorDo(null)} onKraj={() => { setOdmorDo(null); setNaredno('gotov'); }} />
           ))}
       </div>
       <PlocaUnosa unos={unos} odmorDo={odmorDo} odmorUkupno={odmorUkupno} onZatvori={zatvori} onVisina={naVisinuPloce} />
       <div className={`trening-poruka${poruka ? ' da' : ''}`} role={poruka?.greska ? 'alert' : 'status'}>
-        {poruka && <span key={poruka.n}>{poruka.tekst}{poruka.vrati && <button type="button" onClick={() => { poruka.vrati!(); setPoruka(null); }}>Undo</button>}</span>}
+        {poruka && <span key={poruka.n}>{poruka.tekst}{poruka.vrati && <button type="button" onClick={() => { poruka.vrati!(); setPoruka(null); }}>{prevedi('Undo')}</button>}</span>}
       </div>
-      <span className="sr" role="status">{upravoRekord ? 'New personal record' : ''}</span>
+      <span className="sr" role="status">{upravoRekord ? prevedi('New personal record') : ''}</span>
 
       {uputaVidljiva && (
         <ProzorPrvogTreninga prva={prvaZaUputu} nacin={nacin} onZatvori={() => { setUputaProcitana(true); void azurirajProfil({ uputaPrvogTreninga: true }); }}
           onBroj={() => { const x = prvaZaUputu!; brojSerije(x.j, x.redovi.find((r) => r.vrsta === 'zag' && !r.s) ?? x.redovi.find((r) => r.vrsta === 'radna')!); }} />
       )}
       {prozor?.t === 'dodaj' && (
-        <BiracVjezbe naslov="Add exercise" oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setProzor(null)}
+        <BiracVjezbe naslov={prevedi('Add exercise')} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setProzor(null)}
           onOdaberi={async (v) => { await dodajVjezbuUTrening(t, v.id, v.raspon, pocetneSerije(v)); setProzor(null); }} />
       )}
       {prozor?.t === 'zavrsi' && (() => {
@@ -789,7 +790,7 @@ function Otvoren({ t, zavrsava }: { t: TreningU & { id: number }; zavrsava: () =
         <ProzorBol v={xProzora.v} opcije={(z) => zamjene(xProzora.v.id, kontekst(), t.vjezbe.map((x) => x.vjezbaId), z).slice(0, 4)} onOdaberi={(o) => odabranaZamjena(xProzora.j, o)} onPreskoci={() => preskoci(xProzora.j)} onZatvori={() => setProzor(null)} />
       )}
       {xProzora && prozor?.t === 'zamijeni' && (
-        <BiracVjezbe naslov={`Instead of: ${xProzora.v.naziv}`} trenutna={xProzora.v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setProzor(null)} onOdaberi={(o) => odabranaZamjena(xProzora.j, o)} />
+        <BiracVjezbe naslov={prevedi('Instead of: {0}', xProzora.v.naziv)} trenutna={xProzora.v} oprema={mjesto} iskoristene={t.vjezbe.map((x) => x.vjezbaId)} onZatvori={() => setProzor(null)} onOdaberi={(o) => odabranaZamjena(xProzora.j, o)} />
       )}
       {xProzora && prozor?.t === 'dokad' && <ProzorDokad stara={xProzora.v} nova={prozor.nova} onOdaberi={(zauvijek) => void zamijeni(prozor.j, prozor.nova, zauvijek)} onZatvori={() => setProzor(null)} />}
       {xProzora && prozor?.t === 'kako' && <Sheet naslov={xProzora.v.naziv} onZatvori={() => setProzor(null)}><MisiciVjezbe v={xProzora.v} /><KakoSeRadi v={xProzora.v} /></Sheet>}

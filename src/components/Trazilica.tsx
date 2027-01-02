@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Ikona } from './Ikona';
+import { prevedi } from '../lib/jezik';
 
 /**
  * A search box whose words are also kept outside, in the address. The box itself holds what is typed: the address is only
@@ -27,7 +28,7 @@ export function Trazilica({ vrijednost, onChange, ime, primjer, fokus, onFokus }
     <label className="trazilica">
       <Ikona ime="trazi" velicina={19} />
       <input type="text" autoFocus={fokus} enterKeyHint="search" autoComplete="off" value={tekst} aria-label={ime} placeholder={primjer} onFocus={onFokus} onChange={(e) => upisi(e.target.value)} />
-      {tekst && <button type="button" aria-label="Clear search" onClick={() => upisi('')}><Ikona ime="zatvori" velicina={18} /></button>}
+      {tekst && <button type="button" aria-label={prevedi('Clear search')} onClick={() => upisi('')}><Ikona ime="zatvori" velicina={18} /></button>}
     </label>
   );
 }

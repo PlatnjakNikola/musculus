@@ -7,12 +7,13 @@ import { GoogleIkona } from './GoogleIkona';
 import { Ikona } from './Ikona';
 import { PristanakKvacice } from './Pristanak';
 import { SpajanjeIzbor } from './SpajanjeIzbor';
+import { prevedi } from '../lib/jezik';
 
 const ZAVRSETAK: Record<RezultatPrijave, string> = {
-  spremljeno: 'Your workouts are backed up, and every change from now on is saved on its own.',
-  nova: 'There\'s no backup in this account yet. Everything you log from now on is backed up.',
-  vraceno: 'Your workouts are back on this phone.', // the sheet closes on its own
-  spojeno: 'This phone and your account now have the same workouts, and stay the same from now on.',
+  spremljeno: prevedi('Your workouts are backed up, and every change from now on is saved on its own.'),
+  nova: prevedi('There\'s no backup in this account yet. Everything you log from now on is backed up.'),
+  vraceno: prevedi('Your workouts are back on this phone.'), // the sheet closes on its own
+  spojeno: prevedi('This phone and your account now have the same workouts, and stay the same from now on.'),
   sukob: '' // the sheet asks instead
 };
 
@@ -40,7 +41,7 @@ function UzPristanak({ onPrijava }: { onPrijava: (r: RezultatPrijave) => void })
   return (
     <>
       <PristanakKvacice traziti={traziti} uvjeti={uvjeti} zdravlje={zdravlje} onUvjeti={setUvjeti} onZdravlje={setZdravlje} />
-      {sve ? <GoogleGumb onPrijava={onPrijava} /> : <button type="button" className="gumb" disabled><GoogleIkona />Continue with Google</button>}
+      {sve ? <GoogleGumb onPrijava={onPrijava} /> : <button type="button" className="gumb" disabled><GoogleIkona />{prevedi('Continue with Google')}</button>}
     </>
   );
 }
@@ -57,8 +58,8 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
   if (rezultat === 'nova' && naNovom) {
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
-        <span className="sporedno" style={{ fontSize: '1rem' }}>Nothing is saved in this Google account yet. Answer 8 quick questions and get your plan.</span>
-        <button type="button" className="gumb glavni" onClick={() => { onGotovo(); naNovom(); }}>Let's start</button>
+        <span className="sporedno" style={{ fontSize: '1rem' }}>{prevedi('Nothing is saved in this Google account yet. Answer 8 quick questions and get your plan.')}</span>
+        <button type="button" className="gumb glavni" onClick={() => { onGotovo(); naNovom(); }}>{prevedi('Let\'s start')}</button>
       </div>
     );
   }
@@ -69,7 +70,7 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
     return (
       <div className="stup" style={{ gap: 16 }} role="status">
         <span className="sporedno" style={{ fontSize: '1rem' }}>{ZAVRSETAK[rezultat]}</span>
-        <button type="button" className="gumb glavni" onClick={onGotovo}>Done</button>
+        <button type="button" className="gumb glavni" onClick={onGotovo}>{prevedi('Done')}</button>
       </div>
     );
   }
@@ -78,11 +79,11 @@ export default function Prijava({ uvod, rezultat, naNovom, onRezultat, onGotovo 
     <div className="stup" style={{ gap: 16 }}>
       {uvod && <span className="sporedno" style={{ fontSize: '1rem' }}>{uvod}</span>}
       <ul className="stup" style={{ gap: 12, listStyle: 'none', margin: 0, padding: 0 }}>
-        <Stavka>Your workouts are backed up on their own and stay the same on every phone you sign in on.</Stavka>
-        <Stavka>Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.</Stavka>
+        <Stavka>{prevedi('Your workouts are backed up on their own and stay the same on every phone you sign in on.')}</Stavka>
+        <Stavka>{prevedi('Others in the league see your name, rank, place and strength score. Never your weights, bodyweight, age or measurements.')}</Stavka>
       </ul>
       <UzPristanak onPrijava={onRezultat} />
-      <a className="sporedno mali" href={dokument('privacy')} style={{ alignSelf: 'center' }}>How your data is kept</a>
+      <a className="sporedno mali" href={dokument('privacy')} style={{ alignSelf: 'center' }}>{prevedi('How your data is kept')}</a>
     </div>
   );
 }

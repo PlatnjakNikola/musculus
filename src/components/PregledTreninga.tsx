@@ -9,6 +9,9 @@ import { grupa } from '../lib/tok';
 import { ciljKardija } from '../lib/daljina';
 import { imeIOprema, mn, uMinutama } from '../lib/format';
 import type { PlanVjezba, Vjezba } from '../types';
+import { rijec } from '../lib/jezik';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /**
  * The whole workout before it starts: every exercise, with supersets and drop sets marked, then one button that starts it.
@@ -47,23 +50,23 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
-      {onNatrag && <button type="button" className="tekst-gumb odabir-natrag" onClick={onNatrag}><Ikona ime="natrag" velicina={18} />Back to the list</button>}
+      {onNatrag && <button type="button" className="tekst-gumb odabir-natrag" onClick={onNatrag}><Ikona ime="natrag" velicina={18} />{prevedi('Back to the list')}</button>}
       {misici ? (
         <div className="red razmak pregled-info">
           <span className="stup" style={{ gap: 6 }}>
             <strong>{rijecimaDana(vjezbe, katalog)}</strong>
-            <span className="sporedno">About {minuta} min with warm-up</span>
+            <span className="sporedno">{prevediRedak('About {0} min with warm-up', minuta)}</span>
           </span>
           <LikoviDana m={misici} />
         </div>
-      ) : <span className="sporedno">{opis ?? `About ${minuta} min · ${mn(vjezbe.length, 'exercise')}`}</span>}
+      ) : <span className="sporedno">{opis ?? prevedi('About {0} min · {1}', minuta, mn(vjezbe.length, 'exercise'))}</span>}
       {biljeska && (
-        <section className="kartica uska" style={{ gap: 4 }} aria-label="Note from last time">
-          <h2>Note from last time</h2>
+        <section className="kartica uska" style={{ gap: 4 }} aria-label={prevedi('Note from last time')}>
+          <h2>{prevedi('Note from last time')}</h2>
           <span style={{ whiteSpace: 'pre-wrap' }}>{biljeska}</span>
         </section>
       )}
-      <ol className="popis" aria-label="The whole workout">
+      <ol className="popis" aria-label={prevedi('The whole workout')}>
         {vjezbe.map((pv, i) => {
           const g = grupa(vjezbe, i);
           const v = katalog.get(pv.vjezbaId);
@@ -77,22 +80,22 @@ export function PregledTreninga({ naziv, vjezbe, minuta, opis, spremno, katalog,
                 {(oprema || g.length > 1 || pv.dropset) && (
                   <span className="red sporedno" style={{ gap: 8, flexWrap: 'wrap' }}>
                     {oprema}
-                    {g.length > 1 && <span className="pregled-oznaka ss">Superset {slovo(g[0])}</span>}
-                    {pv.dropset && <span className="pregled-oznaka">Drop set</span>}
+                    {g.length > 1 && <span className="pregled-oznaka ss">{prevedi('Superset {0}', slovo(g[0]))}</span>}
+                    {pv.dropset && <span className="pregled-oznaka">{prevedi('Drop set')}</span>}
                   </span>
                 )}
               </span>
               {cilj && <span className="sporedno pregled-serije"><b>{cilj}</b></span>}
-              {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {koliko.serija === 1 ? 'set' : 'sets'} · <b>{koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ' reps'}</span>}
+              {koliko && <span className="sporedno pregled-serije"><b>{koliko.serija}</b> {rijec(koliko.serija, 'set')} · <b>{koliko.ponavljanja}</b>{koliko.ponavljanja === 'hold' ? '' : ' reps'}</span>}
             </li>
           );
         })}
       </ol>
-      {misici && !bezPlana && <Link to="/plan" className="tekst-gumb mali" style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center' }}>Change your plan</Link>}
+      {misici && !bezPlana && <Link to="/plan" className="tekst-gumb mali" style={{ alignSelf: 'center', display: 'inline-flex', alignItems: 'center' }}>{prevedi('Change your plan')}</Link>}
       {spremno && <span className="sporedno" style={{ textAlign: 'center' }}>{spremno}</span>}
       <div className="pregled-dno">
-        {dno ?? <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />Let's go</button>}
-        {!misici && !dno && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>Not now</button>}
+        {dno ?? <button type="button" className="gumb glavni" disabled={krece} onClick={onKreni}><Ikona ime="igraj" velicina={18} />{prevedi('Let\'s go')}</button>}
+        {!misici && !dno && <button type="button" className="tekst-gumb mali" onClick={onZatvori}>{prevedi('Not now')}</button>}
       </div>
     </Sheet>
   );

@@ -23,6 +23,8 @@ import { pomakniEkran } from '../lib/naVrh';
 import { bezVeze, napraviPlan, rasponPonavljanja, SPLITOVI, UVEZENO } from '../lib/plan';
 import { napomenaZaVjezbu } from '../lib/savjeti';
 import type { Jedinica, Faza, Plan, PlanDan, PlanVjezba, Vjezba } from '../types';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
 /** A plan day by position; 'trup' is the home core session. */
 type KljucDana = number | 'trup';
@@ -75,7 +77,7 @@ export function UrediPlan() {
 
   // Leaving with changes that were not saved asks first, from the arrow and from Android's back alike.
   const nespremljeno = !prvi && (promijenjen || daniDirani);
-  const odlazi = async () => { if (await pitaj({ naslov: 'Leave without saving?', tekst: 'Your changes to the plan are lost.', da: 'Leave', ne: 'Keep editing', opasno: true })) natrag(navigate); };
+  const odlazi = async () => { if (await pitaj({ naslov: prevedi('Leave without saving?'), tekst: prevedi('Your changes to the plan are lost.'), da: prevedi('Leave'), ne: prevedi('Keep editing'), opasno: true })) natrag(navigate); };
   useNatrag(nespremljeno && !otvoren && !bira, () => void odlazi());
 
   if (!plan) return null;
@@ -126,7 +128,7 @@ export function UrediPlan() {
   }
 
   async function promijeniSplit(id: string) {
-    if (promijenjen && !(await pitaj({ naslov: 'Rebuild the plan?', tekst: 'A new schedule rebuilds every day from scratch. Your changes on this screen are lost, but exercise swaps stay.', da: 'Rebuild', opasno: true }))) return;
+    if (promijenjen && !(await pitaj({ naslov: prevedi('Rebuild the plan?'), tekst: prevedi('A new schedule rebuilds every day from scratch. Your changes on this screen are lost, but exercise swaps stay.'), da: prevedi('Rebuild'), opasno: true }))) return;
     const split = SPLITOVI.find((s) => s.id === id)!;
     // The days are new; the phases and the week the plan is on are the person's own, so they stay.
     setPlan((stari) => ({ ...napraviPlan({ ...prof, daniTjedno: split.dani.length, zamjene }, p.vlastite, id), ...(stari?.pocetak ? { pocetak: stari.pocetak } : {}), ...(stari?.faze ? { faze: stari.faze } : {}) }));
@@ -190,11 +192,11 @@ export function UrediPlan() {
   const tjedan = (
     <section className="kartica" style={{ gap: 12 }}>
       <div className="red razmak">
-        <h2>Your week</h2>
-        <span className="sporedno mali">{daniTreninga.length ? `${mn(daniTreninga.length, 'day')} a week` : 'any day'}</span>
+        <h2>{prevedi('Your week')}</h2>
+        <span className="sporedno mali">{daniTreninga.length ? prevedi('{0} a week', mn(daniTreninga.length, 'day')) : prevedi('any day')}</span>
       </div>
       <TjedanTreninga dani={daniTreninga} nazivi={plan.dani.map((d) => d.naziv)} tjedno={daniPlana(plan)} popis={false} onChange={mijenjajDane} />
-      {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>Any day (no fixed days)</button>}
+      {daniTreninga.length > 0 && <button type="button" className="tekst-gumb mali" style={{ alignSelf: 'flex-start' }} onClick={() => mijenjajDane([])}>{prevedi('Any day (no fixed days)')}</button>}
     </section>
   );
   const faze = (
@@ -208,11 +210,11 @@ export function UrediPlan() {
     <main className="ekran bez-nav">
       <div className="red zaglavlje">
         {!prvi && <Natrag onKlik={nespremljeno ? odlazi : undefined} />}
-        <h1>Your plan</h1>
+        <h1>{prevedi('Your plan')}</h1>
       </div>
       <p className="sporedno">
         {!prvi && <><strong style={{ color: 'var(--text)' }}>{plan.splitNaziv}.</strong> </>}
-        Tap an exercise to change it, drag to move it.
+        {prevedi('Tap an exercise to change it, drag to move it.')}
       </p>
 
       {/* What you do comes first; what it's made of, and the calendar around it, after.  */}
@@ -221,7 +223,7 @@ export function UrediPlan() {
         <section key={String(k)} className="kartica" style={{ gap: 8 }}>
           <div className="red razmak">
             <h2>{d.naziv}</h2>
-            <span className="sporedno mali">{k === 'trup' ? 'at home, short' : daniTreninga.length === plan.dani.length ? DANI_DUGO[daniTreninga[Number(k)]] : `Day ${Number(k) + 1}`}</span>
+            <span className="sporedno mali">{k === 'trup' ? prevedi('at home, short') : daniTreninga.length === plan.dani.length ? DANI_DUGO[daniTreninga[Number(k)]] : prevedi('Day {0}', Number(k) + 1)}</span>
           </div>
           <ul className="popis">
             {d.vjezbe.map((x, i) => {
@@ -230,28 +232,28 @@ export function UrediPlan() {
               const vucem = vuce?.dan === k && vuce.i === i;
               return (
                 <li key={x.vjezbaId} data-red={i} data-dan={String(k)} className="red" style={{ gap: 4, background: vucem ? 'var(--chip)' : undefined, borderRadius: vucem ? 12 : undefined }}>
-                  <button type="button" className="ikona-gumb tihi" aria-label={`Move ${ime(x.vjezbaId)}, with the up and down arrow keys`}
+                  <button type="button" className="ikona-gumb tihi" aria-label={prevedi('Move {0}, with the up and down arrow keys', ime(x.vjezbaId))}
                     style={{ touchAction: 'none', cursor: 'grab', color: 'var(--text2)', flex: 'none' }}
                     onPointerDown={ruckaDolje(k, i)} onKeyDown={ruckaTipka(k, i)}>
                     <Ikona ime="rucka" velicina={20} debljina={3} />
                   </button>
                   <button type="button" className="popis-red" style={{ flex: 1, minWidth: 0 }} onClick={() => setOtvoren({ dan: k, i })}>
                     <span className="stup" style={{ gap: 0, minWidth: 0 }}>
-                      {x.uz && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>↳ superset with previous</span>}
+                      {x.uz && <span className="mali" style={{ color: 'var(--ss)', fontWeight: 600 }}>{prevedi('↳ superset with previous')}</span>}
                       <span>{v ? <ImeVjezbe v={v} /> : x.vjezbaId}</span>
                       {v && imeIOprema(v)[1] && <span className="sporedno mali">{imeIOprema(v)[1]}</span>}
                       {x.napomena && <span className="sporedno mali">{x.napomena}</span>}
-                      {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">+ drop set at the end</span>}
+                      {x.dropset && v?.tip === 'kg' && <span className="sporedno mali">{prevedi('+ drop set at the end')}</span>}
                       {pazi && <span className="sporedno mali" style={{ color: 'var(--reward)' }}>{pazi.naslov}</span>}
                     </span>
-                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? `${x.tjedni.length}-week wave` : v && uMinutama(v) ? ciljKardija(x, v) : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
+                    <span className="red" style={{ flex: 'none', gap: 4 }}><span className="sporedno mali">{x.tjedni ? prevedi('{0}-week wave', x.tjedni.length) : v && uMinutama(v) ? ciljKardija(x, v) : `${x.serije} × ${v?.tip === 'vrijeme' ? 'hold' : x.repMin === x.repMax ? x.repMin : `${x.repMin}–${x.repMax}`}${x.amrap ? '+' : ''}${x.posto ? ` @ ${x.posto}%` : ''}`}</span><span className="strelica-reda"><Ikona ime="strelica" velicina={14} /></span></span>
                   </button>
                 </li>
               );
             })}
           </ul>
-          {k !== 'trup' && d.vjezbe.length === 0 && <span className="sporedno mali">No exercises: this day is left out when you save.</span>}
-          <button type="button" className="tekst-gumb red" style={{ gap: 4, alignSelf: 'flex-start' }} onClick={() => setBira({ dan: k })}><Ikona ime="plus" velicina={16} />Add exercise</button>
+          {k !== 'trup' && d.vjezbe.length === 0 && <span className="sporedno mali">{prevedi('No exercises: this day is left out when you save.')}</span>}
+          <button type="button" className="tekst-gumb red" style={{ gap: 4, alignSelf: 'flex-start' }} onClick={() => setBira({ dan: k })}><Ikona ime="plus" velicina={16} />{prevedi('Add exercise')}</button>
         </section>
       ))}
 
@@ -259,24 +261,24 @@ export function UrediPlan() {
       {faze}
       {!prvi && (
         <section className="kartica">
-          <h2>Want something else?</h2>
+          <h2>{prevedi('Want something else?')}</h2>
           <Link to="/programi" className="popis-red">
-            <span className="stup" style={{ gap: 0 }}><strong>Change the whole plan</strong><span className="sporedno mali">This one is kept, with your changes</span></span>
+            <span className="stup" style={{ gap: 0 }}><strong>{prevedi('Change the whole plan')}</strong><span className="sporedno mali">{prevedi('This one is kept, with your changes')}</span></span>
             <Ikona ime="strelica" velicina={18} />
           </Link>
         </section>
       )}
       {prvi && <section className="kartica">
-        <h2>Want something else?</h2>
-        <label className="polje"><span>Weekly schedule</span>
+        <h2>{prevedi('Want something else?')}</h2>
+        <label className="polje"><span>{prevedi('Weekly schedule')}</span>
           <select value={plan.splitId} onChange={(e) => promijeniSplit(e.target.value)}>
             {!SPLITOVI.some((s) => s.id === plan.splitId) && <option value={plan.splitId}>{plan.splitNaziv}{plan.programId ? ' (program)' : plan.splitId === UVEZENO ? ' (imported)' : ''}</option>}
             {SPLITOVI.map((s) => <option key={s.id} value={s.id}>{s.naziv}</option>)}
           </select>
         </label>
         <div className="red" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <Link to="/programi?prvi=1" className="gumb" style={{ flex: '1 1 160px' }}>Ready plans</Link>
-          <Link to="/uvoz?prvi=1" className="gumb" style={{ flex: '1 1 160px' }}>Import your own</Link>
+          <Link to="/programi?prvi=1" className="gumb" style={{ flex: '1 1 160px' }}>{prevedi('Ready plans')}</Link>
+          <Link to="/uvoz?prvi=1" className="gumb" style={{ flex: '1 1 160px' }}>{prevedi('Import your own')}</Link>
         </div>
       </section>}
 
@@ -284,13 +286,13 @@ export function UrediPlan() {
         {!tjedanValja && (
           <button type="button" role="alert" className="tekst-gumb mali" style={{ color: 'var(--danger)', alignSelf: 'center' }}
             onClick={() => { const polje = document.getElementById('tjedan-plana'); polje?.closest('details')?.setAttribute('open', ''); polje?.scrollIntoView({ block: 'center' }); polje?.focus(); }}>
-            Fill in which week of the plan this is (1 if you start now)
+            {prevedi('Fill in which week of the plan this is (1 if you start now)')}
           </button>
         )}
-        {!imaVjezbi && <p role="alert" className="mali" style={{ color: 'var(--danger)', textAlign: 'center' }}>Add an exercise to at least one day.</p>}
+        {!imaVjezbi && <p role="alert" className="mali" style={{ color: 'var(--danger)', textAlign: 'center' }}>{prevedi('Add an exercise to at least one day.')}</p>}
         <button type="button" className="gumb glavni" disabled={!tjedanValja || !imaVjezbi} onClick={spremi}>
           {/* Either way the plan starts on Today next, so the button says so. */}
-          {promijenjen || daniPromijenjeni ? 'Save and start' : 'Accept plan'}
+          {promijenjen || daniPromijenjeni ? prevedi('Save and start') : prevedi('Accept plan')}
         </button>
       </div>}
 
@@ -314,7 +316,7 @@ export function UrediPlan() {
 
       {bira && (
         <BiracVjezbe
-          naslov={bira.i === undefined ? `Add to: ${danIz(bira.dan)?.naziv}` : `Instead of: ${ime(danIz(bira.dan)!.vjezbe[bira.i].vjezbaId)}`}
+          naslov={bira.i === undefined ? prevedi('Add to: {0}', danIz(bira.dan)?.naziv) : prevedi('Instead of: {0}', ime(danIz(bira.dan)!.vjezbe[bira.i].vjezbaId))}
           trenutna={bira.i === undefined ? undefined : p.vjezbe.get(danIz(bira.dan)!.vjezbe[bira.i].vjezbaId)}
           oprema={mjestoDana(bira.dan)}
           iskoristene={danIz(bira.dan)!.vjezbe.map((x) => x.vjezbaId)}
@@ -357,10 +359,10 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
   const pct = parseBroj(posto);
   const r = parseBroj(rpe);
   // What keeps Done grey, so the message names the box that needs it.
-  const krivo = !s || s < 1 || s > 10 || (!naVrijeme && (!a || !b || a < 1 || b > 50 || a > b)) ? (naVrijeme ? 'Sets go from 1 to 10.' : 'Sets from 1 to 10, reps up to 50, and "from" no higher than "to".')
-    : odmor && (!o || o < 15 || o > 600) ? 'Rest is 15 to 600 seconds, or empty.'
-      : rpe && (!r || r < 5 || r > 10) ? 'Target RPE is 5 to 10, or empty.'
-        : posto && (!pct || pct < 20 || pct > 105) ? '% of 1RM is 20 to 105, or empty.'
+  const krivo = !s || s < 1 || s > 10 || (!naVrijeme && (!a || !b || a < 1 || b > 50 || a > b)) ? (naVrijeme ? prevedi('Sets go from 1 to 10.') : prevedi('Sets from 1 to 10, reps up to 50, and "from" no higher than "to".'))
+    : odmor && (!o || o < 15 || o > 600) ? prevedi('Rest is 15 to 600 seconds, or empty.')
+      : rpe && (!r || r < 5 || r > 10) ? prevedi('Target RPE is 5 to 10, or empty.')
+        : posto && (!pct || pct < 20 || pct > 105) ? prevedi('% of 1RM is 20 to 105, or empty.')
           : null;
 
   function gotovo() {
@@ -376,11 +378,11 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
   return (
     <Sheet naslov={naziv} onZatvori={onZatvori}>
       <div style={{ display: 'grid', gridTemplateColumns: naVrijeme ? '1fr' : 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
-        <label className="polje"><span>Sets</span><input autoComplete="off" inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+        <label className="polje"><span>{prevedi('Sets')}</span><input autoComplete="off" inputMode="numeric" value={serije} onChange={(e) => setSerije(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
         {!naVrijeme && (
           <>
-            <label className="polje"><span>Reps from</span><input autoComplete="off" inputMode="numeric" value={od} onChange={(e) => setOd(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
-            <label className="polje"><span>to</span><input autoComplete="off" inputMode="numeric" value={doo} onChange={(e) => setDo(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+            <label className="polje"><span>{prevedi('Reps from')}</span><input autoComplete="off" inputMode="numeric" value={od} onChange={(e) => setOd(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
+            <label className="polje"><span>{prevedi('to')}</span><input autoComplete="off" inputMode="numeric" value={doo} onChange={(e) => setDo(e.target.value.replace(/\D/g, '').slice(0, 2))} /></label>
           </>
         )}
       </div>
@@ -388,9 +390,9 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
           <input type="checkbox" checked={uz} onChange={(e) => setUz(e.target.checked)} />
           <span className="stup" style={{ gap: 4 }}>
-            <strong>Superset with previous</strong>
-            <span className="sporedno mali">{prethodna}, then straight into {naziv}, then rest.</span>
-            {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>Both work the same muscle. Pairing different ones usually works better.</span>}
+            <strong>{prevedi('Superset with previous')}</strong>
+            <span className="sporedno mali">{prevedi('{0}, then straight into {1}, then rest.', prethodna, naziv)}</span>
+            {istiMisic && uz && <span className="mali" style={{ color: 'var(--reward)' }}>{prevedi('Both work the same muscle. Pairing different ones usually works better.')}</span>}
           </span>
         </label>
       )}
@@ -398,38 +400,38 @@ function PostavkeVjezbe({ naziv, pv, naVrijeme, naKilazu, prethodna, istiMisic, 
         <label className="red" style={{ minHeight: 44, alignItems: 'flex-start' }}>
           <input type="checkbox" checked={dropset} onChange={(e) => setDropset(e.target.checked)} />
           <span className="stup" style={{ gap: 4 }}>
-            <strong>Drop set at the end</strong>
-            <span className="sporedno mali">Right after the last set, one more with about 20% less weight, to failure.</span>
+            <strong>{prevedi('Drop set at the end')}</strong>
+            <span className="sporedno mali">{prevedi('Right after the last set, one more with about 20% less weight, to failure.')}</span>
           </span>
         </label>
       )}
       <details>
-        <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600 }}>Rest, % of 1RM, RPE</summary>
+        <summary style={{ minHeight: 44, display: 'flex', alignItems: 'center', fontWeight: 600 }}>{prevedi('Rest, % of 1RM, RPE')}</summary>
         <div className="stup" style={{ gap: 12 }}>
           <div className="mreza2">
-            <label className="polje"><span>Rest (seconds)</span><input autoComplete="off" inputMode="numeric" value={odmor} placeholder="auto" onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
-            <label className="polje"><span>Target RPE</span><input autoComplete="off" inputMode="decimal" value={rpe} placeholder="none" onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
+            <label className="polje"><span>{prevedi('Rest (seconds)')}</span><input autoComplete="off" inputMode="numeric" value={odmor} placeholder={prevedi('auto')} onChange={(e) => setOdmor(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>
+            <label className="polje"><span>{prevedi('Target RPE')}</span><input autoComplete="off" inputMode="decimal" value={rpe} placeholder={prevedi('none')} onChange={(e) => setRpe(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 4))} /></label>
           </div>
           {naKilazu && (
             <div className="mreza2">
-              <label className="polje"><span>% of 1RM</span><input autoComplete="off" inputMode="decimal" value={posto} placeholder={pv.tjedni ? 'from the program' : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
-              <label className="polje"><span>Your 1RM ({jed})</span><input autoComplete="off" inputMode="decimal" value={rm} placeholder="estimated" onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
+              <label className="polje"><span>{prevedi('% of 1RM')}</span><input autoComplete="off" inputMode="decimal" value={posto} placeholder={pv.tjedni ? prevedi('from the program') : 'none'} onChange={(e) => setPosto(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 5))} /></label>
+              <label className="polje"><span>{prevedi('Your 1RM ({0}', jed)})</span><input autoComplete="off" inputMode="decimal" value={rm} placeholder={prevedi('estimated')} onChange={(e) => setRm(e.target.value.replace(/[^0-9.,]/g, '').replace(',', '.').slice(0, 6))} /></label>
             </div>
           )}
           {!naVrijeme && (
             <label className="red" style={{ minHeight: 44 }}>
               <input type="checkbox" checked={amrap} onChange={(e) => setAmrap(e.target.checked)} />
-              <span>Last set as many reps as possible</span>
+              <span>{prevedi('Last set as many reps as possible')}</span>
             </label>
           )}
-          {pv.tjedni && <span className="sporedno mali">This exercise follows a {pv.tjedni.length}-week wave from the program.</span>}
-          <span className="sporedno mali">Empty rest: 2.5 min for main lifts, 2 min for other compounds, 75 s for isolation.</span>
+          {pv.tjedni && <span className="sporedno mali">{prevedi('This exercise follows a {0}-week wave from the program.', pv.tjedni.length)}</span>}
+          <span className="sporedno mali">{prevedi('Empty rest: 2.5 min for main lifts, 2 min for other compounds, 75 s for isolation.')}</span>
         </div>
       </details>
       {krivo && <p role="alert" style={{ color: 'var(--danger)', fontSize: '.875rem' }}>{krivo}</p>}
-      <button type="button" className="gumb glavni" disabled={!!krivo} onClick={gotovo}>Done</button>
-      <button type="button" className="gumb" onClick={onZamijeni}>Change this exercise</button>
-      <button type="button" className="gumb opasan" onClick={onMakni}>Remove from plan</button>
+      <button type="button" className="gumb glavni" disabled={!!krivo} onClick={gotovo}>{prevedi('Done')}</button>
+      <button type="button" className="gumb" onClick={onZamijeni}>{prevedi('Change this exercise')}</button>
+      <button type="button" className="gumb opasan" onClick={onMakni}>{prevedi('Remove from plan')}</button>
     </Sheet>
   );
 }
@@ -449,11 +451,11 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst }:
   return (
     <details className="kartica faze" open={otvoreno} onToggle={(e) => setOtvoreno(e.currentTarget.open)}>
       <summary className="red razmak">
-        <h2>Weeks and phases</h2>
-        <span className="sporedno red" style={{ gap: 4 }}>Week {gdje.tjedan}{gdje.faza ? ` · ${gdje.faza.naziv}` : ''}<Ikona ime="dolje2" velicina={18} /></span>
+        <h2>{prevedi('Weeks and phases')}</h2>
+        <span className="sporedno red" style={{ gap: 4 }}>{prevedi('Week {0}{1}', gdje.tjedan, gdje.faza ? ` · ${gdje.faza.naziv}` : '')}<Ikona ime="dolje2" velicina={18} /></span>
       </summary>
       <div className="stup" style={{ gap: 12, paddingTop: 12 }}>
-      <div className="cipovi" role="group" aria-label="Phase layout">
+      <div className="cipovi" role="group" aria-label={prevedi('Phase layout')}>
         {PREDLOSCI_FAZA.map((pr) => (
           <button key={pr.id} type="button" className="cip" title={pr.opis} aria-pressed={JSON.stringify(pr.faze) === JSON.stringify(faze)} onClick={() => onPromijeni(pr.faze.map((f) => ({ ...f })))}>{pr.naziv}</button>
         ))}
@@ -465,28 +467,28 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst }:
         return (
         <div key={i} className="stup" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 8 }}>
           <span className="sporedno mali" style={sada ? { color: 'var(--text)', fontWeight: 600 } : undefined}>
-            {f.tjedana ? (f.tjedana === 1 ? `Week ${od}` : `Weeks ${od} to ${prije}`) : 'No weeks yet'}{sada ? ' · this week' : ''}
+            {f.tjedana ? (f.tjedana === 1 ? prevedi('Week {0}', od) : prevedi('Weeks {0} to {1}', od, prije)) : prevedi('No weeks yet')}{sada ? prevedi(' · this week') : ''}
           </span>
           {/* Name and delete, then the numbers side by side, then the effort: fits a narrow phone without anything cut off. */}
           <div className="red" style={{ gap: 8, alignItems: 'flex-end' }}>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Phase</span><input autoComplete="off" value={f.naziv} onChange={(e) => promijeni(i, { naziv: odrezi(e.target.value, 30) })} /></label>
-            <button type="button" className="ikona-gumb" aria-label={`Remove ${f.naziv}`} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>{prevedi('Phase')}</span><input autoComplete="off" value={f.naziv} onChange={(e) => promijeni(i, { naziv: odrezi(e.target.value, 30) })} /></label>
+            <button type="button" className="ikona-gumb" aria-label={prevedi('Remove {0}', f.naziv)} onClick={() => onPromijeni(faze.filter((_, j) => j !== i))}><Ikona ime="kanta" velicina={18} /></button>
           </div>
           <div className="red" style={{ gap: 8 }}>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Weeks</span><input autoComplete="off" inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
-            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>Sets %</span><input autoComplete="off" inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>{prevedi('Weeks')}</span><input autoComplete="off" inputMode="numeric" value={f.tjedana || ''} onChange={(e) => promijeni(i, { tjedana: Math.min(26, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></label>
+            <label className="polje" style={{ flex: 1, minWidth: 0 }}><span>{prevedi('Sets %')}</span><input autoComplete="off" inputMode="numeric" value={Math.round((f.serije ?? 1) * 100)} onChange={(e) => promijeni(i, { serije: Math.min(200, Number(e.target.value.replace(/\D/g, '')) || 0) / 100 })} /></label>
           </div>
-          <label className="polje"><span>Effort</span><input autoComplete="off" value={f.napor ?? ''} placeholder="e.g. 2 reps in reserve" onChange={(e) => promijeni(i, { napor: odrezi(e.target.value, 40) || undefined })} /></label>
+          <label className="polje"><span>{prevedi('Effort')}</span><input autoComplete="off" value={f.napor ?? ''} placeholder={prevedi('e.g. 2 reps in reserve')} onChange={(e) => promijeni(i, { napor: odrezi(e.target.value, 40) || undefined })} /></label>
         </div>
         );
       })}
       <div className="red razmak">
-        <button type="button" className="tekst-gumb red" style={{ gap: 4 }} onClick={() => onPromijeni([...faze, { naziv: faze.length ? 'Deload' : 'Build', tjedana: faze.length ? 1 : 4, ...(faze.length ? { serije: 0.5 } : {}) }])}>
-          <Ikona ime="plus" velicina={16} />Add phase
+        <button type="button" className="tekst-gumb red" style={{ gap: 4 }} onClick={() => onPromijeni([...faze, { naziv: faze.length ? prevedi('Deload') : prevedi('Build'), tjedana: faze.length ? 1 : 4, ...(faze.length ? { serije: 0.5 } : {}) }])}>
+          <Ikona ime="plus" velicina={16} />{prevedi('Add phase')}
         </button>
       </div>
       {/* Already some weeks into a plan (on paper, or with a coach)? Say which week this is and the phases line up. */}
-      <label className="polje"><span>This week is week</span>
+      <label className="polje"><span>{prevedi('This week is week')}</span>
         <input autoComplete="off" id="tjedan-plana" inputMode="numeric" placeholder="1" value={tjedanTekst ?? String(gdje.tjedan)} aria-invalid={tjedanTekst !== null && !(Number(tjedanTekst) >= 1)}
           onBlur={() => { if (Number(tjedanTekst) >= 1) onTjedanTekst(null); }} onChange={(e) => {
             const s = e.target.value.replace(/\D/g, '').slice(0, 3);
@@ -495,12 +497,12 @@ function Faze({ faze, plan, onPromijeni, onTjedan, tjedanTekst, onTjedanTekst }:
             if (n >= 1 && n <= 200) onTjedan(pocetakZaTjedan(n, new Date(), pr.pauze));
           }} />
       </label>
-      <span className="sporedno mali">{ukupno ? `A ${ukupno}-week cycle that repeats. Sets % scales every exercise's sets (50% is a deload).` : 'Weights climb week by week.'}</span>
+      <span className="sporedno mali">{ukupno ? prevedi('A {0}-week cycle that repeats. Sets % scales every exercise\'s sets (50% is a deload).', ukupno) : prevedi('Weights climb week by week.')}</span>
       {!imaDeload && (p.profil.tjedanOdmora !== false
-        ? <span className="sporedno mali">After 8 weeks you rest for one. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
-        : <span className="sporedno mali">Rest weeks are off in Settings.</span>)}
+        ? <span className="sporedno mali">{prevediRedak('After 8 weeks you rest for one. <0>Turn it off in Settings</0>', (x) => <Link to="/postavke/upis">{x}</Link>)}.</span>
+        : <span className="sporedno mali">{prevedi('Rest weeks are off in Settings.')}</span>)}
       {imaDeload && p.profil.tjedanOdmora !== false && (
-        <span className="sporedno mali">Your phases have their own deload, and there's a rest week after 8 weeks too. <Link to="/postavke/upis">Turn it off in Settings</Link>.</span>
+        <span className="sporedno mali">{prevediRedak('Your phases have their own deload, and there\'s a rest week after 8 weeks too. <0>Turn it off in Settings</0>', (x) => <Link to="/postavke/upis">{x}</Link>)}.</span>
       )}
       </div>
     </details>

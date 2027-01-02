@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { OPREMA_FILTER, odgovara, poMisicima, poredaj, rijeciUpita, SKUPINE_FILTER, useDrugaImena, useSlicne, type Odjeljak } from '../lib/trazenjeVjezbi';
 import type { OpremaVjezbe, Vjezba } from '../types';
 import { Ikona } from './Ikona';
+import { prevedi } from '../lib/jezik';
 
 /** A filter as one chip: it says what is picked, and the phone's own list does the picking. */
 function Birac<T extends string>({ ime, sve, vrijednost, moguce, onOdaberi }: { ime: string; sve: string; vrijednost: T | null; moguce: [T, string][]; onOdaberi: (v: T | null) => void }) {
@@ -25,9 +26,9 @@ export function FilterVjezbi({ skupina, oprema, opreme, onSkupina, onOprema, chi
   children?: ReactNode;
 }) {
   return (
-    <div className="filtri-vjezbi" role="group" aria-label="Filters">
-      <Birac ime="Muscle group" sve="All muscles" vrijednost={skupina} moguce={SKUPINE_FILTER.map((s) => [s, s])} onOdaberi={onSkupina} />
-      <Birac ime="Equipment" sve="All equipment" vrijednost={oprema} moguce={OPREMA_FILTER.filter(([o]) => !opreme || opreme.has(o))} onOdaberi={onOprema} />
+    <div className="filtri-vjezbi" role="group" aria-label={prevedi('Filters')}>
+      <Birac ime={prevedi('Muscle group')} sve="All muscles" vrijednost={skupina} moguce={SKUPINE_FILTER.map((s) => [s, s])} onOdaberi={onSkupina} />
+      <Birac ime={prevedi('Equipment')} sve="All equipment" vrijednost={oprema} moguce={OPREMA_FILTER.filter(([o]) => !opreme || opreme.has(o))} onOdaberi={onOprema} />
       {children}
     </div>
   );
@@ -55,7 +56,7 @@ export function useTrazenje({ vjezbe, trazi, skupina, oprema, trenutna, odradene
   return useMemo(() => {
     if (!upit) { const odjeljci = poMisicima(sve, trenutna); return { odjeljci, ukupno: sve.length, nista: false }; }
     const u = nema ? poredaj(slicne, upit, odradene, trenutna) : nadjene;
-    return { odjeljci: u.length ? [{ kljuc: 'nadjeno', skupina: '', naslov: nema ? 'Did you mean' : '', vjezbe: u }] : [], ukupno: u.length, nista: nema && !jos && !u.length };
+    return { odjeljci: u.length ? [{ kljuc: 'nadjeno', skupina: '', naslov: nema ? prevedi('Did you mean') : '', vjezbe: u }] : [], ukupno: u.length, nista: nema && !jos && !u.length };
   }, [upit, sve, nadjene, slicne, nema, jos, odradene, trenutna]);
 }
 
@@ -104,11 +105,11 @@ export function PopisVjezbi({ odjeljci, red, okvir, ime, koliko = PO_STRANICI, o
 
 /** For what isn't in the library: added under the name that was typed. Loud only when there is nothing else to pick. */
 export function DodajSvoju({ upit, nista, filtri, onDodaj }: { upit: string; nista: boolean; filtri: boolean; onDodaj: () => void }) {
-  if (!nista) return <button type="button" className="tekst-gumb dodaj-svoju" onClick={onDodaj}>{upit ? `Add “${upit}” as your own` : 'Add your own exercise'}</button>;
+  if (!nista) return <button type="button" className="tekst-gumb dodaj-svoju" onClick={onDodaj}>{upit ? prevedi('Add “{0}” as your own', upit) : prevedi('Add your own exercise')}</button>;
   return (
     <div className="nema-nalaza">
-      <p>Nothing called “{upit}”{filtri ? ' with these filters' : ''}.</p>
-      <button type="button" className="gumb" onClick={onDodaj}><Ikona ime="plus" velicina={18} />Add “{upit}” as your own</button>
+      <p>{prevedi('Nothing called “{0}”{1}', upit, filtri ? prevedi(' with these filters') : '')}.</p>
+      <button type="button" className="gumb" onClick={onDodaj}><Ikona ime="plus" velicina={18} />{prevedi('Add “{0}” as your own', upit)}</button>
     </div>
   );
 }

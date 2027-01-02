@@ -46,8 +46,10 @@ import { odbijPad, padZaDanas } from '../lib/padRanga';
 import { PristanakProzor } from '../components/Pristanak';
 import { formatDatum } from '../lib/vrijeme';
 import { sljedeciNaziv } from '../lib/rang';
+import { prevedi } from '../lib/jezik';
+import { prevediRedak } from '../lib/jezikJsx';
 
-const DANI_DUGO = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+const DANI_DUGO = [prevedi('Monday'), prevedi('Tuesday'), prevedi('Wednesday'), prevedi('Thursday'), prevedi('Friday'), prevedi('Saturday'), prevedi('Sunday')];
 
 export function Danas() {
   const lokacija = useLocation();
@@ -132,7 +134,7 @@ export function Danas() {
   const [mijenjaSplit, setMijenjaSplit] = useState(false);
   async function prihvatiManjiSplit() {
     if (!manji || !manjiSplit) return;
-    if (p.plan?.uredjen && !(await pitaj({ naslov: `Switch to ${manjiSplit.naziv}?`, tekst: 'Your own changes to the plan are replaced. History and ranks stay.', da: 'Switch' }))) return;
+    if (p.plan?.uredjen && !(await pitaj({ naslov: prevedi('Switch to {0}?', manjiSplit.naziv), tekst: prevedi('Your own changes to the plan are replaced. History and ranks stay.'), da: prevedi('Switch') }))) return;
     setMijenjaSplit(true);
     // Fixed days go down with it: the ones left over would be missed workouts in the league.
     const triTjedna = pravi.map((t) => new Date(t.datum)).filter((d) => d >= dodajDane(pocetakTjedna(danas), -21));
@@ -195,21 +197,21 @@ export function Danas() {
     propusten: zadnjiPlanirani !== undefined && prosao(zadnjiPlanirani) ? DANI_DUGO[zadnjiPlanirani] : undefined,
     rekord: danasnji ? rekordiUTreningu(danasnji.id!, p.serije, p.vjezbe, pr.kilaza).length > 0 : false
   });
-  const [koliko, odTjedna] = pr.odmor.uOdmoru ? ['Rest week', ''] : tjedanRijecima(pr.ovajTjedan, p.profil.daniTjedno, preostalo >= p.profil.daniTjedno);
+  const [koliko, odTjedna] = pr.odmor.uOdmoru ? [prevedi('Rest week'), ''] : tjedanRijecima(pr.ovajTjedan, p.profil.daniTjedno, preostalo >= p.profil.daniTjedno);
 
   return (
     <main className="ekran danas-ekran">
       {(vrati || planPromijenjen) && (
-        <span role="status" className="plan-vraca"><Ikona ime="kvacica" velicina={16} debljina={2.6} /><span>{vrati?.tekst ?? `Your plan is now ${kratkiNaziv(p.plan?.splitNaziv ?? '')}`}</span>
+        <span role="status" className="plan-vraca"><Ikona ime="kvacica" velicina={16} debljina={2.6} /><span>{vrati?.tekst ?? prevedi('Your plan is now {0}', kratkiNaziv(p.plan?.splitNaziv ?? ''))}</span>
           <button type="button" className="tekst-gumb" onClick={async () => {
             if (vrati) await vrati.radi();
             else await ponistiPlan(planPromijenjen!);
             setVrati(null);
             navigate('/', { replace: true, state: null });
-          }}>Undo</button>
+          }}>{prevedi('Undo')}</button>
         </span>
       )}
-      {planSpremljen && <span role="status" className="oznaka red" style={{ gap: 8, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />Plan saved</span>}
+      {planSpremljen && <span role="status" className="oznaka red" style={{ gap: 8, color: 'var(--emerald)' }}><Ikona ime="kvacica" velicina={14} />{prevedi('Plan saved')}</span>}
       {!dobrodoslica && !p.aktivni && <PristanakProzor />}
       {dobrodoslica && <SveSpremno onZatvori={() => navigate('/', { replace: true, state: null })} />}
       {pregled && planDan && (
@@ -219,7 +221,7 @@ export function Danas() {
 
       {biraDan && p.plan && (
         <OdabirTreninga dani={p.plan.dani} dan={dan} umjesto={!!umjesto} mjesto={mjesto} krece={krece}
-          kada={danasPlan !== null && dan === danasPlan ? `Every ${DANI_DUGO[danasIdx]}` : 'Every time'}
+          kada={danasPlan !== null && dan === danasPlan ? prevedi('Every {0}', DANI_DUGO[danasIdx]) : prevedi('Every time')}
           onDan={(i) => { setDan(i); setBiraDan(false); if (umjesto) void azurirajProfil({ umjestoDanas: undefined }); }}
           onGotov={(t, uvijek) => {
             setBiraDan(false);
@@ -229,7 +231,7 @@ export function Danas() {
             void (async () => {
               if (umjesto) await azurirajProfil({ umjestoDanas: undefined });
               const stari = await zamijeniDanPlana(dan, { naziv: t.naziv, vjezbe: t.vjezbe });
-              if (stari) setVrati({ tekst: `${t.naziv} is in your plan instead of ${naziv}`, radi: () => zamijeniDanPlana(dan, stari) });
+              if (stari) setVrati({ tekst: prevedi('{0} is in your plan instead of {1}', t.naziv, naziv), radi: () => zamijeniDanPlana(dan, stari) });
             })();
           }}
           onPrazan={() => { setBiraDan(false); void kreni(null); }}
@@ -240,21 +242,21 @@ export function Danas() {
       <header className="red razmak" style={{ alignItems: 'flex-end' }}>
         <div className="stup" style={{ gap: 4, minWidth: 0 }}>
           <span className="sporedno">{formatDatum(new Date(), true)}</span>
-          <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime ? `Hi, ${p.profil.ime}` : 'Today'}</h1>
+          <h1 style={{ overflowWrap: 'anywhere' }}>{p.profil.ime ? prevedi('Hi, {0}', p.profil.ime) : prevedi('Today')}</h1>
         </div>
-        {otvoreno.rang && <Link to="/napredak" className="red" aria-label={pr.ukupno ? `Strength rank: ${pr.ukupno.naziv}${sljedeciNaziv(pr.ukupno) ? `, ${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : ''}` : 'Strength rank'}
+        {otvoreno.rang && <Link to="/napredak" className="red" aria-label={pr.ukupno ? prevedi('Strength rank: {0}{1}', pr.ukupno.naziv, sljedeciNaziv(pr.ukupno) ? `, ${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : '') : prevedi('Strength rank')}
           style={{ flex: 'none', minHeight: 44, padding: '6px 16px 6px 10px', borderRadius: 999, background: 'var(--surface)', border: '1px solid var(--border)', color: pr.ukupno ? BOJA_RANGA[pr.ukupno.rang] : 'var(--text2)', gap: 8 }}>
           {pr.ukupno ? <RankIcon rang={pr.ukupno.rang} size={28} /> : <Ikona ime="rang" />}
           <span className="stup dan-rang">
-            <strong>{pr.ukupno?.naziv ?? 'No rank'}</strong>
-            {pr.ukupno && <span>{sljedeciNaziv(pr.ukupno) ? `${Math.floor(pr.ukupno.napredak * 100)}% to ${sljedeciNaziv(pr.ukupno)}` : 'The top'}</span>}
+            <strong>{pr.ukupno?.naziv ?? prevedi('No rank')}</strong>
+            {pr.ukupno && <span>{sljedeciNaziv(pr.ukupno) ? prevedi('{0}% to {1}', Math.floor(pr.ukupno.napredak * 100), sljedeciNaziv(pr.ukupno)) : prevedi('The top')}</span>}
           </span>
         </Link>}
       </header>
 
       {/* The week in circles; a tap opens the whole month, with the plan and every workout behind it. */}
-      <Link to="/povijest" className="tjedan-dana" aria-label={`History and plan. This week ${pr.odmor.uOdmoru ? 'is your rest week' : `${pr.ovajTjedan} of ${p.profil.daniTjedno} workouts done`}`}>
-        <h2 className="sr">This week</h2>
+      <Link to="/povijest" className="tjedan-dana" aria-label={prevedi('History and plan. This week {0}', pr.odmor.uOdmoru ? prevedi('is your rest week') : prevedi('{0} of {1} workouts done', pr.ovajTjedan, p.profil.daniTjedno))}>
+        <h2 className="sr">{prevedi('This week')}</h2>
         <div className="tjedan-krugovi">
           {DANI_DUGO.map((d, i) => {
             const gotov = pr.daniOvajTjedan.includes(i);
@@ -264,7 +266,7 @@ export function Danas() {
             const vrsta = gotov ? 'gotov' : oporavak ? 'oporavak' : kava ? 'kava' : propusten ? 'prosao' : trening && i >= danasIdx ? 'plan' : '';
             return (
               <span key={d} className={`tjedan-dan ${vrsta}${i === danasIdx ? ' danas' : ''}${kava && kavaNova && i === danasIdx ? ' kava-nova' : ''}`} role="img"
-                aria-label={`${d}: ${gotov ? 'workout done' : oporavak ? 'recovery done' : kava ? 'coffee day' : propusten ? 'no workout done' : trening ? 'training day' : planirani.length ? 'rest day' : ''}`}>
+                aria-label={`${d}: ${gotov ? prevedi('workout done') : oporavak ? prevedi('recovery done') : kava ? prevedi('coffee day') : propusten ? prevedi('no workout done') : trening ? prevedi('training day') : planirani.length ? prevedi('rest day') : ''}`}>
                 {gotov || oporavak ? <Ikona ime="kvacica" velicina={18} debljina={3} /> : kava ? <IkonaKave velicina={18} /> : d[0]}
               </span>
             );
@@ -278,8 +280,8 @@ export function Danas() {
       {pozivnica && (
         <Link to="/liga" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--text)' }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>You're invited to a league</strong>
-            <span className="sporedno mali">{racun.email ? 'Open League to join it.' : 'Sign in on the League tab to join it.'}</span>
+            <strong>{prevedi('You\'re invited to a league')}</strong>
+            <span className="sporedno mali">{racun.email ? prevedi('Open League to join it.') : prevedi('Sign in on the League tab to join it.')}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -288,8 +290,8 @@ export function Danas() {
       {(racun.sukob || racun.prekinuto) && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderColor: 'var(--reward)' }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>{racun.sukob ? 'Your account has a question' : 'Backups have stopped'}</strong>
-            <span className="sporedno mali">{racun.sukob ? 'There are workouts on this phone from before you signed in. Say what to do with them.' : 'You were signed out. Sign in again to keep backing up.'}</span>
+            <strong>{racun.sukob ? prevedi('Your account has a question') : prevedi('Backups have stopped')}</strong>
+            <span className="sporedno mali">{racun.sukob ? prevedi('There are workouts on this phone from before you signed in. Say what to do with them.') : prevedi('You were signed out. Sign in again to keep backing up.')}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -298,8 +300,8 @@ export function Danas() {
       {prekratak && !danasnji && (
         <Link to={`/povijest/${prekratak.id}`} className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>Short one saved: {trajanje(Math.max(1, minutaTreninga(prekratak)))}</strong>
-            <span className="sporedno mali">Under {XP.minMinuta} minutes, so it earns no XP and your plan stays where it was.</span>
+            <strong>{prevedi('Short one saved: {0}', trajanje(Math.max(1, minutaTreninga(prekratak))))}</strong>
+            <span className="sporedno mali">{prevedi('Under {0} minutes, so it earns no XP and your plan stays where it was.', XP.minMinuta)}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -311,10 +313,10 @@ export function Danas() {
         <DanasGotovo t={danasnji} sljedeci={sljedeci} kada={kadaSljedeci} onJos={() => setJos(true)} />
       ) : odmor ? (
         <section className="danas-mir">
-          <h2>Rest week</h2>
-          <span className="sporedno">{TJEDANA_DO_ODMORA} weeks of training are done. This week your joints and tendons catch up.</span>
-          <span className="sporedno">Training starts again on {formatDatum(dodajDane(pocetakTjedna(danas), 7), true)}. Your streak stays.</span>
-          <button type="button" className="tekst-gumb dan-veza" onClick={() => setIpak(true)}>Train anyway</button>
+          <h2>{prevedi('Rest week')}</h2>
+          <span className="sporedno">{prevedi('{0} weeks of training are done. This week your joints and tendons catch up.', TJEDANA_DO_ODMORA)}</span>
+          <span className="sporedno">{prevedi('Training starts again on {0}. Your streak stays.', formatDatum(dodajDane(pocetakTjedna(danas), 7), true))}</span>
+          <button type="button" className="tekst-gumb dan-veza" onClick={() => setIpak(true)}>{prevedi('Train anyway')}</button>
         </section>
       ) : danOdmora ? (
         <DanOdmora odabran={odabranOporavak && !odmorPoRasporedu} kada={kadaSljedeci} naziv={sljedeci} gotov={oporavakDanas} krece={krece} onKreni={kreni} onSvoje={kreniSvoje}
@@ -326,27 +328,27 @@ export function Danas() {
       ) : planDan ? (
         <>
           <KarticaDana naziv={planDan.naziv} tekst={rijecimaDana(uTjednu, p.vjezbe)} ispod={<>
-            <span>{mn(uTjednu.length, 'exercise')}, about {procjena} min</span>
-            {umjesto && izPlana && <span>Today instead of {izPlana.naziv}</span>}
-            {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span>Week {TJEDANA_DO_ODMORA} of {TJEDANA_DO_ODMORA}, next week is your rest week</span>}
-            {gdje && !umjesto && <span>Week {gdje.tjedan}{gdje.faza ? `, ${gdje.faza.naziv}${gdje.faza.napor ? `, ${gdje.faza.napor}` : ''}` : ''}</span>}
+            <span>{prevedi('{0}, about {1} min', mn(uTjednu.length, 'exercise'), procjena)}</span>
+            {umjesto && izPlana && <span>{prevedi('Today instead of {0}', izPlana.naziv)}</span>}
+            {pr.odmor.tjedanBloka === TJEDANA_DO_ODMORA && <span>{prevedi('Week {0} of {1}, next week is your rest week', TJEDANA_DO_ODMORA, TJEDANA_DO_ODMORA)}</span>}
+            {gdje && !umjesto && <span>{prevedi('Week {0}{1}', gdje.tjedan, gdje.faza ? `, ${gdje.faza.naziv}${gdje.faza.napor ? `, ${gdje.faza.napor}` : ''}` : '')}</span>}
           </>}>
             {prof.drugoMjesto && !umjesto && (
-              <div className="cipovi" role="group" aria-label="Where are you today">
+              <div className="cipovi" role="group" aria-label={prevedi('Where are you today')}>
                 {[prof.oprema, prof.drugoMjesto].map((m) => (
                   <button key={m} type="button" className="cip" aria-pressed={mjesto === m} onClick={() => setMjesto(m)}>{nazivMjesta(m)}</button>
                 ))}
               </div>
             )}
-            <button type="button" className="gumb glavni" disabled={krece} onClick={() => setPregled(true)} aria-haspopup="dialog"><Ikona ime="igraj" velicina={20} />Start workout</button>
+            <button type="button" className="gumb glavni" disabled={krece} onClick={() => setPregled(true)} aria-haspopup="dialog"><Ikona ime="igraj" velicina={20} />{prevedi('Start workout')}</button>
           </KarticaDana>
           {/* The way to another workout stands right under this one. */}
           <div className="dan-veze">
-            <button type="button" className="tekst-gumb dan-veza" onClick={() => setBiraDan(true)} aria-haspopup="dialog">Not {planDan.naziv.length <= 16 ? planDan.naziv : 'this one'} today?</button>
-            {umjesto && izPlana && <button type="button" className="tekst-gumb dan-veza" onClick={() => void azurirajProfil({ umjestoDanas: undefined })}>Back to {izPlana.naziv}</button>}
+            <button type="button" className="tekst-gumb dan-veza" onClick={() => setBiraDan(true)} aria-haspopup="dialog">{prevedi('Not {0} today?', planDan.naziv.length <= 16 ? planDan.naziv : prevedi('this one'))}</button>
+            {umjesto && izPlana && <button type="button" className="tekst-gumb dan-veza" onClick={() => void azurirajProfil({ umjestoDanas: undefined })}>{prevedi('Back to {0}', izPlana.naziv)}</button>}
           </div>
           <NagradeDana nagrade={nagrade} otvaraLigu={otvaraLigu} boss={boss} cilj={ciljevi.dolje} liga={pr.rangLige} />
-          {ipakDanas && <button type="button" className="tekst-gumb dan-veza" onClick={() => setIpakDanas(false)}>Back to rest day</button>}
+          {ipakDanas && <button type="button" className="tekst-gumb dan-veza" onClick={() => setIpakDanas(false)}>{prevedi('Back to rest day')}</button>}
         </>
       ) : null}
 
@@ -357,41 +359,40 @@ export function Danas() {
           <div className="red razmak">
             <span className="stup" style={{ gap: 4, minWidth: 0 }}>
               <strong>{trupDan.naziv}</strong>
-              <span className="sporedno mali">about 12 min · {trupDan.vjezbe.map((v) => ime(v.vjezbaId)).join(', ')}</span>
+              <span className="sporedno mali">{prevedi('about 12 min · {0}', trupDan.vjezbe.map((v) => ime(v.vjezbaId)).join(', '))}</span>
             </span>
             {trupDanas
-              ? <span className="oznaka" style={{ flex: 'none' }}>Done today</span>
-              : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={`Start: ${trupDan.naziv}`}>Start</button>}
+              ? <span className="oznaka" style={{ flex: 'none' }}>{prevedi('Done today')}</span>
+              : <button type="button" className="gumb mali" style={{ flex: 'none' }} disabled={krece} onClick={() => kreni('trup')} aria-label={prevedi('Start: {0}', trupDan.naziv)}>{prevedi('Start')}</button>}
           </div>
         </section>
       )}
 
       {manji && manjiSplit && (
         <section className="kartica uska" style={{ gap: 12 }}>
-          <strong>Fewer days might fit better</strong>
+          <strong>{prevedi('Fewer days might fit better')}</strong>
           <span className="sporedno" style={{ fontSize: '.875rem' }}>
-            The last three weeks you trained {manji.tjedni.slice(0, -1).join(', ')} and {manji.tjedni.at(-1)} times, and your plan has {manji.cilj} days.
-            {manjiSplit.naziv.replace(/,? \d days?$/, '')} on {manji.dana} days still trains every muscle often enough.
+            {prevediRedak('The last three weeks you trained {0} and {1} times, and your plan has {2} days.{3} on {4} days still trains every muscle often enough.', manji.tjedni.slice(0, -1).join(', '), manji.tjedni.at(-1), manji.cilj, manjiSplit.naziv.replace(/,? \d days?$/, ''), manji.dana)}
           </span>
           <div className="red" style={{ gap: 8 }}>
-            <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={prihvatiManjiSplit}>Go to {manji.dana} days</button>
-            <button type="button" className="gumb" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={() => odbijManjiSplit()}>Keep {manji.cilj} days</button>
+            <button type="button" className="gumb glavni" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={prihvatiManjiSplit}>{prevedi('Go to {0} days', manji.dana)}</button>
+            <button type="button" className="gumb" style={{ flex: 1 }} disabled={mijenjaSplit} onClick={() => odbijManjiSplit()}>{prevedi('Keep {0} days', manji.cilj)}</button>
           </div>
         </section>
       )}
 
       {pad && (
         <section className="kartica" style={{ gap: 8 }}>
-          <h2 style={{ color: 'var(--danger)' }}>Your {KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase()} rank is about to drop</h2>
+          <h2 style={{ color: 'var(--danger)' }}>{prevedi('Your {0} rank is about to drop', KATEGORIJE_NAZIVI[pad.kategorija].toLowerCase())}</h2>
           <div className="red" style={{ gap: 12 }}>
             <RankIcon rang={pad.sada.rang} size={44} stupanj={pad.sada.stupanj} />
             <p style={{ fontSize: '1rem' }}>
-              {pad.sada.naziv} becomes {pad.poslije?.naziv ?? 'no rank'} on <strong>{formatDatum(pad.dan, true)}</strong>. Do <strong>{pad.vjezba.naziv}: {opisSerije(pad.serija, pad.vjezba)}</strong> again before then and it stays.
+              {prevediRedak('{0} becomes {1} on {2}. Do {3} again before then and it stays.', pad.sada.naziv, pad.poslije?.naziv ?? prevedi('no rank'), <strong>{formatDatum(pad.dan, true)}</strong>, <strong>{pad.vjezba.naziv}: {opisSerije(pad.serija, pad.vjezba)}</strong>)}
             </p>
           </div>
           <div className="red" style={{ gap: 8 }}>
-            <Link to={`/vjezba/${pad.vjezba.id}`} className="gumb mali" style={{ flex: 1 }}>See exercise</Link>
-            <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={() => { odbijPad(pad); osvjeziPad((n) => n + 1); }}>Let it drop</button>
+            <Link to={`/vjezba/${pad.vjezba.id}`} className="gumb mali" style={{ flex: 1 }}>{prevedi('See exercise')}</Link>
+            <button type="button" className="gumb mali" style={{ flex: 1 }} onClick={() => { odbijPad(pad); osvjeziPad((n) => n + 1); }}>{prevedi('Let it drop')}</button>
           </div>
         </section>
       )}
@@ -399,36 +400,36 @@ export function Danas() {
       {rep && rep.treninga > 0 && (
         <button type="button" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, textAlign: 'left' }} onClick={() => setIzvjestaj(true)}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>Your week in review</strong>
-            <span className="sporedno mali">{mn(rep.treninga, 'workout')} · {tonaza(rep.tonaza)} lifted · {mn(rep.rekorda, 'PR')}</span>
+            <strong>{prevedi('Your week in review')}</strong>
+            <span className="sporedno mali">{prevedi('{0} · {1} lifted · {2}', mn(rep.treninga, 'workout'), tonaza(rep.tonaza), mn(rep.rekorda, 'PR'))}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </button>
       )}
 
       {izvjestaj && rep && (
-        <Sheet naslov="Your week" onZatvori={() => setIzvjestaj(false)}>
-          <span className="sporedno">{formatDatum(rep.od)} to {formatDatum(new Date(rep.od.getTime() + 6 * 864e5))}</span>
+        <Sheet naslov={prevedi('Your week')} onZatvori={() => setIzvjestaj(false)}>
+          <span className="sporedno">{prevedi('{0} to {1}', formatDatum(rep.od), formatDatum(new Date(rep.od.getTime() + 6 * 864e5)))}</span>
           <div className="mreza2">
-            {([['Workouts', String(rep.treninga)], ['Time', `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], ['Lifted', tonaza(rep.tonaza)], ['New PRs', String(rep.rekorda)], ['Streak', mn(rep.niz, 'week')], ['Points', `${rep.xp} XP`]] as const).map(([n, v]) => (
+            {([[prevedi('Workouts'), String(rep.treninga)], [prevedi('Time'), `${Math.floor(rep.minuta / 60)}h ${rep.minuta % 60}m`], [prevedi('Lifted'), tonaza(rep.tonaza)], [prevedi('New PRs'), String(rep.rekorda)], [prevedi('Streak'), mn(rep.niz, 'week')], [prevedi('Points'), `${rep.xp} XP`]] as const).map(([n, v]) => (
               <section key={n} className="kartica uska" style={{ gap: 4 }}><span className="sporedno mali">{n}</span><span className="broj" style={{ fontSize: '1.25rem' }}>{v}</span></section>
             ))}
           </div>
           {rep.misici.length > 0 && (
             <section className="stup" style={{ gap: 8 }}>
-              <span className="sporedno mali">Muscles trained</span>
+              <span className="sporedno mali">{prevedi('Muscles trained')}</span>
               <span style={{ fontSize: '.875rem' }}>{rep.misici.slice(0, 8).map(([m, n]) => `${NAZIV_MISICA[m]} ${Math.round(n * 2) / 2}`).join(' · ')}</span>
             </section>
           )}
           <button type="button" className="gumb glavni" onClick={async () => {
             setGreskaDijeljenja(false);
             try {
-              await (await import('../lib/kartica')).podijeli({ naslov: `${mn(rep.treninga, 'workout')} this week`, podnaslov: `${tonaza(rep.tonaza)} lifted · ${mn(rep.rekorda, 'PR')}`, detalj: `${mn(rep.niz, 'week')} streak · ${rep.xp} XP` });
+              await (await import('../lib/kartica')).podijeli({ naslov: prevedi('{0} this week', mn(rep.treninga, 'workout')), podnaslov: prevedi('{0} lifted · {1}', tonaza(rep.tonaza), mn(rep.rekorda, 'PR')), detalj: prevedi('{0} streak · {1} XP', mn(rep.niz, 'week'), rep.xp) });
             } catch {
               setGreskaDijeljenja(true);
             }
-          }}><Ikona ime="podijeli" velicina={18} />Share</button>
-          {greskaDijeljenja && <span role="alert" className="sporedno">Sharing didn't work. Try again.</span>}
+          }}><Ikona ime="podijeli" velicina={18} />{prevedi('Share')}</button>
+          {greskaDijeljenja && <span role="alert" className="sporedno">{prevedi('Sharing didn\'t work. Try again.')}</span>}
         </Sheet>
       )}
 
@@ -437,8 +438,8 @@ export function Danas() {
       {podsjetnikKopije && (
         <Link to="/postavke/racun" className="kartica uska red" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <span className="stup" style={{ gap: 4, flex: 1 }}>
-            <strong>Back up your workouts</strong>
-            <span className="sporedno mali">{danaOdKopije === null ? 'They\'re only on this phone.' : `Last backup ${mn(danaOdKopije, 'day')} ago.`}</span>
+            <strong>{prevedi('Back up your workouts')}</strong>
+            <span className="sporedno mali">{danaOdKopije === null ? prevedi('They\'re only on this phone.') : prevedi('Last backup {0} ago.', mn(danaOdKopije, 'day'))}</span>
           </span>
           <Ikona ime="strelica" velicina={18} />
         </Link>
@@ -460,23 +461,23 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
   // What a tap opens: the activity's summary first, and only its own button starts it.
   const [pregled, setPregled] = useState<{ oporavak: Oporavak } | { vjezbaId: string } | null>(null);
   const opcije: [Oporavak, string, string, 'mobilnost' | 'trcanje'][] = [
-    ['mobilnost', 'Mobility', 'About 12 min, easy on the knees.', 'mobilnost'],
-    ['setnja', 'Easy walk', '20 to 40 min at a pace you can talk at.', 'trcanje']
+    ['mobilnost', prevedi('Mobility'), prevedi('About 12 min, easy on the knees.'), 'mobilnost'],
+    ['setnja', prevedi('Easy walk'), prevedi('20 to 40 min at a pace you can talk at.'), 'trcanje']
   ];
   return (
     <section className="danas-mir">
       <KavaDana broj={kava} onPopij={onKava} />
       {gotov && (
         <Link to={`/povijest/${gotov.id}`} className="red" style={{ gap: 8, justifyContent: 'center', color: 'var(--emerald)', fontWeight: 600, fontSize: '.875rem' }}>
-          <Ikona ime="kvacica" velicina={16} />{gotov.danNaziv} done{(gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : ''}
+          <Ikona ime="kvacica" velicina={16} />{prevedi('{0} done{1}', gotov.danNaziv, (gotov.xp ?? 0) > 0 ? ` · +${gotov.xp} XP` : '')}
         </Link>
       )}
       {naziv && <Sljedeci naziv={naziv} kada={kada} />}
-      <button type="button" className="tekst-gumb dan-veza" onClick={() => setNudi(true)} aria-haspopup="dialog">Feel like moving anyway?</button>
-      {odabran && <button type="button" className="tekst-gumb dan-veza" onClick={onIpak}>Back to today's workout</button>}
+      <button type="button" className="tekst-gumb dan-veza" onClick={() => setNudi(true)} aria-haspopup="dialog">{prevedi('Feel like moving anyway?')}</button>
+      {odabran && <button type="button" className="tekst-gumb dan-veza" onClick={onIpak}>{prevedi('Back to today\'s workout')}</button>}
       {nudi && (
-        <Sheet naslov="Feel like moving?" onZatvori={() => setNudi(false)}>
-          {odabran && !gotov && <span className="sporedno">{KARDIO_UMJESTO_TRENINGA} minutes of cardio today and the league takes no XP for the workout you skip.</span>}
+        <Sheet naslov={prevedi('Feel like moving?')} onZatvori={() => setNudi(false)}>
+          {odabran && !gotov && <span className="sporedno">{prevedi('{0} minutes of cardio today and the league takes no XP for the workout you skip.', KARDIO_UMJESTO_TRENINGA)}</span>}
           <div className="stup" style={{ gap: 0 }}>
             {opcije.map(([o, ime, opis, ikona]) => (
               <button key={o} type="button" className="opcija-odmora" disabled={krece} onClick={() => { setNudi(false); setPregled({ oporavak: o }); }}>
@@ -491,22 +492,22 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
             <button type="button" className="opcija-odmora" disabled={krece} onClick={() => { setNudi(false); setBira(true); }}>
               <span className="opcija-ikona"><Ikona ime="plus" velicina={18} /></span>
               <span className="stup" style={{ gap: 0, flex: 1, minWidth: 0, textAlign: 'left' }}>
-                <strong>Something else</strong>
-                <span className="sporedno mali">A run, a swim or any exercise.</span>
+                <strong>{prevedi('Something else')}</strong>
+                <span className="sporedno mali">{prevedi('A run, a swim or any exercise.')}</span>
               </span>
               <Ikona ime="strelica" velicina={16} />
             </button>
             {!odabran && (
               <button type="button" className="opcija-odmora" disabled={krece} onClick={() => { setNudi(false); onIpak(); }}>
                 <span className="opcija-ikona"><Ikona ime="igraj" velicina={18} /></span>
-                <strong style={{ flex: 1 }}>{naziv ? `Train anyway: ${naziv}` : 'Train anyway'}</strong>
+                <strong style={{ flex: 1 }}>{naziv ? prevedi('Train anyway: {0}', naziv) : prevedi('Train anyway')}</strong>
                 <Ikona ime="strelica" velicina={16} />
               </button>
             )}
           </div>
         </Sheet>
       )}
-      {bira && <BiracVjezbe naslov="Your own activity" skupina={KARDIO} oprema={p.profil.oprema} iskoristene={[]} onOdaberi={(v) => { setBira(false); setPregled({ vjezbaId: v.id }); }} onZatvori={() => setBira(false)} />}
+      {bira && <BiracVjezbe naslov={prevedi('Your own activity')} skupina={KARDIO} oprema={p.profil.oprema} iskoristene={[]} onOdaberi={(v) => { setBira(false); setPregled({ vjezbaId: v.id }); }} onZatvori={() => setBira(false)} />}
       {pregled && (() => {
         if ('oporavak' in pregled) {
           const dan = oporavakZa(pregled.oporavak, p.profil.problemi ?? []);
@@ -518,8 +519,8 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
         }
         const v = p.vjezbe.get(pregled.vjezbaId);
         return (
-          <PregledTreninga naziv={v?.naziv ?? 'Your activity'} vjezbe={[{ vjezbaId: pregled.vjezbaId, serije: 1, repMin: 1, repMax: 1 }]}
-            opis={v?.tip === 'vrijeme' ? 'Log how long you went.' : 'Log your sets as you go.'} spremno="No warm-up needed."
+          <PregledTreninga naziv={v?.naziv ?? prevedi('Your activity')} vjezbe={[{ vjezbaId: pregled.vjezbaId, serije: 1, repMin: 1, repMax: 1 }]}
+            opis={v?.tip === 'vrijeme' ? prevedi('Log how long you went.') : prevedi('Log your sets as you go.')} spremno="No warm-up needed."
             katalog={p.vjezbe} krece={krece} onKreni={() => onSvoje(pregled.vjezbaId)} onZatvori={() => setPregled(null)} />
         );
       })()}
@@ -530,7 +531,7 @@ function DanOdmora({ odabran, kada, naziv, gotov, krece, onKreni, onSvoje, onIpa
 
 /** What comes next time, and when. */
 function Sljedeci({ naziv, kada }: { naziv: string; kada?: string }) {
-  return <span className="dan-sljedeci">Next: <strong>{naziv}</strong>{kada ? `, ${kada}` : ''}</span>;
+  return <span className="dan-sljedeci">{prevediRedak('Next: {0}{1}', <strong>{naziv}</strong>, kada ? `, ${kada}` : '')}</span>;
 }
 
 /** A workout left open: how far it is, and the way back into it. */
@@ -540,11 +541,11 @@ function UTijeku({ t }: { t: Trening }) {
   const gotovo = t.vjezbe.filter((v) => radnih(v.vjezbaId) >= v.serije).length;
   const min = Math.max(1, (Date.now() - new Date(t.datum).getTime()) / 60000);
   return (
-    <KarticaDana naziv={t.danNaziv} tekst={`In progress, ${trajanje(min)}`} ispod={t.vjezbe.length > 0 && <>
-      <span>{gotovo} of {mn(t.vjezbe.length, 'exercise')} done</span>
+    <KarticaDana naziv={t.danNaziv} tekst={prevedi('In progress, {0}', trajanje(min))} ispod={t.vjezbe.length > 0 && <>
+      <span>{prevedi('{0} of {1} done', gotovo, mn(t.vjezbe.length, 'exercise'))}</span>
       <CrticeVjezbi od={t.vjezbe.length} gotovo={gotovo} />
     </>}>
-      <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={20} />Continue</Link>
+      <Link to="/trening" className="gumb glavni"><Ikona ime="igraj" velicina={20} />{prevedi('Continue')}</Link>
     </KarticaDana>
   );
 }
@@ -557,11 +558,11 @@ function DanasGotovo({ t, sljedeci, kada, onJos }: { t: Trening; sljedeci?: stri
   const min = t.zavrseno ? (new Date(t.zavrseno).getTime() - new Date(t.datum).getTime()) / 60000 : 0;
   return (
     <>
-      <KarticaDana naziv={t.danNaziv} tekst={`Done in ${trajanje(min)}`} ispod={<span>{mn(serija, 'set')}{rekordi.length > 0 && <span className="pr-pecat">{rekordi.length > 1 ? `${rekordi.length} PRs` : 'PR'}</span>}</span>}>
-        <Link to={`/povijest/${t.id}`} className="gumb">See how it went</Link>
+      <KarticaDana naziv={t.danNaziv} tekst={prevedi('Done in {0}', trajanje(min))} ispod={<span>{mn(serija, 'set')}{rekordi.length > 0 && <span className="pr-pecat">{rekordi.length > 1 ? `${rekordi.length} PRs` : 'PR'}</span>}</span>}>
+        <Link to={`/povijest/${t.id}`} className="gumb">{prevedi('See how it went')}</Link>
       </KarticaDana>
       {sljedeci && <Sljedeci naziv={sljedeci} kada={kada} />}
-      <button type="button" className="tekst-gumb dan-veza" onClick={onJos}>Train again today</button>
+      <button type="button" className="tekst-gumb dan-veza" onClick={onJos}>{prevedi('Train again today')}</button>
       {pr.rangLige.boss && <div className="nagrade"><CiljRed boss={pr.rangLige.boss} cilj={null} /></div>}
     </>
   );

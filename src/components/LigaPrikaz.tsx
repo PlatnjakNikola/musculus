@@ -5,6 +5,7 @@ import { LIGE } from './LigaDijelovi';
 import type { Metal } from './Grb';
 import { Medaljon } from './Medaljon';
 import { Iskre } from './RankIcon';
+import { prevedi } from '../lib/jezik';
 
 
 export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
@@ -12,12 +13,12 @@ export const redni = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th'
 /** One line on where you stand in a friend league, by place on the ladder (best first). */
 export function stanjeUMaloj(clanovi: { ime: string; bodovi: number; ja: boolean }[]): string {
   const i = clanovi.findIndex((c) => c.ja);
-  if (clanovi.length <= 1 || i < 0) return 'Send the link to bring your friends in';
+  if (clanovi.length <= 1 || i < 0) return prevedi('Send the link to bring your friends in');
   if (i === 0) {
     const razlika = clanovi[0].bodovi - clanovi[1].bodovi;
-    return razlika > 0 ? `Ahead by ${tisuce(razlika)} XP` : `Level with ${clanovi[1].ime}`;
+    return razlika > 0 ? prevedi('Ahead by {0} XP', tisuce(razlika)) : prevedi('Level with {0}', clanovi[1].ime);
   }
-  return `+${tisuce(clanovi[i - 1].bodovi - clanovi[i].bodovi + 1)} XP passes ${clanovi[i - 1].ime}`;
+  return prevedi('+{0} XP passes {1}', tisuce(clanovi[i - 1].bodovi - clanovi[i].bodovi + 1), clanovi[i - 1].ime);
 }
 
 export const bojaLige = (liga: number) => METALI_LIGA[Math.max(0, Math.min(NAJVISA, liga))].srednja;
@@ -76,7 +77,7 @@ export interface Natjecatelj { ime: string; vrijednost: number; tekst: ReactNode
 export function Podij({ prva }: { prva: Natjecatelj[] }) {
   const redoslijed = [prva[1], prva[0], prva[2]];
   return (
-    <div className="podij" role="list" aria-label="Top three">
+    <div className="podij" role="list" aria-label={prevedi('Top three')}>
       {redoslijed.map((c, i) => {
         if (!c) return <span key={i} />;
         const mjesto = i === 1 ? 1 : i === 0 ? 2 : 3;
@@ -86,7 +87,7 @@ export function Podij({ prva }: { prva: Natjecatelj[] }) {
             <Avatar ime={c.ime} velicina={mjesto === 1 ? 58 : 46} ja={c.ja} />
             <span className="podij-ime">{c.ime}</span>
             <span className="podij-xp">{c.ikona}{c.tekst}</span>
-            <span className="podij-stepenica"><span><span className="sr">Place </span>{mjesto}</span></span>
+            <span className="podij-stepenica"><span><span className="sr">{prevedi('Place')}{' '}</span>{mjesto}</span></span>
           </div>
         );
       })}
@@ -103,7 +104,7 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
       <span className="red-lige-mjesto">{mjesto}</span>
       <Avatar ime={c.ime} velicina={34} ja={c.ja} />
       <span className="stup" style={{ flex: 1, gap: 4, minWidth: 0 }}>
-        <span className="red-lige-ime">{c.ime}{c.ja && <span className="sporedno" style={{ fontWeight: 500 }}> · you</span>}</span>
+        <span className="red-lige-ime">{c.ime}{c.ja && <span className="sporedno" style={{ fontWeight: 500 }}>{' '}{prevedi('· you')}</span>}</span>
         <span className="red-lige-traka" aria-hidden="true"><span style={{ width: `${najvise > 0 ? Math.max(3, (c.vrijednost / najvise) * 100) : 3}%` }} /></span>
         {c.podnaslov && <span className="sporedno mali">{c.podnaslov}</span>}
       </span>
@@ -117,7 +118,7 @@ export function RedLige({ mjesto, c, najvise, zona, dodatak }: { mjesto: number;
 export function Svjetla({ divizija, velicina = 8 }: { divizija: number; velicina?: number }) {
   return (
     <span className="svjetla" style={{ '--v': `${velicina}px` } as CSSProperties}>
-      <span className="sr">{divizija + 1} of 3</span>
+      <span className="sr">{prevedi('{0} of 3', divizija + 1)}</span>
       {[0, 1, 2].map((i) => <i key={i} aria-hidden="true" className={i <= divizija ? 'gori' : undefined} />)}
     </span>
   );
@@ -135,7 +136,7 @@ export function Mjesto({ liga, divizija, velicina }: { liga: number; divizija: n
 /** The leagues as a path, yours lit up. */
 export function PutLiga({ liga }: { liga: number }) {
   return (
-    <div className="put-liga" role="img" aria-label={`Leagues from lowest: ${LIGE.map(([n]) => n).join(', ')}. You're in ${LIGE[liga][0]}.`}>
+    <div className="put-liga" role="img" aria-label={prevedi('Leagues from lowest: {0}. You\'re in {1}.', LIGE.map(([n]) => n).join(', '), LIGE[liga][0])}>
       {LIGE.map(([n], i) => (
         <div key={n} className={`put-liga-korak${i === liga ? ' tvoja' : ''}`}>
           <GrbLige liga={i} velicina={i === liga ? 60 : 48} zakljucan={i > liga} sjaj={i === liga} />

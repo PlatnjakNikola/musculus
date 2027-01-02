@@ -6,13 +6,14 @@ import type { Ocjena } from '../../types';
 import { Ikona } from '../Ikona';
 import { Tipka } from '../Tipka';
 import { useOstaloOdmora } from './OdmorTraka';
+import { prevedi } from '../../lib/jezik';
 
-const PITANJE: Record<NacinOcjene, string> = { osjecaj: 'How did it feel?', rir: 'How many more could you do?', rpe: 'How hard was it?' };
-const OSJECAJ: [Ocjena, string][] = [['lako', 'Easy'], ['taman', 'Just right'], ['tesko', 'Hard']];
+const PITANJE: Record<NacinOcjene, string> = { osjecaj: prevedi('How did it feel?'), rir: prevedi('How many more could you do?'), rpe: prevedi('How hard was it?') };
+const OSJECAJ: [Ocjena, string][] = [['lako', prevedi('Easy')], ['taman', prevedi('Just right')], ['tesko', prevedi('Hard')]];
 /** From easy to hard, whichever way sets are rated. */
 const ODGOVORI: Record<NacinOcjene, { n: Napor; tekst: string; ispod?: string; opis?: string }[][]> = {
   osjecaj: [OSJECAJ.map(([ocjena, tekst]) => ({ n: { ocjena }, tekst }))],
-  rir: [[...RIR_OPCIJE].reverse().map((o) => ({ n: { rir: o.v }, tekst: o.naziv, ispod: o.v === 4 ? 'easy' : o.v === 0 ? 'all out' : undefined, opis: `${o.naziv} left: ${o.opis}` }))],
+  rir: [[...RIR_OPCIJE].reverse().map((o) => ({ n: { rir: o.v }, tekst: o.naziv, ispod: o.v === 4 ? 'easy' : o.v === 0 ? prevedi('all out') : undefined, opis: prevedi('{0} left: {1}', o.naziv, o.opis) }))],
   rpe: [true, false].map((cijele) => RPE_OPCIJE.filter((o) => Number.isInteger(o.v) === cijele).map((o) => ({ n: { rpe: o.v }, tekst: br(o.v), ispod: o.v === 10 ? 'max' : undefined, opis: `RPE ${o.v}: ${o.opis}` })))
 };
 const isto = (a: Napor | null, b: Napor) => !!a && JSON.stringify(a) === JSON.stringify(b);
@@ -78,11 +79,11 @@ export function PlocaUnosa({ unos, odmorDo, odmorUkupno, onZatvori, onVisina }: 
           <div className="ploca-glava">
             {u.znak && <span className="znak">{u.znak}</span>}
             <p>{u.naslov}</p>
-            {u.onMakni ? <button type="button" className="ploca-uz" onClick={u.onMakni}>Remove set</button>
-              : odmor ? <span className="ploca-uz">Rest {formatVrijeme(odmor)}</span>
-                : u.prosli ? <button type="button" className="ploca-uz" aria-label={`Use last time: ${u.prosli.tekst}`} onClick={u.prosli.uzmi}>Last time {u.prosli.tekst}</button>
+            {u.onMakni ? <button type="button" className="ploca-uz" onClick={u.onMakni}>{prevedi('Remove set')}</button>
+              : odmor ? <span className="ploca-uz">{prevedi('Rest {0}', formatVrijeme(odmor))}</span>
+                : u.prosli ? <button type="button" className="ploca-uz" aria-label={prevedi('Use last time: {0}', u.prosli.tekst)} onClick={u.prosli.uzmi}>{prevedi('Last time {0}', u.prosli.tekst)}</button>
                   : u.napomena && <span className="ploca-uz">{u.napomena}</span>}
-            <button type="button" className="ploca-spusti" aria-label="Close the number pad" onClick={onZatvori}><Ikona ime="dolje2" velicina={23} debljina={2.3} /></button>
+            <button type="button" className="ploca-spusti" aria-label={prevedi('Close the number pad')} onClick={onZatvori}><Ikona ime="dolje2" velicina={23} debljina={2.3} /></button>
           </div>
           {u.ocjena ? (
             <div key="ocjena" className={`ocjena ${u.ocjena.nacin}`} role="group" aria-label={PITANJE[u.ocjena.nacin]}>
@@ -96,12 +97,12 @@ export function PlocaUnosa({ unos, odmorDo, odmorUkupno, onZatvori, onVisina }: 
               {dalje}
             </div>
           ) : (
-            <div key="tipke" className="tipke" role="group" aria-label="Number pad">
+            <div key="tipke" className="tipke" role="group" aria-label={prevedi('Number pad')}>
               <div className="tipke-polje">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(znamenka)}
-                {u.decimale ? <Tipka odmah className="tiha" naziv="Decimal point" onPritisak={() => { vibriraj(DODIR.znamenka); u.onTipka('.'); }}>.</Tipka> : <span />}
+                {u.decimale ? <Tipka odmah className="tiha" naziv={prevedi('Decimal point')} onPritisak={() => { vibriraj(DODIR.znamenka); u.onTipka('.'); }}>.</Tipka> : <span />}
                 {znamenka('0')}
-                <Tipka odmah className="tiha" naziv="Delete a digit" onPritisak={() => { vibriraj(DODIR.znamenka); u.onTipka('brisi'); }}><Ikona ime="brisi" velicina={27} debljina={2} /></Tipka>
+                <Tipka odmah className="tiha" naziv={prevedi('Delete a digit')} onPritisak={() => { vibriraj(DODIR.znamenka); u.onTipka('brisi'); }}><Ikona ime="brisi" velicina={27} debljina={2} /></Tipka>
               </div>
               {dalje}
             </div>
