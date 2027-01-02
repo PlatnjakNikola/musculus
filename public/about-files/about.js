@@ -7,6 +7,14 @@
   const natpis = (t) => gumbi.forEach((g) => { g.textContent = t; });
   const naDodir = (radi) => gumbi.forEach((g) => { g.onclick = (e) => { e.preventDefault(); radi(); }; });
 
+  // The button that stays on the screen steps aside while one of the two in the page is there: never two at once.
+  const stalni = document.querySelector('.stalni'), uStranici = new Set();
+  const gleda = new IntersectionObserver((z) => {
+    for (const { target, isIntersecting } of z) uStranici[isIntersecting ? 'add' : 'delete'](target);
+    stalni.classList.toggle('skriven', uStranici.size > 0);
+  }, { threshold: .6 });
+  gumbi.forEach((g) => { if (g !== stalni) gleda.observe(g); });
+
   // Opened from the app's own settings: there is nothing to install.
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) { natpis('Back to the app'); return; }
 
