@@ -41,6 +41,7 @@ export interface Korisnik {
   ime: string | null;
 }
 
+const NEMA_MREZE = 'No connection. Try again when you\'re online.';
 export type Sinkronizacija = 'mirno' | 'sprema' | 'ceka-mrezu' | 'greska' | 'sukob';
 export type RezultatPrijave = 'vraceno' | 'nova' | 'spremljeno' | 'spojeno' | 'sukob';
 
@@ -106,7 +107,7 @@ export function porukaGreske(e: unknown): string {
   const poruka = (e as { message?: string })?.message ?? String(e);
   if (/too large/i.test(poruka)) return 'Your backup is over 5 MB, which is more than the cloud copy holds.';
   if (/timed out/i.test(poruka)) return 'The server didn\'t answer. Try again in a moment.';
-  if (/fetch|network|load failed|offline/i.test(poruka)) return 'No connection. Try again when you\'re online.';
+  if (/fetch|network|load failed|offline/i.test(poruka)) return NEMA_MREZE;
   // Only an account can be missing: deleted from another phone while this one was still signed in.
   if (/violates foreign key/i.test(poruka)) return 'This account was deleted. Sign out, and sign in again if you want a new one.';
   // The sign-in couldn't be renewed just then, so the database saw a stranger.
@@ -371,6 +372,8 @@ const OZNAKA_PREUSMJERAVANJA = 'musculus-prijava';
 
 /** The way around Google's button when it does not load: off to Google and back to this page. */
 export async function prijaviPreusmjeravanjem(): Promise<void> {
+  // Google's page can't open without a network, and the app would be left behind for the browser's own error.
+  if (!navigator.onLine) return postavi({ greska: NEMA_MREZE });
   sessionStorage.setItem(OZNAKA_PREUSMJERAVANJA, '1');
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
