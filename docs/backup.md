@@ -8,7 +8,8 @@ It works on Supabase's free plan, which makes no copies of its own, and on GitHu
 
 ## Setting it up
 
-0. Publish the privacy policy that says a locked copy is kept on GitHub for 30 days. It is written and waits in commit `4fe7427` (`public/privacy.html`, `public/privatnost.html`, `src/lib/pristanak.ts`).
+The privacy policy says that a locked copy is kept on GitHub for 30 days. Change one and the other has to change too.
+
 1. Make a new private repository, for example `musculus-backup`.
 2. In Supabase press **Connect**, pick **Session pooler**, and copy the address (port 5432). Put the database password in it. If nobody remembers the password, a new one can be set in Supabase under Database, Settings; the app doesn't use it.
 3. In the private repository open Settings, Secrets and variables, Actions, and add two secrets:
