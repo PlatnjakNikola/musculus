@@ -3,14 +3,21 @@ import { bezCitata, ligaOtvorena, odradjen, prvaPitanja, test } from './pomoc';
 
 /** What moves under a finger: a sheet pulled down, the mark that slides between tabs, a switch. */
 
-/** A finger on a real touch screen, down the given number of pixels; `drzi` is how long it stands still before it lets go. */
+/**
+ * A finger on a real touch screen, down the given number of pixels; `drzi` is how long it stands still before it lets go.
+ * Each touch says when it happened, so a flick is as quick here as on a computer with too much to do.
+ */
 async function povuci(page: Page, od: { x: number; y: number }, dy: number, { koraka = 6, pauza = 12, drzi = 0 } = {}) {
   const cdp = await page.context().newCDPSession(page);
-  const prst = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: od.x, y }] });
-  await prst('touchStart', od.y);
-  for (let i = 1; i <= koraka; i++) { await prst('touchMove', od.y + (dy * i) / koraka); await page.waitForTimeout(pauza); }
+  let kad = Date.now();
+  const prst = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number, nakon: number) => {
+    kad += nakon;
+    return cdp.send('Input.dispatchTouchEvent', { type, timestamp: kad / 1000, touchPoints: type === 'touchEnd' ? [] : [{ x: od.x, y }] });
+  };
+  await prst('touchStart', od.y, 0);
+  for (let i = 1; i <= koraka; i++) { await prst('touchMove', od.y + (dy * i) / koraka, Math.max(pauza, 16)); await page.waitForTimeout(pauza); }
   if (drzi) await page.waitForTimeout(drzi);
-  await prst('touchEnd', od.y + dy);
+  await prst('touchEnd', od.y + dy, drzi);
   await cdp.detach();
 }
 
