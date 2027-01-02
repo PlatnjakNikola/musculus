@@ -17,6 +17,8 @@ describe('addresses', () => {
 
   it('the server opens the app at each of them and at nothing else', () => {
     const { rewrites } = JSON.parse(procitaj('vercel.json')) as { rewrites: { source: string; destination: string }[] };
+    // Vercel takes ?, * and + only inside parentheses, and refuses the whole version otherwise.
+    for (const { source } of rewrites) expect(source.replace(/\((?:[^()]|\([^()]*\))*\)/g, ''), source).not.toMatch(/[?*+]/);
     expect(rewrites.map((r) => r.destination)).toEqual(['/index.html', '/about.html']);
     const [app, oAppu] = rewrites.map((r) => new RegExp(`^${r.source}$`));
     expect([oAppu.test('/about'), oAppu.test('/about/'), oAppu.test('/about-files/about.js'), app.test('/about')]).toEqual([true, true, false, false]);
