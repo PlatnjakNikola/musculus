@@ -11,10 +11,12 @@ import { ANDROID } from '../lib/android';
 import { useApk } from '../lib/apk';
 import { kratkiNaziv } from '../lib/baza';
 import { mn } from '../lib/format';
+import { podrskaVidljiva } from '../lib/podrska';
 import { useObavijesti } from '../lib/obavijesti';
 import { useRacun } from '../lib/racun';
 import { formatDatum } from '../lib/vrijeme';
 import { PostavkeBrisanja, PostavkeIzgleda, PostavkeJezika, PostavkeKopije, PostavkeOsobe, PostavkePrivatnosti, PostavkeUvoza, TEME } from './postavke/Podaci';
+import { PostavkePodrske } from './postavke/Podrska';
 import { CILJEVI, PostavkePlana, PostavkeUpisa, PostavkeVjezbi, PostavkeZagrijavanja } from './postavke/Trening';
 import { jezik, JEZICI, prevedi } from '../lib/jezik';
 
@@ -40,11 +42,12 @@ function PostavkeRacuna() {
 }
 
 /** Too little for a screen of their own: these open as a window over the list, also from a link elsewhere. */
-type Prozor = 'racun' | 'obavijesti' | 'jezik' | 'brisanje';
+type Prozor = 'racun' | 'obavijesti' | 'jezik' | 'podrska' | 'brisanje';
 const PROZORI: Record<Prozor, [naslov: string, sadrzaj: ComponentType]> = {
   racun: [prevedi('Account'), PostavkeRacuna],
   obavijesti: [prevedi('Notifications'), ObavijestiPostavke],
   jezik: [prevedi('Language'), PostavkeJezika],
+  podrska: [prevedi('Support Musculus'), PostavkePodrske],
   brisanje: [prevedi('Delete all data'), PostavkeBrisanja]
 };
 
@@ -145,6 +148,7 @@ export function Postavke({ izvana }: { izvana?: Prozor }) {
           <Redak onOtvori={() => setProzor('jezik')} ikona="globus" naziv={prevedi('Language')} sada={JEZICI.find(([j]) => j === jezik)?.[1]} />
           <Redak put="/postavke/profil" ikona="osobna" naziv={prevedi('About you')} sada={prof.ime || `${prof.visina} cm`} />
           {ANDROID && <Redak put="/postavke/aplikacija" ikona="mobitel" naziv={prevedi('Android app')} sada={apk.star ? prevedi('{0}, update', apk.verzija ?? prevedi('Older')) : apk.verzija ?? prevedi('Get it')} />}
+          {podrskaVidljiva(racun.email) && <Redak onOtvori={() => setProzor('podrska')} ikona="srce" naziv={prevedi('Support Musculus')} />}
         </ul>
       </section>
 

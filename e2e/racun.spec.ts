@@ -1230,6 +1230,29 @@ test('the seasons that are over: out of sight until the first one ends, then whe
   expect(oblak.nepoznato ?? []).toEqual([]);
 });
 
+test('supporting the app: a row only for its owner, and for now it takes nobody\'s money', async ({ context, page }) => {
+  await lazniOblak(context, { red: null, spremanja: [], obrisan: false }, 'radi', { id: '33333333-3333-4333-8333-333333333333', email: 'nplatnjak@gmail.com', ime: 'Nikola P' });
+  await prvaPitanja(page);
+  await page.goto('/postavke');
+  const red = page.getByRole('button', { name: 'Support Musculus' });
+  await expect(page.getByRole('button', { name: /^Language/ })).toBeVisible();
+  await expect(red).toHaveCount(0);
+  await page.getByRole('button', { name: /^Sign in to back up/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign in with Google' }).click();
+  await prijaviSe(page.getByRole('dialog').last());
+  await page.getByRole('dialog').getByRole('button', { name: 'Done' }).click();
+  await page.goto('/postavke');
+  await red.click();
+  const prozor = page.getByRole('dialog', { name: 'Support Musculus' });
+  await expect(prozor.getByRole('button', { name: '3 €', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(prozor.getByRole('button', { name: 'Support with 3 €' })).toBeDisabled();
+  await prozor.getByRole('button', { name: 'Your amount' }).click();
+  await expect(prozor.getByRole('button', { name: 'Choose the amount' })).toBeDisabled();
+  await prozor.getByRole('button', { name: 'Nothing' }).click();
+  await prozor.getByRole('link', { name: 'Back to training' }).click();
+  await expect(page.getByRole('button', { name: 'Start workout' })).toBeVisible();
+});
+
 test('an invitation to a league that is full says so, and the way back works', async ({ context, page }) => {
   const oblak: Oblak = { red: null, spremanja: [], obrisan: false };
   await lazniOblak(context, oblak, 'radi');
