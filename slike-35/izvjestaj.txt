@@ -1,0 +1,58 @@
+Failed to write while dumping service package: Broken pipe
+Android 15 Chrome versionName=124.0.6367.219 size Physical size: 1080x2400 Physical density: 420
+OK    otvori: {"ua":"36 (KHTML, like Gecko) Chrome/124.0.0.0 Mobile Safari/537.36","w":412,"h":786,"dpr":2.625,"staro":false}
+OK    app se pokrenuo: true
+OK    prva pitanja: {"tipkovnicaDosla":false,"natragVracaPitanje":"old Chrome"}
+OK    ekran danas: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran napredak: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran povijest: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran liga: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran profil: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran postavke: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran plan: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran programi: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran vjezba: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran vjezbe: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran figura-kabel: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    ekran figura-sprijeda: {"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}
+OK    popis vjezbi: prstom do vjezbe i natrag na isto mjesto: {"naziv":"Pull-Up","otvoreno":"PULL-UP","prije":6167,"poslije":6166,"prveSlicice":11,"nacrtanoZa":11}
+OK    trazilica pravom tipkovnicom: {"nadjeno":"10 exercises","upisano":"cable row","ostao":"/vjezbe?q=cable+row"}
+args: [-p, com.android.chrome, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "com.android.chrome"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="com.android.chrome"
+data="android.intent.category.LAUNCHER"
+OK    slike vjezbe: pocetak i kraj, sa svih strana, iste i nakon povratka iz pozadine: {"prviCrtez":1014,"isteNakonPozadine":true,"druge":true}
+OK    dugi pritisak na karticu dolje: {"put":"/","oznaceno":""}
+OK    dodir i drzanje na tekstu: ""
+OK    drugi trening i natrag: {"danas":"Full body A","sad":"Pull","opet":"Full body A","stranica":{"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}}
+OK    promjena plana i Undo: "Your plan is now Upper and lower\nUndo"
+OK    trening: {"root":1957}
+OK    upis serije nasom tipkovnicom: {"sustavova":false,"upisano":"42.5","ponavljanja":"8","vidljivo":{"redDno":263,"tipkeVrh":452,"prozor":786,"dno":786},"natragZatvara":"old Chrome","zamjena":true,"put":"/trening"}
+OK    prozor i natrag: {"sistemskiNatrag":false,"zatvoren":true,"put":"/trening","tipkovnicaDigla":false}
+OK    spremi seriju i odmor: {"tipkeOtisle":true,"spremljeno":1,"sljedeca":"2"}
+OK    povlacenje serije prstom: {"prije":3,"dodano":4,"maknuto":3,"stranica":{"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}}
+OK    serija druge vjezbe, prstom: {"ime":"Bench Press","aktivna":"Goblet Squat","kutija":370,"glava":70,"ploca":452}
+OK    prozor poslije tipkanja nema okvir: "none"
+OK    kako se radi, usred treninga: {"figura":2,"stranica":{"prozor":0,"vv":0,"sirina":412,"sadrzaj":412,"pomaknuto":[]}}
+OK    app ubijen usred treninga pa otvoren: {"natragVodiNa":"/"}
+OK    veliki sistemski tekst: [{"ime":"danas","w":412,"dpr":2.63,"sw":412,"font":"27px"},{"ime":"trening","w":412,"dpr":2.63,"sw":412,"font":"26px"},{"ime":"napredak","w":412,"dpr":2.63,"sw":412,"font":"22px"},{"ime":"liga","w":412,"dpr":2.63,"sw":412,"font":"22px"},{"ime":"plan","w":412,"dpr":2.63,"sw":412,"font":"22px"}]
+OK    tamni nacin sustava: "tamna"
+OK    polozeno: {"prozor":0,"vv":0,"sirina":866,"sadrzaj":866,"pomaknuto":[]}
+OK    kraj treninga otvara sazetak: {"put":"/kraj/1","sazetak":true}
+GRESKE U KONZOLI []
+OK    zatvori Chrome
+args: [-p, hr.platnjak.musculus, -c, android.intent.category.LAUNCHER, 1]
+ arg: "-p"
+ arg: "hr.platnjak.musculus"
+ arg: "-c"
+ arg: "android.intent.category.LAUNCHER"
+ arg: "1"
+data="hr.platnjak.musculus"
+data="android.intent.category.LAUNCHER"
+OK    APK: {"instalirano":[{"id":"hr.platnjak.musculus","platform":"play","url":"https://musculus-psi.vercel.app/Musculus.apk","version":"1.7"}],"referrer":"android-app://hr.platnjak.musculus/","url":"https://musculus-psi.vercel.app/","w":412,"h":842,"sve":915,"standalone":true,"app":"android-app","grafickaCrta":255}
+Failed to write while dumping service activity: Broken pipe
+OK    APK natrag: "topResumedActivity=ActivityRecord{1cc3a3d u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t7}"
